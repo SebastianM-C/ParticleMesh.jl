@@ -1,0 +1,17 @@
+# #622 on the RTX 5090 (scripts/enzyme/gpu_batch.jl): the reverse gradient's dependence on the segment
+# length against its repeat spread (each run's Dual{4} with split_trig.jl), the replay gap from several
+# start steps, and Dual{1} with split_trig.jl on this card.
+trapped.jl grad C=20 ckpt=device trig=split wp=WP-088
+trapped.jl grad C=40 ckpt=device trig=split wp=WP-088
+trapped.jl grad C=20 ckpt=device trig=split wp=WP-088
+trapped.jl grad C=40 ckpt=device trig=split wp=WP-088
+trapped.jl grad C=40 ckpt=device inner=1 trig=split wp=WP-088
+trapped.jl segcheck s0=300 ns=1,2,5,10,20,40 ckpt=host wp=WP-088
+trapped.jl segcheck s0=900 ns=1,2,5,10,20,40 ckpt=host wp=WP-088
+trapped.jl segcheck s0=1500 ns=1,2,5,10,20,40 ckpt=host wp=WP-088
+probes/trig_kernel.jl
+trapped.jl cost method=dual1 dir=1 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 trig=split wp=WP-088
+trapped.jl cost method=primal reps=1 wp=WP-088

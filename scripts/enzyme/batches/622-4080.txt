@@ -1,0 +1,14 @@
+# #622 on the RTX 4080 SUPER (scripts/enzyme/gpu_batch.jl): where the Dual runs leave the Float32 run on CUDA,
+# and the Dual references with split_trig.jl's sin and cos against the Float32 primal and the reverse.
+probes/trig_kernel.jl
+probes/dual_start.jl 1 zero 3 32
+PM_DUAL_TRIG=split probes/dual_start.jl 1 zero 3 32
+PM_DUAL_TRIG=split probes/dual_start.jl 4 all 3 32
+trapped.jl cost method=primal reps=1 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 trig=split wp=WP-088
+trapped.jl cost method=dual4 reps=1 trig=split wp=WP-088
+trapped.jl grad C=20 ckpt=host trig=split wp=WP-088

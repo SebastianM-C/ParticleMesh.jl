@@ -9,7 +9,8 @@
 # The module's test environment carries Enzyme, CUDA and CUDACore; the repository's root project is
 # stacked behind it for `ParticleMesh` (both resolve through the root manifest). Keys: ppl=32
 # ny=2 (Δx = λ₀/ppl, Δy = π/(4·ny)), a0E=1.9 (the energy budget's a₀ at the base pulse), the point
-# `theta=duration,waist,focus,density` (default the base point), seed=7.
+# `theta=duration,waist,focus,density` (default the base point), seed=7, trig=sincos|split (the Duals'
+# `sin` and `cos`: ForwardDiff's, through `sincos`, or `split_trig.jl`'s, #622).
 #
 # `steps` (milestone 1): from the state after a primal run to `tmid` (default 150), the reverse
 # pass of `ks` (default 1,4,16) steps of `step!(st, p, i; observer = ())` followed by a kernel
@@ -61,6 +62,11 @@ const A0E = parse(Float64, opt("a0E", "1.9"))
 const THETA = haskey(OPTS, "theta") ? parse.(Float64, split(OPTS["theta"], ",")) : [TCASE.x0[i] for i in TCASE.free]
 const SEED = parse(Int, opt("seed", "7"))
 struct TrapTag end
+# trig=split (#622): the Duals' `sin` and `cos` from `sin` and `cos` of their value, not ForwardDiff's `sincos`
+include(joinpath(@__DIR__, "split_trig.jl"))
+const TRIG = opt("trig", "sincos")
+TRIG in ("sincos", "split") || error("trig=sincos|split, got $TRIG")
+TRIG == "split" && split_trig!(TrapTag)
 const DualF{N} = ForwardDiff.Dual{TrapTag,F,N}
 
 stamp() = Dates.format(now(UTC), "HH:MM:SS")
@@ -269,7 +275,7 @@ function main_steps()
     end
     println("  kernel arguments with dropped adjoints: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "n/a")
     write_run("steps", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "tmid" => tmid, "kmid" => kmid, "rise" => collect(rise), "fade" => collect(fade), "eltype" => "Float32",
-                                           "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "seed" => SEED),
+                                           "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "trig" => TRIG, "seed" => SEED),
                             "primal_gap" => gap, "seconds" => Dict("primal_to_mid" => t_mid, "dual5_to_mid" => t_midd), "rows" => rows))
 end
 
@@ -391,7 +397,7 @@ function main_grad()
     write_run("grad", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "nsteps" => r.nsteps,
                                           "checkpoint_every" => C, "steps_per_call" => parse(Int, opt("inner", "0")) > 0 ? parse(Int, opt("inner", "0")) : C,
                                           "checkpoints" => r.checkpoints, "checkpoint_memory" => opt("ckpt", "host"), "objective" => objective,
-                                          "gather" => "CompensatedGather(k = 1)", "mode" => "Reference"),
+                                          "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "trig" => TRIG),
                            "J" => r.J, "J_born" => r.born, "J_plasma" => r.plasma, "J_dual" => Float64(ForwardDiff.value(Jd)), "J_reverse_forward" => r.J_reverse_forward,
                            "gradient_reverse" => g, "gradient_reverse_start" => r.g_state, "gradient_reverse_params" => r.g_params,
                            "gradient_dual4" => gd, "relative_difference" => rel,
@@ -507,6 +513,7 @@ function main_cost()
     reps >= 1 || error("reps ≥ 1")
     C = parse(Int, opt("C", "20")); ckpt = opt("ckpt", "device")
     dir = parse(Int, opt("dir", "1"))           # dual1: the free parameter whose derivative it carries
+    1 <= dir <= length(THETA) || error("dir=$dir: a free parameter, 1 to $(length(THETA))")
     Threads.nthreads() > 1 || @warn "one thread: the memory sampler runs only when the main task yields (run with `julia -t 2`)"
     mark("start: ppl $PPL ny $NY a0E $A0E θ $THETA, method $method" * (method == "reverse" ? ", C $C, checkpoints in $ckpt memory" : ""))
     # one run from the start: J and its derivatives in the four free parameters (dual1: in the first)
@@ -554,7 +561,7 @@ function main_cost()
     end
     timed = rows[2:end]
     write_run("cost-$method", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "nsteps" => v.nsteps,
-                                                  "gather" => "CompensatedGather(k = 1)", "mode" => "Reference"),
+                                                  "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "trig" => TRIG),
                                    "method" => method, "dual1_parameter" => method == "dual1" ? TCASE.names[TCASE.free[dir]] : "", "checkpoint_every" => method == "reverse" ? C : 0, "checkpoint_memory" => method == "reverse" ? ckpt : "none",
                                    "checkpoints" => get(v, :checkpoints, 0), "state_bytes" => v.state_bytes,
                                    "seconds_min" => minimum(r -> r["seconds"], timed), "pool_peak_GiB_max" => maximum(r -> r["pool_peak_GiB"], timed),
@@ -655,7 +662,7 @@ function main_segcheck()
     end
     println("  kernel arguments with dropped adjoints: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "n/a")
     write_run("segcheck", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "s0" => s0, "ns" => ns,
-                                              "seed" => SEED, "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "state_memory" => ckpt),
+                                              "seed" => SEED, "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "trig" => TRIG, "state_memory" => ckpt),
                                "seconds_chain" => t_chain, "rows" => rows))
 end
 
