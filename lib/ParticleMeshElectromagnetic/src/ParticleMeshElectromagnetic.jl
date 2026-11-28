@@ -73,7 +73,7 @@ export lorentz_rhs!, particle_problem, pusher_algorithm
 export CosineProfile, SpeciesDescription, EMProblem, EMNumerics, Esirkepov, NoCurrent, problem_from_case, case_seed, numerics_from_case, momentum_distribution
 export EMParams, SpeciesParams, WitnessParams, params, check_params
 export tunables, tunable_names, tunable_count, with_tunables
-export EMState, initialize!, step!, run!, check_setup, reset_convolution!
+export EMState, initialize!, step!, run!, check_setup, reset_convolution!, check_preconditions, clear_preconditions!
 export HistoryRecorder, observe!, RECORD_GROUPS, recorded_steps, reads_kinetic
 export CurrentY, CurrentZ, KineticEnergy
 export histories, field_energy, kinetic_energy_history, total_energy_history, mode_amplitude_history
@@ -88,7 +88,7 @@ export CompensatedGather, sharpening_beta, gather_transfer, sharpen_x!, particle
 export GalerkinGather, GalerkinRead, read_shape, component_shape
 export AbsorbingLayer, LayerFactors, PML, PMLFields, BackPMLFields
 export WitnessBunch, witness_gains, witness_energy_gain, witness_alive
-export IonizationLevel, ionization_rate, ADKLevel, adk_rate, TongLinLevel, DopantSection, FieldIonization, IonizationParams
+export IonizationLevel, ionization_rate, rate_peak_ratio, ADKLevel, adk_rate, TongLinLevel, DopantSection, FieldIonization, IonizationParams
 export ionization_electrons, ionization_state, ionization_lost, ionization_charge!
 export MovingWindow, DensityRamp, WindowFrame, WindowEdges, WindowClock, window_load, window_shifts, window_back_band, window_lost, window_superluminal, window_charge!, window_background!
 
@@ -118,6 +118,7 @@ include("pml.jl")
 include("window.jl")
 include("witness.jl")
 include("ionization.jl")
+include("checks.jl")
 include("tunables.jl")
 include("restart.jl")
 include("checkpointing.jl")

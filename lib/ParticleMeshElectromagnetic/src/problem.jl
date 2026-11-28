@@ -257,10 +257,13 @@ runs and test particles, at every N.
 """
 struct NoCurrent end
 
+"The settings of `EMNumerics`' `checks`."
+const CHECK_MODES = (:run, :step, :off)
+
 """
     EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                current = Esirkepov(), filter = BinomialFilter(0), absorber = nothing, back_absorber = nothing, headroom = 1/4,
-               resort = false, node_bins = true, gather = nothing)
+               resort = false, node_bins = true, gather = nothing, checks = :run)
 
 The numerical implementation, chosen by type (A10): the shape order, the deposition mode
 (`Reference()`, sorted and bitwise deterministic, or `Fast()`, atomics), the pusher, the mesh
@@ -299,6 +302,16 @@ a copy sharpened along axis 1 that undoes the shape's mean loss of field at a wa
 laser's by default (WP-067), or a [`GalerkinGather`](@ref), each component read one order lower
 along its staggered axes, the transpose of the current deposition, optionally with a compensation
 (WP-070); the mesh solve, the current and the diagnostics read the grid's.
+`checks` is when the state's precondition flags are read (WP-100, [`check_preconditions`](@ref)):
+kernels that already read the data flag a broken precondition of the engine or the module (an
+unsorted segment, a move of more than one cell, a broken `resort` precondition, a dopant level
+past its rate maximum while still bound) at no measurable cost, and the host reads the flags
+(a device sync) and throws a `PreconditionError` that names them. `:run` (the default) reads them
+once, at the end of [`run!`](@ref); a loop over [`step!`](@ref) calls `check_preconditions(state)`
+itself. `:step` reads them after every step, so the run stops at the step that broke one, and
+also checks the sort from the last order against the full sort (`resort_by_cell!`'s `check`,
+which allocates and costs more than the sort it saves). `:off` builds the kernels without the
+flags. The checks change no bits.
 """
 struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     shape::S
@@ -314,17 +327,19 @@ struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     resort::Bool
     node_bins::Bool
     gather::GA
+    checks::Symbol
 end
 
 function EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                     current = Esirkepov(), filter::BinomialFilter = BinomialFilter(0), absorber = nothing, back_absorber = nothing,
                     headroom::Real = 1 / 4, resort::Bool = false, node_bins::Bool = true,
-                    gather = nothing)
+                    gather = nothing, checks::Symbol = :run)
     headroom >= 0 && isfinite(headroom) || throw(ArgumentError("headroom must be finite and ≥ 0, got $headroom"))
     gather === nothing || gather isa CompensatedGather || gather isa GalerkinGather ||
         throw(ArgumentError("gather = $gather: a state reads the grid's fields (nothing), a CompensatedGather(...) or a GalerkinGather(...)"))
+    checks in CHECK_MODES || throw(ArgumentError("checks = $(repr(checks)): one of $(join(map(repr, CHECK_MODES), ", "))"))
     return EMNumerics(shape, mode, pusher, solver, workgroupsize, current, filter, absorber, back_absorber, Float64(headroom), resort, node_bins,
-                      gather)
+                      gather, checks)
 end
 
 """

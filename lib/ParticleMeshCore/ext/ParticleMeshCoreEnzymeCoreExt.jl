@@ -8,7 +8,8 @@ hand-written pullbacks (`deposit_pullback!`, `gather_pullback!`, `flux_pullback!
 `sort_pullback!`) instead of differentiating the kernels. So Enzyme keeps no tape of the transfer
 kernels, and the sort, whose permutation of the species' arrays Enzyme does not differentiate
 (#509 and the WP-050 notes), is the inverse permutation of the shadow. `add_count!`, an integer
-count, is declared inactive (WP-086).
+count, is declared inactive (WP-086), and so are the reads of the precondition flags
+(`check_preconditions`, `flagged`, `clear_preconditions!`, WP-100).
 
 What the rules tape: a copy of the species' arrays (the pullbacks read the positions, weights and
 quantities of the forward call, which a later push or sort overwrites, and Enzyme's `overwritten`
@@ -67,6 +68,10 @@ end
 
 # A module's integer counts of flagged slots: no derivative, run as they are (#551, WP-086).
 EnzymeRules.inactive(::typeof(ParticleMeshCore.add_count!), args...) = nothing
+# The precondition flags (WP-100): integers, read and cleared on the host, no derivative.
+for f in (:check_preconditions, :clear_preconditions!, :flagged)
+    @eval EnzymeRules.inactive(::typeof(ParticleMeshCore.$f), args...; kwargs...) = nothing
+end
 
 # --- deposit! ---------------------------------------------------------------------------------
 

@@ -127,14 +127,26 @@ end
 # patch. An empty bin writes zeros. A value is the same bits whichever launch forms it: the same
 # particles in the same order, each the same arithmetic (`flux_values`).
 @kernel function flux_patch_kernel!(patch, s, @Const(seg_start), @Const(seg_stop), shape, st, frame, n, sx, quantities, layout, cl,
-                                    vR::Val{R}) where {R}
+                                    vR::Val{R}, flags, bins, nb) where {R}
     L = Int32(@index(Global, Linear))
     T = eltype(patch)
     acc = patch_zeros(T, vR)
     @inbounds for i in seg_start[L]:seg_stop[L]
+        flag_segment!(flags, s, i, L, bins, n, nb)
         acc = patch_add(acc, s, i, particle_axes(frame, s, i, shape, st, n), sx, quantities, cl, vR)
     end
     patch_write!(patch, layout, acc, L, vR)
+end
+
+# The preconditions of slot `i` of bin `L`'s segment (`PRECONDITIONS`): alive and in bin `L`
+# (`:sorted`), and its cell within one cell of the old one (`:short_move`). Nothing with the
+# checks off (`flags === nothing`), so the kernel then reads nothing more than the deposit does.
+@inline function flag_segment!(flags, s::Species{N}, i, L::Int32, bins, n::NTuple{N,Int32}, nb::NTuple{N,Int32}) where {N}
+    flags === nothing && return nothing
+    @inbounds alive = s.status[i] == ALIVE
+    flag!(flags, FLAG_SORTED, !alive || linear_cell(particle_bin(bins, s, i, nb), nb) != L)
+    flag_long_move!(flags, s, i, n)
+    return nothing
 end
 
 # What one launch of the per-node kernel adds is a static tuple `DS` of `(D, off)` per component of
@@ -285,9 +297,12 @@ flux_plan_for(::Type{T}, vN::Val, dims, components, planes) where {T} = flux_pla
 # every launch as constants (no loop over launches of different types, no recursion).
 @generated function run_flux_plan!(::Val{P}, J, c) where {P}
     ex = Expr(:block)
+    first = true
     for (launches, reduces) in P
         for R in launches
-            push!(ex.args, :(launch_flux_patch!(Val($R), c)))
+            # the precondition flags in the first launch only: every launch reads the same slots
+            push!(ex.args, first ? :(launch_flux_patch!(Val($R), c, c.flags)) : :(launch_flux_patch!(Val($R), c, nothing)))
+            first = false
         end
         Js = Expr(:tuple, (:(J[$C]) for (C, _, _) in reduces)...)
         push!(ex.args, :(launch_flux_reduce!($Js, Val($(map(r -> (r[2], r[3]), reduces))), c)))
@@ -297,9 +312,10 @@ flux_plan_for(::Type{T}, vN::Val, dims, components, planes) where {T} = flux_pla
 end
 
 # One launch of the per-bin kernel for the ranges `R`, each `(C, off, K0, Ks)`.
-function launch_flux_patch!(vR::Val, c)
+function launch_flux_patch!(vR::Val, c, flags)
     item_launcher(flux_patch_kernel!, c.backend, c.workgroupsize)(c.ws.flux_patch, c.s, c.ws.seg_start, c.ws.seg_stop, c.shape, c.st, c.frame,
-                                                                  c.n, c.sx, c.quantities, c.ws.flux_layout, c.cl, vR; ndrange = prod(c.nb))
+                                                                  c.n, c.sx, c.quantities, c.ws.flux_layout, c.cl, vR, flags, c.ws.bins,
+                                                                  c.nb; ndrange = prod(c.nb))
     return nothing
 end
 
@@ -331,6 +347,6 @@ function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, 
     cl = closing(frame, Val(N))
     dims = flux_patch_dims(shape, st, ws.bins)
     plan = flux_plan_for(T, Val(N), dims, components, planes)
-    run_flux_plan!(Val(plan), J, (; backend, workgroupsize, ws, s, shape, st, frame, n, nb, g, lo, sx, quantities, cl))
+    run_flux_plan!(Val(plan), J, (; backend, workgroupsize, ws, s, shape, st, frame, n, nb, g, lo, sx, quantities, cl, flags = ws.flags))
     return J
 end

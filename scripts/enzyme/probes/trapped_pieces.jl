@@ -71,6 +71,9 @@ flush(stdout)
     @inbounds flags[i] = deferred
 end
 
+# The ionize kernel's last argument, the past-peak flag, on a tree that has it (WP-100).
+ionize_checks(fr) = hasfield(typeof(fr), :past_peak) ? (fr.past_peak,) : ()
+
 function piece!(st, p, k, ::Val{P}) where {P}
     (; numerics, grid, fields, dt) = st
     wgs = numerics.workgroupsize
@@ -119,7 +122,7 @@ function piece!(st, p, k, ::Val{P}) where {P}
         a, e = fr.atoms, fr.electrons
         PEM.launcher(PEM.ionize_kernel!, get_backend(a), wgs)(a, e, fr.flags, e.count, PEM.particle_fields(st), p.ionization.levels, numerics.pusher,
                                                               PEM.read_shape(numerics), Int32(guards(grid)), dt, -e.q / e.m * dt / 4, P === :ionize_k,
-                                                              Int32(PEM.capacity(e)); ndrange = PEM.capacity(a))
+                                                              Int32(PEM.capacity(e)), ionize_checks(fr)...; ndrange = PEM.capacity(a))
     elseif P === :ionize_v1 || P === :ionize_v2
         fr = PEM.ionization_frame(st)
         a, e = fr.atoms, fr.electrons

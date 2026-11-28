@@ -401,6 +401,74 @@ end
 check_profile(::AntennaPlane, ::GaussianLaser) = nothing
 
 """
+    LASER_EDGE_WARN
+
+The largest ratio of a laser's transverse amplitude at the periodic box's transverse edge to its
+peak on the antenna plane that [`check_laser_fit`](@ref) lets pass without a warning: 1/100. The
+antenna drives the incident field on every row, so where the profile is not negligible at the edge
+the driven field jumps across the seam. T-906's beam (a flattened aberrated pupil of na 0.3) has
+the ratio 4.0e-4 in its box 200 high, where the launched beam meets its theory (1.35 of the
+tolerance's scale), and 0.030 in a box 100 high, where the angular error was about 15 times the
+scale (#487).
+"""
+const LASER_EDGE_WARN = 1 / 100
+
+"""
+    check_laser_fit(plane::AntennaPlane, laser) -> nothing
+
+The host checks of a laser against the plane a state builds for it (WP-100), once, when the
+state is built, each a warning: a `position` off the primal node the plane takes (the plane is the
+nearest node, so the laser runs there and the position's remainder is dropped: #425); a
+transverse amplitude at the box's transverse edge above [`LASER_EDGE_WARN`](@ref) of its peak on
+the plane ([`edge_ratio`](@ref); #487); and for a [`PupilBeam`](@ref) a numerical aperture above
+[`NA_WARN`](@ref), where the paraxial model and the antenna's B to order k_y² lose accuracy
+(#487).
+"""
+function check_laser_fit(a::AntennaPlane{T}, l) where {T}
+    c = l.position / a.dx[1]
+    off = c - (a.ia - 1)
+    abs(off) <= 8 * eps(T) * max(one(T), abs(c)) ||
+        @warn "laser position $(l.position) is not on a primal node: the antenna runs on the nearest one, x = $(a.xa) (column $(a.ia)), $(off) cells from the position"
+    r = edge_ratio(a, l)
+    r === nothing || r <= LASER_EDGE_WARN ||
+        @warn "the laser's transverse amplitude at the box's transverse edge is $(r) of its peak on the antenna plane (more than $(LASER_EDGE_WARN)): " *
+              "the driven field jumps across the periodic seam there; widen the box or narrow the beam"
+    check_aperture(l)
+    return nothing
+end
+
+"""
+    edge_ratio(plane::AntennaPlane, laser) -> ratio or nothing
+
+The largest transverse amplitude of `laser` on the antenna plane at the box's transverse edges,
+`center ± len/2`, over its peak on the plane: for a [`GaussianLaser`](@ref)
+`exp(−(ℓ/2)²/w(ξ)²)` with ℓ the shortest transverse box length and `w(ξ) = waist·√(1 + (ξ/z_R)²)`
+its width at the plane (ξ = position − focus); for a [`ShapedLaser`](@ref) across the 2D box its
+profile `|U(ξ, ±ℓ/2)|` over the largest `|U|` on the plane's rows; `nothing` (not checked) for a
+round 3D shaped beam, whose table [`launched_energy`](@ref) measures what the box holds.
+"""
+function edge_ratio(a::AntennaPlane, l::GaussianLaser)
+    ξ = l.position - l.focus
+    zR = l.waist^2 / 2
+    half = minimum(Base.tail(a.len)) / 2
+    return exp(-half^2 / (l.waist^2 * (1 + (ξ / zR)^2)))
+end
+edge_ratio(::AntennaPlane, l) = nothing
+
+"""
+    NA_WARN
+
+The largest numerical aperture of a [`PupilBeam`](@ref) that [`check_laser_fit`](@ref) lets pass
+without a warning: 1/2. The antenna's magnetic field is the incident field's to order k_y²
+(`E ∓ ½∂²E/∂y²`), whose first omitted term at the pupil's edge, k_y = na, is na⁴/8 of the field
+(0.8 % at na 1/2), and the Debye (paraxial) model of the focus departs from the exact focus as
+na grows.
+"""
+const NA_WARN = 1 / 2
+
+check_aperture(l) = nothing
+
+"""
     Antenna{L,T,N}
 
 A laser ([`GaussianLaser`](@ref) or [`ShapedLaser`](@ref)) on an [`AntennaPlane`](@ref), isbits for the device: the laser and the

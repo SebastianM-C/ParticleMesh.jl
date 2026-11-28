@@ -228,7 +228,7 @@ function body_T993(be)
             e = fr.electrons
             ParticleMeshCore.launcher(ionize_kernel!, get_backend(fr.atoms), nothing)(fr.atoms, e, fr.flags, e.count, hand.fields, p.ionization.levels,
                                                                                      hand.numerics.pusher, shape, Int32(guards(hand.grid)), hand.dt,
-                                                                                     -e.q / e.m * hand.dt / 4, false, Int32(capacity(e));
+                                                                                     -e.q / e.m * hand.dt / 4, false, Int32(capacity(e)), nothing;
                                                                                      ndrange = capacity(fr.atoms))
             @test atoms(state) == atoms(hand)
         end
