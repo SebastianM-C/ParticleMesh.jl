@@ -231,6 +231,14 @@ else
             copyto!(Ad[k], A[k])
         end
     end
+    # Dual arrays not set from the Float32 state (no float leaf there by that path) keep the Dual
+    # run's own values
+    for k in sort!(collect(keys(Ad)))
+        a = Ad[k]
+        (a isa AbstractArray && eltype(a) <: ForwardDiff.Dual && !haskey(V, k)) || continue
+        d = haskey(A, k) && size(A[k]) == size(a) ? Float64(maximum(abs.(Array(ForwardDiff.value.(a)) .- Array(A[k])); init = 0)) : NaN
+        @printf("    Dual array not set from the state: %-50s max |Dual − Float32| %.3e\n", k, d)
+    end
     st0 = deepcopy(st)
     dst = Enzyme.make_zero(st)
     Ls = leaves(dst)
@@ -243,6 +251,20 @@ else
     piece!(std, pd, kmid + 1, Val(Symbol(piece)))
     sync()
     Ld, Ls = leaves(std), leaves(dst)
+    # the two primal runs of the piece must agree: the Dual state's values against the state the
+    # reverse pass leaves (its primal after the piece), per array, as far as they differ
+    Lp = leaves(st)
+    prim = []
+    for k in keys(V)
+        haskey(Lp, k) || continue
+        x, y = Array(ForwardDiff.value.(Ld[k])), Array(Lp[k])
+        n = count(x .!= y)
+        n > 0 && push!(prim, (k, n, Float64(maximum(abs.(x .- y)))))
+    end
+    println("primal values, Dual run against the reverse pass's run: ", isempty(prim) ? "identical on every array" : "$(length(prim)) arrays differ")
+    for r in sort(prim; by = r -> -r[3])[1:min(end, 12)]
+        @printf("    %-50s %8d elements differ, max %.3e\n", r...)
+    end
     rows = []
     for k in sort!(collect(keys(V)))
         rev = Float64(sum((Ls[k] .- R[k]) .* V[k]))
