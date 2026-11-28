@@ -231,6 +231,33 @@ else
             copyto!(Ad[k], A[k])
         end
     end
+    # The births' branch (`w > zero(T)` at a birth step) is a kink at every atom that gives no birth,
+    # whose w is exactly zero there: ForwardDiff (since 1.0) takes `Dual(0, ẇ) > 0` as true for ẇ > 0,
+    # so a tangent on such an atom gives the Dual run a birth the Float32 run does not have (WP-088,
+    # #566). No tangent on the pending fraction, weight and bound populations of those atoms
+    # (PM_CHECK_KINKS=1 keeps them).
+    let fr = PEM.ionization_frame(st), q = parent_piece(Symbol(piece))
+        if fr !== nothing && get(ENV, "PM_CHECK_KINKS", "0") != "1" && (kmid + 1) % fr.every == 0 &&
+           (q === :step || (q === :ionize && piece != "ionize_nobirth"))
+            s = deepcopy(st)
+            q === :step && piece!(s, p, kmid + 1, Val(:sharpen))
+            c = Int(Array(fr.electrons.count)[1])
+            piece!(s, p, kmid + 1, Val(q === :step ? :ionize : Symbol(piece))); sync()
+            alive = Array(fr.atoms.status) .== PEM.ALIVE
+            before, after = Array(fr.electrons.status), Array(PEM.ionization_frame(s).electrons.status)
+            cap = length(before)
+            born = [alive[i] && c + i <= cap && after[c + i] == PEM.ALIVE && before[c + i] != PEM.ALIVE for i in eachindex(alive)]
+            kink = alive .& .!born
+            a = fr.atoms
+            for x in (a.extras.pending, a.w, PEM.bound_populations(a.extras, Val(length(p.ionization.levels)))...)
+                k = findfirst(y -> y === x, L)
+                (k === nothing || !haskey(V, k)) && continue
+                vh = Array(V[k]); vh[kink] .= 0; copyto!(V[k], vh)
+                Ad[k] .= ForwardDiff.Dual{PTag}.(A[k], V[k])
+            end
+            println("kinks: no tangent on the $(count(kink)) alive atoms without a birth ($(count(born)) births)")
+        end
+    end
     # Dual arrays not set from the Float32 state (no float leaf there by that path) keep the Dual
     # run's own values
     for k in sort!(collect(keys(Ad)))
@@ -256,9 +283,9 @@ else
     Lp = leaves(st)
     prim = []
     for k in keys(V)
-        haskey(Lp, k) || continue
+        (haskey(Lp, k) && !scratch(k)) || continue
         x, y = Array(ForwardDiff.value.(Ld[k])), Array(Lp[k])
-        n = count(x .!= y)
+        n = count(.!isequal.(x, y))
         n > 0 && push!(prim, (k, n, Float64(maximum(abs.(x .- y)))))
     end
     println("primal values, Dual run against the reverse pass's run: ", isempty(prim) ? "identical on every array" : "$(length(prim)) arrays differ")
