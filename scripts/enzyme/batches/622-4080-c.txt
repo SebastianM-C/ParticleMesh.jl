@@ -1,0 +1,30 @@
+# #622 on the RTX 4080 SUPER, third batch: how much the Float32 derivative of the whole run moves when the
+# trajectory moves by roundoff. The density 1, 2 and 4 Float32 ulps off the base point (a change of the true
+# gradient near 1e-7 relative, and of the trajectory from the plasma's weights on): Dual{1} in each parameter,
+# and the C = 20 reverse at two of the points.
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.07199997 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.07199997 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.07199997 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.07199997 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.07199998 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.07199998 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.07199998 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.07199998 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.07199999 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.07199999 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.07199999 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.07199999 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.072000004 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.072000004 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.072000004 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.072000004 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.07200001 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.07200001 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.07200001 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.07200001 wp=WP-088
+trapped.jl cost method=dual1 dir=1 reps=1 theta=6.0,10.0,80.0,0.07200003 wp=WP-088
+trapped.jl cost method=dual1 dir=2 reps=1 theta=6.0,10.0,80.0,0.07200003 wp=WP-088
+trapped.jl cost method=dual1 dir=3 reps=1 theta=6.0,10.0,80.0,0.07200003 wp=WP-088
+trapped.jl cost method=dual1 dir=4 reps=1 theta=6.0,10.0,80.0,0.07200003 wp=WP-088
+trapped.jl grad C=20 ckpt=host theta=6.0,10.0,80.0,0.07199999 wp=WP-088
+trapped.jl grad C=20 ckpt=host theta=6.0,10.0,80.0,0.072000004 wp=WP-088
