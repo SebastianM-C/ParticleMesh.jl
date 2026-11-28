@@ -236,7 +236,7 @@ else
     # so a tangent on such an atom gives the Dual run a birth the Float32 run does not have (WP-088,
     # #566). No tangent on the pending fraction, weight and bound populations of those atoms
     # (PM_CHECK_KINKS=1 keeps them).
-    let fr = PEM.ionization_frame(st), q = parent_piece(Symbol(piece))
+    let fr = PEM.ionization_frame(st), q = piece == "step" ? :step : parent_piece(Symbol(piece))
         if fr !== nothing && get(ENV, "PM_CHECK_KINKS", "0") != "1" && (kmid + 1) % fr.every == 0 &&
            (q === :step || (q === :ionize && piece != "ionize_nobirth"))
             s = deepcopy(st)
