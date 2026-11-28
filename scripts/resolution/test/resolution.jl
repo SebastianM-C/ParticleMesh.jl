@@ -29,14 +29,14 @@ end
 
 @testset "T-1280 at its defaults the study's problem is the trapped-beam case's, bit for bit [WP-094, WP-065]" begin
     # The study's driver builds the case itself so that it can change what the case fixes; at the case's own settings it must be
-    # the case. The run covers the dopant's section (x from 108), so the ionization's births are in the bits compared.
+    # the case. The run to t = 200 crosses the dopant's section (x from 108 to 132), so the ionization's births are in the bits compared.
     G = GridPPC
     job = merge(G.JOB_DEFAULTS, Dict{String,Any}("ppl" => 8, "id" => "t"))
     cap = G.study_capacity(job)
     a = G.study_problem(G.TCASE.x0, 1.9; ppl = 8, capacity = cap)
     b = G.trapped_problem(G.TCASE.x0...; ppl = 8, capacity = cap)
     @test a.dt == b.dt && a.nsteps == b.nsteps
-    n = ceil(Int, 150 / a.dt)
+    n = ceil(Int, 200 / a.dt)
     ra, rb = short_run(a, G.study_numerics(8, 1), n), short_run(b, G.born_numerics(8), n)
     @test sum(ra.wb) > 0                                   # electrons were born
     @test ra == rb
