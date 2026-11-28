@@ -155,9 +155,13 @@ The `Int32` and `T` extras reuse the sort's core permutation buffers, so they ad
 """
 function flux_extras(::Type{T}, N::Integer) where {T}
     1 <= N <= 3 || throw(ArgumentError("deposit_flux! is implemented for N = 1, 2 and 3, not N = $N"))
-    names = (ntuple(d -> Symbol(:old_cell_, d), N)..., ntuple(d -> Symbol(:old_offset_, d), N)...)
-    return NamedTuple{names}((ntuple(_ -> Int32, N)..., ntuple(_ -> T, N)...))
+    return NamedTuple{flux_extra_names(Val(Int(N)))}((ntuple(_ -> Int32, N)..., ntuple(_ -> T, N)...))
 end
+
+# The names of `flux_extras` at `N` axes.
+flux_extra_names(::Val{1}) = (:old_cell_1, :old_offset_1)
+flux_extra_names(::Val{2}) = (:old_cell_1, :old_cell_2, :old_offset_1, :old_offset_2)
+flux_extra_names(::Val{3}) = (:old_cell_1, :old_cell_2, :old_cell_3, :old_offset_1, :old_offset_2, :old_offset_3)
 
 """
     old_cells(species) -> NTuple{N}, old_offsets(species) -> NTuple{N}
@@ -175,7 +179,7 @@ Callable on the host and in a kernel.
 @inline old_offsets(x::NamedTuple, ::Val{3}) = (x.old_offset_1, x.old_offset_2, x.old_offset_3)
 @doc (@doc old_cells) old_offsets
 
-has_flux_extras(s::Species{N}) where {N} = all(k -> haskey(s.extras, k), keys(flux_extras(eltype(s), N)))
+has_flux_extras(s::Species{N}) where {N} = all(k -> haskey(s.extras, k), flux_extra_names(Val(N)))
 
 "The position of particle `i` before the step, `(cell, offset)`, each one value per axis. Device-callable."
 @inline old_position(s::Species, i) = (map(a -> @inbounds(a[i]), old_cells(s)), map(a -> @inbounds(a[i]), old_offsets(s)))
@@ -544,7 +548,7 @@ function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz:
     st = flux_staggers(stagger, Val(N))
     quantities = flux_quantities(Val(N), quantity_y, quantity_z)
     has_flux_extras(s) ||
-        throw(ArgumentError("deposit_flux! at N = $N reads the old position from the extras of flux_extras(T, $N): $(keys(flux_extras(T, N)))"))
+        throw(ArgumentError("deposit_flux! at N = $N reads the old position from the extras of flux_extras(T, $N): $(flux_extra_names(Val(N)))"))
     gw = maximum(flux_guard_width(shape, st))
     guards(grid) >= gw ||
         throw(ArgumentError("deposit_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))

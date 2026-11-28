@@ -230,13 +230,50 @@ function flux_launches(::Type{T}, ::Val{N}, G, offsets, dims, components, planes
     return launches
 end
 
-# One launch of the per-bin kernel for the ranges `R`. The ranges are known only at run time, so
-# this call is dispatched dynamically; the number of work items is formed behind it, so that what
-# the call allocates does not depend on the grid.
-function launch_flux_patch!(vR::Val, backend, workgroupsize, ws, s, shape, st, frame, n, nb, sx, quantities, cl)
-    item_launcher(flux_patch_kernel!, backend, workgroupsize)(ws.flux_patch, s, ws.seg_start, ws.seg_stop, shape, st, frame, n, sx, quantities,
-                                                              ws.flux_layout, cl, vR; ndrange = prod(nb))
-    return nothing
+"""
+    flux_plan(T, Val(N), dims, components, planes) -> Tuple of (launches, reduces)
+
+What the `Reference()` path runs, per group of components that the patch holds together
+(`flux_patch_groups`), in order: the launches of the patch kernel (`flux_launches`, as a tuple) and
+then one reduction per component, `(C, off)` with `off` where the component's values start in the
+patch. `dims` are the components' node counts (`flux_patch_dims`).
+"""
+function flux_plan(::Type{T}, vN::Val{N}, dims, components, planes) where {T,N}
+    return map(flux_patch_groups(vN)) do G
+        offsets = cumsum((0, map(C -> prod(dims[C]), Base.front(G))...))
+        return (Tuple(flux_launches(T, vN, G, offsets, dims, components, planes)), map(tuple, G, offsets))
+    end
+end
+
+# The default split is a function of the element type, the number of axes and the components'
+# node counts, which are constants where the driver is compiled (they follow from the types of
+# the shape, the staggers and the bins). Declared foldable, the plan is evaluated there, and every
+# launch of the default path is dispatched statically (T-374, T-1317). A split given by keyword is
+# known at run time only: one dynamic dispatch on its plan.
+Base.@assume_effects :foldable default_flux_plan(::Type{T}, vN::Val, dims::NTuple{3,Tuple}) where {T} = flux_plan(T, vN, dims, nothing, nothing)
+@inline flux_plan_for(::Type{T}, vN::Val, dims, ::Nothing, ::Nothing) where {T} = default_flux_plan(T, vN, dims)
+flux_plan_for(::Type{T}, vN::Val, dims, components, planes) where {T} = flux_plan(T, vN, dims, components, planes)
+
+# The groups of the plan `P` in order: a group's launches of the per-bin kernel, then its
+# reductions. The plan is a static parameter, so the ranges of every launch are constants here.
+function run_flux_groups!(::Val{P}, J, c) where {P}
+    P === () && return nothing
+    launches, reduces = first(P)
+    run_flux_patches!(Val(launches), c)
+    for (C, off) in reduces
+        launcher(flux_reduce_kernel!, c.backend, c.workgroupsize)(J[C], c.ws.flux_patch, c.ws.flux_layout, c.nb, c.g, c.lo, Int32.(c.dims[C]),
+                                                                  Int32(off); ndrange = size(J[C]))
+    end
+    return run_flux_groups!(Val(Base.tail(P)), J, c)
+end
+
+# One launch of the per-bin kernel per element of `Rs`, each a tuple of ranges `(C, off, K0, Ks)`.
+function run_flux_patches!(::Val{Rs}, c) where {Rs}
+    Rs === () && return nothing
+    item_launcher(flux_patch_kernel!, c.backend, c.workgroupsize)(c.ws.flux_patch, c.s, c.ws.seg_start, c.ws.seg_stop, c.shape, c.st, c.frame,
+                                                                  c.n, c.sx, c.quantities, c.ws.flux_layout, c.cl, Val(first(Rs));
+                                                                  ndrange = prod(c.nb))
+    return run_flux_patches!(Val(Base.tail(Rs)), c)
 end
 
 function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, quantities, workgroupsize, components, planes) where {N}
@@ -260,15 +297,7 @@ function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, 
     frame = bin_frame(ws.bins)
     cl = closing(frame, Val(N))
     dims = flux_patch_dims(shape, st, ws.bins)
-    for G in flux_patch_groups(Val(N))
-        offsets = cumsum((0, map(C -> prod(dims[C]), Base.front(G))...))
-        for R in flux_launches(T, Val(N), G, offsets, dims, components, planes)
-            launch_flux_patch!(Val(R), backend, workgroupsize, ws, s, shape, st, frame, n, nb, sx, quantities, cl)
-        end
-        for (C, off) in zip(G, offsets)
-            launcher(flux_reduce_kernel!, backend, workgroupsize)(J[C], ws.flux_patch, ws.flux_layout, nb, g, lo, Int32.(dims[C]), Int32(off);
-                                                                  ndrange = size(J[C]))
-        end
-    end
+    plan = flux_plan_for(T, Val(N), dims, components, planes)
+    run_flux_groups!(Val(plan), J, (; backend, workgroupsize, ws, s, shape, st, frame, n, nb, g, lo, sx, quantities, cl, dims))
     return J
 end

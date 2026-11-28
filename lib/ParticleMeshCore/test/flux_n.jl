@@ -1,4 +1,4 @@
-# WP-097, the one flux deposition over N: T-1310 to T-1315. The species, grids and quantities are
+# WP-097, the one flux deposition over N: T-1310 to T-1315 and T-1317 (T-1316 is their rerun on CUDA, gpu.jl). The species, grids and quantities are
 # those of the flux tests per N (flux_cases.jl, flux2d_cases.jl, flux3d_cases.jl), on grids with 3
 # guards, which every shape, stagger and bins choice below can take.
 
@@ -15,6 +15,8 @@ flux_keywords(::Val{3}) = (;)
 stencil_quantities(::Val{1}) = Q1
 stencil_quantities(::Val{2}) = Q2
 stencil_quantities(::Val{3}) = Q3
+"The deposition modes (flux.jl's `MODES`, which a group without that file does not load)."
+const MODES_N = (Reference(), Fast())
 "One stagger on every axis."
 staggers(::Val{N}, st) where {N} = ntuple(_ -> st, N)
 
@@ -177,6 +179,16 @@ end
     @test FL(D3, Val(3), (2,), (0,), ((4, 5, 5), (5, 4, 5), (5, 5, 4)), nothing, nothing) == [((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)]
     @test ParticleMeshCore.flux_patch_groups(Val(1)) == ParticleMeshCore.flux_patch_groups(Val(2)) == ((1, 2, 3),)
     @test ParticleMeshCore.flux_patch_groups(Val(3)) == ((1,), (2,), (3,))
+    # the plan: per group of components the patch holds together, its launches and then its reductions (component, offset)
+    FP = ParticleMeshCore.flux_plan
+    @test FP(Float32, Val(1), ((5,), (6,), (6,)), nothing, nothing) == (((((1, 0, 0, 5), (2, 5, 0, 6), (3, 11, 0, 6)),), ((1, 0), (2, 5), (3, 11))),)
+    @test FP(Float64, Val(2), ((6, 6), (6, 6), (6, 6)), 2, nothing) ==
+          (((((1, 0, 0, 36), (2, 36, 0, 36)), ((3, 72, 0, 36),)), ((1, 0), (2, 36), (3, 72))),)
+    d3 = ((4, 5, 5), (5, 4, 5), (5, 5, 4))
+    @test FP(D3, Val(3), d3, nothing, nothing) == (((((1, 0, 0, 40),), ((1, 0, 40, 40),), ((1, 0, 80, 20),)), ((1, 0),)),
+                                                   ((((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)), ((2, 0),)),
+                                                   ((((3, 0, 0, 50),), ((3, 0, 50, 50),)), ((3, 0),)))
+    @test ParticleMeshCore.default_flux_plan(D3, Val(3), d3) === FP(D3, Val(3), d3, nothing, nothing)
 end
 
 # One work item per slot: store a position as the old one and read it back.
@@ -285,4 +297,33 @@ end
         frame in (ParticleMeshCore.CellFrame(), ParticleMeshCore.ParticleFrame(), ParticleMeshCore.BinFrame(NodeBins(shape, st)))
         @test isempty(stencil_calls(T, shape, (st,), frame, Q1))
     end
+end
+
+if isempty(VERSION.prerelease)
+    @eval using JET
+    @testset "T-1317 deposit_flux! runs without runtime dispatch in its default launch split at N = 1, 2 and 3, Reference() and Fast(), Float32 and Dual{Float32,3}; a split given by keyword costs the one dispatch on its plan [A8, WP-097]" begin
+        for N in 1:3, T in (Float32, D3), shape in SHAPES, bins in (CellBins(), NodeBins(shape, staggers(Val(N), Node())))
+            vN = Val(N)
+            grid = flux_grid_n(vN, T)
+            s = flux_species_n(vN, T, grid)
+            st = staggers(vN, Node())
+            ws = Workspace(s, grid; flux = (shape, st), bins)
+            J = ntuple(_ -> field(backend, T, grid), 3)
+            dt = T(basetype(T)(1 // 4))
+            kw = flux_keywords(vN)
+            types = (typeof(J), typeof(s), typeof(grid), typeof(ws))
+            for mode in MODES_N
+                flux = (J, s, grid, ws) -> deposit_flux!(mode, J..., s, shape, st, grid, ws; dt, kw...)
+                rep = JET.report_opt(flux, types; target_modules = (ParticleMeshCore,))
+                reports = JET.get_reports(rep)
+                isempty(reports) || (println("N = $N, $T, $shape, $bins, $mode"); show(stdout, MIME"text/plain"(), rep))
+                @test isempty(reports)
+            end
+            # by keyword the ranges are run-time values: the plan is dispatched on once
+            split = (J, s, grid, ws) -> deposit_flux!(Reference(), J..., s, shape, st, grid, ws; dt, kw..., components = 1)
+            @test !isempty(JET.get_reports(JET.report_opt(split, types; target_modules = (ParticleMeshCore,))))
+        end
+    end
+else
+    println("T-1317 skipped: JET runs on released Julia versions only (this is $(VERSION))")
 end

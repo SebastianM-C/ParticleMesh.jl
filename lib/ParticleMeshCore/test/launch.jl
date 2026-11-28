@@ -143,10 +143,11 @@ struct OtherBackend <: KernelAbstractions.Backend end
         refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
         return [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
     end
-    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Vararg{Any,12}})
-    driver = launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}})
-    @test (:launcher, :flux_reduce_kernel!) in driver
-    @test any(l -> l[1] === :launch_flux_patch!, driver)
+    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.run_flux_patches!, Tuple{Val,Any})
+    groups = launches(ParticleMeshCore.run_flux_groups!, Tuple{Val,Any,Any})
+    @test (:launcher, :flux_reduce_kernel!) in groups
+    @test any(l -> l[1] === :run_flux_patches!, groups)
+    @test any(l -> l[1] === :run_flux_groups!, launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}}))
     # The default launch of the Reference flux gives the bits of a fixed size, for the Dual of #442 too.
     D2 = Dual{Nothing,Float64,2}
     st = (Node(), Node())
