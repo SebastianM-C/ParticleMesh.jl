@@ -343,7 +343,7 @@ The quantities are `deposit_flux!`'s: one for each component out of the resolved
 the others (checked alike). `components` and `planes`, the `Reference()` path's split into
 launches, take no part: the pullback reads `J̄` per particle.
 """
-function flux_pullback!(s̄::Species{N}, J̄x, J̄y, J̄z, s::Species{N}, shape::Shape, stagger::Union{Stagger,NTuple{N,Stagger}},
+function flux_pullback!(s̄::Species{N}, J̄x, J̄y, J̄z, s::Species{N}, shape::Shape, stagger::Union{Stagger,Tuple{Vararg{Stagger}}},
                         grid::PeriodicGrid{N}; dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing,
                         components = nothing, planes = nothing) where {N}
     st = flux_staggers(stagger, Val(N))

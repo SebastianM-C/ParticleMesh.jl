@@ -227,9 +227,12 @@ end
 end
 
 @testset "T-1314 deposit_flux! is one method over N with one set of argument checks: ρ's stagger per axis, a quantity for each component out of the resolved space and for no other, a flux workspace for Reference, the launch split [A9, WP-097]" begin
+    # one definition each (a default argument and a kernel's constructors are methods of the same line)
+    definitions(f) = length(unique(m -> (m.file, m.line), methods(f)))
     @test length(methods(deposit_flux!)) == 1
-    @test length(methods(ParticleMeshCore.flux_stencil)) == 1
-    @test length(methods(ParticleMeshCore.flux_patch_kernel!)) == length(methods(ParticleMeshCore.flux_reduce_kernel!)) == 1
+    @test definitions(ParticleMeshCore.flux_stencil) == 1
+    @test definitions(ParticleMeshCore.flux_patch_kernel!) == definitions(ParticleMeshCore.flux_reduce_kernel!) == 1
+    @test definitions(ParticleMeshCore.flux_atomic_kernel!) == 1
     for N in 1:3
         vN = Val(N)
         grid = flux_grid_n(vN, Float64)

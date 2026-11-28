@@ -116,19 +116,29 @@ end
 """
     flux_abs(c, shape, stagger) -> (Ax, Ay, Az)
 
-Per face and node, Σ|contribution| of the flux of `c.s`, computed on the host from the engine's
-per-particle stencil (`ParticleMeshCore.flux_stencil`): the scale of T-113's per-face bound.
+Per face and node, the scale of T-113's bound, on the host from the engine's per-particle stencil
+(`ParticleMeshCore.flux_stencil`): the sum over the particles of the particle's |contribution|
+there, and of its largest |contribution| on a face past its own frame where its cell frame holds
+the prefix sum of all its weight changes. `Fast()` adds in the particle's frame and leaves that
+face out, and the value there is roundoff of the particle's contribution, so the scale is the
+particle's (`flux_abs_2d` at `N = 2` does this for every node outside the particle's frame).
 """
 function flux_abs(c, shape, stagger)
     (; grid, s, dt) = c
     T = eltype(s)
     A = ntuple(_ -> zeros(basetype(T), length(c.Jx)), 3)
     n, g = Int32(ncells(grid)), guards(grid)
+    sx = (cellsize(grid) / dt,)
     for i in 1:capacity(s)
         s.status[i] == ParticleMeshCore.ALIVE || continue
-        lo, _, J = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), (cellsize(grid) / dt,), Q1, ParticleMeshCore.ParticleFrame())
-        for (d, j) in enumerate(J), k in eachindex(j)
-            A[d][s.cell[1][i] + lo[1] + k - 1 + g] += absmax(j[k])
+        lo, _, J = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1)
+        lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1, ParticleMeshCore.ParticleFrame())
+        for (d, j) in enumerate(J)
+            m = maximum(absmax, j)
+            for k in eachindex(j)
+                shared = 0 <= lo[1] + k - 1 - lp[1] < ext[d][1]      # the node is in the particle's own frame too
+                A[d][s.cell[1][i] + lo[1] + k - 1 + g] += shared ? absmax(j[k]) : iszero(j[k]) ? zero(m) : m
+            end
         end
     end
     return A

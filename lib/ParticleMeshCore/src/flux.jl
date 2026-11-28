@@ -538,7 +538,7 @@ where it takes as many slabs as fit `FLUX_PATCH_BYTES`: a wide element type does
 component in registers). `Fast()` ignores both, except where it falls back to `Reference()`.
 """
 function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, s::Species{N}, shape::Shape,
-                       stagger::Union{Stagger,NTuple{N,Stagger}}, grid::PeriodicGrid{N}, ws::Workspace;
+                       stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Workspace;
                        dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing, components = nothing,
                        planes = nothing) where {T,N}
     st = flux_staggers(stagger, Val(N))

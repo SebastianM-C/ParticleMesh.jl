@@ -22,7 +22,8 @@ where a launch of the per-bin kernel can then sum all of them in one pass over t
 particles, and one at a time at `N = 3`, where one component's patch (100 to 180 values per bin at
 order 2) is already most of a state's memory (#557).
 """
-flux_patch_groups(::Val{N}) where {N} = N == 3 ? ((1,), (2,), (3,)) : ((1, 2, 3),)
+flux_patch_groups(::Val) = ((1, 2, 3),)
+flux_patch_groups(::Val{3}) = ((1,), (2,), (3,))
 
 "The node counts per axis of the three components in the frame of `bins` (`flux_dims`)."
 function flux_patch_dims(shape::Shape, st::NTuple{N,Stagger}, bins = CellBins()) where {N}
@@ -42,7 +43,7 @@ at `N = 3` the largest component's, `(M₁ - 1)·M₂·M₃` and cyclically (100
 """
 function flux_patch_values(shape::Shape, st::NTuple{N,Stagger}, bins = CellBins()) where {N}
     D = flux_patch_dims(shape, st, bins)
-    return maximum(G -> sum(C -> prod(D[C]), G), flux_patch_groups(Val(N)))
+    return max(map(G -> sum(map(C -> prod(D[C]), G)), flux_patch_groups(Val(N)))...)
 end
 flux_patch_values(shape::Shape, st, bins = CellBins()) = throw(ArgumentError("flux scratch takes ρ's stagger, one per axis, got $st"))
 

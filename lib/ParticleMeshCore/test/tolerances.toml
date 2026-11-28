@@ -119,15 +119,15 @@ status = "proposed"
 quantity = "Jy of deposit_flux! against deposit! of q·w·u_y at zero displacement, on the CPU backend: the same terms, summed per bin and then over the bins by the flux and per node by deposit!"
 scale = "max|ρy|"
 C = 8
-measured = { Float32 = 2.97 }
+measured = { Float32 = 1.71, Float64 = 1.92, "Dual{Float32,3}" = 2.97 }
 status = "proposed"
 
 ["T-113"]
 quantity = "per face and node difference of Reference and Fast Jx, Jy, Jz"
-scale = "Σ|contributions| per face (4000 particles on 10 cells)"
+scale = "per face and node, Σ over the particles of the particle's |contribution| there, or of its largest |contribution| on a face past its own frame where the cell frame holds its roundoff tail, the prefix sum of all its weight changes (4000 particles on 10 cells): Fast() adds in the particle's frame and leaves that face out"
 C = 32
-measured = { Float32 = 1.88, Float64 = 2.04 }
-status = "proposed: measured with 4 threads; on one thread the atomics add in the sorted slot order and the difference is 0"
+measured = { Float32 = 1.33, Float64 = 1.79 }
+status = "proposed: measured with 4 threads and with 1, the same values; Reference() sums per bin and then over the bins, Fast() per node"
 
 ["T-114"]
 quantity = "partials of Jx, Jy, Jz from Dual weights against the Float64 flux of the partials"
@@ -584,4 +584,5 @@ status = "proposed; not measured on a device yet"
 quantity = "at N = 1, a Jx value of a cell's or a node bin's frame past the particle's own frame: the prefix sum of all weight changes"
 scale = "|q·w·Δx/Δt| per particle"
 C = 8
+measured = { Float32 = 1.0, Float64 = 0.844, "Dual{Float32,3}" = 1.08 }
 status = "proposed"

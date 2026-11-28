@@ -441,8 +441,10 @@ function body_T840(be)
         shared, zeros_ok, tails, worst = true, true, 0, 0.0
         for i in 1:capacity(s)
             s.status[i] == ParticleMeshCore.ALIVE || continue
-            (lo, M, JC), (f, MP, JP) = frames[i]
-            @test MP == (P + 2, P + 2) && map(length, JP) == ((P + 1) * (P + 2), (P + 2) * (P + 1), (P + 2)^2)
+            (lo, D, JC), (f, DP, JP) = frames[i]
+            M = D[1]                                           # the cell frame keeps every column at N = 2
+            @test D == (M, M, M) && map(length, JC) == map(prod, D)
+            @test DP == ((P + 1, P + 2), (P + 2, P + 1), (P + 2, P + 2)) && map(length, JP) == map(prod, DP)
             @test all(d -> lo[d] <= f[d] && f[d] + P + 1 <= lo[d] + M[d] - 1, 1:2)
             for c in 1:3
                 R = (P + 2 - (c == 1), P + 2 - (c == 2))      # the particle frame's rows of this component
