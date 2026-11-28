@@ -79,7 +79,7 @@ end
 # N = 1: Jx = -(q·w·sx)·P on the P + 1 nodes of the prefix sums, Jy, Jz = quantity·A on P + 2.
 @inline function flux_gather_particle(s, i, Ex, Ey, Ez, shape::Shape, st::Stagger, n::NTuple{1,Int32}, g::Int32, sx)
     T = eltype(s.offset[1])
-    @inbounds f, Wo, Wn = flux_axis_frame(shape, st, s.cell[1][i], s.offset[1][i], s.extras.old_cell[i], s.extras.old_offset[i], n[1])
+    @inbounds f, Wo, Wn = flux_axis_frame(shape, st, s.cell[1][i], s.offset[1][i], s.extras.old_cell_1[i], s.extras.old_offset_1[i], n[1])
     p = Base.front(prefix_sums(map(-, Wn, Wo)))
     A = map((a, b) -> (a + b) / 2, Wo, Wn)
     @inbounds base = s.cell[1][i] + f + g
@@ -104,8 +104,7 @@ end
     T = eltype(s.offset[1])
     c = particle_cell(s, i, Val(2))
     δ = particle_offset(s, i, Val(2))
-    c0 = old_cell_2d(s, i)
-    δ0 = old_offset_2d(s, i)
+    c0, δ0 = old_position(s, i)
     f1, Wo1, Wn1 = flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     f2, Wo2, Wn2 = flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     D1, D2 = map(-, Wn1, Wo1), map(-, Wn2, Wo2)
@@ -144,8 +143,7 @@ end
     T = eltype(s.offset[1])
     c = particle_cell(s, i, Val(3))
     δ = particle_offset(s, i, Val(3))
-    c0 = old_cell_3d(s, i)
-    δ0 = old_offset_3d(s, i)
+    c0, δ0 = old_position(s, i)
     # Each axis written out: `st` may mix staggers, and a closure over the axis would index it dynamically.
     fr = (flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1]), flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2]),
           flux_axis_frame(shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3]))

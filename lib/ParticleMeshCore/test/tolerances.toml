@@ -115,6 +115,13 @@ C = 16
 measured = { Float32 = 0.0638, Float64 = 0.101, "Dual{Float32,3}" = 0.86 }
 status = "proposed"
 
+["T-112 zero displacement"]
+quantity = "Jy of deposit_flux! against deposit! of q·w·u_y at zero displacement, on the CPU backend: the same terms, summed per bin and then over the bins by the flux and per node by deposit!"
+scale = "max|ρy|"
+C = 8
+measured = { Float32 = 2.97 }
+status = "proposed"
+
 ["T-113"]
 quantity = "per face and node difference of Reference and Fast Jx, Jy, Jz"
 scale = "Σ|contributions| per face (4000 particles on 10 cells)"
@@ -249,7 +256,7 @@ status = "proposed"
 # and `sin` are CUDA's.
 
 ["T-190 T-112 zero displacement"]
-quantity = "Jy of deposit_flux! against deposit! of q·w·u_y at zero displacement, on CUDA (the CPU bound is 2)"
+quantity = "Jy of deposit_flux! against deposit! of q·w·u_y at zero displacement, on CUDA (the CPU bound is T-112 zero displacement)"
 scale = "max|ρy|"
 C = 4
 measured = { "Float32 on CUDABackend" = 2.76, "Float64 on CUDABackend" = 1.84, "Dual{Float32,3} on CUDABackend" = 0.991 }
@@ -563,4 +570,18 @@ quantity = "chain rule of Enzyme's reverse mode through the N = 3 flux rule (dep
 scale = "Σ|ȳ·J·v| over the output's entries"
 C = 16
 measured = { Float64 = 0.235 }
+status = "proposed"
+
+# WP-097: the one flux deposition over N (T-1310, T-1311).
+
+["T-1310"]
+quantity = "per node, the device's Reference flux against the host's sums in the stated order (per bin in slot order, then the bins in increasing index), N = 1, 2, 3; on the CPU backend the two are the same bits and nothing is measured"
+scale = "per node, the sum of the magnitudes of the values in the same order"
+C = 8
+status = "proposed; not measured on a device yet"
+
+["T-1311"]
+quantity = "at N = 1, a Jx value of a cell's or a node bin's frame past the particle's own frame: the prefix sum of all weight changes"
+scale = "|q·w·Δx/Δt| per particle"
+C = 8
 status = "proposed"

@@ -172,12 +172,9 @@ after_substep!(L::LayerFactors, mp, f, grid, ::EStep, wgs) = absorb_e!(L, f, wgs
 # n_d ≥ 3). After the current of that last move is deposited, the slot is marked free; it keeps its
 # data, every kernel skips it, and the next sort moves it behind the alive particles. `axes` are
 # the open axes, as a tuple of `Val`s.
-@inline old_cell(x, ::Val{1}) = x.old_cell_1
-@inline old_cell(x, ::Val{2}) = x.old_cell_2
-@inline old_cell(x, ::Val{3}) = x.old_cell_3
 @inline crossed(s, i, ::Tuple{}) = false
 @inline crossed(s, i, axes::Tuple) =
-    (vd = first(axes); d = axis_of(vd); @inbounds abs(s.cell[d][i] - old_cell(s.extras, vd)[i]) > Int32(1)) || crossed(s, i, Base.tail(axes))
+    (vd = first(axes); d = axis_of(vd); @inbounds abs(s.cell[d][i] - old_cells(s)[d][i]) > Int32(1)) || crossed(s, i, Base.tail(axes))
 
 @kernel function retire_kernel!(s, axes)
     i = @index(Global, Linear)

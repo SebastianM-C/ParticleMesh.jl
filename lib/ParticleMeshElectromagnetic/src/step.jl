@@ -102,46 +102,22 @@ end
     return (c′,), (δ′,)
 end
 
-# The position before the move, where the engine's `deposit_flux!` reads it: the extras of
-# `flux_extras(T, N)`, whose names are the engine's per N.
-@inline function store_old!(x, i, c::NTuple{1}, δ::NTuple{1})
-    @inbounds x.old_cell[i] = c[1]
-    @inbounds x.old_offset[i] = δ[1]
-    return nothing
-end
-@inline function store_old!(x, i, c::NTuple{2}, δ::NTuple{2})
-    @inbounds x.old_cell_1[i] = c[1]
-    @inbounds x.old_cell_2[i] = c[2]
-    @inbounds x.old_offset_1[i] = δ[1]
-    @inbounds x.old_offset_2[i] = δ[2]
-    return nothing
-end
-@inline function store_old!(x, i, c::NTuple{3}, δ::NTuple{3})
-    @inbounds x.old_cell_1[i] = c[1]
-    @inbounds x.old_cell_2[i] = c[2]
-    @inbounds x.old_cell_3[i] = c[3]
-    @inbounds x.old_offset_1[i] = δ[1]
-    @inbounds x.old_offset_2[i] = δ[2]
-    @inbounds x.old_offset_3[i] = δ[3]
-    return nothing
-end
-
 @inline function set_position!(s, i, c::NTuple{N}, δ::NTuple{N}) where {N}
     ntuple(d -> (@inbounds s.cell[d][i] = c[d]; @inbounds s.offset[d][i] = δ[d]; nothing), Val(N))
     return nothing
 end
 
-# Store the old position per axis (the extras deposit_flux! reads), push the momentum in Eⁿ, Bⁿ at
-# xⁿ, and move the particle by Δt·u_d/γ along each resolved axis (less than one cell per axis below
-# the Courant limit, as deposit_flux! requires). One kernel over N: at N = 1 the cell, the offset,
-# `dt_dx` and `n` are 1-tuples, and the gather (`fields_at`), the move (`moved`) and the extras
-# (`store_old!`) are its three leaves that are per N.
+# Store the old position per axis (the engine's `store_old_position!`, where deposit_flux! reads
+# it), push the momentum in Eⁿ, Bⁿ at xⁿ, and move the particle by Δt·u_d/γ along each resolved axis
+# (less than one cell per axis below the Courant limit, as deposit_flux! requires). One kernel over
+# N: at N = 1 the cell, the offset, `dt_dx` and `n` are 1-tuples, and the gather (`fields_at`) and
+# the move (`moved`) are its two leaves that are per N.
 @kernel function push_kernel!(s, f, pusher, shape, g::Int32, qm_h, dt_dx::NTuple{N}, n::NTuple{N,Int32}) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
         c = particle_cell(s, i, Val(N))
         δ = particle_offset(s, i, Val(N))
-        store_old!(s.extras, i, c, δ)
+        store_old_position!(s, i, c, δ)
         E, B = fields_at(f, c, δ, shape, g)
         u = push_momentum(pusher, (s.u[1][i], s.u[2][i], s.u[3][i]), E, B, qm_h)
         s.u[1][i] = u[1]
@@ -346,8 +322,8 @@ Base.eltype(::EMState{N,T}) where {N,T} = T
 
 Allocate the state of `problem` (an [`EMProblem`](@ref)) for `numerics`: the grid with
 [`em_guard_width`](@ref) guards, one species per [`SpeciesDescription`](@ref) at capacity
-`cells·ppc` with the extras `(old_cell = Int32, old_offset = T)` that `deposit_flux!` reads,
-the workspaces, the fields, and the default [`HistoryRecorder`](@ref) for `problem.kmode` and
+`cells·ppc` with the extras `flux_extras(T, 1)` that `deposit_flux!` reads, the workspaces (with
+the patches of the `Reference()` flux deposition), the fields, and the default [`HistoryRecorder`](@ref) for `problem.kmode` and
 `problem.nsteps` steps, recording every `every` steps the groups of `record`
 ([`RECORD_GROUPS`](@ref); `record = ()` records nothing). The particles are loaded by [`initialize!`](@ref). Throws an
 `ArgumentError` naming the limit unless `problem.dt < courant_limit(numerics.solver, grid)`
@@ -364,9 +340,10 @@ function EMState(problem::EMProblem{1,T}, numerics::EMNumerics; backend = CPU(),
     grid = PeriodicGrid(n, problem.length / n, em_guard_width(numerics.shape, numerics.solver))
     check_courant(numerics.solver, grid, problem.dt)
     species = map(problem.species) do d
-        Species(backend, T, n * d.ppc; q = d.charge, m = d.mass, extras = (old_cell = Int32, old_offset = T))
+        Species(backend, T, n * d.ppc; q = d.charge, m = d.mass, extras = flux_extras(T, 1))
     end
-    ws = map(s -> Workspace(s, grid; append = sort_append(numerics, 0), bins = sort_bins(numerics, Val(1))), species)
+    flux = numerics.current isa Esirkepov ? (numerics.shape, rho_stagger(Val(1))) : nothing
+    ws = map(s -> Workspace(s, grid; flux, append = sort_append(numerics, 0), bins = sort_bins(numerics, Val(1))), species)
     recorder = HistoryRecorder(backend, T, grid, problem.length, problem.kmode, problem.nsteps; workgroupsize = numerics.workgroupsize, every,
                                record)
     check_gather(numerics.gather, numerics.shape, grid)
@@ -737,9 +714,8 @@ counterpart: the kinetic energy (`kinetic!`: a deposited density at N = 1, sums 
 of particle slots at N = 2 and 3), in `initialize!` the initial field, and the move of a particle
 (`moved`: on a device the N-tuple form rounds a dual's new offset otherwise than the 1D form).
 Besides them N enters through the engine's conventions only: its 1D gather on a bare stagger
-(`fields_at`), the names of the extras that hold the old position (`store_old!`), a bare stagger
-in the 1D depositions (`rho_stagger`), and which components of the current are per-particle
-quantities (`transverse_currents`).
+(`fields_at`), a bare stagger in the 1D depositions (`rho_stagger`), and which components of the
+current are per-particle quantities (`transverse_currents`).
 """
 function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     check_params(st, p)

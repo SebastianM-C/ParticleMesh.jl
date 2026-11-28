@@ -148,10 +148,7 @@ end
         s.cell[2][i] = c2
         s.offset[1][i] = δ1
         s.offset[2][i] = δ2
-        s.extras.old_cell_1[i] = c1
-        s.extras.old_cell_2[i] = c2
-        s.extras.old_offset_1[i] = δ1
-        s.extras.old_offset_2[i] = δ2
+        store_old_position!(s, i, (c1, c2), (δ1, δ2))
         s.u[1][i] = u0[1]
         s.u[2][i] = u0[2]
         s.u[3][i] = u0[3]

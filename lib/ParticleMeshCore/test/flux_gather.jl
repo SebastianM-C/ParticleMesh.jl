@@ -39,7 +39,7 @@ function transpose_case(::Type{T}, N, mode, shape, st; bins = CellBins(), be = C
     if N == 1
         grid = PeriodicGrid(10, basetype(T)(1 // 2), g)
         s = moved_species(T, grid, 400; seed, maxstep, dead = (40, 41, 300))
-        ws = Workspace(s, grid; bins)
+        ws = Workspace(s, grid; bins, flux = (shape, dep_st))
         effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws)
         J = fields3(T, grid)
         on(be, deposit_flux!, mode, J..., s, shape, dep_st, grid, ws; dt = T(dt), quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -136,9 +136,8 @@ soff(::Center) = 0.5
 
 "Particle `i`'s old cell, old offset and move in cells along axis `d` (`d = 0` at N = 1), from the extras (the move unwrapped across the seam)."
 function old_and_move_parts(s, i, d, n)
-    c0, δ0 = d == 0 ? (s.extras.old_cell[i], s.extras.old_offset[i]) :
-             (getfield(s.extras, Symbol(:old_cell_, d))[i], getfield(s.extras, Symbol(:old_offset_, d))[i])
     a = max(d, 1)
+    c0, δ0 = old_cells(s)[a][i], old_offsets(s)[a][i]
     e = mod(s.cell[a][i] - c0 + 1, n) - 1
     return (c0, Float64(value_of(δ0)), e + Float64(value_of(s.offset[a][i])) - Float64(value_of(δ0)))
 end

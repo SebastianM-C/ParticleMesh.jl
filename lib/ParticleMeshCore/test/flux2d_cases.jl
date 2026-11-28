@@ -11,13 +11,8 @@ flux_g2(shape, st) = maximum(flux_guard_width(shape, st))
 
 "The module-supplied quantity of Jz in the 2D tests: q·w·u₂ (`ChargeUy2`; 2D species keep the id in u₃)."
 const QZ2 = ChargeUy2()
-
-"Store the current position of every slot as the old one (the 2D extras of `flux_extras`)."
-function store_old_2d!(s)
-    copyto!(s.extras.old_cell_1, s.cell[1]); copyto!(s.extras.old_cell_2, s.cell[2])
-    copyto!(s.extras.old_offset_1, s.offset[1]); copyto!(s.extras.old_offset_2, s.offset[2])
-    return s
-end
+"The quantities of the three components in the 2D flux tests, as `ParticleMeshCore.flux_stencil` takes them."
+const Q2 = (NQ, NQ, QZ2)
 
 """
     flux_species_2d(T, grid, np; seed, maxstep = 9/10, dead = DEAD2, axes = (true, true))
@@ -37,7 +32,7 @@ function flux_species_2d(::Type{T}, grid, np; seed = 3, maxstep = 9 / 10, dead =
     s.offset[1][1], s.offset[2][1] = seeded(T, 15 / 16), seeded(T, 15 / 16)
     s.offset[1][2], s.offset[2][2] = seeded(T, 1 / 16), seeded(T, 1 / 16)
     foreach(i -> i <= capacity(s) && (s.status[i] = ParticleMeshCore.FREE), dead)
-    store_old_2d!(s)
+    store_old!(s)
     maxstep == 0 && return s
     for i in 1:np
         Δ = i == 1 ? (1 / 8, 1 / 8) : i == 2 ? (-1 / 8, -1 / 8) : (maxstep * (2nextu() - 1), maxstep * (2nextu() - 1))
@@ -47,16 +42,6 @@ function flux_species_2d(::Type{T}, grid, np; seed = 3, maxstep = 9 / 10, dead =
         s.offset[1][i], s.offset[2][i] = δ
     end
     return s
-end
-
-"A copy of the 2D species `s` without extras whose positions are the old ones (for ρ_old)."
-function at_old_positions_2d(s)
-    o = Species(backend, eltype(s), capacity(s); q = s.q, m = s.m, N = 2)
-    copyto!(o.cell[1], s.extras.old_cell_1); copyto!(o.cell[2], s.extras.old_cell_2)
-    copyto!(o.offset[1], s.extras.old_offset_1); copyto!(o.offset[2], s.extras.old_offset_2)
-    foreach(copyto!, o.u, s.u)
-    copyto!(o.w, s.w); copyto!(o.status, s.status); copyto!(o.count, s.count)
-    return o
 end
 
 "Three fresh fields on `grid`."
@@ -88,7 +73,7 @@ function continuity_case_2d(::Type{T}, mode, shape, st; np = 400, seed = 3, work
                             dt = basetype(T)(1 // 4), bins = CellBins()) where {T}
     grid = grid2(T, flux_g2(shape, st))
     s = flux_species_2d(T, grid, np; seed)
-    ρold = deposited_2d(Reference(), at_old_positions_2d(s), shape, st, grid; be)
+    ρold = deposited_2d(Reference(), at_old_positions(s), shape, st, grid; be)
     ws = Workspace(s, grid; flux = (shape, st), bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
     ρnew = on(be, deposit!, mode, field(backend, T, grid), s, shape, st, grid, ws)
@@ -143,14 +128,13 @@ function flux_abs_2d(s, shape, st, grid, dt)
     sx = cellsize(grid) ./ dt
     for i in 1:capacity(s)
         s.status[i] == ParticleMeshCore.ALIVE || continue
-        lo, M, J = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, QZ2)
-        lp, Mp, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, QZ2, ParticleMeshCore.ParticleFrame())
+        lo, D, J = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2)
         # the particle frame's extent per component: one node fewer along the component's own axis
-        ext = ((Mp[1] - 1, Mp[2]), (Mp[1], Mp[2] - 1), Mp)
+        lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2, ParticleMeshCore.ParticleFrame())
         for d in 1:3
             m = maximum(absmax, J[d])
             for k in eachindex(J[d])
-                k1, k2 = mod1(k, M[1]), (k - 1) ÷ M[1] + 1
+                k1, k2 = mod1(k, D[d][1]), (k - 1) ÷ D[d][1] + 1
                 r1, r2 = lo[1] + k1 - 1 - lp[1], lo[2] + k2 - 1 - lp[2]      # the node in the particle's frame
                 shared = 0 <= r1 < ext[d][1] && 0 <= r2 < ext[d][2]
                 A[d][s.cell[1][i] + lo[1] + k1 - 1 + g, s.cell[2][i] + lo[2] + k2 - 1 + g] += shared ? absmax(J[d][k]) : m

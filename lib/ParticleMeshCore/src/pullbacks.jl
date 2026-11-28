@@ -172,7 +172,7 @@ end
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
         T = eltype(s.w)
-        c, δ, c0, δ0 = s.cell[1][i], s.offset[1][i], s.extras.old_cell[i], s.extras.old_offset[i]
+        c, δ, c0, δ0 = s.cell[1][i], s.offset[1][i], s.extras.old_cell_1[i], s.extras.old_offset_1[i]
         f, Wo, Wn = flux_axis_frame(shape, st, c, δ, c0, δ0, n)
         dWo, dWn = flux_axis_slopes(shape, st, c, δ, c0, δ0, n)
         A = map((a, b) -> (a + b) / 2, Wo, Wn)
@@ -185,8 +185,8 @@ end
         pullback_quantity!(s̄, quantity_y, s, i, Y)
         pullback_quantity!(s̄, quantity_z, s, i, Z)
         s̄.offset[1][i] += kx * lin1(front_prefix(dWn), Ēx, b, T) + qy * lin1(halve(dWn), Ēy, b, T) + qz * lin1(halve(dWn), Ēz, b, T)
-        s̄.extras.old_offset[i] += -(kx * lin1(front_prefix(dWo), Ēx, b, T)) + qy * lin1(halve(dWo), Ēy, b, T) +
-                                  qz * lin1(halve(dWo), Ēz, b, T)
+        s̄.extras.old_offset_1[i] += -(kx * lin1(front_prefix(dWo), Ēx, b, T)) + qy * lin1(halve(dWo), Ēy, b, T) +
+                                    qz * lin1(halve(dWo), Ēz, b, T)
     end
 end
 
@@ -201,8 +201,7 @@ end
         T = eltype(s.w)
         c = particle_cell(s, i, Val(2))
         δ = particle_offset(s, i, Val(2))
-        c0 = old_cell_2d(s, i)
-        δ0 = old_offset_2d(s, i)
+        c0, δ0 = old_position(s, i)
         f1, Wo1, Wn1 = flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
         f2, Wo2, Wn2 = flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
         dWo1, dWn1 = flux_axis_slopes(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
@@ -266,7 +265,7 @@ end
 @inline lin3c(vC::Val, x, y, z, a, b, ::Type{T}) where {T} = lin3(in_axis_order(vC, x, y, z)..., a, b, T)
 
 # Component C of the 3D flux, with `a < b` its other axes, is J_C = k_C·P_C ⊗ (A_a ⊗ A_b + ΔS_a ⊗ ΔS_b/12)
-# with k_C = -(q·w·sx_C) and P_C the prefix sums of ΔS_C (flux3d.jl). With `G` its adjoint read on
+# with k_C = -(q·w·sx_C) and P_C the prefix sums of ΔS_C (`Along`, flux.jl). With `G` its adjoint read on
 # the particle's frame, this returns ⟨G, P_C ⊗ (…)⟩ and its derivatives with respect to the new
 # offsets (`n`, in axis order) and the old ones (`o`): along the component's own axis ∂P_C is the
 # prefix sum of dWn (of -dWo), across it ∂A = dW/2 and ∂ΔS = ±dW, as at N = 2.
@@ -297,8 +296,7 @@ end
         T = eltype(s.w)
         c = particle_cell(s, i, Val(3))
         δ = particle_offset(s, i, Val(3))
-        c0 = old_cell_3d(s, i)
-        δ0 = old_offset_3d(s, i)
+        c0, δ0 = old_position(s, i)
         # written out per axis: the staggers are a tuple of distinct types, which an index by a
         # closure's argument would not infer
         fr = (flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1]), flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2]),
@@ -322,13 +320,12 @@ end
 end
 
 """
-    flux_pullback!(s̄, J̄x, J̄y, J̄z, species, shape, stagger, grid; dt, quantity_z, quantity_y, workgroupsize = nothing)
+    flux_pullback!(s̄, J̄x, J̄y, J̄z, species, shape, stagger, grid; dt, quantity_y, quantity_z, workgroupsize = nothing)
 
 The pullback of `deposit_flux!(mode, Jx, Jy, Jz, species, shape, stagger, grid, ws; dt, quantity_y,
 quantity_z)` at N = 1, 2 and 3, in either mode: with `J̄x`, `J̄y`, `J̄z` the adjoints of the three
 fields (guards included), add into the shadow species `s̄`, for every alive particle, the adjoints
-of its weight, of the deposited transverse quantities (through `pullback_quantity!`; `quantity_y`
-at N = 1 only), of its current offsets and of its old offsets (`s̄`'s extras of `flux_extras`).
+of its weight, of the deposited transverse quantities (through `pullback_quantity!`), of its current offsets and of its old offsets (`s̄`'s extras of `flux_extras`).
 It reads `J̄` with Esirkepov's weights along the move in the particle's frame (the frame of the
 `Fast()` path, whose left-out column has zero derivative, as its weight changes sum to zero) and
 with their derivatives (`flux_axis_slopes`). The `J̄` are left as they are: the deposition adds.
@@ -342,40 +339,27 @@ the periodic image of the same node, so the pullback is its transpose only for a
 equal on a guard and its image, as the adjoint of [`fold_guards!`](@ref) is (a step folds after
 depositing); a loss that reads the unfolded guards directly gets the cell-bin transpose.
 
-At N = 3 every component is in space, so no quantity is deposited (`quantity_y` and `quantity_z`
-must be `NoQuantity()`, as `deposit_flux!` requires), and `planes`, the 3D Reference path's split
-of a bin's frame, takes no part: the pullback reads `J̄` per particle.
+The quantities are `deposit_flux!`'s: one for each component out of the resolved space, none for
+the others (checked alike). `components` and `planes`, the `Reference()` path's split into
+launches, take no part: the pullback reads `J̄` per particle.
 """
-function flux_pullback!(s̄::Species{1}, J̄x, J̄y, J̄z, s::Species{1}, shape::Shape, stagger::Stagger, grid::PeriodicGrid{1};
-                        dt, quantity_y, quantity_z, workgroupsize = nothing)
-    check_pullback(quantity_y, s̄, s)
-    check_pullback(quantity_z, s̄, s)
-    sx = cellsize(grid) / dt
-    launcher(flux_pullback_1d_kernel!, get_backend(s), workgroupsize)(s̄, J̄x, J̄y, J̄z, s, shape, stagger, Int32(ncells(grid)),
-                                                                     Int32(guards(grid)), sx, quantity_y, quantity_z;
-                                                                     ndrange = capacity(s))
+function flux_pullback!(s̄::Species{N}, J̄x, J̄y, J̄z, s::Species{N}, shape::Shape, stagger::Union{Stagger,NTuple{N,Stagger}},
+                        grid::PeriodicGrid{N}; dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing,
+                        components = nothing, planes = nothing) where {N}
+    st = flux_staggers(stagger, Val(N))
+    quantities = flux_quantities(Val(N), quantity_y, quantity_z)
+    foreach(q -> q isa NoQuantity || check_pullback(q, s̄, s), quantities)
+    sx = map(h -> h / dt, grid.dx)                            # as deposit_flux! forms it
+    launch_flux_pullback!(s̄, (J̄x, J̄y, J̄z), s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, workgroupsize)
     return s̄
 end
 
-function flux_pullback!(s̄::Species{2}, J̄x, J̄y, J̄z, s::Species{2}, shape::Shape, stagger::NTuple{2,Stagger}, grid::PeriodicGrid{2};
-                        dt, quantity_z, quantity_y = NoQuantity(), workgroupsize = nothing)
-    quantity_y isa NoQuantity || throw(ArgumentError("deposit_flux! at N = 2 takes no quantity_y: Jy is in-plane"))
-    check_pullback(quantity_z, s̄, s)
-    sx = map(h -> h / dt, cellsize(grid))
-    launcher(flux_pullback_2d_kernel!, get_backend(s), workgroupsize)(s̄, J̄x, J̄y, J̄z, s, shape, stagger, Int32.(ncells(grid)),
-                                                                     Int32(guards(grid)), sx, quantity_z; ndrange = capacity(s))
-    return s̄
-end
-
-function flux_pullback!(s̄::Species{3}, J̄x, J̄y, J̄z, s::Species{3}, shape::Shape, stagger::NTuple{3,Stagger}, grid::PeriodicGrid{3};
-                        dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), planes = nothing, workgroupsize = nothing)
-    quantity_y isa NoQuantity && quantity_z isa NoQuantity ||
-        throw(ArgumentError("deposit_flux! at N = 3 takes no quantity_y or quantity_z: every component is in space"))
-    sx = map(h -> h / dt, cellsize(grid))                     # as deposit_flux! forms it
-    launcher(flux_pullback_3d_kernel!, get_backend(s), workgroupsize)(s̄, J̄x, J̄y, J̄z, s, shape, stagger, Int32.(Tuple(ncells(grid))),
-                                                                     Int32(guards(grid)), sx; ndrange = capacity(s))
-    return s̄
-end
+launch_flux_pullback!(s̄, J̄, s::Species{1}, shape, st, n, g, sx, q, workgroupsize) =
+    launcher(flux_pullback_1d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st[1], n[1], g, sx[1], q[2], q[3]; ndrange = capacity(s))
+launch_flux_pullback!(s̄, J̄, s::Species{2}, shape, st, n, g, sx, q, workgroupsize) =
+    launcher(flux_pullback_2d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st, n, g, sx, q[3]; ndrange = capacity(s))
+launch_flux_pullback!(s̄, J̄, s::Species{3}, shape, st, n, g, sx, q, workgroupsize) =
+    launcher(flux_pullback_3d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st, n, g, sx; ndrange = capacity(s))
 
 @kernel function scatter_perm_kernel!(dst, @Const(src), @Const(perm))
     i = @index(Global, Linear)

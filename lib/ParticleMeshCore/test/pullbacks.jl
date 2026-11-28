@@ -182,7 +182,8 @@ end
             v = direction(s, k)
             sD = dualize(s, v)
             JD = ntuple(_ -> field(backend, DP1, grid), 3)
-            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid); dt = DP1(0.125), quantity_y = ChargeUy(), quantity_z = ChargeUz())
+            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = (shape, st)); dt = DP1(0.125), quantity_y = ChargeUy(),
+                          quantity_z = ChargeUz())
             rhs, scale = jvp_pair(J̄, JD)
             r = chain_ratio("T-1062", pair(x̄, v), rhs, scale)
             r <= C || @info "T-1062 N = 1" shape st float_arrays(s)[k][1] r
