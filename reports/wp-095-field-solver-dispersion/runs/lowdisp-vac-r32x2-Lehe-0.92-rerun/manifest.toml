@@ -1,0 +1,17 @@
+build = "native make, MPI + OpenMP + HDF5 (Ubuntu 24.04 openmpi packages), PYTHONEXE python3.12, flags as scripts/crosscode/containers/smilei.Containerfile"
+code = "Smilei"
+code_commit = "438d43d8ab727d02dd8f4402c50393343e871b99"
+code_version = "v5.1"
+commit = "83debc8865b3acb7a8d432acc45832f5ad1c1bdf"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+date = "2026-11-28"
+dirty = false
+inputs_by = "scripts/lowdisp/lowdisp.jl namelist <dir> --ppl 32 --ny 2 --solver Lehe --dt 0.92 --vacuum"
+study = "WP-095 rerun: Smilei's Lehe in vacuum at Δt = 0.92 Δx on the λ₀/32, Δy = 2Δx grid"
+threads = 4
+updated = "2026-11-28T16:00:12.725Z"
+
+[inputs]
+"meta.json" = "sha256:14dd21a7f95ceb8753381fcd9e301d14d669b42a2949da833000c60fbf508538"
+"namelist.py" = "sha256:08e961724fbe34e75f488b47f5e700e86403f8b5939dab80028846371c3372dc"
+"run.sh" = "sha256:cc44f395c727216a0277db8bd2cfeda7f94c0147b957a99b08dfdd2c45c6cb73"
