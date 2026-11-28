@@ -21,13 +21,15 @@ function axis_release(W, a0; Ecut = 0.0, τ = 6.0, n::Integer = 20_000, T = 30.0
 end
 
 """
-    mctdhf_reference(A, wavelength) -> (; E, W, Wref, Ebs)
+    mctdhf_reference(A, wavelength) -> (; E, W, Wref, Wsmooth, Ebs)
 
 The MCTDHF static-field rates of N⁵⁺ of Lötstedt, Ciappina and Yamanouchi (`A.TONG_LIN`, the
 table `tong_lin.toml`) in the engine's units for a laser of vacuum `wavelength` (m): the table's
 fields `E` (mₑcω₀/e), its rates `W` (1/ω₀), the rate `Wref(E)` between them, linear in ln W
-against 1/E (the tunnelling exponent's variable) and zero below the table's first field, and the
-field `Ebs` at which N⁵⁺'s barrier is gone.
+against 1/E (the tunnelling exponent's variable) and zero below the table's first field, the same
+rate `Wsmooth(E)` from the polynomial through the five points of ln W against 1/E (smooth, to show
+that a result does not hang on the choice of the piecewise rate), and the field `Ebs` at which
+N⁵⁺'s barrier is gone.
 """
 function mctdhf_reference(A, wavelength)
     au_field, au_rate = A.field_unit_au(wavelength), A.photon_energy(wavelength) / A.FINE_STRUCTURE^2
@@ -40,8 +42,10 @@ function mctdhf_reference(A, wavelength)
         x0, x1 = 1 / E[k], 1 / E[k + 1]
         return exp(log(W[k]) + (1 / e - x0) * (log(W[k + 1]) - log(W[k])) / (x1 - x0))
     end
+    c = [x^j for x in 1 ./ E, j in 0:(length(E) - 1)] \ log.(W)
+    Wsmooth(e) = e < E[1] ? 0.0 : exp(evalpoly(1 / e, c))
     Ebs = A.tong_lin_numbers(A.ionization_energy(:N, 6), 6; alpha = 0, wavelength).barrier_field
-    return (; E, W, Wref, Ebs)
+    return (; E, W, Wref, Wsmooth, Ebs)
 end
 
 """

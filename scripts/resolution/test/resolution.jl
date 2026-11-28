@@ -322,8 +322,9 @@ end
     S = L.JSON.parsefile(joinpath(rep, "wp-101-ionization-rate-fidelity", "summary.json"))
     @test occursin(L.table(S), read(joinpath(rep, "wp-101-ionization-rate-fidelity.md"), String))
     now = L.release_ratios()
-    for k in ("adk", "tong_lin", "fit_without_factor", "reference")
-        @test Float64.(S["release"][k]) ≈ now[k] rtol = 1e-12
+    @test keys(S["release"]) == keys(now)
+    for (k, v) in now
+        @test Float64.(S["release"][k]) ≈ v rtol = 1e-12
     end
     @test length(S["runs"]) == 2 * length(L.LAW_GRIDS) * length(L.LAW_NAMES)
 end

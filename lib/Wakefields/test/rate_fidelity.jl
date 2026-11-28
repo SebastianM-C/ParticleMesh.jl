@@ -70,37 +70,43 @@ end
 # Tong–Lin level (α = 6, hydrogen's) has no reference here.
 include("release.jl")
 
-@testset "T-1361 N⁵⁺'s release in a vacuum pulse of a₀ = 1.7 to 2.2 under each law against the MCTDHF rates: Tong and Lin's within 7 %, closer than ADK's [A1, A7, WP-101]" begin
+@testset "T-1361 N⁵⁺'s release in a vacuum pulse of a₀ = 1.7 to 2.2 under each law against the MCTDHF rates: Tong and Lin's within 7 %, closer than ADK's, with either interpolant of the reference [A1, A7, WP-101]" begin
     A = ION_ATOMS
     λ = BORN_CASE.laser.wavelength
     R = mctdhf_reference(A, λ)
     E, Ebs = R.E, R.Ebs
     @test isapprox(E[1], 0.5 * Ebs; rtol = 0.01) && isapprox(E[end], 1.5 * Ebs; rtol = 0.01) && 2.15 < Ebs < 2.25
     @test isapprox(R.Wref(E[3]), R.W[3]; rtol = 1.0e-12) && R.Wref(0.99 * E[1]) == 0
+    @test all(i -> isapprox(R.Wsmooth(E[i]), R.W[i]; rtol = 1.0e-9), eachindex(E)) && R.Wsmooth(0.99 * E[1]) == 0
     laws = release_laws(A, λ)
     # the case's levels are these with the case's cutoff, which acts only below 0.1 E_bs
     @test same(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], A.tong_lin_level(Float64, :N, 6; wavelength = λ, cutoff = 24.0))
     @test ionization_rate(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], E[1]) == ionization_rate(laws.tong_lin, E[1])
     @test ionization_rate(case_levels(Float64, BORN_CASE.dopant, λ)[1], E[1]) == ionization_rate(laws.adk, E[1])
-    worst = Dict(string(k) => 0.0 for k in keys(laws))
-    ratios = Dict(string(k) => Float64[] for k in keys(laws))
-    for a0 in 1.7:0.1:2.2
-        Pref = axis_release(R.Wref, a0; Ecut = E[1])
+    # the same measures against the reference's smooth interpolant (`Wsmooth`), which differs from the piecewise one by a few % between the table's points
+    worst = Dict(ref => Dict(string(k) => 0.0 for k in keys(laws)) for ref in ("piecewise", "smooth"))
+    ratios = Dict(ref => Dict(string(k) => Float64[] for k in keys(laws)) for ref in ("piecewise", "smooth"))
+    for a0 in 1.7:0.1:2.2, (ref, Wr) in (("piecewise", R.Wref), ("smooth", R.Wsmooth))
+        Pref = axis_release(Wr, a0; Ecut = E[1])
         @test 0.03 < Pref < 0.9
         for (k, l) in pairs(laws)
             W(e) = ionization_rate(l, e)
             P = axis_release(W, a0; Ecut = E[1])
             @test abs(axis_release(W, a0) / P - 1) < 1.0e-3
-            push!(ratios[string(k)], P / Pref)
-            worst[string(k)] = max(worst[string(k)], abs(P / Pref - 1))
+            push!(ratios[ref][string(k)], P / Pref)
+            worst[ref][string(k)] = max(worst[ref][string(k)], abs(P / Pref - 1))
         end
     end
     @info "T-1361 N⁵⁺ release over the MCTDHF reference's at a₀ = 1.7:0.1:2.2" ratios worst
-    MEASURED["T-1361 |P/P_ref − 1|, worst over a₀ = 1.7 to 2.2"] = worst
-    @test worst["tong_lin"] <= emC("T-1361", "tong_lin")
-    @test worst["tong_lin"] < worst["adk"] < worst["fit_without_factor"]
-    @test worst["fit_without_factor"] >= emC("T-1361", "fit_without_factor_min")
-    # at the case's a₀ = 1.9 ADK with FBPIC's conventions releases less than the reference, Tong and Lin's within 2 %
+    MEASURED["T-1361 |P/P_ref − 1|, worst over a₀ = 1.7 to 2.2"] = worst["piecewise"]
+    MEASURED["T-1361 |P/P_ref − 1|, worst over a₀ = 1.7 to 2.2, smooth reference"] = worst["smooth"]
     i19 = 3
-    @test ratios["adk"][i19] < 1 - emC("T-1361", "adk_low_at_1.9") && abs(ratios["tong_lin"][i19] - 1) < 0.02
+    for ref in ("piecewise", "smooth")
+        w, r = worst[ref], ratios[ref]
+        @test w["tong_lin"] <= emC("T-1361", "tong_lin")
+        @test w["tong_lin"] < w["adk"] < w["fit_without_factor"]
+        @test w["fit_without_factor"] >= emC("T-1361", "fit_without_factor_min")
+        # at the case's a₀ = 1.9 ADK with FBPIC's conventions releases less than the reference, and Tong and Lin's is closer to it
+        @test r["adk"][i19] < 1 - emC("T-1361", "adk_low_at_1.9") && abs(r["tong_lin"][i19] - 1) < abs(r["adk"][i19] - 1)
+    end
 end

@@ -2,7 +2,7 @@
 # includes this file for `figures` only, so that its table and its test do not load the plotting stack.
 using CairoMakie
 
-"`laws.png` with its sidecar `laws.json`: the release ratios of T-1361 against a₀, and J of each law and gather against the grid."
+"`laws.png` with its sidecar `laws.json`: the release ratios against a₀ (solid: the reference's piecewise rate, dashed: its smooth one; shaded: T-1361's range), and J of each law and gather against the grid."
 function figures(S, dir)
     mkpath(dir)
     f = Figure(; size = (1100, 440))
@@ -12,7 +12,9 @@ function figures(S, dir)
     hlines!(ax1, [1.0]; color = :gray, linewidth = 1)
     for (i, (k, name)) in enumerate((("adk", "ADK, FBPIC's conventions"), ("tong_lin", "Tong–Lin"), ("fit_without_factor", "fit's rate, no factor")))
         scatterlines!(ax1, Float64.(rel["a0"]), Float64.(rel[k]); label = name, color = Makie.wong_colors()[i])
+        lines!(ax1, Float64.(rel["a0"]), Float64.(rel[k * "_smooth"]); color = Makie.wong_colors()[i], linestyle = :dash)
     end
+    vspan!(ax1, [1.7], [2.2]; color = (:gray, 0.12))
     axislegend(ax1; position = :rt, framevisible = false, labelsize = 11)
     ax2 = Axis(f[1, 2]; xscale = log10, xticks = ([16, 32, 48, 64], ["16", "32", "48", "64"]), xlabel = "cells per laser wavelength along x (Δy = 2Δx)",
                ylabel = "J", title = "the trapped-beam objective by law and gather")

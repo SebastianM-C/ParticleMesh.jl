@@ -193,7 +193,7 @@ bit for bit, T-912), a₀, the run's seconds and [`trapped_summary`](@ref), with
 ([`objective_value`](@ref)); `law` is the dopant's rate law (the case's by default, Tong and
 Lin's since WP-101; the runs of WP-068 had `"adk"`); the other keywords go to the case's problem.
 """
-function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
+function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = case_gather(TRAPPED_CASE),
                    grad::Bool = true, energy = budget(), read = (;), objective::AbstractString = "any", kappa::Real = 0.05,
                    law::AbstractString = TRAPPED_CASE.dopant.law, kw...)
     F = float

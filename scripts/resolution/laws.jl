@@ -65,17 +65,28 @@ function run_record(stem)
                             "law" => p["law"], "gather" => get(p, "gather", "plain"), "T" => p["T"], "seconds" => p["seconds"] + g["seconds"])
 end
 
-"The release of N⁵⁺ on the axis of the vacuum pulse at a₀ = 1.7:0.1:2.2 by each law over the MCTDHF reference's (T-1361's numbers)."
+"""
+The release of N⁵⁺ on the axis of the vacuum pulse at a₀ = 1.3:0.1:2.2 by each law over the MCTDHF
+reference's, with the reference's piecewise rate (T-1361's numbers from 1.7 on) and with its smooth
+one (`<law>_smooth`); and the release of N⁶⁺ → N⁷⁺ by Tong and Lin's level over ADK's
+(`n6_tong_lin_over_adk`), which has no reference.
+"""
 function release_ratios()
     λ = Wakefields.BORN_CASE.laser.wavelength
     R = mctdhf_reference(Wakefields, λ)
     laws = release_laws(Wakefields, λ)
-    a0s = collect(1.7:0.1:2.2)
+    a0s = collect(1.3:0.1:2.2)
     Pref = [axis_release(R.Wref, a; Ecut = R.E[1]) for a in a0s]
-    out = Dict{String,Any}("a0" => a0s, "reference" => Pref, "barrier_a0" => R.Ebs)
+    Psmooth = [axis_release(R.Wsmooth, a; Ecut = R.E[1]) for a in a0s]
+    out = Dict{String,Any}("a0" => a0s, "reference" => Pref, "reference_smooth" => Psmooth, "barrier_a0" => R.Ebs)
     for (k, l) in pairs(laws)
-        out[string(k)] = [axis_release(e -> ionization_rate(l, e), a; Ecut = R.E[1]) for a in a0s] ./ Pref
+        P = [axis_release(e -> ionization_rate(l, e), a; Ecut = R.E[1]) for a in a0s]
+        out[string(k)] = P ./ Pref
+        out[string(k) * "_smooth"] = P ./ Psmooth
     end
+    n6 = (adk = Wakefields.adk_level(Float64, :N, 7; wavelength = λ, cutoff = 1.0e6),
+          tong_lin = Wakefields.tong_lin_level(Float64, :N, 7; wavelength = λ, cutoff = 1.0e6))
+    out["n6_tong_lin_over_adk"] = [axis_release(e -> ionization_rate(n6.tong_lin, e), a) / axis_release(e -> ionization_rate(n6.adk, e), a) for a in a0s]
     return out
 end
 
