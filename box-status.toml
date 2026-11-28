@@ -1,0 +1,27 @@
+branch = "runs/wp094-cg"
+request_commit = "389a4f9ffff19d579aaddd939b60169a26f6a20f"
+started = "2026-11-28T15:51:35Z"
+category = "validation"
+outputs = ["scripts/runs/box-wp094-cg"]
+finished = "2026-11-28T15:51:57Z"
+ok = true
+files_returned = 1
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T15:51:35Z"
+exit = 0
+seconds = 17
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T15:51:52Z"
+exit = 0
+seconds = 5
