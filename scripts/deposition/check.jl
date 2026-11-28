@@ -7,16 +7,20 @@
 # continuity. N = 3: the incremental sort against `sort_by_cell!`, continuity of every variant and
 # of the engine's Reference `deposit_flux!` (by cells and by node bins), and their mutual agreement. The scatter form of
 # the incremental sort is held to the same result at both N. The tile variants
-# give the same bits for every work-group size. Prints one line per check and throws on a failure.
+# give the same bits for every work-group size. Prints one line per check and throws on a failure;
+# scripts/deposition/test/runtests.jl runs the same checks as tests (T-1300 to T-1302).
 include(joinpath(@__DIR__, "common.jl"))
 
 const BE = CPU()
-const FAILED = String[]
+
+"Every check made so far: its name, the measured value (a difference, a residual, or `true` for a mismatch) and its bound."
+const CHECKS = Tuple{String,Any,Any}[]
+const VERBOSE = Ref(true)
 
 function report(name, value, bound)
     ok = value <= bound
-    println(rpad(name, 74), ok ? "ok    " : "FAILED", "  ", value isa Bool ? "" : string(Float32(value)))
-    ok || push!(FAILED, name)
+    VERBOSE[] && println(rpad(name, 74), ok ? "ok    " : "FAILED", "  ", value isa Bool ? "" : string(Float32(value)))
+    push!(CHECKS, (name, value, bound))
     return ok
 end
 
@@ -136,9 +140,20 @@ function check(::Type{T}, N; n, ppc, tol) where {T}
     return nothing
 end
 
-for (T, tol) in ((Float32, 2f-4), (Float64, 1e-12), (Dual{Nothing,Float32,3}, 2f-4))
+"The element types of the checks and their bounds on a residual or a difference."
+const TOLERANCES = ((Float32, 2f-4), (Float64, 1e-12), (Dual{Nothing,Float32,3}, 2f-4))
+
+"All checks of one element type at N = 2 and N = 3 on the grids of the study; returns the entries they added to `CHECKS`."
+function check_all(::Type{T}, tol) where {T}
+    k = length(CHECKS)
     check(T, 2; n = (37, 23), ppc = 5, tol)
     check(T, 3; n = (13, 11, 9), ppc = 3, tol)
+    return CHECKS[(k + 1):end]
 end
-isempty(FAILED) || error("$(length(FAILED)) checks failed:\n" * join(FAILED, "\n"))
-println("all checks passed")
+
+if abspath(PROGRAM_FILE) == @__FILE__()
+    foreach(((T, tol),) -> check_all(T, tol), TOLERANCES)
+    failed = [name for (name, value, bound) in CHECKS if !(value <= bound)]
+    isempty(failed) || error("$(length(failed)) of $(length(CHECKS)) checks failed:\n" * join(failed, "\n"))
+    println("all $(length(CHECKS)) checks passed")
+end

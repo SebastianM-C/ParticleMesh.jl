@@ -15,7 +15,8 @@
 #
 # Each writes scripts/runs/optim-snapshots-<tag>/: manifest.toml and <mode>.json, the frame modes with
 # byte blobs (<mode>-<key>.bin) that the JSON's "blobs" entry describes. No figure is drawn
-# here (CairoMakie is not loaded, so a rented machine need not precompile it).
+# here (CairoMakie is not loaded, so a rented machine need not precompile it). Tests:
+# scripts/optim/test/snapshots.jl (T-1305 to T-1307).
 
 using ParticleMesh, KernelAbstractions
 using ParticleMeshElectromagnetic
@@ -24,8 +25,7 @@ using ForwardDiff: ForwardDiff
 using JSON, Dates, Base64
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
-include(joinpath(REPO, "scripts", "crosscode", "manifest.jl"))
-using .RunManifest: write_manifest
+using RunManifests: write_manifest
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "slab.jl"))
 include(joinpath(@__DIR__, "witness2d_case.jl"))
@@ -229,9 +229,10 @@ const SENS_P0 = (a0_at_energy(4.935566813273559), 4.935566813273559, WCASE.waist
 """
 The witness gain as a function of z, every parameter of `SENS_NAMES` at `SENS_P0·z` (the chirp at
 `0.01·(z − 1)`), a₀ independent of the duration: the case of `witness_problem` with every one of
-them an argument. At z = 1 it is WP-052's optimum.
+them an argument, run for `nsteps`. At z = 1 it is WP-052's optimum, and the gain the case gives
+there bit for bit (T-1307).
 """
-function gain_of(z)
+function gain_of(z; nsteps = WCASE.nsteps)
     T = eltype(z)
     q = NamedTuple{SENS_NAMES}(ntuple(i -> SENS_NAMES[i] == :chirp ? SENS_P0[i] * (z[i] - 1) : SENS_P0[i] * z[i], length(z)))
     z3 = (zero(T), zero(T), zero(T))
@@ -246,7 +247,7 @@ function gain_of(z)
     yc = cells[2] * hy64 / 2
     wb = WitnessBunch(; inject = WCASE.inject, region = (WCASE.region, (yc - hy64, yc + hy64)), ppc = (2, 1), momentum = T(q.u0),
                       center = (T(q.center), T(yc)), length = T(q.length))
-    prob = EMProblem("witness2d", (cells[1] * h, cells[2] * hy), cells, dt, WCASE.nsteps, (e,), 1, (1, 0);
+    prob = EMProblem("witness2d", (cells[1] * h, cells[2] * hy), cells, dt, nsteps, (e,), 1, (1, 0);
                      lasers = (pulse,), boundaries = (:window, :periodic), window = MovingWindow(; start = T(WCASE.start)),
                      profile = DensityRamp(; vacuum = T(q.vacuum), ramp = T(q.ramp)), witness = wb)
     st = EMState(prob, EMNumerics(; mode = Reference()))
