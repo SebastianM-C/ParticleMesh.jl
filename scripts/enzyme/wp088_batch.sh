@@ -30,7 +30,7 @@ for r in "${runs[@]}"; do
     echo "[$(stamp)] $r"
     nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader -lms 500 > "$OUT/$name.smi.csv" 2>&1 &
     SMI=$!
-    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 PM_ENZYME_PATCH="${PM_ENZYME_PATCH:-scripts/enzyme/active_reduce.jl}" JULIA_LOAD_PATH="@:$W:@stdlib" \
+    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 PM_ENZYME_PATCH="${PM_ENZYME_PATCH:-scripts/enzyme/active_reduce.jl}" JULIA_LOAD_PATH="@:$W:$W/lib/Wakefields:@stdlib" \
         timeout 5400 julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped.jl $r \
         > "$OUT/$name.log" 2>&1
     echo "[$(stamp)] $r: exit $?"

@@ -7,7 +7,7 @@
 #   seed e.w = 1:      adj a.w = pending + Σ out (the electron's w over a.w) and adj pending = a.w on a
 #                      birth, 0 elsewhere; adj e.w = 0 on the birth slots, 1 on the others
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:@stdlib \
+#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/ionize_probe.jl [variants] [tmid] [ppl] [ny]
 #
 # variants: comma-separated pieces of trapped_pieces.jl (ionize, ionize_k, ionize_v1, ionize_v2), default the last three;

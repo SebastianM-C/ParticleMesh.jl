@@ -3,7 +3,7 @@
 # Reference deposit's segments miss and which slots they hold that are not alive, and the dot
 # test ⟨r, J(v)⟩ = ⟨J̄ᵀ r, v⟩ of `deposit_flux!` (forward: Dual{1} weights and offsets on a copy)
 # against `flux_pullback!`, per input array, for the plasma's electrons (1) and the born ones (2).
-#     JULIA_LOAD_PATH=@:<repo>:@stdlib julia +1.13 --project=lib/ParticleMeshElectromagnetic/test \
+#     JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib julia +1.13 --project=lib/ParticleMeshElectromagnetic/test \
 #       scripts/enzyme/probes/deposit_check.jl [tmid] [ppl] [ny] [sort]
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"))

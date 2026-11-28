@@ -2,7 +2,7 @@
 # process (an Enzyme failure can be a segfault): the state after a primal run to `tmid`, then
 # the reverse pass of that piece of `step!` (in its order) with Duplicated(state), Active(params).
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:@stdlib \
+#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
 #
 # pieces: sharpen, ionize, push, retire_x, current, retire_open, solve, window, summand, step
