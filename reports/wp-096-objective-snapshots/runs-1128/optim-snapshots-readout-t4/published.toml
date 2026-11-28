@@ -1,0 +1,17 @@
+branch = "runs/wp096-readout-threads"
+commit = "a454645a47aa6e03283f2875afb2bd78f363b9d7"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout-t4/manifest.toml"
+bytes = 1083
+sha256 = "5e63438e384544b90960cb5941e2c0bb08afaf3195eb76e10c04610cf84b6141"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout-t4/readout-lex.bin"
+bytes = 80640
+sha256 = "7e5bfa23cc743ab13deeedeba25bd7d96d644175a68574948416265a5e203601"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout-t4/readout.json"
+bytes = 7799
+sha256 = "642671dd7a8c7754cbd352e200077d5bf8c7a8f3b0adfd0a8ab494169210dfc0"

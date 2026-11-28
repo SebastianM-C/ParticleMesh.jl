@@ -1,0 +1,12 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cuda/backend-cuda.json"
+bytes = 5980
+sha256 = "5dd565d053637ff3a9cfe27c2e63d7db92a33c7ec4fd9d6ba8e9926ec77bc0f0"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cuda/manifest.toml"
+bytes = 983
+sha256 = "dec312c48667dc8ce915d0d514a54dd14a92e13670b85f5643661ac7cc896631"
