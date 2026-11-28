@@ -1,0 +1,9 @@
+timeout = 21600
+category = "validation"
+outputs = ["scripts/runs/box-wp094-cg"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "-e", "append!(empty!(ARGS), [\"campaign\", \"linear\", \"scripts/runs/box-wp094-cg/linear\", \"cpu\"]); include(\"scripts/resolution/gridppc.jl\")"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "-e", "append!(empty!(ARGS), [\"campaign\", \"pusher-cg\", \"scripts/runs/box-wp094-cg/pusher-cg\", \"cpu\"]); include(\"scripts/resolution/gridppc.jl\")"]
