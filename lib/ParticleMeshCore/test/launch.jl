@@ -143,11 +143,15 @@ struct OtherBackend <: KernelAbstractions.Backend end
         refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
         return [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
     end
-    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.run_flux_patches!, Tuple{Val,Any})
-    groups = launches(ParticleMeshCore.run_flux_groups!, Tuple{Val,Any,Any})
-    @test (:launcher, :flux_reduce_kernel!) in groups
-    @test any(l -> l[1] === :run_flux_patches!, groups)
-    @test any(l -> l[1] === :run_flux_groups!, launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}}))
+    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Any})
+    @test (:launcher, :flux_reduce_kernel!) in launches(ParticleMeshCore.launch_flux_reduce!, Tuple{Any,Any,Int,Any})
+    # ... in the plan's order: a group's launches, then its reductions, before the next group's (at N = 3 the patch holds one component at a time)
+    steps(plan) = [l[1] === :launch_flux_patch! ? :patch : :reduce
+                   for l in launches(ParticleMeshCore.run_flux_plan!, Tuple{Val{plan},Any,Any}) if l[1] in (:launch_flux_patch!, :launch_flux_reduce!)]
+    @test steps(ParticleMeshCore.default_flux_plan(Float32, Val(2), ((6, 6), (6, 6), (6, 6)))) == [:patch, :reduce, :reduce, :reduce]
+    @test steps(ParticleMeshCore.default_flux_plan(Float64, Val(3), ((5, 6, 6), (6, 5, 6), (6, 6, 5)))) ==
+          [:patch, :patch, :reduce, :patch, :patch, :reduce, :patch, :patch, :patch, :reduce]
+    @test any(l -> l[1] === :run_flux_plan!, launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}}))
     # The default launch of the Reference flux gives the bits of a fixed size, for the Dual of #442 too.
     D2 = Dual{Nothing,Float64,2}
     st = (Node(), Node())

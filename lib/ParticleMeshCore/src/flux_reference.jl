@@ -254,26 +254,35 @@ Base.@assume_effects :foldable default_flux_plan(::Type{T}, vN::Val, dims::NTupl
 @inline flux_plan_for(::Type{T}, vN::Val, dims, ::Nothing, ::Nothing) where {T} = default_flux_plan(T, vN, dims)
 flux_plan_for(::Type{T}, vN::Val, dims, components, planes) where {T} = flux_plan(T, vN, dims, components, planes)
 
-# The groups of the plan `P` in order: a group's launches of the per-bin kernel, then its
-# reductions. The plan is a static parameter, so the ranges of every launch are constants here.
-function run_flux_groups!(::Val{P}, J, c) where {P}
-    P === () && return nothing
-    launches, reduces = first(P)
-    run_flux_patches!(Val(launches), c)
-    for (C, off) in reduces
-        launcher(flux_reduce_kernel!, c.backend, c.workgroupsize)(J[C], c.ws.flux_patch, c.ws.flux_layout, c.nb, c.g, c.lo, Int32.(c.dims[C]),
-                                                                  Int32(off); ndrange = size(J[C]))
+# The plan `P` in order: per group its launches of the per-bin kernel, then its reductions. The
+# plan is a static parameter, so the calls are written out one after the other with the ranges of
+# every launch as constants (no loop over launches of different types, no recursion).
+@generated function run_flux_plan!(::Val{P}, J, c) where {P}
+    ex = Expr(:block)
+    for (launches, reduces) in P
+        for R in launches
+            push!(ex.args, :(launch_flux_patch!(Val($R), c)))
+        end
+        for (C, off) in reduces
+            push!(ex.args, :(launch_flux_reduce!(J[$C], c.dims[$C], $off, c)))
+        end
     end
-    return run_flux_groups!(Val(Base.tail(P)), J, c)
+    push!(ex.args, :(return nothing))
+    return ex
 end
 
-# One launch of the per-bin kernel per element of `Rs`, each a tuple of ranges `(C, off, K0, Ks)`.
-function run_flux_patches!(::Val{Rs}, c) where {Rs}
-    Rs === () && return nothing
+# One launch of the per-bin kernel for the ranges `R`, each `(C, off, K0, Ks)`.
+function launch_flux_patch!(vR::Val, c)
     item_launcher(flux_patch_kernel!, c.backend, c.workgroupsize)(c.ws.flux_patch, c.s, c.ws.seg_start, c.ws.seg_stop, c.shape, c.st, c.frame,
-                                                                  c.n, c.sx, c.quantities, c.ws.flux_layout, c.cl, Val(first(Rs));
-                                                                  ndrange = prod(c.nb))
-    return run_flux_patches!(Val(Base.tail(Rs)), c)
+                                                                  c.n, c.sx, c.quantities, c.ws.flux_layout, c.cl, vR; ndrange = prod(c.nb))
+    return nothing
+end
+
+# The reduction of one component, whose `D` nodes per bin start after `off` in the patch.
+function launch_flux_reduce!(Jc, D, off::Int, c)
+    launcher(flux_reduce_kernel!, c.backend, c.workgroupsize)(Jc, c.ws.flux_patch, c.ws.flux_layout, c.nb, c.g, c.lo, Int32.(D), Int32(off);
+                                                              ndrange = size(Jc))
+    return nothing
 end
 
 function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, quantities, workgroupsize, components, planes) where {N}
@@ -298,6 +307,6 @@ function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, 
     cl = closing(frame, Val(N))
     dims = flux_patch_dims(shape, st, ws.bins)
     plan = flux_plan_for(T, Val(N), dims, components, planes)
-    run_flux_groups!(Val(plan), J, (; backend, workgroupsize, ws, s, shape, st, frame, n, nb, g, lo, sx, quantities, cl, dims))
+    run_flux_plan!(Val(plan), J, (; backend, workgroupsize, ws, s, shape, st, frame, n, nb, g, lo, sx, quantities, cl, dims))
     return J
 end
