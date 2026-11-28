@@ -1,5 +1,6 @@
 # WP-041, the sort's gather into the workspace's spare arrays, swapped with the species' own
-# (`Workspace(; swap = true)`, the default): T-920 to T-924. Uses resort.jl's helpers.
+# (`Workspace(; swap = true)`, the default): T-920 to T-924; a sort taken back
+# (`with_sorted_by_cell`, #534): T-1370. Uses resort.jl's helpers.
 
 "A species over the arrays of `s` that it does not own (the copy-back form), as a state view builds one."
 borrowed(s::Species) = Species(s.cell, s.offset, s.u, s.w, s.status, s.count, s.q, s.m, s.extras)
@@ -196,4 +197,71 @@ end
         @test same_sort(r, wr, v, ws)
         @test all(map(===, values(v.extras), values(old.extras)))   # a borrowed species keeps its arrays
     end
+end
+
+"The bits of everything `with_sorted_by_cell` promises to put back: every array of the species, its count, the segments and the order of the last sort."
+function sort_state(s, ws)
+    r = ws.resort
+    note = r === nothing ? nothing : (Array(r.sorted_count), r.ordered[], r.sorted_on[])
+    return (; arrays = map(a -> copy(Array(a)), ParticleMeshCore.species_arrays(s)), count = Array(s.count), start = Array(ws.seg_start),
+            stop = Array(ws.seg_stop), note)
+end
+same_state(x, y) = all(map(same_bits, x.arrays, y.arrays)) && x.count == y.count && x.start == y.start && x.stop == y.stop &&
+                   (x.note === y.note || (x.note[1] == y.note[1] && x.note[2] == y.note[2] && x.note[3] === y.note[3]))
+
+@testset "T-1370 with_sorted_by_cell gives f the sorted species and puts every array, the count, the segments and the order of the last sort back, so the next sort has the bits of a run without it, owned, borrowed, with and without the spare set and append, at N = 1, 2, 3 [A4]" begin
+    for T in TYPES, n in ((7,), (16, 12), (5, 4, 4)), swap in (true, false), append in (nothing, 23), own in (true, false)
+        N = length(n)
+        grid = PeriodicGrid(n, ntuple(_ -> 1 / 2, N), 2)
+        st = N == 1 ? Node() : ntuple(_ -> Node(), N)
+        a = resort_species(T, n, 12 * prod(n), 8 * prod(n); seed = 9)
+        s = own ? a : borrowed(a)
+        ws = Workspace(s, grid; swap, append)
+        sort_by_cell!(s, grid, ws)
+        # the state between two steps: moved since the sort, frees below the count, particles added behind it
+        resort_move!(s, n, ResortLCG(3); pfree = 1 / 8)
+        resort_append!(s, n, 23, ResortLCG(4); tag0 = 500)
+        twin, wt = deepcopy((s, ws))                    # the run without the diagnostic, its workspace's order of its own arrays
+        before = sort_state(s, ws)
+        held = ParticleMeshCore.species_arrays(s)
+        # f sees what sort_by_cell! makes of it, and its deposit is the sorted species' deposit
+        ref = deepcopy(s)
+        wr = Workspace(ref, grid)
+        sort_by_cell!(ref, grid, wr)
+        ρref = deposit!(Reference(), field(backend, T, grid), ref, Quadratic, st, grid, wr)
+        ρ = with_sorted_by_cell(s, grid, ws) do x
+            @test x === s && all(map(same_bits, ParticleMeshCore.species_arrays(x), ParticleMeshCore.species_arrays(ref))) && x.count == ref.count
+            @test x.count[1] < before.count[1]          # the frees below the count are compacted inside
+            deposit!(Reference(), field(backend, T, grid), x, Quadratic, st, grid, ws)
+        end
+        @test same_bits(ρ, ρref)
+        # afterwards the state is as it was, over the same arrays
+        @test same_state(sort_state(s, ws), before)
+        @test all(map(===, ParticleMeshCore.species_arrays(s), held))
+        @test !own || all(map(===, ParticleMeshCore.species_arrays(a), held))
+        # and the run goes on with the bits of the run without it: births behind the count, the step's sort
+        for (x, w) in ((s, ws), (twin, wt))
+            resort_append!(x, n, 23, ResortLCG(5); tag0 = 900)
+            resort_by_cell!(x, grid, w)
+        end
+        @test same_sort(s, ws, twin, wt)
+    end
+    # a sort outside the run does change it (#534): it compacts the frees, so in a nearly full
+    # buffer the additions behind the count find slots that they do not find in the run
+    n = (16, 12)
+    grid = PeriodicGrid(n, (1 / 2, 1 / 2), 2)
+    s = resort_species(Float64, n, 12 * prod(n), 12 * prod(n) - 10; seed = 9)
+    ws = Workspace(s, grid)
+    sort_by_cell!(s, grid, ws)
+    resort_move!(s, n, ResortLCG(3); pfree = 1 / 8)
+    twin, wt = deepcopy((s, ws))
+    with_sorted_by_cell(Returns(nothing), twin, grid, wt)
+    plain, wp = deepcopy((s, ws))
+    sort_by_cell!(plain, grid, wp)
+    for (x, w) in ((s, ws), (twin, wt), (plain, wp))
+        resort_append!(x, n, 23, ResortLCG(5); tag0 = 900, gap = 0)
+        sort_by_cell!(x, grid, w)
+    end
+    @test same_sort(s, ws, twin, wt)
+    @test Array(plain.count)[1] == Array(s.count)[1] + 13      # the run kept 10 of the 23, the plain sort let all in
 end
