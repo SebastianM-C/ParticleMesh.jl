@@ -221,8 +221,9 @@ function reference_by_hand(c, shape, st::NTuple{N,Any}, bins, quantities; value 
     frame = bin_frame(bins)
     seg_start, seg_stop = Array(ws.seg_start), Array(ws.seg_stop)
     J = ntuple(_ -> field(backend, T, grid), 3)
-    bins_ci = CartesianIndices(Int.(n))
-    for L in 1:prod(n)
+    nb = ParticleMeshCore.nbins(bins, n)
+    bins_ci = CartesianIndices(Int.(nb))
+    for L in 1:prod(nb)
         seg_stop[L] >= seg_start[L] || continue
         b = Tuple(bins_ci[L])
         patch, lo, D = nothing, nothing, nothing

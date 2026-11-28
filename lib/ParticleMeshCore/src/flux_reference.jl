@@ -282,7 +282,7 @@ function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, 
     ws.flux == (shape, st) ||
         throw(ArgumentError("the Reference() deposit_flux! needs Workspace(species, grid; flux = (shape, stagger)) for this " *
                             "shape and stagger, $((shape, st)); the workspace was built with flux = $(ws.flux)"))
-    nb = Int32.(grid.n)
+    nb = Int32.(nbins(ws.bins, grid.n))
     need = flux_patch_values(shape, st, ws.bins)
     size(ws.flux_patch) == flux_patch_size(ws.flux_layout, need, prod(nb)) ||
         throw(ArgumentError("the Reference() deposit_flux! needs Workspace(species, grid; flux = (shape, stagger)) for this " *
@@ -292,7 +292,7 @@ function _deposit_flux!(::Reference, J, s::Species{N}, shape, st, grid, ws, sx, 
     n = Int32.(grid.n)
     g = Int32(guards(grid))
     r = ntuple(d -> flux_bin_reach(ws.bins, shape, st[d], d), N)
-    check_bin_guards(grid, r)
+    check_bin_guards(grid, guard_reach(ws.bins, r))
     lo = map(first, r)
     frame = bin_frame(ws.bins)
     cl = closing(frame, Val(N))
