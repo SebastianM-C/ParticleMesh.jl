@@ -395,7 +395,8 @@ scale = "|q·w·Δx_d/Δt| (|quantity_z| for Jz), per particle"
 C = 8
 measured = { Float32 = 0.686, Float64 = 0.722, "Dual{Float32,3}" = 0.827 }
 device_frames = 8
-status = "proposed; device_frames, on a GPU backend the largest difference between a shared node's value in the cell frame and in the particle frame (or a tail node's and the last node's) where their bits differ, in the same scale, is not measured: the bits are equal on the CPU, and on CUDA 8 of the 24 cases differed (RTX 5090) by an amount the test did not record"
+measured_device_frames = { "Dual{Float32,3}, RTX 5090" = 1.03, "Float32, RTX 5090" = 0.0, "Float64, RTX 5090" = 0.0 }
+status = "proposed; device_frames bounds, on a GPU backend, the largest difference between a shared node's value in the cell frame and in the particle frame (or a tail node's and the last node's) where their bits differ, in the same scale: the bits are equal on the CPU, and on CUDA for Float32 and Float64, while Dual{Float32,3} differs at 479 to 1993 nodes per case in all 8 cases"
 
 
 

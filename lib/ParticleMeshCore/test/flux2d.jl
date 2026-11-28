@@ -468,9 +468,9 @@ end
 
 """
 T-840's frames on `be`, both evaluated there (gpu.jl reruns it on CUDA, T-1192). On the CPU the
-shared nodes hold the same bits in both frames. On CUDA, 8 of the 24 cases differed in some node
-(T-1192 on an RTX 5090, a3d36a3; which cases and by how much was not recorded), so on another
-backend the difference is bounded by `tolC("T-840", "device_frames")` and printed per case instead.
+shared nodes hold the same bits in both frames. On CUDA (RTX 5090) Float32 and Float64 do too, and
+`Dual{Float32,3}` differs in every case, by at most 1.03 eps·scale, so on another backend the
+difference is bounded by `tolC("T-840", "device_frames")` and printed per case instead.
 """
 function body_T840(be)
     C = tolC("T-840")
