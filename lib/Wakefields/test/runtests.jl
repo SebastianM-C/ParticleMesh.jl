@@ -180,6 +180,7 @@ end
     @test adk_least >= emC("T-821", "adk_over_min")
 end
 
+include("case.jl")
 include("cases2d.jl")
 
 using Aqua

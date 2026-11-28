@@ -1,0 +1,85 @@
+# The WP-064 case: a small 2D LWFA run whose pulse ionizes the K shell of a nitrogen dopant in a
+# short section (WP-059), so that electrons are born inside the wake and some are trapped, with the
+# energy those born electrons carry in the first bucket as the objective. The plasma's own
+# electrons are another species and are never read by the objective: which electrons count is a
+# label, not an energy cut.
+#
+# Units of A1: lengths c/ω₀, times 1/ω₀, densities n_c. x is the box coordinate: x = 0 at the back
+# of the window at t = 0. `born_problem` builds this case with keywords for its parameters, and
+# `BCASE` is it as one flat named tuple.
+
+schema = "wakefields-1"
+name = "born2d"
+description = "2D ionization injection (WP-064): a0 = 1.9, w0 = 10, tau = 6, n0 = 0.072 n_c behind a 64 vacuum and a 40 ramp, N⁵⁺ → N⁷⁺ dopant at 1 % in x = 108–132, dx = λ0/32, dy = π/4, moving window from t = 108, PML in y"
+dimensions = 2
+
+[grid]
+# The box is 14 λ₀ long and 128 cells of Δy = λ₀/8 = π/4 wide. A study changes the resolution
+# along x with `cells_per_wavelength` (a multiple of 8, so that Δy stays π/4) and along y with
+# `y_refine` (that many times the rows, of Δy/y_refine, at the same width).
+cells_per_wavelength = 32
+y_cells_per_wavelength = 8
+length_wavelengths = 14
+rows = 128
+y_refine = 1
+extend_wavelengths = 0          # whole wavelengths added behind the window, its start delayed by as much
+transverse = "open"             # PMLs at the y edges
+
+[time]
+courant = 0.95                  # dt = courant / sqrt(1/Δx² + 1/Δy²)
+t_end = 300.0                   # the read-out
+
+[laser]
+# The ramp is long on purpose: behind one of 8 c/ω₀ the wake traps the plasma's own electrons at
+# every a₀ from 1.5 up, behind this one at λ₀/16 only from a₀ = 2.25, and then behind window x = 12
+# (#465; `born2d.jl` reports the guard at every point).
+a0 = 1.9
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0
+wavelength = 0.8e-6             # m: only for the ionization rates
+# The antenna sits 12 cells of λ₀/32 from the back edge, and at least 6 cells at any resolution.
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0                   # zero density up to x = 64
+ramp = 40.0                     # then the ramp up to x = 104
+particles_per_cell = [2, 2]
+
+[dopant]
+# Nitrogen at 1 % of the plasma density on the 36 rows around the axis, in the section x = 108
+# to 132 (ramps of 4), which starts 4 c/ω₀ behind the ramp's end, with the two K-shell levels
+# N⁵⁺ → N⁶⁺ → N⁷⁺. The L shell is left out: the pulse's foot ionizes it completely, far ahead of
+# the wake, and its electrons are part of the plasma's density. ADK rates with no
+# barrier-suppression correction and no ionization current (WP-059), so the charge injected is
+# not a physical prediction.
+element = "N"
+levels = [6, 7]
+density = 0.00072
+section = {start = 108.0, stop = 132.0, ramp = 4.0}
+half_rows = 18                  # at y_refine = 1, as wide at every y_refine
+cutoff = 24.0                   # the ADK cutoff in field/(3E)
+particles_per_cell = [1, 1]
+capacity = 400_000
+every = 1
+
+[objective]
+# `fade = [lo, hi]` is the objective's position weight in window x: 0 behind `lo`, 1 ahead of
+# `hi`. At the read-out of the λ₀/16 run at a₀ = 1.9 the pulse's peak is at window x ≈ 49 and the
+# first bucket lies between the zero crossings of E_x at x ≈ 27 and 40 (`born2d.jl` measures both),
+# so the weight is 1 over the bucket; the back band ends at x ≈ 3.5 at λ₀/16.
+fade = [12.0, 24.0]
+# The momentum above which a born electron is listed as trapped in the run's tables; the objective
+# does not use it.
+u_fast = 5.0
+
+[numerics]
+mode = "reference"
+pml_cells = 12                  # at the y edges, times y_refine
+back_pml_wavelengths = 0.25     # at the window's back,
+back_pml_min_cells = 4          # and at least this many cells
