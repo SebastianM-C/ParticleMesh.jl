@@ -115,7 +115,7 @@ What runs:
 
 - **One thread per piece of work** in the owner's Claude project: a cloud session on its own branch (`CLAUDE.md`, "Working here"), which the project's coordinator starts with a work package and the implementer role, or with another task. A thread starts its own GPU runs on the owner's GPU machines through Remote Control (`CLAUDE.md`, "GPU machines"); each machine's GPU lock serializes them.
 - **Roles as subagent definitions** in `.claude/agents/`, with model, effort and tool lists in their frontmatter and per-run overrides in the workflows that start them: implementer, numerics reviewer, code reviewer, plot inspector, and three service roles, `upstream-reporter` (minimal examples for `upstream` issues), `package-manager` (the weekly dependency update and Dependabot, F2) and `janitor` (a scheduled thread of the project that sweeps the mechanical items of the `follow-up` issues into one pull request per run; anything needing a decision goes to the owner).
-- **GitHub Actions**: CI with the tests, the trace check and the leak scan, and the review gate (the last jobs of `CI.yml`, after the tests) on every pull request; the package manager weekly (`package-manager.yml`).
+- **GitHub Actions**: CI with the tests, the trace check and the leak scan, and the review gate (the last jobs of `CI.yml`, after the tests) on every pull request; the package manager weekly (`package-manager.yml`); the pruning of the CPU box's test and smoke run branches weekly (`prune-runs.yml`).
 
 Planned, not built yet:
 
