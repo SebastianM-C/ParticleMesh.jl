@@ -11,6 +11,7 @@
 #           outputs (<runs>/lowdisp-*), ParticleMesh's grid campaign (<gridppc>/{plain,cg}, the
 #           unpacked results tarballs of runs/gridppc-gpu) and the dispersion theory, into one JSON
 #   julia ... lowdisp.jl table <results.json>          the report's tables
+#   julia ... lowdisp.jl pack <run> <dir>               a run directory as the run branches hold it
 #   julia ... scripts/lowdisp/figures.jl <results.json> <dir>   the report's figures (CairoMakie)
 #   julia ... lowdisp.jl stability                      Δt/Δx at which each stencil's interior turns
 #           unstable on the case's cells
@@ -41,6 +42,13 @@
 # phase velocity the slope of the first-bucket zero (window x ∈ (20, 34)) over t ∈ [150, 300]; the
 # bucket's back its zero interpolated to t = 297.
 #
+# Checks. Vacuum runs named lowdisp-vac-*-check (grids, time steps, cell shapes and boundaries
+# outside the study's, made for its review) are kept apart from the study's vacuum set: each gets
+# `stability_run`'s growth measures, the interior limits of its stencil and of Yee's on its cells,
+# and, when its field energy did not grow, the vacuum measures against the λ₀/64 M4 reference
+# (`check_run`). `lehe_onset` brackets, per grid, the Δt/Δx at which Lehe with Silver–Müller edges
+# starts to diverge.
+#
 # Dispersion. `rhs` is the right side of sin²(ωΔt/2)/Δt² = F_x(k)A_x(k) + F_y(k)A_y(k), with F the
 # solver's Faraday difference and A Yee's Ampère difference along each axis (Smilei's coefficients:
 # Lehe from Lehe et al., PRSTAB 16, 021301 (2013); M4 from Lu et al., J. Comput. Phys. 413, 109388
@@ -54,7 +62,7 @@ module LowDisp
 using HDF5, JSON, Printf, Statistics
 
 export CASE, derived, smilei_laser, namelist, pyrepr, coeffs, rhs, omega, stability, stability_limit, velocities,
-       yee_error, m4_error, smooth_rise, objective, summarize, calibration, collect_results, tables
+       yee_error, m4_error, smooth_rise, objective, summarize, calibration, collect_results, tables, pack, check_run, lehe_onset
 
 const CASE = (waist = 10.0, delay = 54.0, focus = 80.0, vacuum = 64.0, ramp = 40.0, start = 108.0, a0 = 1.9, duration = 6.0,
               density = 0.072, length_wavelengths = 14, rows = 128, ppc = (2, 2), t_end = 300.0, dopant_fraction = 0.01,
@@ -549,6 +557,126 @@ function stability_run(run)
                             "peak_x_column" => j[2] - 1, "peak_y_row" => j[1] - 1, "peak_Ey" => abs(Ey[j]), "x_columns" => size(Ey, 2))
 end
 
+"""
+    pack(src, dst)
+
+A run directory as the run branches hold it: text files copied, the probe and the field dump
+repacked into `Probes0-f32.h5` and `Fields0-f32.h5` (Float32 where every value fits, gzip),
+the other HDF5 files gzipped at their own precision, a plasma run's field dump and Smilei's
+`info.shelf*` left out (runs/lowdisp-smilei-1 was packed the same way).
+"""
+function pack(src, dst)
+    mkpath(dst)
+    vacuum = JSON.parsefile(joinpath(src, "meta.json"))["vacuum"]
+    function copyh5(a, b; f32)
+        h5open(a) do fa
+            h5open(b, "w") do fb
+                for (k, v) in attrs(fa)
+                    attributes(fb)[k] = v
+                end
+                function visit(ga, gb)
+                    for k in keys(ga)
+                        o = ga[k]
+                        if o isa HDF5.Group
+                            g = create_group(gb, k)
+                            for (n, v) in attrs(o)
+                                attributes(g)[n] = v
+                            end
+                            visit(o, g)
+                        else
+                            x = read(o)
+                            if f32 && x isa AbstractArray{Float64} && length(x) > 64 && all(q -> abs(q) <= floatmax(Float32), x)
+                                x = Float32.(x)
+                            end
+                            x isa AbstractArray && length(x) > 64 ? (gb[k, chunk = size(x), deflate = 4] = x) : (gb[k] = x)
+                            for (n, v) in attrs(o)
+                                attributes(gb[k])[n] = v
+                            end
+                        end
+                    end
+                end
+                visit(fa, fb)
+            end
+        end
+    end
+    for f in sort(readdir(src))
+        p = joinpath(src, f)
+        (startswith(f, "info.shelf") || (f == "Fields0.h5" && !vacuum)) && continue
+        if f in ("Probes0.h5", "Fields0.h5")
+            copyh5(p, joinpath(dst, replace(f, ".h5" => "-f32.h5")); f32 = true)
+        elseif endswith(f, ".h5")
+            copyh5(p, joinpath(dst, f); f32 = false)
+        elseif isfile(p)
+            cp(p, joinpath(dst, f); force = true)
+        end
+    end
+    return dst
+end
+
+"Whether a vacuum run's fields stayed the laser's: |E_y| at t = 100 below 10 a₀ and the field energy at the end below twice that at t = 100."
+did_not_grow(st) = st["peak_Ey"] !== nothing && st["peak_Ey"] < 10 * CASE.a0 && st["U_end"] !== nothing && st["U_end"] < 2 * st["U100"]
+
+"The edges of a check run, from its directory name (`-allpml`, `-xpml`, `-ypml`, `-yperiodic`; Silver–Müller otherwise)."
+boundary_label(d) = occursin("-allpml", d) ? "PML on x and y" : occursin("-xpml", d) ? "PML on x" :
+                    occursin("-ypml", d) ? "PML on y" : occursin("-yperiodic", d) ? "periodic in y" : "Silver–Müller"
+
+"""
+    check_run(run, ref) -> Dict
+
+A vacuum check: its grid, cell shape, Δt and edges, `stability_run`'s growth measures, the interior
+stability limits of its stencil (scanned to Δt = 2Δx) and of Yee's on its cells, whether its field
+energy stayed below twice its t = 100 value, and then the vacuum measures: the centroid's velocity
+against the reference `ref` with its spread (`slope_difference`), the relation at k = ω₀ and over
+the pulse's spectrum, and the calibration ratio.
+"""
+function check_run(run, ref)
+    meta = JSON.parsefile(joinpath(run, "meta.json"))
+    st = stability_run(run)
+    finite = all(isfinite, (st["U100"], st["U_end"], st["peak_Ey"]))
+    for k in ("U100", "U_end", "peak_Ey")
+        isfinite(st[k]) || (st[k] = nothing)      # past Float64's range: JSON holds no Inf
+    end
+    dx, dy = meta["dx"], meta["dy"]
+    out = merge(st, Dict{String,Any}("solver" => meta["solver"], "dtmode" => meta["dtmode"], "ppl" => meta["ppl"],
+                                     "grid" => gridname(meta["ppl"], meta["nyfac"]), "dy_over_dx" => dy / dx,
+                                     "boundaries" => boundary_label(basename(run)), "yee_limit" => stability_limit("Yee", dx, dy),
+                                     "limit" => stability_limit(meta["solver"], dx, dy; hi = 2.0),
+                                     "stable" => finite && did_not_grow(st)))
+    if out["stable"]
+        s = summarize(run)
+        v = Dict{String,Any}("t" => [e["t"] for e in s["series"]], "centroid" => [e["centroid_lab"] for e in s["series"]])
+        out["v"] = s["v"]
+        out["dv"], out["dv_spread"] = slope_difference(v, ref)
+        out["vg_theory"] = velocities(meta["solver"], dx, dy, meta["dt"]).vg
+        out["vg_spectral"], out["k2_spectral"] = s["spectral"].vg, s["spectral"].k2
+        out["calibration"] = s["calibration"]
+    end
+    return out
+end
+
+"""
+    lehe_onset(res) -> Vector
+
+Per grid, Lehe with Silver–Müller edges in vacuum (the checks and the study's reruns at λ₀/32):
+the largest Δt/Δx that stayed stable to t = 300 and the smallest that diverged, beside Yee's and
+Lehe's interior limits on those cells.
+"""
+function lehe_onset(res)
+    runs = [v for (_, v) in res["checks"] if v["solver"] == "Lehe" && v["boundaries"] == "Silver–Müller"]
+    out = Dict{String,Any}[]
+    for g in unique(r["grid"] for r in runs)
+        rs = [r for r in runs if r["grid"] == g]
+        g == "r32x2" && append!(rs, [merge(v, Dict("stable" => did_not_grow(v))) for v in values(res["lehe_reruns"])])
+        st = [r["dt_over_dx"] for r in rs if r["stable"]]
+        dv = [r["dt_over_dx"] for r in rs if !r["stable"]]
+        isempty(dv) && continue
+        r1 = first(r for r in rs if haskey(r, "yee_limit"))
+        push!(out, Dict{String,Any}("grid" => g, "ppl" => r1["ppl"], "dy_over_dx" => r1["dy_over_dx"], "stable" => isempty(st) ? nothing : maximum(filter(<(minimum(dv)), st)),
+                                    "diverges" => minimum(dv), "yee_limit" => r1["yee_limit"], "lehe_limit" => r1["limit"]))
+    end
+    return sort(out; by = r -> (r["dy_over_dx"], r["ppl"]))
+end
+
 "The wall time in seconds that run.sh wrote to container.txt."
 seconds(run) = parse(Int, split(split(read(joinpath(run, "container.txt"), String), ",")[2])[1])
 
@@ -610,7 +738,7 @@ function collect_results(runs, gridppc)
     end
     res["lehe_reruns"] = Dict{String,Any}(d => stability_run(joinpath(runs, d))
                                           for d in filter(d -> startswith(d, "lowdisp-vac-") && endswith(d, "-rerun"), readdir(runs)))
-    dirs = sort(filter(d -> startswith(d, "lowdisp-") && !startswith(d, "lowdisp-pm-") && !endswith(d, "-rerun"), readdir(runs)))
+    dirs = sort(filter(d -> startswith(d, "lowdisp-") && !startswith(d, "lowdisp-pm-") && !endswith(d, "-rerun") && !endswith(d, "-check"), readdir(runs)))
     for d in dirs
         s = summarize(joinpath(runs, d))
         m = s["meta"]
@@ -635,6 +763,8 @@ function collect_results(runs, gridppc)
         v["slip280"] = interp(v["t"], v["centroid"], 280.0) - interp(ref["t"], ref["centroid"], 280.0)
         v["dv"], v["dv_spread"] = slope_difference(v, ref)
     end
+    res["checks"] = Dict{String,Any}(d => check_run(joinpath(runs, d), ref)
+                                     for d in filter(d -> startswith(d, "lowdisp-vac-") && endswith(d, "-check"), readdir(runs)))
     for (label, dir, prefix) in (("plain", joinpath(gridppc, "plain", "grid"), "grid-"), ("compensated", joinpath(gridppc, "cg", "cg"), "cg-grid-"))
         isdir(dir) || continue
         for g in ("r16x1", "r32x2", "r48x3", "r64x4", "r96x4", "r128x4")
@@ -699,10 +829,12 @@ end
 # ---------------------------------------------------------------------------------------------
 # Tables and figures
 
-const CONFIGS = (("Yee-yee", "Yee"), ("M4-yee", "M4"), ("Lehe-yee", "Lehe, Δt as Yee"), ("Lehe-0.92", "Lehe, Δt = 0.92Δx"))
+const CONFIGS = (("Yee-yee", "Yee"), ("M4-yee", "M4"), ("Lehe-yee", "Lehe, Δt as Yee"), ("Lehe-0.92", "Lehe, Δt = 0.92Δx"),
+                 ("Yee-0.5", "Yee, Δt = 0.5Δx"), ("M4-0.5", "M4, Δt = 0.5Δx"))
 const GRIDS = ("r16x1", "r32x2", "r48x3", "r64x4", "r96x4")
 
 fmt(x; d = 3) = x === nothing ? "–" : @sprintf("%.*f", d, x)
+g4(x; d = 4) = x === nothing ? "beyond Float64" : @sprintf("%.*g", d, x)
 
 "The plasma runs of `config` at `grid`."
 plasma_rows(res, config, grid) = [v for (_, v) in sort(collect(res["plasma"]); by = first) if v["config"] == config && v["grid"] == grid]
@@ -763,12 +895,12 @@ function tables(res)
         println(io)
     end
     if !isempty(get(res, "pm_solver", Dict()))
-        println(io, "| ParticleMesh on the CPU | gather | grid | Δt/Δx | J (10⁻²) | J / its λ₀/128 run |")
-        println(io, "|---|---|---|---|---|---|")
-        for gather in ("plain", "compensated"), sv in ("Yee", "M4"), g in GRIDS
+        println(io, "| ParticleMesh on the CPU | gather | grid | element type | Δt/Δx | J (10⁻²) | J / its λ₀/128 run |")
+        println(io, "|---|---|---|---|---|---|---|")
+        for gather in ("plain", "compensated"), sv in ("Yee", "M4"), g in GRIDS, T in ("Float64", "Float32")
             for (_, p) in sort(collect(res["pm_solver"]); by = first)
-                (p["solver"], p["gather"], p["grid"]) == (sv, gather, g) || continue
-                println(io, "| $sv | $gather | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(p["dt_over_dx"])) | $(fmt(100 * p["J"])) | $(fmt(p["J"] / pmref["J"])) |")
+                (p["solver"], p["gather"], p["grid"], p["float"]) == (sv, gather, g, T) || continue
+                println(io, "| $sv | $gather | λ₀/$(split(g[2:end], 'x')[1]) | $T | $(fmt(p["dt_over_dx"])) | $(T == "Float64" ? fmt(100 * p["J"]) : @sprintf("%.6f", 100 * p["J"])) | $(fmt(p["J"] / pmref["J"])) |")
             end
         end
         println(io)
@@ -778,6 +910,35 @@ function tables(res)
         println(io, "|---|---|---|---|---|---|")
         for (_, v) in sort(collect(res["lehe_reruns"]); by = x -> x[2]["dt_over_dx"])
             println(io, "| rerun | $(fmt(v["dt_over_dx"])) | $(@sprintf("%.4g", v["U100"])) | $(@sprintf("%.4g", v["U_end"])) | $(@sprintf("%.3g", v["peak_Ey"])) | $(v["peak_x_column"]) |")
+        end
+        println(io)
+    end
+    checks = sort([v for (_, v) in get(res, "checks", Dict())]; by = v -> (v["solver"], v["dy_over_dx"], v["ppl"], v["dt_over_dx"], v["boundaries"]))
+    if !isempty(checks)
+        println(io, "| vacuum check | grid | Δy/Δx | Δt/Δx | v_ref − v measured (10⁻⁴) | its spread (10⁻⁴) | theory over the pulse's spectrum (10⁻⁴) | (measured − theory) / spread |")
+        println(io, "|---|---|---|---|---|---|---|---|")
+        for v in checks
+            (v["stable"] && v["boundaries"] == "Silver–Müller") || continue
+            th = ref["vg_spectral"] - v["vg_spectral"]
+            println(io, "| $(v["solver"]) | λ₀/$(v["ppl"]) | $(fmt(v["dy_over_dx"]; d = 2)) | $(fmt(v["dt_over_dx"])) | $(fmt(1e4 * v["dv"]; d = 2)) | ",
+                    "$(fmt(1e4 * v["dv_spread"]; d = 2)) | $(fmt(1e4 * th; d = 2)) | $(v["dv_spread"] > 1e-12 ? fmt((v["dv"] - th) / v["dv_spread"]; d = 2) : "–") |")
+        end
+        println(io)
+        println(io, "| stability check | grid | Δy/Δx | Δt/Δx | edges | Yee's interior limit | the stencil's | field energy at t = 100 | at the end | largest abs E_y at t = 100 | its x column |")
+        println(io, "|---|---|---|---|---|---|---|---|---|---|---|")
+        for v in checks
+            v["dtmode"] == "yee" && continue
+            lim = v["limit"] >= 2 ? "≥ 2" : fmt(v["limit"]; d = 4)
+            println(io, "| $(v["solver"]) | λ₀/$(v["ppl"]) | $(fmt(v["dy_over_dx"]; d = 2)) | $(fmt(v["dt_over_dx"])) | $(v["boundaries"]) | $(fmt(v["yee_limit"]; d = 4)) | $lim | ",
+                    "$(g4(v["U100"])) | $(g4(v["U_end"])) | $(g4(v["peak_Ey"]; d = 3)) | $(v["peak_x_column"]) |")
+        end
+        println(io)
+        println(io, "| Lehe, Silver–Müller edges | Δy/Δx | stable to t = 300 at Δt/Δx | diverges at | Yee's interior limit | onset over Yee's limit | Lehe's interior limit |")
+        println(io, "|---|---|---|---|---|---|---|")
+        for o in lehe_onset(res)
+            lim = o["lehe_limit"] >= 2 ? "≥ 2" : fmt(o["lehe_limit"]; d = 4)
+            println(io, "| λ₀/$(o["ppl"]) | $(fmt(o["dy_over_dx"]; d = 2)) | $(fmt(o["stable"])) | $(fmt(o["diverges"])) | $(fmt(o["yee_limit"]; d = 4)) | ",
+                    "$(fmt(o["stable"] / o["yee_limit"])) to $(fmt(o["diverges"] / o["yee_limit"])) | $lim |")
         end
         println(io)
     end
@@ -812,6 +973,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
         res = LowDisp.collect_results(ARGS[2], ARGS[3])
         open(io -> JSON.print(io, res), ARGS[4], "w")
         println("wrote ", ARGS[4])
+    elseif cmd == "pack"
+        LowDisp.pack(ARGS[2], ARGS[3])
+        println("packed ", ARGS[2], " into ", ARGS[3])
     elseif cmd == "table"
         print(LowDisp.tables(JSON.parsefile(ARGS[2])))
     elseif cmd == "stability"
@@ -820,7 +984,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
             println("λ₀/$ppl Δy = 2Δx $s: stable up to Δt/Δx = ", round(LowDisp.stability_limit(s, dx, 2dx); digits = 4))
         end
     else
-        println(stderr, "usage: lowdisp.jl namelist|collect|table|stability ... (header of scripts/lowdisp/lowdisp.jl)")
+        println(stderr, "usage: lowdisp.jl namelist|collect|table|pack|stability ... (header of scripts/lowdisp/lowdisp.jl)")
         exit(64)
     end
 end

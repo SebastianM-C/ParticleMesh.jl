@@ -172,7 +172,28 @@ end
     @test round(1e3 * r32("3D, Δy = Δz = 2Δx")["yee"]; digits = 2) == 1.93
     k2 = [v["k2_spectral"] for v in values(res["vacuum"])]
     @test round(sum(k2) / length(k2); digits = 2) == 1.06
-    @test round(mean_J("Yee-yee", "r32x2") / res["pm"]["plain-r32x2"]["J"]; digits = 3) == 2.385
+    @test round(mean_J("Yee-yee", "r32x2") / res["pm"]["plain-r32x2"]["J"]; digits = 2) == 2.36
+    @test round(mean_J("Yee-yee", "r32x2") / res["pm"]["compensated-r32x2"]["J"]; digits = 2) == 2.12
+    @test round(mean_J("Yee-yee", "r32x2") / res["pm"]["plain-r32x2"]["J"] * 0.4386 - 1; digits = 3) == 0.037   # WP-081's 2.28 is 1/0.4386
+    @test round.((mean_J("Yee-yee", "r32x2") / R, mean_J("M4-yee", "r32x2") / R); digits = 3) == (0.947, 0.972)
+    @test length(LD.plasma_rows(res, "Yee-yee", "r32x2")) == length(LD.plasma_rows(res, "M4-yee", "r32x2")) == 5
+    @test round(LD.stat(LD.plasma_rows(res, "M4-yee", "r32x2"), "J")[2] / mean_J("M4-yee", "r32x2"); digits = 3) == 0.014
+    # every plasma run launches the λ₀/64 M4 run's energy: a₀ scaled by √(U_ref/U) of its own vacuum run
+    calref = res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]["calibration"]
+    for (_, p) in res["plasma"]
+        k = "lowdisp-vac-$(p["grid"])-$(p["config"])"
+        cal = haskey(res["vacuum"], k) ? res["vacuum"][k]["calibration"] : res["checks"][k * "-check"]["calibration"]
+        @test p["a0scale"] ≈ sqrt(calref / cal) rtol = 1e-8
+    end
+    # the k = ω₀ relation's shortfall against the spectral one, about 6 % for Yee and 5 to 6 % for Lehe
+    for (k, v) in res["vacuum"]
+        occursin("M4", k) && continue
+        f = 1 - (res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]["vg_theory"] - v["vg_theory"]) / (res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]["vg_spectral"] - v["vg_spectral"])
+        @test (occursin("Yee", k) ? 0.055 : 0.045) < f < (occursin("Yee", k) ? 0.065 : 0.06)
+    end
+    # Float32 reproduces Float64 to 1.0·10⁻⁶
+    f32 = [abs(p["J"] / res["pm_solver"][replace(d, "-Float32" => "")]["J"] - 1) for (d, p) in res["pm_solver"] if p["float"] == "Float32"]
+    @test length(f32) == 5 && round(maximum(f32); sigdigits = 2) == 1.0e-6
     pairs = (("lowdisp-pm-r16x1-Yee", "compensated-r16x1"), ("lowdisp-pm-r32x2-Yee", "compensated-r32x2"),
              ("lowdisp-pm-r48x3-Yee", "compensated-r48x3"), ("lowdisp-pm-r32x2-Yee-plain", "plain-r32x2"))
     @test maximum(abs(res["pm_solver"][d]["J"] / res["pm"][k]["J"] - 1) for (d, k) in pairs) < 6e-15
@@ -201,6 +222,44 @@ end
     # the relation at k = ω₀ alone misses Yee's coarsest run by more than twice its spread
     v = res["vacuum"]["lowdisp-vac-r16x1-Yee-yee"]
     @test abs(v["dv"] - (ref["vg_theory"] - v["vg_theory"])) > 2v["dv_spread"]
+    # the review's checks with Silver–Müller edges whose fields did not grow: 32 of 34 within 1.5
+    # spreads, the other two M4 on square cells and Lehe on 2.5:1 cells
+    checks = [(k, v) for (k, v) in res["checks"] if v["stable"] && v["boundaries"] == "Silver–Müller" && v["dv_spread"] > 1e-12]
+    out = sort([k for (k, v) in checks if abs(v["dv"] - (ref["vg_spectral"] - v["vg_spectral"])) > 1.5v["dv_spread"]])
+    @test length(checks) == 34
+    @test out == ["lowdisp-vac-r32x4-M4-yee-check", "lowdisp-vac-r40x2-Lehe-yee-check"]
+    @test [round(abs(res["checks"][k]["dv"] - (ref["vg_spectral"] - res["checks"][k]["vg_spectral"])) / res["checks"][k]["dv_spread"]; digits = 2) for k in out] == [2.05, 3.55]
+    # every M4 run but the reference lags its relation: by 0.04 to 0.9·10⁻⁴, 0.5·10⁻⁴ on average
+    m4 = [v["dv"] - (ref["vg_spectral"] - v["vg_spectral"]) for (k, v) in vcat(collect(res["vacuum"]), checks)
+          if occursin("-M4-", k) && !occursin("r64x4-M4-yee", k)]
+    @test length(m4) == 12 && all(>(0), m4)
+    @test (round(1e4 * minimum(m4); digits = 2), round(1e4 * maximum(m4); digits = 1), round(1e4 * sum(m4) / 12; digits = 1)) == (0.04, 0.9, 0.5)
+    # the reference's own rerun reproduces it
+    @test res["checks"]["lowdisp-vac-r64x4-M4-yee-check"]["v"] ≈ ref["v"] rtol = 1e-7
+end
+
+@testset "T-1298 Smilei's Lehe diverges a few percent above Yee's Courant limit on every cell shape [A2, WP-095]" begin
+    res = JSON.parsefile(joinpath(REPORT, "results.json"))
+    on = LD.lehe_onset(res)
+    @test sort([(o["ppl"], round(o["dy_over_dx"]; digits = 2)) for o in on]) == [(16, 2.0), (24, 1.5), (32, 1.0), (32, 2.0), (64, 2.0)]
+    for o in on
+        # bracketed between 3 % and 8 % above Yee's limit, well below Lehe's interior limit
+        @test 1.02 < o["stable"] / o["yee_limit"] < o["diverges"] / o["yee_limit"] < 1.09
+        @test o["diverges"] < 0.8 * o["lehe_limit"]
+        @test o["yee_limit"] ≈ 1 / sqrt(1 + 1 / o["dy_over_dx"]^2) rtol = 1e-4
+    end
+    @test round.([o["lehe_limit"] for o in sort(on; by = o -> o["dy_over_dx"])][[1, 2, 3]]; digits = 2) == [1.0, 1.3, 1.54]
+    # every diverging Lehe run grows from the first x columns; other edges do not remove it at 0.95Δx
+    for (k, v) in res["checks"]
+        v["solver"] == "Lehe" && !v["stable"] && @test v["peak_x_column"] <= 1
+    end
+    for e in ("allpml", "xpml", "ypml", "yperiodic")
+        @test !res["checks"]["lowdisp-vac-r32x2-Lehe-0.95-$e-check"]["stable"]
+    end
+    # Yee and M4 diverge just past their computed limit, 0.894 on 2:1 cells and 0.707 on square ones
+    st(k) = res["checks"]["lowdisp-vac-$k-check"]["stable"]
+    @test st("r32x2-Yee-0.89") && st("r32x2-M4-0.89") && !st("r32x2-Yee-0.895") && !st("r32x2-M4-0.895")
+    @test st("r32x4-Yee-0.70") && !st("r32x4-Yee-0.72")
 end
 
 # A small Smilei run directory written by hand: meta.json, container.txt, an axis probe

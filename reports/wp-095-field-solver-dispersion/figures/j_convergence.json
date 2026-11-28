@@ -1,5 +1,5 @@
 {
- "caption": "J over the converged J (mean of Smilei's λ₀/96 Yee and M4 runs), bars ±2 seed standard deviations where three seeds ran; ParticleMesh's grid campaign (GPU) and its CPU reruns with Yee and M4 over its own λ₀/128 plain-gather run",
+ "caption": "J over the converged J (mean of Smilei's λ₀/96 Yee and M4 runs), bars ±2 seed standard deviations where three or five seeds ran, the Δt = 0.5Δx runs single points at λ₀/32; ParticleMesh's grid campaign (GPU) and its CPU reruns with Yee and M4 over its own λ₀/128 plain-gather run",
  "data": {
   "converged_J": 0.0583261197041415,
   "pm-M4-compensated": {
@@ -98,10 +98,21 @@
     0.0
    ]
   },
+  "smilei-M4-0.5": {
+   "J_over_converged": [
+    0.9412162145031435
+   ],
+   "ppl": [
+    32
+   ],
+   "sd_over_converged": [
+    0.0
+   ]
+  },
   "smilei-M4-yee": {
    "J_over_converged": [
     0.8092685577392797,
-    0.9799577797061193,
+    0.9715099509566937,
     0.9979593708521497,
     1.0207944555330104,
     0.998120120146175
@@ -115,16 +126,27 @@
    ],
    "sd_over_converged": [
     0.009096595050185,
-    0.008794217030728873,
+    0.013663706550092048,
     0.0,
     0.0,
+    0.0
+   ]
+  },
+  "smilei-Yee-0.5": {
+   "J_over_converged": [
+    0.9565678662241834
+   ],
+   "ppl": [
+    32
+   ],
+   "sd_over_converged": [
     0.0
    ]
   },
   "smilei-Yee-yee": {
    "J_over_converged": [
     0.6861811924133652,
-    0.9549490421673421,
+    0.9466693619017562,
     0.9836471876393412,
     0.9989634984429403,
     1.0018798798538249
@@ -138,7 +160,7 @@
    ],
    "sd_over_converged": [
     0.003936000458954073,
-    0.007995668348795606,
+    0.012683294100452085,
     0.0,
     0.0,
     0.0

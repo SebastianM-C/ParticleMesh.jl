@@ -17,7 +17,7 @@ error against the wake's physical deficit at low density).
 function figures(res, dir)
     CM = CairoMakie
     mkpath(dir)
-    colors = Dict("Yee-yee" => :royalblue, "M4-yee" => :darkorange, "Lehe-yee" => :seagreen, "Lehe-0.92" => :purple)
+    colors = Dict("Yee-yee" => :royalblue, "M4-yee" => :darkorange, "Lehe-yee" => :seagreen, "Lehe-0.92" => :purple, "Yee-0.5" => :lightskyblue, "M4-0.5" => :sandybrown)
     names = Dict(LowDisp.CONFIGS)
     ref = res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]
     # 1. vacuum slip
@@ -62,7 +62,7 @@ function figures(res, dir)
     CM.Legend(fig[2, 1], ax; orientation = :horizontal, nbanks = 2, framevisible = false)
     save_fig(CM, fig, dir, "dispersion", side, "Laser group-velocity error on the axis: lines from each stencil's dispersion relation at k = ω₀ (against c), points the vacuum runs' centroid slopes over t = 150-290 against the λ₀/64 M4 run's (absolute values), bars the spread of that difference over the window's two halves")
     # 3. J convergence
-    fig = CM.Figure(size = (680, 520))
+    fig = CM.Figure(size = (900, 560))
     ax = CM.Axis(fig[1, 1]; xscale = log10, xlabel = "cells per λ₀", ylabel = "J / converged", xticks = [16, 32, 64, 96, 128])
     R = LowDisp.reference_J(res)
     side = Dict{String,Any}("converged_J" => R)
@@ -87,14 +87,14 @@ function figures(res, dir)
     end
     for (sv, gather, col, mk) in (("M4", "compensated", :red, :xcross), ("M4", "plain", :red, :circle))
         pts = sort([(parse(Int, split(p["grid"][2:end], 'x')[1]), p["J"] / pmref) for (_, p) in get(res, "pm_solver", Dict())
-                    if p["solver"] == sv && p["gather"] == gather])
+                    if p["solver"] == sv && p["gather"] == gather && p["float"] == "Float64"])
         isempty(pts) && continue
         CM.scatterlines!(ax, first.(pts), last.(pts); color = col, marker = mk, markersize = 12, linestyle = gather == "plain" ? :dash : :solid,
                          label = "ParticleMesh M4, $gather gather")
         side["pm-M4-$gather"] = Dict("ppl" => first.(pts), "J_over_pm_r128" => last.(pts))
     end
     CM.Legend(fig[2, 1], ax; orientation = :horizontal, nbanks = 4, framevisible = false)
-    save_fig(CM, fig, dir, "j_convergence", side, "J over the converged J (mean of Smilei's λ₀/96 Yee and M4 runs), bars ±2 seed standard deviations where three seeds ran; ParticleMesh's grid campaign (GPU) and its CPU reruns with Yee and M4 over its own λ₀/128 plain-gather run")
+    save_fig(CM, fig, dir, "j_convergence", side, "J over the converged J (mean of Smilei's λ₀/96 Yee and M4 runs), bars ±2 seed standard deviations where three or five seeds ran, the Δt = 0.5Δx runs single points at λ₀/32; ParticleMesh's grid campaign (GPU) and its CPU reruns with Yee and M4 over its own λ₀/128 plain-gather run")
     # 4. regimes
     fig = CM.Figure(size = (620, 420))
     ax = CM.Axis(fig[1, 1]; xscale = log10, yscale = log10, xlabel = "cells per λ₀", ylabel = "1 − v", xticks = [16, 32, 64, 128])
