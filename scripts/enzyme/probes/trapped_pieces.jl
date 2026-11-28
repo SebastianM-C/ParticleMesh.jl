@@ -3,7 +3,7 @@
 # the reverse pass of that piece of `step!` (in its order) with Duplicated(state), Active(params).
 #
 #     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:@stdlib \
-#       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/spike/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
+#       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
 #
 # pieces: sharpen, ionize, push, retire_x, current, retire_open, solve, window, summand, step
 include(joinpath(@__DIR__, "..", "common.jl"))
