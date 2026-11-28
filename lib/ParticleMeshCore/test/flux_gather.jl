@@ -284,13 +284,27 @@ end
     grid = PeriodicGrid(10, 0.5, 3)
     E = ntuple(_ -> field(backend, Float64, grid), 3)
     @test_throws ArgumentError gather_flux!(o..., E..., test_species(Float64, grid, 50), Quadratic, st, grid; dt = 0.25)   # no extras
-    @test_throws ArgumentError gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st,), grid; dt = 0.25)
+    @test_throws ArgumentError gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st, st), grid; dt = 0.25)
     @test gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, st, grid; dt = 0.25) === o
+    # ρ's stagger as deposit_flux! takes it: at N = 1 the Stagger or a 1-tuple, to the same bits
+    E = ntuple(c -> gather_field(Float64, grid, c), 3)
+    o1 = ntuple(_ -> zeros(53), 3)
+    gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, st, grid; dt = 0.25)
+    gather_flux!(o1..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st,), grid; dt = 0.25)
+    @test all(same_bits.(o, o1)) && any(!iszero, o[1])
     g2 = grid2(Float64, 3)
     s2 = flux_species_2d(Float64, g2, 20)
     E2 = ntuple(_ -> field(backend, Float64, g2), 3)
     @test_throws ArgumentError gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Linear, st, g2; dt = 0.25)
     @test gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Linear, (st, st), g2; dt = 0.25) isa Tuple
+    # the guards: the widest need among the axes (order 2 needs 3 at Node(), 2 at Center())
+    g2 = grid2(Float64, 2)
+    s2 = flux_species_2d(Float64, g2, 20)
+    E2 = ntuple(_ -> field(backend, Float64, g2), 3)
+    for st2 in ((Node(), Center()), (Center(), Node()))
+        @test_throws r"needs 3 guard cells" gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Quadratic, st2, g2; dt = 0.25)
+    end
+    @test gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Quadratic, (Center(), Center()), g2; dt = 0.25) isa Tuple
 end
 
 # --- T-1005 (WP-070's cross-test, landed after WP-071) ---------------------------------------------

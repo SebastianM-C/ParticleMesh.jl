@@ -162,9 +162,12 @@ end
 "T-302's per-node agreement of the two modes on `be` (gpu.jl reruns it on CUDA, T-1192)."
 function body_T302(be)
     C = tolC("T-302")
-    for T in (Float32, Float64), shape in SHAPES, st in STAGGER_PAIRS
-        cR = continuity_case_2d(T, Reference(), shape, st; np = 192 * 20, seed = 11, be)
-        cF = continuity_case_2d(T, Fast(), shape, st; np = 192 * 20, seed = 11, be)
+    # moves of up to 9/10 of a cell, and for one stagger pair of at most 10⁻⁶ cells, where Reference's roundoff tail past a
+    # particle's frame is far larger than the particle's own values (`tail_scale`)
+    for T in (Float32, Float64), shape in SHAPES, st in STAGGER_PAIRS, maxstep in (9 / 10, 1e-6)
+        maxstep < 1 / 2 && st != first(STAGGER_PAIRS) && continue
+        cR = continuity_case_2d(T, Reference(), shape, st; np = 192 * 20, seed = 11, be, maxstep)
+        cF = continuity_case_2d(T, Fast(), shape, st; np = 192 * 20, seed = 11, be, maxstep)
         A = flux_abs_2d(cR.s, shape, st, cR.grid, cR.dt)
         worst = 0.0
         for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)

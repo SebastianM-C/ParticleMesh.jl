@@ -239,6 +239,21 @@ function body_T944(be)
         @test zeros_ok
         @test record!("T-944", T, worst, be) <= C
     end
+    # moves of at most 10⁻⁶ cells, where Reference's roundoff tail past a particle's frame is far larger than the particle's
+    # own values (`tail_scale`)
+    for T in (Float32, Float64)
+        cR = continuity_case_3d(T, Reference(), Quadratic, NODES3; np = prod(N3F) * 8, seed = 11, be, maxstep = 1e-6)
+        cF = continuity_case_3d(T, Fast(), Quadratic, NODES3; np = prod(N3F) * 8, seed = 11, be, maxstep = 1e-6)
+        A = flux_abs_3d(cR.s, Quadratic, NODES3, cR.grid, cR.dt, CellBins())
+        foreach(a -> fold_guards!(a, cR.grid), (cR.Jx, cR.Jy, cR.Jz, cF.Jx, cF.Jy, cF.Jz, A...))
+        worst, zeros_ok = 0.0, true
+        for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)
+            A[d][a] == 0 && (zeros_ok &= JR[a] == 0 && JF[a] == 0; continue)
+            worst = max(worst, abs(JR[a] - JF[a]) / (eps(T) * A[d][a]))
+        end
+        @test zeros_ok
+        @test record!("T-944 small moves", T, worst, be) <= C
+    end
 end
 
 @testset "T-944 Reference and Fast agree per node at N = 3 and add into the fields they are given; a particle's values are the same bits in its own frame and its bin's [A4, WP-042]" begin

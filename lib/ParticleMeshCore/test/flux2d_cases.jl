@@ -70,9 +70,9 @@ One step of `flux_species_2d` on the 16 × 12 test grid: ρ at the old positions
 sort, ρ at the new positions in `mode` and the flux. Unfolded host fields.
 """
 function continuity_case_2d(::Type{T}, mode, shape, st; np = 400, seed = 3, workgroupsize = nothing, be = CPU(),
-                            dt = basetype(T)(1 // 4), bins = CellBins()) where {T}
+                            dt = basetype(T)(1 // 4), bins = CellBins(), maxstep = 9 / 10) where {T}
     grid = grid2(T, flux_g2(shape, st))
-    s = flux_species_2d(T, grid, np; seed)
+    s = flux_species_2d(T, grid, np; seed, maxstep)
     ρold = deposited_2d(Reference(), at_old_positions(s), shape, st, grid; be)
     ws = Workspace(s, grid; flux = (shape, st), bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
@@ -116,9 +116,9 @@ end
 Per node and component, the scale of T-302's per-node bound, on the host from the engine's
 per-particle stencil (`ParticleMeshCore.flux_stencil`): the sum over the particles whose cell
 frame (`flux_reach`) holds the node of the particle's |contribution| there where the node is in the
-particle's own frame too, and of its largest |contribution| where it is not. `Fast()` leaves out
-those nodes of the cell frame (zeros, and along a component's axis the prefix sum of all weight
-changes, roundoff of the particle's contribution), so there the scale is the particle's.
+particle's own frame too, and of its `tail_scale` where it is not. `Fast()` leaves out those
+nodes of the cell frame (zeros, and along a component's axis the prefix sum of all weight
+changes, roundoff of `q·w·Δx_d/Δt` whatever the size of the move).
 """
 function flux_abs_2d(s, shape, st, grid, dt)
     T = eltype(s)
@@ -132,7 +132,7 @@ function flux_abs_2d(s, shape, st, grid, dt)
         # the particle frame's extent per component: one node fewer along the component's own axis
         lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2, ParticleMeshCore.ParticleFrame())
         for d in 1:3
-            m = maximum(absmax, J[d])
+            m = tail_scale(s, i, sx, d, J[d])
             for k in eachindex(J[d])
                 k1, k2 = mod1(k, D[d][1]), (k - 1) ÷ D[d][1] + 1
                 r1, r2 = lo[1] + k1 - 1 - lp[1], lo[2] + k2 - 1 - lp[2]      # the node in the particle's frame

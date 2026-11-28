@@ -86,9 +86,10 @@ old positions, then, after a sort, ρ at the new positions in `mode` and the flu
 fields of zeros or into copies of the fields `J0`. Unfolded host fields.
 """
 function continuity_case_3d(::Type{T}, mode, shape, st; np = 400, seed = 3, workgroupsize = nothing, be = CPU(),
-                            dt = basetype(T)(1 // 4), bins = CellBins(), planes = nothing, g = nothing, J0 = nothing) where {T}
+                            dt = basetype(T)(1 // 4), bins = CellBins(), planes = nothing, g = nothing, J0 = nothing,
+                            maxstep = 9 / 10) where {T}
     grid = g === nothing ? flux_grid3(T, shape, st) : grid3(T, g; n = N3F)
-    s = flux_species_3d(T, grid, np; seed)
+    s = flux_species_3d(T, grid, np; seed, maxstep)
     ρold = deposited_3d(Reference(), at_old_positions(s), shape, st, grid; be)
     ws = Workspace(s, grid; flux = (shape, st), bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
@@ -143,8 +144,8 @@ particle_values_3d(s, i, shape, st, n, sx, frame) = particle_values(s, i, shape,
 
 Per node and component, the scale of T-944's per-node bound, on the host from the engine's
 per-particle values: the sum over the particles whose bin frame holds the node of the particle's
-|value| there where the node is in the particle's own frame too, and of its largest |value| where
-it is not (the bin frame's roundoff tail along the component's axis, which Fast() leaves out).
+|value| there where the node is in the particle's own frame too, and of its `tail_scale` where it
+is not (the bin frame's roundoff tail along the component's axis, which Fast() leaves out).
 """
 function flux_abs_3d(s, shape, st, grid, dt, bins)
     T = eltype(s)
@@ -160,7 +161,7 @@ function flux_abs_3d(s, shape, st, grid, dt, bins)
         for C in 1:3
             lo, D, v = VB[C]
             lp, Dp, _ = VP[C]
-            m = maximum(absmax, v)
+            m = tail_scale(s, i, sx, C, v)
             for (k, K) in enumerate(CartesianIndices(D))
                 r = ntuple(d -> lo[d] + K[d] - 1 - lp[d], 3)              # the node in the particle's frame
                 shared = all(d -> 0 <= r[d] < Dp[d], 1:3)

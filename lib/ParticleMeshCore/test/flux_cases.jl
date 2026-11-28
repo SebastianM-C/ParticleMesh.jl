@@ -79,9 +79,10 @@ mode needs it or `sort_between` asks for it, ρ at the new positions and the flu
 unfolded fields and the grid, as host arrays; the engine calls run on `be`.
 """
 function continuity_case(::Type{T}, mode, shape, stagger; n = 10, np = 400, seed = 3, dt = basetype(T)(1 // 4),
-                         sort_between = true, workgroupsize = nothing, dead = (40, 41, 300), be = CPU(), bins = CellBins()) where {T}
+                         sort_between = true, workgroupsize = nothing, dead = (40, 41, 300), be = CPU(), bins = CellBins(),
+                         maxstep = 9 / 10) where {T}
     grid = PeriodicGrid(n, basetype(T)(1 // 2), flux_guard_width(shape, stagger))
-    s = moved_species(T, grid, np; seed, dead)
+    s = moved_species(T, grid, np; seed, dead, maxstep)
     ρold = charge(Reference(), at_old_positions(s), shape, stagger, grid; be)
     ws = Workspace(s, grid; bins, flux = (shape, stagger))
     (sort_between || effective_mode(mode, T) isa Reference) && on(be, sort_by_cell!, s, grid, ws; workgroupsize)
@@ -118,10 +119,10 @@ end
 
 Per face and node, the scale of T-113's bound, on the host from the engine's per-particle stencil
 (`ParticleMeshCore.flux_stencil`): the sum over the particles of the particle's |contribution|
-there, and of its largest |contribution| on a face past its own frame where its cell frame holds
-the prefix sum of all its weight changes. `Fast()` adds in the particle's frame and leaves that
-face out, and the value there is roundoff of the particle's contribution, so the scale is the
-particle's (`flux_abs_2d` at `N = 2` does this for every node outside the particle's frame).
+there, and of its `tail_scale` on a face past its own frame where its cell frame holds the prefix
+sum of all its weight changes. `Fast()` adds in the particle's frame and leaves that face out, and
+the value there is roundoff of `q·w·Δx/Δt` whatever the size of the move (`flux_abs_2d` at `N = 2`
+and `flux_abs_3d` at `N = 3` count every node outside the particle's frame so).
 """
 function flux_abs(c, shape, stagger)
     (; grid, s, dt) = c
@@ -134,7 +135,7 @@ function flux_abs(c, shape, stagger)
         lo, _, J = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1)
         lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1, ParticleMeshCore.ParticleFrame())
         for (d, j) in enumerate(J)
-            m = maximum(absmax, j)
+            m = tail_scale(s, i, sx, d, j)
             for k in eachindex(j)
                 shared = 0 <= lo[1] + k - 1 - lp[1] < ext[d][1]      # the node is in the particle's own frame too
                 A[d][s.cell[1][i] + lo[1] + k - 1 + g] += shared ? absmax(j[k]) : iszero(j[k]) ? zero(m) : m
@@ -143,6 +144,18 @@ function flux_abs(c, shape, stagger)
     end
     return A
 end
+
+"""
+    tail_scale(s, i, sx, C, values) -> scale
+
+What a node of a bin's frame outside particle `i`'s own frame counts with in a per-node roundoff
+bound of component `C`: the particle's largest |value|, and for a component along a resolved axis
+at least `|q·w·Δx_C/Δt|`. There the frame holds the prefix sum of all the particle's weight
+changes times that factor, roundoff of it however small the move is, while the particle's values
+shrink with the move (at a move of 10⁻⁶ cells the tail measured 5·10⁵ eps of the largest value).
+"""
+tail_scale(s::Species{N}, i, sx, C, values) where {N} =
+    C <= N ? max(maximum(absmax, values), absmax(s.q * s.w[i] * sx[C])) : maximum(absmax, values)
 
 "The function a statically dispatched call of optimized code goes to, by name."
 invoked_name(x::Core.MethodInstance) = x.def isa Method ? x.def.name : Symbol(x.def)
@@ -208,15 +221,15 @@ end
 
 Per component, the magnitudes that particle `i`'s values `v` in `frame` (first node `lo` relative
 to its bin, `D` nodes per axis) add to the scale of a per-node roundoff bound: the |value| on a
-node of the particle's own frame, and the particle's largest |value| on every other node of
-`frame`, where the value is zero or roundoff of the particle's contribution (the prefix sum of all
-its weight changes along the component's own axis). `flux_abs_2d` and `flux_abs_3d` count the same.
+node of the particle's own frame, and the particle's `tail_scale` on every other node of `frame`,
+where the value is zero or roundoff (the prefix sum of all its weight changes along the
+component's own axis). `flux_abs_2d` and `flux_abs_3d` count the same.
 """
 function bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v)
     h = frame_shift(frame, s, i)
     lp, Dp, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, ParticleMeshCore.ParticleFrame())
     return ntuple(3) do C
-        m = maximum(absmax, v[C])
+        m = tail_scale(s, i, sx, C, v[C])
         ci = CartesianIndices(D[C])
         return ntuple(length(v[C])) do k
             shared = all(d -> 0 <= lo[d] + h[d] + ci[k][d] - 1 - lp[d] < Dp[C][d], eachindex(h))

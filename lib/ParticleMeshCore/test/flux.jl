@@ -133,9 +133,11 @@ end
 "The per-face Reference–Fast agreement of T-113 on `be` (T-194 on CUDA)."
 function body_T113_faces(be)
     C = tolC("T-113")
-    for T in (Float32, Float64), shape in SHAPES, stagger in STAGGERS
-        cR = continuity_case(T, Reference(), shape, stagger; np = 4000, be)
-        cF = continuity_case(T, Fast(), shape, stagger; np = 4000, be)
+    # moves of up to 9/10 of a cell, and of at most 10⁻⁶ cells: there Reference's roundoff tail past a particle's frame is far
+    # larger than the particle's own values (it is roundoff of q·w·Δx/Δt, which `flux_abs` counts it with)
+    for T in (Float32, Float64), shape in SHAPES, stagger in STAGGERS, maxstep in (9 / 10, 1e-6)
+        cR = continuity_case(T, Reference(), shape, stagger; np = 4000, be, maxstep)
+        cF = continuity_case(T, Fast(), shape, stagger; np = 4000, be, maxstep)
         A = flux_abs(cR, shape, stagger)
         worst = 0.0
         for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)

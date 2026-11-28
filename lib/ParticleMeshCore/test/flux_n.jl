@@ -1,4 +1,4 @@
-# WP-097, the one flux deposition over N: T-1310 to T-1315 and T-1317 (T-1316 is their rerun on CUDA, gpu.jl). The species, grids and quantities are
+# WP-097, the one flux deposition over N: T-1310 to T-1315, T-1317 and T-1318 (T-1316 is their rerun on CUDA, gpu.jl). The species, grids and quantities are
 # those of the flux tests per N (flux_cases.jl, flux2d_cases.jl, flux3d_cases.jl), on grids with 3
 # guards, which every shape, stagger and bins choice below can take.
 
@@ -21,19 +21,20 @@ const MODES_N = (Reference(), Fast())
 staggers(::Val{N}, st) where {N} = ntuple(_ -> st, N)
 
 """
-    flux_case_n(Val(N), T, shape, st; bins, be, flux_layout, kw...) -> (; Jx, Jy, Jz, s, ws, grid, dt)
+    flux_case_n(Val(N), T, shape, st; bins, be, flux_layout, into, kw...) -> (; Jx, Jy, Jz, s, ws, grid, dt)
 
 The Reference() flux of the flux tests' species at `N` (400 particles, faces and seams crossed)
-into fields of zeros on `be`, unfolded, sorted by `bins`; `kw` go to `deposit_flux!`.
+into fields of zeros on `be`, or into copies of the three fields `into`, unfolded, sorted by
+`bins`; `kw` go to `deposit_flux!`.
 """
 function flux_case_n(vN::Val, ::Type{T}, shape, st; bins = CellBins(), be = CPU(), flux_layout = ParticleMeshCore.flux_patch_layout(backend),
-                     kw...) where {T}
+                     into = nothing, kw...) where {T}
     grid = flux_grid_n(vN, T)
     s = flux_species_n(vN, T, grid)
     ws = Workspace(s, grid; flux = (shape, st), flux_layout, bins)
     on(be, sort_by_cell!, s, grid, ws)
     dt = T(basetype(T)(1 // 4))
-    Jx, Jy, Jz = field(backend, T, grid), field(backend, T, grid), field(backend, T, grid)
+    Jx, Jy, Jz = into === nothing ? ntuple(_ -> field(backend, T, grid), 3) : map(copy, into)
     on(be, deposit_flux!, Reference(), Jx, Jy, Jz, s, shape, st, grid, ws; dt, flux_keywords(vN)..., kw...)
     return (; Jx, Jy, Jz, s, ws, grid, dt)
 end
@@ -191,6 +192,39 @@ end
                                                    ((((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)), ((2, (5, 4, 5), 0),)),
                                                    ((((3, 0, 0, 50),), ((3, 0, 50, 50),)), ((3, (5, 5, 4), 0),)))
     @test ParticleMeshCore.default_flux_plan(D3, Val(3), d3) === FP(D3, Val(3), d3, nothing, nothing)
+    # the node counts the plan is formed from: a component has one node fewer along its own axis than the frame, except in
+    # the cell's or a bin's frame at N = 2, which keeps that closing column
+    PD, CL = ParticleMeshCore.flux_patch_dims, ParticleMeshCore.closing
+    nb(N) = NodeBins(Quadratic, staggers(Val(N), Node()))
+    @test PD(Quadratic, (Node(),)) == ((5,), (6,), (6,)) && PD(Quadratic, (Node(),), nb(1)) == ((4,), (5,), (5,))
+    @test PD(Quadratic, (Node(), Node())) == ((6, 6), (6, 6), (6, 6)) && PD(Quadratic, (Node(), Node()), nb(2)) == ((5, 5), (5, 5), (5, 5))
+    @test PD(Quadratic, (Node(), Node(), Node())) == ((5, 6, 6), (6, 5, 6), (6, 6, 5)) && PD(Quadratic, (Node(), Node(), Node()), nb(3)) == d3
+    @test PD(Linear, (Center(), Node())) == ((5, 4), (5, 4), (5, 4)) && PD(Linear, (Center(),)) == ((4,), (5,), (5,))
+    for N in 1:3
+        @test CL(ParticleMeshCore.ParticleFrame(), Val(N)) === Val(false)
+        @test CL(ParticleMeshCore.CellFrame(), Val(N)) === CL(ParticleMeshCore.BinFrame(nb(N)), Val(N)) === Val(N == 2)
+    end
+end
+
+"T-1318 on `be`: the Reference flux into fields that hold values, against those values plus the flux into zeros, bit for bit."
+function body_T1318(be)
+    for (N, types) in ((1, TYPES), (2, TYPES), (3, (Float32, D3))), T in types, nodebins in (false, true)
+        vN = Val(N)
+        st = staggers(vN, Node())
+        bins = nodebins ? NodeBins(Quadratic, st) : CellBins()
+        zero_run = flux_case_n(vN, T, Quadratic, st; bins, be)
+        # values of the size of the flux's on every node, the guards included, different in the three fields
+        into = ntuple(c -> map(k -> seeded(T, ((37k + 11c) % 64 - 31) / 16), LinearIndices(zero_run.Jx)), 3)
+        c = flux_case_n(vN, T, Quadratic, st; bins, be, into)
+        J0 = (zero_run.Jx, zero_run.Jy, zero_run.Jz)
+        @test all(J -> any(!iszero, J), J0)
+        # one addition per node: the field's value plus the node's sum
+        @test same_bits.((c.Jx, c.Jy, c.Jz), map((a, j) -> a .+ j, into, J0)) == (true, true, true)
+    end
+end
+
+@testset "T-1318 the Reference flux adds to the fields it is given, at N = 1, 2 and 3: each node's value plus the node's sum, in one addition [A4, WP-097]" begin
+    body_T1318(CPU())
 end
 
 # One work item per slot: store a position as the old one and read it back.
@@ -280,6 +314,14 @@ end
         N == 3 && @test_throws r"holds 1 component at a time" flux(; kw..., components = 2)
         @test flux(Fast(); kw..., components = 1, planes = 3) === J            # Fast() ignores a valid split
     end
+    # the guards: the widest need among the axes (order 2 needs 3 at Node(), 2 at Center()), in both modes
+    g2 = grid2(Float64, 2)
+    s2 = flux_species_2d(Float64, g2, 20)
+    J2 = ntuple(_ -> field(backend, Float64, g2), 3)
+    for st in ((Node(), Center()), (Center(), Node())), mode in MODES_N
+        @test_throws r"needs 3 guard cells" deposit_flux!(mode, J2..., s2, Quadratic, st, g2, Workspace(s2, g2); dt = 0.25, quantity_z = QZ2)
+    end
+    @test deposit_flux!(Fast(), J2..., s2, Quadratic, (Center(), Center()), g2, Workspace(s2, g2); dt = 0.25, quantity_z = QZ2) === J2
     # at N = 1 the workspace and the deposit take ρ's stagger as the Stagger or as a 1-tuple, to the same bits
     grid = flux_grid_n(Val(1), Float32)
     runs = map(((Center(), Center()), (Center(), (Center(),)), ((Center(),), Center()), ((Center(),), (Center(),)))) do (wst, dst)

@@ -334,8 +334,8 @@ else
         rerun_on(GPU, (("T-300", body_T300), ("T-302", body_T302), ("T-840", body_T840), ("T-1191", body_T1191), ("T-1190", body_T1190)))
     end
 
-    @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the sums in the stated order to roundoff, and the same bits for every split of its per-bin launches [A4, WP-097]" begin
-        rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312)))
+    @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the sums in the stated order to roundoff, the same bits for every split of its per-bin launches, and added to the fields it is given [A4, WP-097]" begin
+        rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312), ("T-1318", body_T1318)))
     end
 
     @testset "T-1198 the deposits by bins with an open x axis on CUDA: the cells' charge and current with the x-guards dropped, at N = 2 and 3 [A2, A4, A7, WP-041]" begin
