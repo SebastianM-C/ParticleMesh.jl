@@ -3,7 +3,7 @@
 using Test
 include(joinpath(@__DIR__, "..", "snapshots.jl"))
 
-@testset "T-1305 the page's byte maps: lo to 0, hi to 254, a missing value to 255, column-major [WP-096, F3]" begin
+@testset "T-1305 the page's byte maps: lo to 0, hi to 254, a missing value to 255, column-major [WP-096]" begin
     M = [0.0 1.0 NaN; 0.5 -3.0 7.0]
     b = bytes(M, 0.0, 1.0)
     @test b["n"] == [2, 3] && b["lo"] == 0.0 && b["hi"] == 1.0
