@@ -1,0 +1,402 @@
+branch = "runs/wp094-cg2"
+commit = "a0656c644f5c214ab9052e16985932fd2f2d2e1a"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/README.txt"
+bytes = 106
+sha256 = "b99be9f763fd1ede04154019016bcf24fcf39a75418e11655973045ad2369c8a"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/jobs.json"
+bytes = 962
+sha256 = "3620609ba8a579c81dc594fe8d8aad3691b103ea8ca5f4fac964f25201a27c92"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r16x1-compensated.json"
+bytes = 9883
+sha256 = "b2d23ba55c04a0172d64c595d286069384a53b24cbf9064c024842b41391ba5c"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r16x1-plain.json"
+bytes = 9843
+sha256 = "3002cb24a1d5a34782c8c0566f2ec7452272b3935673a2403962d7a4975d3b40"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r24x1-compensated.json"
+bytes = 13535
+sha256 = "7ff81377a12a23ffe648a6c52647e31f0496fa63c7c24cee1cc4cb0ba279697e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r24x1-plain.json"
+bytes = 13504
+sha256 = "2eb6e67828e71507841036d939a4a937c03132d54c2efd1dae2ede337be6f422"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r32x2-compensated.json"
+bytes = 17199
+sha256 = "b95a1ab90d8350b652516507145960ae137f0eaa7d4aa79e52e8ee1d5e3cb825"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r32x2-plain.json"
+bytes = 17192
+sha256 = "8fe103a2de4da7fae3e375b7045eba540019c35dbde3ea6c5d155ce9e1bd733e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r48x3-compensated.json"
+bytes = 24558
+sha256 = "f82df481b51ad2db41003eebe2a2062b63bc04c793224c48afb9c26265814f21"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/linear-r48x3-plain.json"
+bytes = 24557
+sha256 = "51f9f07705b5b6400e554c818a8900e57d344cba4300e36db1d52f0836fc3971"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/linear/manifest.toml"
+bytes = 7851
+sha256 = "6050cc27a0bdea9d32a873e01b9637a7b745c5c9e1bf5e884854bac95af56bf6"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/jobs.json"
+bytes = 4755
+sha256 = "f926a92274806611ac536fbc6056fa8517d2fe2d756880e8edcd4a08af9a98b6"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/manifest.toml"
+bytes = 7858
+sha256 = "779ac23c9b3341a16c3936c371a1e5a33e312a701cf76a6093119e52efcd9c6b"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-boris-grad.json"
+bytes = 2579
+sha256 = "2712e6eaef7cbd804a09910d1cbed217560fe29197330176de672108d41f33eb"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-boris.json"
+bytes = 9842
+sha256 = "1dcd4d57c5035842ccf6b971b678bce609722f5d27f70e980015f6ef9b6f250f"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-exact-grad.json"
+bytes = 2578
+sha256 = "be3b36167429c6dae64ffb4d2e5435e7236b194d2da983e6258996ac79416b2b"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-exact.json"
+bytes = 9854
+sha256 = "680608dcc7b5b432696914e0d70628be0bd053ced6a5401ddb764ced6d4902f6"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-hc-grad.json"
+bytes = 2567
+sha256 = "d44ea63099f19ba5dd36c7d4e8b6ee4981612921e52b1b2501f16737642f29d1"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-hc.json"
+bytes = 9857
+sha256 = "fa879c6b1f6703509b176b95d365dc1606e82c7b4218d8aa02c8a2d4e23ebf82"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-qu-grad.json"
+bytes = 2574
+sha256 = "8ebb91d1983e0b2a8868b2806c40bca0448ed1da9d9abf7e713785c4cb1a0fb1"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-qu.json"
+bytes = 9881
+sha256 = "1cdf5d941520b80070fdc7d9526f441e8f5428b4eb9791b210917b0859556600"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-vay-grad.json"
+bytes = 2578
+sha256 = "29d983fb140b0f68e9323936de5cb09cc3f5c90b520bf077bd2f5da4db05a6ed"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r16x1-vay.json"
+bytes = 9852
+sha256 = "cdc16462bfc657846a74d3efcd8ba0ca51f4766b9c7641c05195e9e513068412"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-boris-grad.json"
+bytes = 2578
+sha256 = "139b26a1cb989197ed41f945df71d7d401c2d1dad2f2591633530b37972133b3"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-boris.json"
+bytes = 13501
+sha256 = "dfba6532115599434674862a05f9483892e5ccce265a0672c61b9ebeec7cdd34"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-exact-grad.json"
+bytes = 2578
+sha256 = "e08f6f10d778512cd591c97ccdd925813ef50cece5c4cc96b973e227904bba4b"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-exact.json"
+bytes = 13506
+sha256 = "81b7502c8a27ff15c860826815dab632787bf59e5f471038484d86db9ca09e8d"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-hc-grad.json"
+bytes = 2570
+sha256 = "22584dce65b39c0f547f1c583e2ffad17bb4b259cf8173fbcaa89d60cf93ee50"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-hc.json"
+bytes = 13500
+sha256 = "77031c8becf1909a1c9347dfb644749b95b00f8c41db2063413e58d5fd968fdc"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-qu-grad.json"
+bytes = 2594
+sha256 = "c6d8a61111803ebfcaa35ccf4c37136e5f4f8110952fd0ced35f929df5a2aafa"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-qu.json"
+bytes = 13505
+sha256 = "94e1c9eb59c8fef2d0e6e2b11c166e8f7fc59149d455ddc06de67e1adedb751d"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-vay-grad.json"
+bytes = 2576
+sha256 = "3545c220ca63a86166fac6e6182fe326cbaaeb53da97784e2a82e2f619264296"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r24x1-vay.json"
+bytes = 13489
+sha256 = "d421fb850b1895aea3c66a2fc03815ab2f139a7a53373457d0c6f9dd501e2e9a"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-boris-grad.json"
+bytes = 2598
+sha256 = "36bbd4022ae99f6489ebfb05a55535b91518fb5464f144bcd10410f4d22e7adf"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-boris.json"
+bytes = 17188
+sha256 = "decb4f5827e2bdd97303c6fc727cdee7d57834d9bf7c774046870c9bf5754fdf"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-exact-grad.json"
+bytes = 2601
+sha256 = "1763ed5ecf7880e9c8a6d54f907ae8330d5307010f9993e73ea1be9e699a22ce"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-exact.json"
+bytes = 17199
+sha256 = "6ac0c370977b899b64e246df4d2fff9e6fe9864147433136455996c893ae2e96"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-hc-grad.json"
+bytes = 2592
+sha256 = "ea4589cc7585d89a008b48f53704f4dfb4e8b4f40289447ae43425a22b58d6b5"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-hc.json"
+bytes = 17183
+sha256 = "dc6fe2a26b21c8d1b36f8c6a4fef9066174d7b8fe95c802624ea2e548653ba9e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-qu-grad.json"
+bytes = 2594
+sha256 = "4f2d3f0af027753d0204b13d4b2575c7b003b1d71fb71111ce37ef6d53fc9166"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-qu.json"
+bytes = 17188
+sha256 = "277c1fe98970e871e68db0ebd60703261658bc4603d8800a710e75cbea97869b"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-vay-grad.json"
+bytes = 2597
+sha256 = "7db8f09d522f59a6e43770fd63c97880019420f58436192acff91abc39e361b9"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r32x2-vay.json"
+bytes = 17201
+sha256 = "8cced44055cbabb6145d04cf917429fcea28735e30b0a572324691d8881e111e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r48x3-boris.json"
+bytes = 24470
+sha256 = "32b1dd590e5a82e54b292d0d3166fc66afff2346264fcb2111c1e940aba47225"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r48x3-exact.json"
+bytes = 24509
+sha256 = "1a1e0a7f34d54724c77a892291f53cc7f5c812b11e3620f9bc065105fba31ed0"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r48x3-hc.json"
+bytes = 24530
+sha256 = "d6a0aa2bd45d63fd4d7837295461d7074bcc48cb291fa98f084348d16818dd82"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r48x3-qu.json"
+bytes = 24481
+sha256 = "5d2146debd52171c797d9ef73cd38e0e1982070bd5681e7d8b406bdc56ff8a50"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-cg/pusher-cg-r48x3-vay.json"
+bytes = 24551
+sha256 = "55fc3d80692a5c2f8b973a5a2764e438c2568f968e9b7fcff5ef346ccadb8e9f"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/jobs.json"
+bytes = 2651
+sha256 = "342ff54c5b928c8d2f00a11884bffedb7a6b3b06f202f6f5549707dd5929fd15"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/manifest.toml"
+bytes = 7866
+sha256 = "c08a10d5d82369398fc743bad5339f4266feb6b02ec6776794c2b0d266bdf115"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-boris-grad.json"
+bytes = 2573
+sha256 = "64c45065e573639da6c3c093ede4d25c0a31f177beac5904393368124baf1100"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-boris.json"
+bytes = 72790
+sha256 = "aa236b1c8e99e6d02fdd41fae4a0e626b1258adf3685e77a6e7961f37b3ea7e7"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-exact-grad.json"
+bytes = 2570
+sha256 = "7c64205faf3e54ace822e17a6569f320202a42ac3d94d951bfcbfa6faed01bf9"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-exact.json"
+bytes = 72812
+sha256 = "4a5947207f4438873e24793e1cd8f5d0911263219c3644b68f2a662fba5dee0e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-hc-grad.json"
+bytes = 2564
+sha256 = "96284efde5876bef2acea10b7c624737b5b69b16d66697cac2c8fc6cd4097ee1"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-hc.json"
+bytes = 72781
+sha256 = "fda025bb2fc6b955dd7ceb1ae5e75ae248aa97548ba45ba076ae507f09cadca5"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-qu-grad.json"
+bytes = 2562
+sha256 = "034d5bdf10ac9b9552a0a4ac69cdb1969d3d4d93760485772116a149ee15f328"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-qu.json"
+bytes = 72801
+sha256 = "9e292746c61f6d552a457f103a0b427bff93a8c8b46f36bb42443ddb88ae2e6e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-vay-grad.json"
+bytes = 2567
+sha256 = "4b255fb5e157a84eccc158f4f566b583c844f9ec8e68ccd9d8b3d084796b37f0"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r16x1-vay.json"
+bytes = 72799
+sha256 = "dacca0b494231c1dcb202ae300cac138834e52311f76da762fefff5cd3f16437"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-boris-grad.json"
+bytes = 2567
+sha256 = "e58bf5d43c3bafe8d406e1853d45060a4a9d6eb344c9b80e8a67a54f93fa4a29"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-boris.json"
+bytes = 76648
+sha256 = "c45af031a5fa34817525321e953964ef6a3d39315d9c3f8d0563044d2d66114e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-exact-grad.json"
+bytes = 2571
+sha256 = "00d27b5c0bf6e8fa272c6569160cebe426d43c11baa742790acf22be0bd5981e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-exact.json"
+bytes = 76646
+sha256 = "30c2326abcfa326b4d90305901818bca6449d2665b073816c903029cd70892f1"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-hc-grad.json"
+bytes = 2568
+sha256 = "1bfd7a6d10270937a8b3886b7442958274e1e16d32561da6e03d3fc6901a3e32"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-hc.json"
+bytes = 76653
+sha256 = "32b1c72c311fc5466fc80e3ae7422d961ba5342e3687efab4bce541562cb2c03"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-qu-grad.json"
+bytes = 2569
+sha256 = "27e100b25884c2b99e9432439668c14aa19b9b9ef371e24cd56944b1a5fbe95e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-qu.json"
+bytes = 76665
+sha256 = "9cf73abfa9712df63cfb1ab200f12038a4e162e592fe04affc529ed8bcfaeca2"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-vay-grad.json"
+bytes = 2574
+sha256 = "7afcdebfdb87f8c1db563af0e2c52cd6cc228710cdbe538a180cd8562d000989"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r24x1-vay.json"
+bytes = 76686
+sha256 = "52744baeb1b21d692d7a58c700f751db88472cde318b73704549bf879104497f"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-boris-grad.json"
+bytes = 2571
+sha256 = "822a02462165332ce3e9343e7f599499752fde514e312837981c43c1ad52b7a4"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-boris.json"
+bytes = 80427
+sha256 = "6a6911d6fa486c9cfd78fdd0c37ef6844205edd29b7e1c265755b93a4917e62d"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-exact-grad.json"
+bytes = 2574
+sha256 = "13e4fc11f895c2351bfcd87179a80f07db08a341eaf33d617cdf06fda12271c6"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-exact.json"
+bytes = 80394
+sha256 = "956ea084aed5271412555934e94adabcf152ccf614e7ae8168139d7da3ae022e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-hc-grad.json"
+bytes = 2561
+sha256 = "f1d56e72cbf4b6aba656ba2b98ff0cb5ef1bb8b24739485eb2c1dccaf438785e"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-hc.json"
+bytes = 80382
+sha256 = "d26ac945f48227c1f7c422d66ad9dd566ff421560fc2a81cc8fb7217cd61acaf"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-qu-grad.json"
+bytes = 2571
+sha256 = "27b4c491c08a183fdcb67f3d0ebca87a843ff75fde4df56fc6c5662b2a9add10"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-qu.json"
+bytes = 80420
+sha256 = "ffbbf14d4b04f3a4c6e1ffa33ba67291d25925750260d72e7efee35072067df8"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-vay-grad.json"
+bytes = 2577
+sha256 = "281876518074da467ea5f712a9226568d4578811d53dd4ceceb6bd0e7516b746"
+
+[[files]]
+path = "scripts/runs/box-wp094-cg2/pusher-coarse/pusher-r32x2-vay.json"
+bytes = 80380
+sha256 = "93acdd16bc9afbff2a7d58f893a1725d729c49ca38ce44bf912dcffd0f8bdf84"

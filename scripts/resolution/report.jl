@@ -236,9 +236,13 @@ function rows(S)
     row!("linear against quadratic, grid's fields", "%", p -> rel(getJ(S, "gather-r$(p)x$(PDIAG[p])-linear-plain"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     row!("cubic against quadratic, grid's fields", "%", p -> rel(getJ(S, "shape-r$(p)x$(PDIAG[p])-cubic"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     row!("quadratic, corrected, against J∞", "%", p -> rel(getJ(S, "gather-r$(p)x$(PDIAG[p])-quad"), J∞), keys(PDIAG))
-    # the linear shape again with the engine's gathers, against Boris with the quadratic shape and the same gather
-    row!("linear against quadratic, engine's compensated gather", "%", p -> rel(getJ(S, "linear-r$(p)x$(PDIAG[p])-compensated"), getJ(S, "pusher-cg-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
-    row!("linear against quadratic, engine's grid's fields", "%", p -> rel(getJ(S, "linear-r$(p)x$(PDIAG[p])-plain"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
+    # the linear and quadratic runs again with the engine's gathers on main (linear, pusher-cg), against the shape study's
+    row!("engine's gathers on main against the shape study's runs, largest over linear and quadratic", "rel", keys(PDIAG)) do p
+        g = "r$(p)x$(PDIAG[p])"
+        v = [rel(getJ(S, "linear-$g-compensated"), getJ(S, "gather-$g-linear")), rel(getJ(S, "linear-$g-plain"), getJ(S, "gather-$g-linear-plain")),
+             rel(getJ(S, "pusher-cg-$g-boris"), getJ(S, "gather-$g-quad"))]
+        any(isnothing, v) ? nothing : v[argmax(abs.(v))]
+    end
     # the test particles: the pusher's own error on the born electrons at each grid's time step (a₀ = 1.9)
     if haskey(S, "born")
         for (pu, pname) in (("boris", "Boris"), ("hc", "Higuera–Cary"), ("vay", "Vay"), ("exact", "exact rotation"), ("qu", "quadratic unitary"))

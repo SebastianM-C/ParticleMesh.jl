@@ -75,7 +75,7 @@ end
     @test G.ForwardDiff.npartials(gq.prob.lasers[1].a0) == 4
     @test Tuple(G.ForwardDiff.partials(gq.prob.ionization.density)) == (0.0, 0.0, 0.0, G.TCASE.dopant_fraction)
     # the born electrons' slots: the dopant lattice of the window and room for the alive, as many as asked when a job names them
-    cap_of(kw...) = G.study_capacity(merge(G.JOB_DEFAULTS, Dict{String,Any}(string(k) => v for (k, v) in kw)))
+    cap_of(; kw...) = G.study_capacity(merge(G.JOB_DEFAULTS, Dict{String,Any}(string(k) => v for (k, v) in kw)))
     c = cap_of(ppl = 64)                                   # past the floor of 400,000, so linear in the lattice
     @test cap_of(ppl = 64, ny = 2) == 2c && cap_of(ppl = 64, ion_ppc = [2, 1]) == 2c && cap_of(ppl = 64, every = 2) < c
     # Float32 stays Float32, and a mismatch of the parameters' type is an error, not a silent promotion
