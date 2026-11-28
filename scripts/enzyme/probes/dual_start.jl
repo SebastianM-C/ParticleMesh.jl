@@ -7,7 +7,9 @@
 # N: partials (default 1); tangent: zero (default) or a free parameter's index j (partial 1 seeded
 # in it, as `trapped.jl cost method=dual1 dir=j`) or `all` (partial i in parameter i, as Dual{4});
 # PM_BACKEND=cuda for the GPU; PM_DUAL_TRIG=split gives the Duals `sin` and `cos` of their value instead of
-# ForwardDiff's `sincos` (`scripts/enzyme/split_trig.jl`).
+# ForwardDiff's `sincos` (`scripts/enzyme/split_trig.jl`). PM_DUAL_EVERY=m: whole steps instead, the states
+# compared every m steps; at the first comparison that differs, both runs start again, step to the last
+# one that agreed, and go on piece by piece until the first piece that differs.
 N = parse(Int, get(ARGS, 1, "1"))
 tangent = get(ARGS, 2, "zero")
 nsteps = parse(Int, get(ARGS, 3, "3"))
@@ -20,8 +22,9 @@ const TRIG = get(ENV, "PM_DUAL_TRIG", "sincos")
 TRIG == "split" && split_trig!(PTag)
 seedof(j, i) = tangent == "zero" ? false : tangent == "all" ? i == j : (i == 1 && j == parse(Int, tangent))
 θd = [ForwardDiff.Dual{PTag}(F(θ[j]), ntuple(i -> F(seedof(j, i)), N)...) for j in eachindex(θ)]
-std, pd, _ = start_of(trapped_problem(trapped_point(θd)...; energy = F(budget(1.9)), ppl, ny, float = F);
-                      ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
+start(θ) = start_of(trapped_problem(trapped_point(θ)...; energy = F(budget(1.9)), ppl, ny, float = F);
+                   ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
+std, pd, _ = start(θd)
 sync()
 println("Dual{$N}, tangent $tangent, trig $TRIG, $nsteps step(s), ppl $ppl, backend ", backend())
 allarr!(out, path, x::AbstractArray) = (any(y -> y === x, values(out)) || (out[path] = x); out)
@@ -55,10 +58,41 @@ function compare(tag)
     end
     isempty(rows) || isempty(first_diff[]) && (first_diff[] = tag)
     flush(stdout)
+    return length(rows)
 end
+every = parse(Int, get(ENV, "PM_DUAL_EVERY", "0"))
 compare("start")
-for k in 1:nsteps, q in STEP_ORDER
-    piece!(st, p, k, Val(q)); piece!(std, pd, k, Val(q)); sync()
-    compare("step $k $q")
+if every == 0
+    for k in 1:nsteps, q in STEP_ORDER
+        piece!(st, p, k, Val(q)); piece!(std, pd, k, Val(q)); sync()
+        compare("step $k $q")
+    end
+else
+    clean, dirty = 0, 0
+    for k in 1:nsteps
+        step!(st, p, k; observer = ()); step!(std, pd, k; observer = ()); sync()
+        (k % every == 0 || k == nsteps) || continue
+        if compare("after step $k") > 0
+            global dirty = k
+            break
+        end
+        global clean = k
+    end
+    if dirty > 0
+        println("again from the start: $clean whole steps, then piece by piece to step $dirty")
+        global st, p = start(F.(θ))[1:2]
+        global std, pd = start(θd)[1:2]
+        for k in 1:clean
+            step!(st, p, k; observer = ()); step!(std, pd, k; observer = ())
+        end
+        sync()
+        first_diff[] = ""
+        done = false
+        for k in (clean + 1):dirty, q in STEP_ORDER
+            done && break
+            piece!(st, p, k, Val(q)); piece!(std, pd, k, Val(q)); sync()
+            global done = compare("step $k $q") > 0
+        end
+    end
 end
 println("first difference: ", isempty(first_diff[]) ? "none" : first_diff[])

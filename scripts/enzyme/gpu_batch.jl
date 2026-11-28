@@ -49,8 +49,10 @@ rundirs() = isdir(joinpath(W, "scripts", "runs")) ? filter(startswith("enzyme-")
 before = Set(rundirs())
 for (i, r) in enumerate(runs)
     words = split(r)
-    vars = Dict(String(first(split(w, "="))) => String(last(split(w, "="; limit = 2))) for w in words if occursin(r"^[A-Z_][A-Z0-9_]*=", w))
-    rest = [String(w) for w in words if !occursin(r"^[A-Z_][A-Z0-9_]*=", w)]
+    # only the words before the script are the environment (a driver's own `C=20` is an argument)
+    nenv = something(findfirst(w -> !occursin(r"^[A-Z_][A-Z0-9_]*=", w), words), length(words) + 1) - 1
+    vars = Dict(String(first(split(w, "="))) => String(last(split(w, "="; limit = 2))) for w in words[1:nenv])
+    rest = String.(words[(nenv + 1):end])
     name = lpad(i, 2, '0') * "-" * replace(join(rest, "-"), r"[^A-Za-z0-9_,.-]" => "") * (isempty(vars) ? "" : "-" * join(sort(collect(values(vars))), "-"))
     name = replace(name, ".jl" => "")
     say(r)

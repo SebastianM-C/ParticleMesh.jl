@@ -1,0 +1,7 @@
+# #622 on the RTX 4080 SUPER, second batch: the C = 20 gradient again (the first batch's driver took its
+# C=20 for an environment variable), and where Dual{4} and Dual{2} leave the Float32 run, which Dual{1}
+# follows bitwise on CUDA (sampled every 25 steps, then piece by piece from the last step that agreed).
+trapped.jl grad C=20 ckpt=host trig=split wp=WP-088
+PM_DUAL_EVERY=25 probes/dual_start.jl 4 all 1799 32
+PM_DUAL_EVERY=25 probes/dual_start.jl 4 zero 1799 32
+PM_DUAL_EVERY=25 probes/dual_start.jl 2 all 1799 32
