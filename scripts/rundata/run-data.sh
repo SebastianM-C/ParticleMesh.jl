@@ -15,7 +15,7 @@
 # (scripts/runs/<name>, no wildcards), and hold no file over 20 MB and nothing that fails CI's leak
 # scan: run branches are public and permanent. A tag is used once; publish refuses a tag whose branch
 # exists. The CPU box's result branches (scripts/cpu-box.sh) are run branches too, and fetch reads
-# them the same way.
+# them the same way, except its test and smoke runs, which move to scratch/<tag> and are no record.
 #
 # published.toml is what a report commits next to the run's manifest: the branch, the commit and,
 # for every file of the directory, its path, size and SHA-256. A reader or reviewer gets the data back

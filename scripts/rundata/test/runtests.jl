@@ -1,4 +1,5 @@
-# Tests of the run-data tools (F3): julia +1.13 --project=scripts scripts/rundata/test/runtests.jl
+# Tests of the run-data tools (F3) and of the branches scripts/cpu-box.sh keeps:
+# julia +1.13 --project=scripts scripts/rundata/test/runtests.jl
 # Each test builds a throwaway repository with a bare remote in a temporary directory; nothing here
 # touches this repository or the network.
 using Test
@@ -8,6 +9,7 @@ using SHA: sha256
 const RD = dirname(@__DIR__)
 const RUNDATA = joinpath(RD, "run-data.sh")
 const BUDGET = joinpath(RD, "report-budget.sh")
+const CPUBOX = joinpath(dirname(RD), "cpu-box.sh")
 const GITENV = ("GIT_AUTHOR_NAME" => "test", "GIT_AUTHOR_EMAIL" => "test@example.invalid",
                 "GIT_COMMITTER_NAME" => "test", "GIT_COMMITTER_EMAIL" => "test@example.invalid",
                 "GIT_CONFIG_GLOBAL" => "/dev/null", "GIT_CONFIG_NOSYSTEM" => "1")
@@ -188,5 +190,85 @@ end
         code, out = trysh(work, `bash $BUDGET $many $changed`)
         @test code == 1 && occursin("over 1 MB: reports/r/fig.png", out)     # a changed file counts too
         @test first(trysh(work, `bash $BUDGET $base`)) == 64
+    end
+end
+
+# A request of one julia step, pushed with `cpu-box.sh submit`, and the box's part played here: the
+# result as one commit on runs/<tag>, as the relay pushes it.
+function box_run(root, work, tag, category; extra = "")
+    req = joinpath(root, "$tag.toml")
+    write(req, "timeout = 600\ncategory = \"$category\"\n$(extra)outputs = []\n[[steps]]\nkind = \"julia\"\nargs = [\"-e\", \"1\"]\n")
+    out = sh(work, `bash $CPUBOX submit $tag $req`)
+    @test occursin("pushed runs/$tag", out)
+    box = joinpath(root, "box-$tag")
+    sh(root, `git clone -q $(joinpath(root, "remote.git")) $box`)
+    sh(box, `git fetch -q origin refs/heads/runs/$tag`)
+    sh(box, `git checkout -q --detach FETCH_HEAD`)
+    write(joinpath(box, "box-status.toml"), "ok = true\ntag = \"$tag\"\n")
+    write(joinpath(box, "box-log.txt"), "log of $tag\n")
+    sh(box, `git add box-status.toml box-log.txt`)
+    sh(box, `git commit -q -m "CPU box result for $tag: ok"`)
+    sh(box, `git push -q origin HEAD:refs/heads/runs/$tag`)
+    return strip(sh(box, `git rev-parse HEAD`))
+end
+remote_ref(work, ref) = first(split(sh(work, `git ls-remote origin refs/heads/$ref`); keepempty = true))
+
+@testset "T-1271 cpu-box fetch moves a test or smoke run to scratch/<tag>, where status and fetch find it [A6]" begin
+    mktempdir() do root
+        work = fixture(root)
+        for (tag, category) in (("suite-1", "test"), ("smoke-1", "smoke"))
+            result = box_run(root, work, tag, category)
+            @test occursin("ok = true", sh(work, `bash $CPUBOX status $tag`))     # still on runs/<tag>
+            @test remote_ref(work, "runs/$tag") == result
+            code, out = trysh(work, `bash $CPUBOX fetch $tag`)
+            @test code == 0 && occursin("ok = true", out) && occursin("its branch is scratch/$tag now", out)
+            @test read(joinpath(work, "scripts/runs/box-$tag/box-log.txt"), String) == "log of $tag\n"
+            @test remote_ref(work, "scratch/$tag") == result                       # the same commit, renamed
+            @test remote_ref(work, "runs/$tag") == ""
+            # from the scratch branch: status, and a fetch in a fresh clone, which moves nothing
+            @test occursin("ok = true", sh(work, `bash $CPUBOX status $tag`))
+            other = joinpath(root, "other-$tag")
+            sh(root, `git clone -q $(joinpath(root, "remote.git")) $other`)
+            code, out = trysh(other, `bash $CPUBOX fetch $tag`)
+            @test code == 0 && occursin("ok = true", out) && !occursin("scratch/", out)
+            @test isfile(joinpath(other, "scripts/runs/box-$tag/box-status.toml"))
+            @test remote_ref(work, "scratch/$tag") == result
+            # the tag is used: a new request under it is refused before anything is pushed
+            code, out = trysh(work, `bash $CPUBOX submit $tag $(joinpath(root, "$tag.toml"))`)
+            @test code == 64 && occursin("scratch/$tag exists; pick a new tag", out)
+            @test remote_ref(work, "runs/$tag") == ""
+        end
+        code, out = trysh(work, `bash $CPUBOX status no-such-tag`)
+        @test code == 64 && occursin("no branch runs/no-such-tag or scratch/no-such-tag", out)
+    end
+end
+
+@testset "T-1272 cpu-box fetch leaves on runs/<tag> what a report can cite, a batch, and a run without a result [A6]" begin
+    mktempdir() do root
+        work = fixture(root)
+        batch = "batch = \"campaign\"\nbatch_total = 2\nbranch = \"main\"\n"
+        for (tag, category, extra) in (("scan-1", "validation", ""), ("cross-1", "crosscode", ""),
+                                       ("plain-1", "unspecified", ""), ("batch-1", "test", batch))
+            result = box_run(root, work, tag, category; extra)
+            code, out = trysh(work, `bash $CPUBOX fetch $tag`)
+            @test code == 0 && occursin("ok = true", out) && !occursin("scratch/", out)
+            @test remote_ref(work, "runs/$tag") == result
+            @test remote_ref(work, "scratch/$tag") == ""
+        end
+        # a request whose result is not back: nothing to fetch, nothing moved
+        req = joinpath(root, "pending-1.toml")
+        write(req, "timeout = 600\ncategory = \"test\"\noutputs = []\n[[steps]]\nkind = \"julia\"\nargs = [\"-e\", \"1\"]\n")
+        sh(work, `bash $CPUBOX submit pending-1 $req`)
+        code, out = trysh(work, `bash $CPUBOX fetch pending-1`)
+        @test code == 64 && occursin("no result on runs/pending-1 yet", out)
+        code, out = trysh(work, `bash $CPUBOX status pending-1`)
+        @test code == 1 && occursin("pending", out)
+        @test remote_ref(work, "runs/pending-1") != "" && remote_ref(work, "scratch/pending-1") == ""
+        # a result that is on both branches (the delete failed once): the next fetch finishes the move
+        result = box_run(root, work, "twice-1", "test")
+        sh(joinpath(root, "box-twice-1"), `git push -q origin $result:refs/heads/scratch/twice-1`)
+        code, out = trysh(work, `bash $CPUBOX fetch twice-1`)
+        @test code == 0 && occursin("its branch is scratch/twice-1 now", out)
+        @test remote_ref(work, "runs/twice-1") == "" && remote_ref(work, "scratch/twice-1") == result
     end
 end
