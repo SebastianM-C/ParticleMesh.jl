@@ -1,0 +1,6 @@
+timeout = 10800
+category = "validation"
+outputs = ["scripts/runs/box-wp094-offdiag"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/resolution/gridppc.jl", "campaign", "offdiag", "scripts/runs/box-wp094-offdiag/offdiag", "cpu"]
