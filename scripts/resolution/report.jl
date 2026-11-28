@@ -41,7 +41,7 @@ const SOURCES = [(; path = "gridppc-v2-5090/v2", inner = ""), (; path = "gridppc
                  (; path = "pshape-gpu/results.tar.gz", inner = "gather"), (; path = "pshape-gpu/results.tar.gz", inner = "shape"),
                  (; path = "box-pshape1/gather", inner = ""), (; path = "box-pshape1/shape", inner = ""),
                  (; path = "wp094-cpu/pshape-cpu/pusher", inner = ""), (; path = "wp094-cpu/pshape-cpu/shape", inner = ""),
-                 (; path = "box-wp094-pusher-cg/pusher-cg", inner = "")]
+                 (; path = "box-wp094-cg/pusher-cg", inner = ""), (; path = "box-wp094-cg/linear", inner = "")]
 
 "The pusher campaign's λ₀/48 jobs on the CPU box, kept apart from the same jobs on the GPU to compare the two backends."
 const CPU48 = "box-pshape1/pusher48"
@@ -233,6 +233,9 @@ function rows(S)
     row!("linear against quadratic, grid's fields", "%", p -> rel(getJ(S, "gather-r$(p)x$(PDIAG[p])-linear-plain"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     row!("cubic against quadratic, grid's fields", "%", p -> rel(getJ(S, "shape-r$(p)x$(PDIAG[p])-cubic"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     row!("quadratic, corrected, against J∞", "%", p -> rel(getJ(S, "gather-r$(p)x$(PDIAG[p])-quad"), J∞), keys(PDIAG))
+    # the linear shape again with the engine's gathers, against Boris with the quadratic shape and the same gather
+    row!("linear against quadratic, engine's compensated gather", "%", p -> rel(getJ(S, "linear-r$(p)x$(PDIAG[p])-compensated"), getJ(S, "pusher-cg-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
+    row!("linear against quadratic, engine's grid's fields", "%", p -> rel(getJ(S, "linear-r$(p)x$(PDIAG[p])-plain"), getJ(S, "pusher-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     # the test particles: the pusher's own error on the born electrons at each grid's time step (a₀ = 1.9)
     if haskey(S, "born")
         for (pu, pname) in (("boris", "Boris"), ("hc", "Higuera–Cary"), ("vay", "Vay"), ("exact", "exact rotation"), ("qu", "quadratic unitary"))

@@ -1365,3 +1365,6 @@ end
     @test w.ionization.rows[2] - w.ionization.rows[1] ≈ b.ionization.rows[2] - b.ionization.rows[1] rtol = 1e-14
     @test launched_fraction(w).interior > 0.9995 && launched_fraction(w).interior > launched_fraction(b).interior
 end
+
+# the grid, particle and pusher studies (WP-094), in modules of their own
+include(joinpath(@__DIR__, "..", "..", "resolution", "test", "resolution.jl"))
