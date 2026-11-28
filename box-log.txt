@@ -1,0 +1,51 @@
+## step 0 (julia): exit 0 after 75s
+wake τ = 8.219217151454469: J_slab = 0.3785997676865765, 55.3 s
+DONE wake
+
+## step 1 (julia): exit 0 after 272s
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float64", "kind" => "value", "seconds" => 0.6534669399261475, "J" => 0.25864615044063355, "mode" => "Reference", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float64", "kind" => "value", "seconds" => 1.006633996963501, "J" => 0.25864615044063344, "mode" => "Fast", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float64", "kind" => "gradient", "seconds" => 2.2920329570770264, "J" => 0.2586461504406336, "grad" => [-3.197270443516743e-6, 6.393968478552807e-8], "mode" => "Reference", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float64", "kind" => "gradient", "seconds" => 2.260469913482666, "J" => 0.2586461504406336, "grad" => [-3.197270443516743e-6, 6.393968478552807e-8], "mode" => "Fast", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float32", "kind" => "value", "seconds" => 0.6298580169677734, "J" => 0.25864679003848257, "mode" => "Reference", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float32", "kind" => "value", "seconds" => 1.0015289783477783, "J" => 0.2586468371600917, "mode" => "Fast", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float32", "kind" => "gradient", "seconds" => 1.8220040798187256, "J" => 0.2586468371600917, "grad" => [-3.1616362875090227e-6, 6.292938681748198e-8], "mode" => "Reference", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 16, "dy_cells" => 4, "type" => "Float32", "kind" => "gradient", "seconds" => 1.7810800075531006, "J" => 0.2586468371600917, "grad" => [-3.1616362875090227e-6, 6.292938681748198e-8], "mode" => "Fast", "cells" => [224, 64], "nsteps" => 512)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float64", "kind" => "value", "seconds" => 15.501393795013428, "J" => 0.2602493064745469, "mode" => "Reference", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float64", "kind" => "value", "seconds" => 14.251269102096558, "J" => 0.260249306474547, "mode" => "Fast", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float64", "kind" => "gradient", "seconds" => 40.70115399360657, "J" => 0.2602493064745471, "grad" => [-0.002743075094759843, -0.0006549703705381975], "mode" => "Reference", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float64", "kind" => "gradient", "seconds" => 40.174959897994995, "J" => 0.2602493064745471, "grad" => [-0.002743075094759843, -0.0006549703705381975], "mode" => "Fast", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float32", "kind" => "value", "seconds" => 11.193722009658813, "J" => 0.2602496786954607, "mode" => "Reference", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float32", "kind" => "value", "seconds" => 13.900068998336792, "J" => 0.26024970225626526, "mode" => "Fast", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float32", "kind" => "gradient", "seconds" => 32.237035036087036, "J" => 0.26024970225626526, "grad" => [-0.002743057653499296, -0.0006549702577239826], "mode" => "Reference", "cells" => [448, 256], "nsteps" => 1024)
+Dict{String, Any}("ppl" => 32, "dy_cells" => 2, "type" => "Float32", "kind" => "gradient", "seconds" => 31.352375030517578, "J" => 0.26024970225626526, "grad" => [-0.002743057653499296, -0.0006549702577239826], "mode" => "Fast", "cells" => [448, 256], "nsteps" => 1024)
+DONE backend
+
+## step 2 (julia): exit 0 after 115s
+J0 = 14.053797869350646, the case's J = 14.053797869350646, 11.4 s
+∇J = [24.09648864911569, 12.048243906766993, 11.700338812286214, 5.617964292474792, 5.053532472676785, 0.33398190724314836, -3.4892062641004465e-7, 0.050698155522422655, 0.9546606705263887, 0.06688212508903348, 8.908989170689916e-5, -4.764502694236313], 30.0 s
+FD a0 h = 0.01: fd = 24.090448589985503, ad = 24.09648864911569
+FD a0 h = 0.001: fd = 24.096427132498377, ad = 24.09648864911569
+FD duration h = 0.01: fd = 12.048545970961655, ad = 12.048243906766993
+FD duration h = 0.001: fd = 12.0482471352501, ad = 12.048243906766993
+FD waist h = 0.01: fd = 11.700871069706587, ad = 11.700338812286214
+FD waist h = 0.001: fd = 11.700343970720617, ad = 11.700338812286214
+FD focus h = 0.01: fd = 5.617965635105371, ad = 5.617964292474792
+FD focus h = 0.001: fd = 5.617964400066455, ad = 5.617964292474792
+FD delay h = 0.01: fd = 5.728710559326444, ad = 5.053532472676785
+FD delay h = 0.001: fd = 5.062124347197994, ad = 5.053532472676785
+FD chirp h = 0.01: fd = 0.33398171359317885, ad = 0.33398190724314836
+FD chirp h = 0.001: fd = 0.33398190579880804, ad = 0.33398190724314836
+FD density h = 0.01: fd = 0.0021029319673182556, ad = -3.4892062641004465e-7
+FD density h = 0.001: fd = 2.178296831800708e-5, ad = -3.4892062641004465e-7
+FD ramp h = 0.01: fd = 0.0506983622751811, ad = 0.050698155522422655
+FD ramp h = 0.001: fd = 0.05069819331637859, ad = 0.050698155522422655
+FD vacuum h = 0.01: fd = 0.9498140428866542, ad = 0.9546606705263887
+FD vacuum h = 0.001: fd = 0.954532968010291, ad = 0.9546606705263887
+FD u0 h = 0.01: fd = 0.06690587269151393, ad = 0.06688212508903348
+FD u0 h = 0.001: fd = 0.06688235822416289, ad = 0.06688212508903348
+FD center h = 0.01: fd = 0.2587066766454704, ad = 8.908989170689916e-5
+FD center h = 0.001: fd = 0.00268429712413365, ad = 8.908989170689916e-5
+FD length h = 0.01: fd = -4.764363014117912, ad = -4.764502694236313
+FD length h = 0.001: fd = -4.764501297380264, ad = -4.764502694236313
+DONE sensitivity

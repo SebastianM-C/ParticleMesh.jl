@@ -1,0 +1,34 @@
+branch = "runs/wp096-snapshots-main"
+request_commit = "8adb434eb313be6674fa21773fb1370fcce0bced"
+started = "2026-11-28T17:14:13Z"
+category = "validation"
+outputs = ["scripts/runs/optim-snapshots-sens-main", "scripts/runs/optim-snapshots-backend-cpu-main", "scripts/runs/optim-snapshots-wake-main"]
+finished = "2026-11-28T17:21:55Z"
+ok = true
+files_returned = 9
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T17:14:13Z"
+exit = 0
+seconds = 75
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T17:15:28Z"
+exit = 0
+seconds = 272
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T17:20:00Z"
+exit = 0
+seconds = 115
