@@ -29,6 +29,7 @@
 # the four free parameters (no simulation). The comparison: the same Dual{4} run to the end.
 #
 # `cost` (WP-078's per-method cost): one method per process, `method=primal|dual1|dual4|reverse`
+# (dual1: in the free parameter `dir`, default 1)
 # (reverse: `reverse_run` with `C` and `ckpt`, default 20 and device), the whole run from the
 # start a warm-up time (it compiles) and then `reps` (default 2) timed times. Each run's peak device
 # memory above the baseline before the start was made, sampled every 20 ms by a second thread
@@ -505,6 +506,7 @@ function main_cost()
     reps = parse(Int, opt("reps", "2"))
     reps >= 1 || error("reps ≥ 1")
     C = parse(Int, opt("C", "20")); ckpt = opt("ckpt", "device")
+    dir = parse(Int, opt("dir", "1"))           # dual1: the free parameter whose derivative it carries
     Threads.nthreads() > 1 || @warn "one thread: the memory sampler runs only when the main task yields (run with `julia -t 2`)"
     mark("start: ppl $PPL ny $NY a0E $A0E θ $THETA, method $method" * (method == "reverse" ? ", C $C, checkpoints in $ckpt memory" : ""))
     # one run from the start: J and its derivatives in the four free parameters (dual1: in the first)
@@ -518,7 +520,7 @@ function main_cost()
     elseif method in ("dual1", "dual4")
         N = method == "dual1" ? 1 : 4
         () -> begin
-            st, p, prob = make_start(dual_theta(THETA, N, 0))
+            st, p, prob = make_start(dual_theta(THETA, N, N == 1 ? 1 - dir : 0))
             run!(st, p, prob.nsteps; observer = ()); sync()
             parts = trapped_parts(st); J = parts.born + parts.plasma
             (; J = Float64(ForwardDiff.value(J)), gradient = [Float64(ForwardDiff.partials(J, j)) for j in 1:N], nsteps = prob.nsteps, state_bytes = state_bytes(st))
@@ -553,7 +555,7 @@ function main_cost()
     timed = rows[2:end]
     write_run("cost-$method", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "nsteps" => v.nsteps,
                                                   "gather" => "CompensatedGather(k = 1)", "mode" => "Reference"),
-                                   "method" => method, "checkpoint_every" => method == "reverse" ? C : 0, "checkpoint_memory" => method == "reverse" ? ckpt : "none",
+                                   "method" => method, "dual1_parameter" => method == "dual1" ? TCASE.names[TCASE.free[dir]] : "", "checkpoint_every" => method == "reverse" ? C : 0, "checkpoint_memory" => method == "reverse" ? ckpt : "none",
                                    "checkpoints" => get(v, :checkpoints, 0), "state_bytes" => v.state_bytes,
                                    "seconds_min" => minimum(r -> r["seconds"], timed), "pool_peak_GiB_max" => maximum(r -> r["pool_peak_GiB"], timed),
                                    "card_peak_GiB_max" => maximum(r -> r["card_peak_GiB"], timed), "threads" => Threads.nthreads(), "rows" => rows))
