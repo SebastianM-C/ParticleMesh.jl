@@ -1,0 +1,17 @@
+build = "native make, MPI + OpenMP + HDF5 (Ubuntu 24.04 openmpi packages), PYTHONEXE python3.12, flags as scripts/crosscode/containers/smilei.Containerfile"
+code = "Smilei"
+code_commit = "438d43d8ab727d02dd8f4402c50393343e871b99"
+code_version = "v5.1"
+commit = "4e94c28ceffa07920aaf46c2f484e48f15744e0a"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+date = "2026-11-28"
+inputs_by = "scripts/lowdisp/lowdisp.jl namelist <dir> --ppl 64 --ny 4 --solver Lehe --dt 0.92 --vacuum --tend 300"
+made_by = "WP-095's physics breaker (a review subagent), in a detached worktree of this commit; Smilei on 2 OpenMP threads; packed by `lowdisp.jl pack`"
+study = "WP-095 review check: Smilei Lehe in vacuum at Δt = 0.92 Δx on λ₀/64, Δy = 2.0Δx"
+threads = 2
+updated = "2026-11-28"
+
+[inputs]
+"meta.json" = "sha256:5ee88323bd595b2dd1857ceb2a78e7f487391fd3561864fc5f0707cbaf557b37"
+"namelist.py" = "sha256:94178eb31f53466ed36bc6e53d1a2af3ddd3503c2626a2fd909477d97a1a2456"
+"run.sh" = "sha256:cc44f395c727216a0277db8bd2cfeda7f94c0147b957a99b08dfdd2c45c6cb73"

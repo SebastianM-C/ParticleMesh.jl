@@ -1,0 +1,42 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 9.982e-02	 9.982e-02	 9.982e-02	 0.000e+00
+       Maxwell	 4.414e-01	 4.414e-01	 4.414e-01	 0.000e+00
+    Maxwell_BC	 1.965e-01	 1.965e-01	 1.965e-01	 0.000e+00
+   Diagnostics	 3.791e-01	 3.791e-01	 3.791e-01	 0.000e+00
+    Collisions	 2.213e-03	 2.213e-03	 2.213e-03	 0.000e+00
+    Mov window	 2.291e-03	 2.291e-03	 2.291e-03	 0.000e+00
+Sync Particles	 4.131e-03	 4.131e-03	 4.131e-03	 0.000e+00
+   Sync Fields	 6.569e-02	 6.569e-02	 6.569e-02	 0.000e+00
+Sync Densities	 1.737e-02	 1.737e-02	 1.737e-02	 0.000e+00
+  Part Merging	 1.838e-03	 1.838e-03	 1.838e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.942e-01	 1.942e-01	 1.942e-01	 0.000e+00
+       Maxwell	 9.470e-01	 9.470e-01	 9.470e-01	 0.000e+00
+    Maxwell_BC	 3.301e-01	 3.301e-01	 3.301e-01	 0.000e+00
+   Diagnostics	 7.594e-01	 7.594e-01	 7.594e-01	 0.000e+00
+    Collisions	 4.555e-03	 4.555e-03	 4.555e-03	 0.000e+00
+    Mov window	 1.146e-02	 1.146e-02	 1.146e-02	 0.000e+00
+Sync Particles	 1.480e-02	 1.480e-02	 1.480e-02	 0.000e+00
+   Sync Fields	 1.024e-01	 1.024e-01	 1.024e-01	 0.000e+00
+Sync Densities	 2.424e-02	 2.424e-02	 2.424e-02	 0.000e+00
+  Part Merging	 3.534e-03	 3.534e-03	 3.534e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.942e-01	 1.942e-01	 1.942e-01	 0.000e+00
+       Maxwell	 9.470e-01	 9.470e-01	 9.470e-01	 0.000e+00
+    Maxwell_BC	 3.301e-01	 3.301e-01	 3.301e-01	 0.000e+00
+   Diagnostics	 9.095e-01	 9.095e-01	 9.095e-01	 0.000e+00
+    Collisions	 5.766e-03	 5.766e-03	 5.766e-03	 0.000e+00
+    Mov window	 1.950e-02	 1.950e-02	 1.950e-02	 0.000e+00
+Sync Particles	 1.480e-02	 1.480e-02	 1.480e-02	 0.000e+00
+   Sync Fields	 1.024e-01	 1.024e-01	 1.024e-01	 0.000e+00
+Sync Densities	 2.424e-02	 2.424e-02	 2.424e-02	 0.000e+00
+  Part Merging	 3.534e-03	 3.534e-03	 3.534e-03	 0.000e+00

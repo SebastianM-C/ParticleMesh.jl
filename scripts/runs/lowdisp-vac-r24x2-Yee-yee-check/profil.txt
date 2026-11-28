@@ -1,0 +1,43 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.267e-01	 1.267e-01	 1.267e-01	 0.000e+00
+       Maxwell	 5.361e-01	 5.361e-01	 5.361e-01	 0.000e+00
+    Maxwell_BC	 1.633e-01	 1.633e-01	 1.633e-01	 0.000e+00
+   Diagnostics	 2.889e-01	 2.889e-01	 2.889e-01	 0.000e+00
+    Collisions	 1.822e-02	 1.822e-02	 1.822e-02	 0.000e+00
+Sync Particles	 2.258e-02	 2.258e-02	 2.258e-02	 0.000e+00
+   Sync Fields	 1.257e-01	 1.257e-01	 1.257e-01	 0.000e+00
+Sync Densities	 5.762e-03	 5.762e-03	 5.762e-03	 0.000e+00
+  Part Merging	 7.233e-03	 7.233e-03	 7.233e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 2.272e-01	 2.272e-01	 2.272e-01	 0.000e+00
+       Maxwell	 9.754e-01	 9.754e-01	 9.754e-01	 0.000e+00
+    Maxwell_BC	 2.881e-01	 2.881e-01	 2.881e-01	 0.000e+00
+   Diagnostics	 6.800e-01	 6.800e-01	 6.800e-01	 0.000e+00
+    Collisions	 5.267e-02	 5.267e-02	 5.267e-02	 0.000e+00
+    Mov window	 3.115e-02	 3.115e-02	 3.115e-02	 0.000e+00
+Sync Particles	 7.213e-02	 7.213e-02	 7.213e-02	 0.000e+00
+   Sync Fields	 2.245e-01	 2.245e-01	 2.245e-01	 0.000e+00
+Sync Densities	 1.100e-02	 1.100e-02	 1.100e-02	 0.000e+00
+  Part Merging	 1.703e-02	 1.703e-02	 1.703e-02	 0.000e+00
+Part Injection	 1.040e-02	 1.040e-02	 1.040e-02	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 2.272e-01	 2.272e-01	 2.272e-01	 0.000e+00
+       Maxwell	 9.754e-01	 9.754e-01	 9.754e-01	 0.000e+00
+    Maxwell_BC	 2.881e-01	 2.881e-01	 2.881e-01	 0.000e+00
+   Diagnostics	 9.631e-01	 9.631e-01	 9.631e-01	 0.000e+00
+    Collisions	 5.466e-02	 5.466e-02	 5.466e-02	 0.000e+00
+    Mov window	 4.040e-02	 4.040e-02	 4.040e-02	 0.000e+00
+Sync Particles	 7.213e-02	 7.213e-02	 7.213e-02	 0.000e+00
+   Sync Fields	 2.245e-01	 2.245e-01	 2.245e-01	 0.000e+00
+Sync Densities	 1.919e-02	 1.919e-02	 1.919e-02	 0.000e+00
+  Part Merging	 1.703e-02	 1.703e-02	 1.703e-02	 0.000e+00
+Part Injection	 1.040e-02	 1.040e-02	 1.040e-02	 0.000e+00

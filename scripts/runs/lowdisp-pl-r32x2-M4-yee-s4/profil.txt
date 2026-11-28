@@ -1,0 +1,48 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 5.406e+00	 5.406e+00	 5.406e+00	 0.000e+00
+       Maxwell	 6.162e-01	 6.162e-01	 6.162e-01	 0.000e+00
+    Maxwell_BC	 2.220e-01	 2.220e-01	 2.220e-01	 0.000e+00
+   Diagnostics	 1.767e-01	 1.767e-01	 1.767e-01	 0.000e+00
+Sync Particles	 6.904e-01	 6.904e-01	 6.904e-01	 0.000e+00
+   Sync Fields	 7.075e-02	 7.075e-02	 7.075e-02	 0.000e+00
+Sync Densities	 8.494e-02	 8.494e-02	 8.494e-02	 0.000e+00
+  Part Merging	 8.849e-03	 8.849e-03	 8.849e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 2.614e+01	 2.614e+01	 2.614e+01	 0.000e+00
+       Maxwell	 1.382e+00	 1.382e+00	 1.382e+00	 0.000e+00
+    Maxwell_BC	 4.675e-01	 4.675e-01	 4.675e-01	 0.000e+00
+   Diagnostics	 4.064e-01	 4.064e-01	 4.064e-01	 0.000e+00
+    Mov window	 1.702e-01	 1.702e-01	 1.702e-01	 0.000e+00
+Sync Particles	 1.970e+00	 1.970e+00	 1.970e+00	 0.000e+00
+   Sync Fields	 1.525e-01	 1.525e-01	 1.525e-01	 0.000e+00
+Sync Densities	 2.090e-01	 2.090e-01	 2.090e-01	 0.000e+00
+
+
+--- Timestep = 2 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 7.217e+01	 7.217e+01	 7.217e+01	 0.000e+00
+       Maxwell	 2.351e+00	 2.351e+00	 2.351e+00	 0.000e+00
+    Maxwell_BC	 7.532e-01	 7.532e-01	 7.532e-01	 0.000e+00
+   Diagnostics	 7.179e-01	 7.179e-01	 7.179e-01	 0.000e+00
+    Mov window	 3.157e-01	 3.157e-01	 3.157e-01	 0.000e+00
+Sync Particles	 4.247e+00	 4.247e+00	 4.247e+00	 0.000e+00
+   Sync Fields	 2.559e-01	 2.559e-01	 2.559e-01	 0.000e+00
+Sync Densities	 3.767e-01	 3.767e-01	 3.767e-01	 0.000e+00
+
+
+--- Timestep = 2 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 7.217e+01	 7.217e+01	 7.217e+01	 0.000e+00
+       Maxwell	 2.351e+00	 2.351e+00	 2.351e+00	 0.000e+00
+    Maxwell_BC	 7.532e-01	 7.532e-01	 7.532e-01	 0.000e+00
+   Diagnostics	 8.778e-01	 8.778e-01	 8.778e-01	 0.000e+00
+    Mov window	 4.063e-01	 4.063e-01	 4.063e-01	 0.000e+00
+Sync Particles	 4.247e+00	 4.247e+00	 4.247e+00	 0.000e+00
+   Sync Fields	 2.559e-01	 2.559e-01	 2.559e-01	 0.000e+00
+Sync Densities	 3.767e-01	 3.767e-01	 3.767e-01	 0.000e+00

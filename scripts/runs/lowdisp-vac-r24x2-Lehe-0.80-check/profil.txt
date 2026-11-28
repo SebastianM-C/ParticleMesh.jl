@@ -1,0 +1,43 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 6.602e-02	 6.602e-02	 6.602e-02	 0.000e+00
+       Maxwell	 3.584e-01	 3.584e-01	 3.584e-01	 0.000e+00
+    Maxwell_BC	 1.411e-01	 1.411e-01	 1.411e-01	 0.000e+00
+   Diagnostics	 2.244e-01	 2.244e-01	 2.244e-01	 0.000e+00
+    Collisions	 2.127e-03	 2.127e-03	 2.127e-03	 0.000e+00
+Sync Particles	 2.683e-03	 2.683e-03	 2.683e-03	 0.000e+00
+   Sync Fields	 4.069e-02	 4.069e-02	 4.069e-02	 0.000e+00
+Sync Densities	 7.689e-03	 7.689e-03	 7.689e-03	 0.000e+00
+  Part Merging	 1.514e-03	 1.514e-03	 1.514e-03	 0.000e+00
+Part Injection	 1.075e-03	 1.075e-03	 1.075e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.343e-01	 1.343e-01	 1.343e-01	 0.000e+00
+       Maxwell	 7.408e-01	 7.408e-01	 7.408e-01	 0.000e+00
+    Maxwell_BC	 2.553e-01	 2.553e-01	 2.553e-01	 0.000e+00
+   Diagnostics	 5.034e-01	 5.034e-01	 5.034e-01	 0.000e+00
+    Collisions	 4.155e-03	 4.155e-03	 4.155e-03	 0.000e+00
+    Mov window	 1.910e-02	 1.910e-02	 1.910e-02	 0.000e+00
+Sync Particles	 5.245e-03	 5.245e-03	 5.245e-03	 0.000e+00
+   Sync Fields	 7.171e-02	 7.171e-02	 7.171e-02	 0.000e+00
+Sync Densities	 1.250e-02	 1.250e-02	 1.250e-02	 0.000e+00
+  Part Merging	 2.976e-03	 2.976e-03	 2.976e-03	 0.000e+00
+Part Injection	 2.115e-03	 2.115e-03	 2.115e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.343e-01	 1.343e-01	 1.343e-01	 0.000e+00
+       Maxwell	 7.408e-01	 7.408e-01	 7.408e-01	 0.000e+00
+    Maxwell_BC	 2.553e-01	 2.553e-01	 2.553e-01	 0.000e+00
+   Diagnostics	 7.585e-01	 7.585e-01	 7.585e-01	 0.000e+00
+    Collisions	 1.304e-02	 1.304e-02	 1.304e-02	 0.000e+00
+    Mov window	 2.984e-02	 2.984e-02	 2.984e-02	 0.000e+00
+Sync Particles	 5.245e-03	 5.245e-03	 5.245e-03	 0.000e+00
+   Sync Fields	 7.171e-02	 7.171e-02	 7.171e-02	 0.000e+00
+Sync Densities	 1.941e-02	 1.941e-02	 1.941e-02	 0.000e+00
+  Part Merging	 2.976e-03	 2.976e-03	 2.976e-03	 0.000e+00

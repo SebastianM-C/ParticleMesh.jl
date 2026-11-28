@@ -1,0 +1,45 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 6.395e-02	 6.395e-02	 6.395e-02	 0.000e+00
+       Maxwell	 3.206e-01	 3.206e-01	 3.206e-01	 0.000e+00
+    Maxwell_BC	 1.204e-01	 1.204e-01	 1.204e-01	 0.000e+00
+   Diagnostics	 1.271e-01	 1.271e-01	 1.271e-01	 0.000e+00
+    Collisions	 2.290e-03	 2.290e-03	 2.290e-03	 0.000e+00
+    Mov window	 1.315e-03	 1.315e-03	 1.315e-03	 0.000e+00
+Sync Particles	 2.626e-03	 2.626e-03	 2.626e-03	 0.000e+00
+   Sync Fields	 2.657e-02	 2.657e-02	 2.657e-02	 0.000e+00
+Sync Densities	 4.516e-03	 4.516e-03	 4.516e-03	 0.000e+00
+  Part Merging	 1.671e-03	 1.671e-03	 1.671e-03	 0.000e+00
+Part Injection	 1.089e-03	 1.089e-03	 1.089e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.271e-01	 1.271e-01	 1.271e-01	 0.000e+00
+       Maxwell	 7.029e-01	 7.029e-01	 7.029e-01	 0.000e+00
+    Maxwell_BC	 2.234e-01	 2.234e-01	 2.234e-01	 0.000e+00
+   Diagnostics	 2.736e-01	 2.736e-01	 2.736e-01	 0.000e+00
+    Collisions	 4.597e-03	 4.597e-03	 4.597e-03	 0.000e+00
+    Mov window	 8.796e-03	 8.796e-03	 8.796e-03	 0.000e+00
+Sync Particles	 5.653e-03	 5.653e-03	 5.653e-03	 0.000e+00
+   Sync Fields	 8.962e-02	 8.962e-02	 8.962e-02	 0.000e+00
+Sync Densities	 1.018e-02	 1.018e-02	 1.018e-02	 0.000e+00
+  Part Merging	 3.545e-03	 3.545e-03	 3.545e-03	 0.000e+00
+Part Injection	 2.229e-03	 2.229e-03	 2.229e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.271e-01	 1.271e-01	 1.271e-01	 0.000e+00
+       Maxwell	 7.029e-01	 7.029e-01	 7.029e-01	 0.000e+00
+    Maxwell_BC	 2.234e-01	 2.234e-01	 2.234e-01	 0.000e+00
+   Diagnostics	 4.058e-01	 4.058e-01	 4.058e-01	 0.000e+00
+    Collisions	 6.443e-03	 6.443e-03	 6.443e-03	 0.000e+00
+    Mov window	 1.571e-02	 1.571e-02	 1.571e-02	 0.000e+00
+Sync Particles	 5.653e-03	 5.653e-03	 5.653e-03	 0.000e+00
+   Sync Fields	 8.962e-02	 8.962e-02	 8.962e-02	 0.000e+00
+Sync Densities	 1.464e-02	 1.464e-02	 1.464e-02	 0.000e+00
+  Part Merging	 3.545e-03	 3.545e-03	 3.545e-03	 0.000e+00
+Part Injection	 2.229e-03	 2.229e-03	 2.229e-03	 0.000e+00

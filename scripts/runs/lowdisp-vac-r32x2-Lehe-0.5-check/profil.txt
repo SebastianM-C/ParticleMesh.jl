@@ -1,0 +1,103 @@
+
+
+--- Timestep = 0 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 1.251e-01	 1.251e-01	 1.251e-01	 0.000e+00
+       Maxwell	 6.233e-01	 6.233e-01	 6.233e-01	 0.000e+00
+    Maxwell_BC	 2.395e-01	 2.395e-01	 2.395e-01	 0.000e+00
+   Diagnostics	 1.677e-01	 1.677e-01	 1.677e-01	 0.000e+00
+    Collisions	 4.510e-03	 4.510e-03	 4.510e-03	 0.000e+00
+Sync Particles	 4.787e-03	 4.787e-03	 4.787e-03	 0.000e+00
+   Sync Fields	 8.326e-02	 8.326e-02	 8.326e-02	 0.000e+00
+Sync Densities	 5.002e-03	 5.002e-03	 5.002e-03	 0.000e+00
+  Part Merging	 3.381e-03	 3.381e-03	 3.381e-03	 0.000e+00
+Part Injection	 6.602e-03	 6.602e-03	 6.602e-03	 0.000e+00
+
+
+--- Timestep = 1 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 2.326e-01	 2.326e-01	 2.326e-01	 0.000e+00
+       Maxwell	 1.373e+00	 1.373e+00	 1.373e+00	 0.000e+00
+    Maxwell_BC	 4.937e-01	 4.937e-01	 4.937e-01	 0.000e+00
+   Diagnostics	 3.619e-01	 3.619e-01	 3.619e-01	 0.000e+00
+    Collisions	 8.902e-03	 8.902e-03	 8.902e-03	 0.000e+00
+Sync Particles	 1.027e-02	 1.027e-02	 1.027e-02	 0.000e+00
+   Sync Fields	 1.747e-01	 1.747e-01	 1.747e-01	 0.000e+00
+Sync Densities	 1.041e-02	 1.041e-02	 1.041e-02	 0.000e+00
+  Part Merging	 6.991e-03	 6.991e-03	 6.991e-03	 0.000e+00
+Part Injection	 9.108e-03	 9.108e-03	 9.108e-03	 0.000e+00
+
+
+--- Timestep = 2 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 3.403e-01	 3.403e-01	 3.403e-01	 0.000e+00
+       Maxwell	 2.043e+00	 2.043e+00	 2.043e+00	 0.000e+00
+    Maxwell_BC	 7.069e-01	 7.069e-01	 7.069e-01	 0.000e+00
+   Diagnostics	 5.288e-01	 5.288e-01	 5.288e-01	 0.000e+00
+    Collisions	 1.333e-02	 1.333e-02	 1.333e-02	 0.000e+00
+    Mov window	 2.551e-02	 2.551e-02	 2.551e-02	 0.000e+00
+Sync Particles	 1.583e-02	 1.583e-02	 1.583e-02	 0.000e+00
+   Sync Fields	 2.598e-01	 2.598e-01	 2.598e-01	 0.000e+00
+Sync Densities	 1.614e-02	 1.614e-02	 1.614e-02	 0.000e+00
+  Part Merging	 1.121e-02	 1.121e-02	 1.121e-02	 0.000e+00
+Part Injection	 1.163e-02	 1.163e-02	 1.163e-02	 0.000e+00
+
+
+--- Timestep = 3 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 4.721e-01	 4.721e-01	 4.721e-01	 0.000e+00
+       Maxwell	 2.639e+00	 2.639e+00	 2.639e+00	 0.000e+00
+    Maxwell_BC	 9.185e-01	 9.185e-01	 9.185e-01	 0.000e+00
+   Diagnostics	 6.852e-01	 6.852e-01	 6.852e-01	 0.000e+00
+    Collisions	 1.874e-02	 1.874e-02	 1.874e-02	 0.000e+00
+    Mov window	 6.223e-02	 6.223e-02	 6.223e-02	 0.000e+00
+Sync Particles	 2.703e-02	 2.703e-02	 2.703e-02	 0.000e+00
+   Sync Fields	 3.488e-01	 3.488e-01	 3.488e-01	 0.000e+00
+Sync Densities	 2.122e-02	 2.122e-02	 2.122e-02	 0.000e+00
+  Part Merging	 1.471e-02	 1.471e-02	 1.471e-02	 0.000e+00
+Part Injection	 1.416e-02	 1.416e-02	 1.416e-02	 0.000e+00
+
+
+--- Timestep = 4 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 5.809e-01	 5.809e-01	 5.809e-01	 0.000e+00
+       Maxwell	 3.213e+00	 3.213e+00	 3.213e+00	 0.000e+00
+    Maxwell_BC	 1.097e+00	 1.097e+00	 1.097e+00	 0.000e+00
+   Diagnostics	 8.305e-01	 8.305e-01	 8.305e-01	 0.000e+00
+    Collisions	 2.266e-02	 2.266e-02	 2.266e-02	 0.000e+00
+    Mov window	 8.718e-02	 8.718e-02	 8.718e-02	 0.000e+00
+Sync Particles	 3.188e-02	 3.188e-02	 3.188e-02	 0.000e+00
+   Sync Fields	 4.628e-01	 4.628e-01	 4.628e-01	 0.000e+00
+Sync Densities	 2.688e-02	 2.688e-02	 2.688e-02	 0.000e+00
+  Part Merging	 1.824e-02	 1.824e-02	 1.824e-02	 0.000e+00
+Part Injection	 1.790e-02	 1.790e-02	 1.790e-02	 0.000e+00
+
+
+--- Timestep = 5 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 7.021e-01	 7.021e-01	 7.021e-01	 0.000e+00
+       Maxwell	 3.821e+00	 3.821e+00	 3.821e+00	 0.000e+00
+    Maxwell_BC	 1.289e+00	 1.289e+00	 1.289e+00	 0.000e+00
+   Diagnostics	 1.037e+00	 1.037e+00	 1.037e+00	 0.000e+00
+    Collisions	 2.649e-02	 2.649e-02	 2.649e-02	 0.000e+00
+    Mov window	 1.160e-01	 1.160e-01	 1.160e-01	 0.000e+00
+Sync Particles	 3.657e-02	 3.657e-02	 3.657e-02	 0.000e+00
+   Sync Fields	 5.390e-01	 5.390e-01	 5.390e-01	 0.000e+00
+Sync Densities	 3.224e-02	 3.224e-02	 3.224e-02	 0.000e+00
+  Part Merging	 2.150e-02	 2.150e-02	 2.150e-02	 0.000e+00
+Part Injection	 2.103e-02	 2.103e-02	 2.103e-02	 0.000e+00
+
+
+--- Timestep = 5 x Main.print_every =  ---
+       Time 	 Min   		 Avg  		 Max   		 SD 
+     Particles	 7.021e-01	 7.021e-01	 7.021e-01	 0.000e+00
+       Maxwell	 3.821e+00	 3.821e+00	 3.821e+00	 0.000e+00
+    Maxwell_BC	 1.289e+00	 1.289e+00	 1.289e+00	 0.000e+00
+   Diagnostics	 1.066e+00	 1.066e+00	 1.066e+00	 0.000e+00
+    Collisions	 2.690e-02	 2.690e-02	 2.690e-02	 0.000e+00
+    Mov window	 1.193e-01	 1.193e-01	 1.193e-01	 0.000e+00
+Sync Particles	 3.657e-02	 3.657e-02	 3.657e-02	 0.000e+00
+   Sync Fields	 5.390e-01	 5.390e-01	 5.390e-01	 0.000e+00
+Sync Densities	 3.224e-02	 3.224e-02	 3.224e-02	 0.000e+00
+  Part Merging	 2.150e-02	 2.150e-02	 2.150e-02	 0.000e+00
+Part Injection	 2.103e-02	 2.103e-02	 2.103e-02	 0.000e+00

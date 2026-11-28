@@ -1,0 +1,30 @@
+{
+ "J": 0.02600960129774155,
+ "code": "ParticleMesh",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "dt": 0.16683934986221724,
+ "float": "Float64",
+ "gather": "compensated",
+ "nsteps": 1799,
+ "ny": 2,
+ "ppl": 32,
+ "seconds": 243.0298569202423,
+ "solver": "Yee",
+ "summary": {
+  "J": 0.02600960129774155,
+  "J_born": 0.02600960129774155,
+  "J_plasma": 0.0,
+  "dark_energy": 0.0,
+  "dark_weight": 0.0,
+  "fast_born_window": 0.0017042954858312244,
+  "fast_plasma_window": 0.0,
+  "mean_energy_born": 14.98747858261454,
+  "mean_energy_plasma": 0.0,
+  "particles": 502832,
+  "ux_max_born": 21.068335892953765,
+  "ux_max_plasma": 0.5407669306812424,
+  "weight_born": 0.0017354220827986812,
+  "weight_plasma": 0.0
+ },
+ "threads": 3
+}
