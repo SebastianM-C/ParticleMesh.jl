@@ -1,0 +1,52 @@
+# gpu-run 2026-11-28T15:50:12Z tag=wp088-ionize2 prio=4 host=rtx5090-workstation cwd=~/pm-wp088 cmd=bash -c cd ~/pm-wp088 && PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH="@:$HOME/pm-wp088:@stdlib" timeout 5400 julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/ionize_probe.jl ionize_k 180 32 2
+# gpu-run 2026-11-28T16:01:08Z got the GPU after waiting 656s
+piece ionize_k at step 1080 (t = 180.01967072486877), ppl 32 ny 2; born alive 85687
+in context: ran [:sharpen] of step 1080 first
+probe: electrons count 85687 of 400000; alive atoms 32040 of 32040
+variant ionize_k: 713 births, 31327 alive atoms without one
+  seed pending = 1 (reverse 71.6 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, alive                 32040 atoms,       0 off; max |got − want| 0.000e+00
+  seed emitted = 1 (reverse 0.0 s)
+    adj emitted, alive             32040 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+  seed ew = 1 (reverse 0.0 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, no birth              31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, birth                   713 atoms,       0 off; max |got − want| 7.451e-09
+    adj e.w, birth slots             713 atoms,       0 off; max |got − want| 0.000e+00
+    adj e.w, other slots          399287 atoms,       0 off; max |got − want| 0.000e+00
+  random seeds on pending, emitted, e.w
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 2.728e-12
+    adj a.w, alive                 32040 atoms,       0 off; max |got − want| 5.355e-09
+  seeds of ones on each other array, alone (20 arrays): adjoints reaching pending, emitted, a.w
+    st.aux.ionization.atoms.data.x.extras.bound_1              pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.extras.bound_2              pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.offset.1                    pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.offset.2                    pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.u.1                         pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.u.2                         pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.atoms.data.x.u.3                         pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.extras.old_offset_1     pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.extras.old_offset_2     pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.offset.1                pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.offset.2                pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.u.1                     pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.u.2                     pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.aux.ionization.electrons.data.x.u.3                     pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.Bx                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.By                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.Bz                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.Ex                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.Ey                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+    st.fields.Ez                                               pending birth 0.000e+00 no birth 0.000e+00; emitted 0.000e+00; a.w birth 0.000e+00 no birth 0.000e+00
+┌ Warning: Assignment to `rev` in soft scope is ambiguous because a global variable by the same name exists: `rev` will be treated as a new local. Disambiguate by using `local rev` to suppress this warning or `global rev` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/probes/trapped_pieces.jl:248
+┌ Warning: Assignment to `fwd` in soft scope is ambiguous because a global variable by the same name exists: `fwd` will be treated as a new local. Disambiguate by using `local fwd` to suppress this warning or `global fwd` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/probes/trapped_pieces.jl:249
+probe done
+# gpu-run finished: exit 0 after 100s; waited 656s; log: ~/gpu-queue/logs/wp088-ionize2-20261128T155012Z.log

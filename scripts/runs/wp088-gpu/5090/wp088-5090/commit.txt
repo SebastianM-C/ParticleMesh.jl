@@ -1,0 +1,4 @@
+094948eddf1415b1e9e00691b349fabc8dc113ed
+094948ed Merge commit 'cdf4f0db8eefbd5636d76e6dabb3f0a2a57dc099' into HEAD
+f77d2795 WP-088: wp088_batch.sh runs the in-context piece checks after the gradients
+232633db WP-088: the per-piece dot-product checks where the step runs each piece

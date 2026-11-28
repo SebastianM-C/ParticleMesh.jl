@@ -1,0 +1,102 @@
+[19:01:52] start: ppl 32 ny 2 a0E 1.9 θ [6.0, 10.0, 80.0, 0.072], checkpoints every 20 steps in host memory, objective any (pool used 0.00 GiB, reserved 0.00 GiB)
+[19:02:34] primal with 90 checkpoints 18.0 s; J = 0.026008656 (born 0.0260087, plasma 0) (pool used 0.43 GiB, reserved 0.44 GiB)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception194)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func20, ptr nonnull @di_file216, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception194)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func20, ptr nonnull @di_file216, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception1854)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func186, ptr nonnull @di_file1876, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception1854)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func186, ptr nonnull @di_file1876, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+[19:08:14] last segment (steps 1781 to 1799) 338.8 s; J from the reverse's forward 0.026008656 (pool used 6.78 GiB, reserved 6.78 GiB)
+[19:11:19] segment 88 (steps 1741 to 1760) 0.6 s (pool used 0.57 GiB, reserved 7.09 GiB)
+[19:11:21] segment 84 (steps 1661 to 1680) 0.5 s (pool used 0.57 GiB, reserved 7.31 GiB)
+[19:11:24] segment 80 (steps 1581 to 1600) 0.6 s (pool used 0.57 GiB, reserved 7.19 GiB)
+[19:11:26] segment 76 (steps 1501 to 1520) 0.5 s (pool used 0.57 GiB, reserved 7.31 GiB)
+[19:11:28] segment 72 (steps 1421 to 1440) 0.5 s (pool used 0.57 GiB, reserved 7.22 GiB)
+[19:11:31] segment 68 (steps 1341 to 1360) 0.5 s (pool used 0.57 GiB, reserved 7.34 GiB)
+[19:11:33] segment 64 (steps 1261 to 1280) 0.6 s (pool used 0.57 GiB, reserved 7.25 GiB)
+[19:11:35] segment 60 (steps 1181 to 1200) 0.6 s (pool used 0.57 GiB, reserved 7.22 GiB)
+[19:11:38] segment 56 (steps 1101 to 1120) 0.6 s (pool used 0.57 GiB, reserved 7.28 GiB)
+[19:11:40] segment 52 (steps 1021 to 1040) 0.5 s (pool used 0.57 GiB, reserved 7.34 GiB)
+[19:11:43] segment 48 (steps 941 to 960) 0.6 s (pool used 0.57 GiB, reserved 7.31 GiB)
+[19:11:45] segment 44 (steps 861 to 880) 0.6 s (pool used 0.57 GiB, reserved 7.25 GiB)
+[19:11:47] segment 40 (steps 781 to 800) 0.5 s (pool used 0.57 GiB, reserved 7.19 GiB)
+[19:11:50] segment 36 (steps 701 to 720) 0.6 s (pool used 0.57 GiB, reserved 7.41 GiB)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception124)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func13, ptr nonnull @di_file146, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception124)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func135, ptr nonnull @di_file146, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+[19:11:54] segment 32 (steps 621 to 640) 0.6 s (pool used 0.57 GiB, reserved 7.00 GiB)
+[19:11:57] segment 28 (steps 541 to 560) 0.5 s (pool used 0.57 GiB, reserved 7.16 GiB)
+[19:11:59] segment 24 (steps 461 to 480) 0.5 s (pool used 0.57 GiB, reserved 7.12 GiB)
+[19:12:01] segment 20 (steps 381 to 400) 0.5 s (pool used 0.57 GiB, reserved 7.03 GiB)
+[19:12:03] segment 16 (steps 301 to 320) 0.5 s (pool used 0.57 GiB, reserved 7.06 GiB)
+[19:12:06] segment 12 (steps 221 to 240) 0.5 s (pool used 0.57 GiB, reserved 7.25 GiB)
+[19:12:08] segment 8 (steps 141 to 160) 0.5 s (pool used 0.57 GiB, reserved 7.12 GiB)
+[19:12:10] segment 4 (steps 61 to 80) 0.5 s (pool used 0.57 GiB, reserved 7.22 GiB)
+[19:12:11] reverse of 90 segments 576.6 s (pool used 6.94 GiB, reserved 12.09 GiB)
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.cache/claude-scratch/particlemesh-depot/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.cache/claude-scratch/particlemesh-depot/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.cache/claude-scratch/particlemesh-depot/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.cache/claude-scratch/particlemesh-depot/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.cache/claude-scratch/particlemesh-depot/packages/GPUCompiler/Do44q/src/utils.jl:96
+  J = 0.026008656 (primal), 0.026008632 (Dual{4}); primal with checkpoints 18.0 s, reverse 576.6 s, Dual{4} 57.9 s
+    dJ/dduration reverse -6.16906817e-03 (start +0.000e+00, parameters -6.169e-03)  Dual{4} -6.16973918e-03  relative difference 1.09e-04
+    dJ/dwaist    reverse +7.67472926e-04 (start +0.000e+00, parameters +7.675e-04)  Dual{4} +7.66417768e-04  relative difference 1.38e-03
+    dJ/dfocus    reverse +2.03784866e-03 (start +0.000e+00, parameters +2.038e-03)  Dual{4} +2.03780364e-03  relative difference 2.21e-05
+    dJ/ddensity  reverse +1.65164771e+00 (start -1.131e-01, parameters +1.765e+00)  Dual{4} +1.65234411e+00  relative difference 4.21e-04
+  kernel arguments with dropped adjoints: ["gpu_ionize_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_load_atoms_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_push_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_refill_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_retire_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_retire_x_kernel! :: mixed Species (scalar adjoints dropped)", "gpu_shift_particles_kernel! :: mixed Species (scalar adjoints dropped)"]
+wrote scripts/runs/enzyme-trapped-grad-20261128T191322

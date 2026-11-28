@@ -1,0 +1,1436 @@
+seconds_chain = 245.598702944
+
+[[rows]]
+seconds = 0.010053894
+n = 1
+worst_relative = 1.7889107528534255e-7
+replay_gap = 1.1920928955078125e-7
+worst_array = "st.modifiers.2.node.3"
+
+    [[rows.arrays]]
+    norm_chain = 1.794280876640729
+    path = "st.modifiers.2.node.3"
+    differing = 2
+    relative = 1.7889107528534255e-7
+    [[rows.arrays]]
+    norm_chain = 545.1914743276996
+    path = "st.fields.Ez"
+    differing = 51369
+    relative = 7.970966510226947e-8
+    [[rows.arrays]]
+    norm_chain = 583.600645024753
+    path = "st.fields.Ex"
+    differing = 49449
+    relative = 7.947845050710825e-8
+    [[rows.arrays]]
+    norm_chain = 552.5431527262965
+    path = "st.fields.Ey"
+    differing = 49754
+    relative = 7.733852444697538e-8
+    [[rows.arrays]]
+    norm_chain = 601.2026721611993
+    path = "st.fields.Bx"
+    differing = 22421
+    relative = 4.26018052153135e-8
+    [[rows.arrays]]
+    norm_chain = 695.2553771842877
+    path = "st.fields.Bz"
+    differing = 21645
+    relative = 4.206268079854966e-8
+    [[rows.arrays]]
+    norm_chain = 689.4514655259312
+    path = "st.fields.By"
+    differing = 16588
+    relative = 3.831583685686749e-8
+    [[rows.arrays]]
+    norm_chain = 7.218656315764098
+    path = "st.modifiers.1.center.2"
+    differing = 7
+    relative = 3.451848655012813e-8
+    [[rows.arrays]]
+    norm_chain = 6.681843402645352
+    path = "st.modifiers.1.node.1"
+    differing = 6
+    relative = 1.8179616393814934e-8
+    [[rows.arrays]]
+    norm_chain = 7.264946680731841
+    path = "st.modifiers.1.center.1"
+    differing = 4
+    relative = 1.6544601620232278e-8
+    [[rows.arrays]]
+    norm_chain = 123.50434418730751
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 1945
+    relative = 1.5942155430851916e-8
+    [[rows.arrays]]
+    norm_chain = 125.2133476341581
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 1862
+    relative = 1.52764337070113e-8
+    [[rows.arrays]]
+    norm_chain = 39.53851346256797
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 105
+    relative = 1.485620266908842e-8
+    [[rows.arrays]]
+    norm_chain = 33.89994421519468
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 90
+    relative = 1.4762436883730476e-8
+    [[rows.arrays]]
+    norm_chain = 123.26333636674755
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 1273
+    relative = 1.4636005989888827e-8
+    [[rows.arrays]]
+    norm_chain = 6.733742391081182
+    path = "st.modifiers.1.node.2"
+    differing = 7
+    relative = 1.3551246609995435e-8
+    [[rows.arrays]]
+    norm_chain = 38.99310602714002
+    path = "st.modifiers.2.ψ.By"
+    differing = 83
+    relative = 1.3517831820529716e-8
+    [[rows.arrays]]
+    norm_chain = 122.4535094703366
+    path = "st.modifiers.1.ψ.Ex"
+    differing = 1052
+    relative = 1.2415179052753142e-8
+    [[rows.arrays]]
+    norm_chain = 2.9105781147635468
+    path = "st.modifiers.2.center.3"
+    differing = 1
+    relative = 5.119656853826861e-9
+    [[rows.arrays]]
+    norm_chain = 3.404528735305527
+    path = "st.modifiers.2.center.2"
+    differing = 1
+    relative = 4.376864568455582e-9
+
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = 3.804003156915314e-8
+    chain = 3.804003156915314e-8
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = 0.0002605576009955257
+    chain = 0.0002605576009955257
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = -1.1196473678865004e-5
+    chain = -1.1196473678865004e-5
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = 1.2432918548583984
+    chain = 1.2432918548583984
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = 3.736999133252539e-5
+    chain = 3.736999133252539e-5
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = 15.073554992675781
+    chain = 15.073554992675781
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = -13.748047828674316
+    chain = -13.748047828674316
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = -1.228548288345337
+    chain = -1.228548288345337
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = 0.08496764302253723
+    chain = 0.08496764302253723
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = 0.19967271387577057
+    chain = 0.19967271387577057
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = -1.0075563295686152e-5
+    chain = -1.0075563295686152e-5
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = -0.010698300786316395
+    chain = -0.010698300786316395
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = -2.9553584113273246e-7
+    chain = -2.9553584113273246e-7
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = 0.00020418560598045588
+    chain = 0.00020418560598045588
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = -29.077089309692383
+    chain = -29.077089309692383
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = 34.51531219482422
+    chain = 34.51531219482422
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = 10.702275276184082
+    chain = 10.702275276184082
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = 0.0002163148019462824
+    chain = 0.0002163148019462824
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = 0.033779505640268326
+    chain = 0.033779505640268326
+    relative = 0.0
+[[rows]]
+seconds = 0.020253285
+n = 2
+worst_relative = 3.413371184966033e-7
+replay_gap = 2.384185791015625e-7
+worst_array = "st.modifiers.2.node.3"
+
+    [[rows.arrays]]
+    norm_chain = 1.7978668336649035
+    path = "st.modifiers.2.node.3"
+    differing = 3
+    relative = 3.413371184966033e-7
+    [[rows.arrays]]
+    norm_chain = 6.679679788757618
+    path = "st.modifiers.1.node.1"
+    differing = 12
+    relative = 1.2531230619544687e-7
+    [[rows.arrays]]
+    norm_chain = 7.217946443525251
+    path = "st.modifiers.1.center.2"
+    differing = 11
+    relative = 1.1698973098358823e-7
+    [[rows.arrays]]
+    norm_chain = 532.3893857438089
+    path = "st.fields.Ey"
+    differing = 74013
+    relative = 1.1162916512146846e-7
+    [[rows.arrays]]
+    norm_chain = 516.4554933273346
+    path = "st.fields.Ez"
+    differing = 75566
+    relative = 1.1136756368794331e-7
+    [[rows.arrays]]
+    norm_chain = 852.5833874475218
+    path = "st.fields.Bz"
+    differing = 68406
+    relative = 1.0568164295349553e-7
+    [[rows.arrays]]
+    norm_chain = 643.2892512112207
+    path = "st.fields.Ex"
+    differing = 73307
+    relative = 1.0170515996302208e-7
+    [[rows.arrays]]
+    norm_chain = 818.4448834195579
+    path = "st.fields.By"
+    differing = 58381
+    relative = 9.906449516396982e-8
+    [[rows.arrays]]
+    norm_chain = 6.732653853006273
+    path = "st.modifiers.1.node.2"
+    differing = 13
+    relative = 9.354817866212655e-8
+    [[rows.arrays]]
+    norm_chain = 654.085183921888
+    path = "st.fields.Bx"
+    differing = 59477
+    relative = 7.853786311731292e-8
+    [[rows.arrays]]
+    norm_chain = 0.926197178460421
+    path = "st.modifiers.2.center.1"
+    differing = 2
+    relative = 6.48549817941805e-8
+    [[rows.arrays]]
+    norm_chain = 35.729493554685476
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 514
+    relative = 4.546637643701891e-8
+    [[rows.arrays]]
+    norm_chain = 123.39302278870049
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 7713
+    relative = 4.2944039919543474e-8
+    [[rows.arrays]]
+    norm_chain = 41.77617911341165
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 545
+    relative = 4.247051167072389e-8
+    [[rows.arrays]]
+    norm_chain = 122.1050274430719
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 6178
+    relative = 4.217923224515782e-8
+    [[rows.arrays]]
+    norm_chain = 42.6633791799827
+    path = "st.modifiers.2.ψ.By"
+    differing = 528
+    relative = 3.958851757962955e-8
+    [[rows.arrays]]
+    norm_chain = 124.5324908959614
+    path = "st.modifiers.1.ψ.Ex"
+    differing = 5701
+    relative = 3.812235945677114e-8
+    [[rows.arrays]]
+    norm_chain = 126.26555668932198
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 5725
+    relative = 3.520959285577656e-8
+    [[rows.arrays]]
+    norm_chain = 3.407533157813589
+    path = "st.modifiers.2.center.2"
+    differing = 1
+    relative = 3.4984043890352265e-8
+    [[rows.arrays]]
+    norm_chain = 34.67568452164786
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 302
+    relative = 3.4976744577974924e-8
+
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = -1.6049873011070304e-5
+    chain = -1.604986664460739e-5
+    relative = 3.9666765172466847e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = 0.0003797427925746888
+    chain = 0.00037974272709107026
+    relative = 1.724420610482067e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = -0.016270998865365982
+    chain = -0.016270999796688557
+    relative = 5.7238189801036044e-8
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = -8.528808166374802e-7
+    chain = -8.528808450591896e-7
+    relative = 3.332436130445813e-8
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = 5.556311322152396e-8
+    chain = 5.55631149978808e-8
+    relative = 3.197007294259872e-8
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = 5.8101250033359975e-5
+    chain = 5.810125185234938e-5
+    relative = 3.130723255616572e-8
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = 0.3088817894458771
+    chain = 0.3088817819952965
+    relative = 2.4121139643765984e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = 1.2432918548583984
+    chain = 1.2432918548583984
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = 15.073554992675781
+    chain = 15.073554992675781
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = -13.748047828674316
+    chain = -13.748047828674316
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = -1.228548288345337
+    chain = -1.228548288345337
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = 0.08496764302253723
+    chain = 0.08496764302253723
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = -1.718396924843546e-5
+    chain = -1.718396924843546e-5
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = 0.00020418560598045588
+    chain = 0.00020418560598045588
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = -29.077089309692383
+    chain = -29.077089309692383
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = 34.51531219482422
+    chain = 34.51531219482422
+    relative = 0.0
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = 10.702275276184082
+    chain = 10.702275276184082
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = 0.0002163148019462824
+    chain = 0.0002163148019462824
+    relative = 0.0
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = 0.033779505640268326
+    chain = 0.033779505640268326
+    relative = 0.0
+[[rows]]
+seconds = 0.041968262
+n = 5
+worst_relative = 3.009554857995469e-7
+replay_gap = 1.0728836059570312e-6
+worst_array = "st.modifiers.2.node.3"
+
+    [[rows.arrays]]
+    norm_chain = 1.7874838597753944
+    path = "st.modifiers.2.node.3"
+    differing = 7
+    relative = 3.009554857995469e-7
+    [[rows.arrays]]
+    norm_chain = 0.9289696617087083
+    path = "st.modifiers.2.center.1"
+    differing = 1
+    relative = 2.566484019112371e-7
+    [[rows.arrays]]
+    norm_chain = 821.5448319746308
+    path = "st.fields.Bz"
+    differing = 99695
+    relative = 2.547347744833692e-7
+    [[rows.arrays]]
+    norm_chain = 744.1618919037344
+    path = "st.fields.By"
+    differing = 97076
+    relative = 2.387821418135525e-7
+    [[rows.arrays]]
+    norm_chain = 515.1757514285821
+    path = "st.fields.Ez"
+    differing = 98985
+    relative = 2.2817653385977303e-7
+    [[rows.arrays]]
+    norm_chain = 669.5467761660829
+    path = "st.fields.Ey"
+    differing = 95688
+    relative = 1.9709074499947045e-7
+    [[rows.arrays]]
+    norm_chain = 31.556130423440845
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 1222
+    relative = 1.728554094560281e-7
+    [[rows.arrays]]
+    norm_chain = 33.0726427170263
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 1347
+    relative = 1.6496176702278867e-7
+    [[rows.arrays]]
+    norm_chain = 675.9828477196284
+    path = "st.fields.Bx"
+    differing = 93295
+    relative = 1.6260287825759548e-7
+    [[rows.arrays]]
+    norm_chain = 6.725879479211985
+    path = "st.modifiers.1.node.2"
+    differing = 26
+    relative = 1.6066573397224372e-7
+    [[rows.arrays]]
+    norm_chain = 39.87655617884773
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 1129
+    relative = 1.4942955387071877e-7
+    [[rows.arrays]]
+    norm_chain = 42.79364291596281
+    path = "st.modifiers.2.ψ.By"
+    differing = 1340
+    relative = 1.3674787610193046e-7
+    [[rows.arrays]]
+    norm_chain = 1180.9606372609123
+    path = "st.fields.Ex"
+    differing = 87719
+    relative = 1.324306664215739e-7
+    [[rows.arrays]]
+    norm_chain = 121.71519785215709
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 16643
+    relative = 1.2251518203568251e-7
+    [[rows.arrays]]
+    norm_chain = 117.05505295411876
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 15888
+    relative = 1.1189027372193584e-7
+    [[rows.arrays]]
+    norm_chain = 7.219401082484482
+    path = "st.modifiers.1.center.2"
+    differing = 19
+    relative = 1.0964140750012858e-7
+    [[rows.arrays]]
+    norm_chain = 184.39770349602435
+    path = "st.modifiers.1.ψ.Ex"
+    differing = 14745
+    relative = 1.0337744831965712e-7
+    [[rows.arrays]]
+    norm_chain = 172.42305699438205
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 13823
+    relative = 9.225439263258952e-8
+    [[rows.arrays]]
+    norm_chain = 5.75306230015107
+    path = "st.modifiers.1.node.3"
+    differing = 18
+    relative = 7.056610374136904e-8
+    [[rows.arrays]]
+    norm_chain = 6.672019701989238
+    path = "st.modifiers.1.node.1"
+    differing = 14
+    relative = 4.910661274383318e-8
+
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = 4.4822634663432837e-5
+    chain = 4.4822613290307345e-5
+    relative = 4.768380048087388e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = -9.897063364405767e-7
+    chain = -9.897067130282267e-7
+    relative = 3.805042898017736e-7
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = 0.00029537384398281574
+    chain = 0.00029537390219047666
+    relative = 1.9706433263671092e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = 0.04994713142514229
+    chain = 0.04994712211191654
+    relative = 1.8646170895065056e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = -0.0001835794246289879
+    chain = -0.00018357939188717864
+    relative = 1.7835231355351348e-7
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = 0.00024003966245800257
+    chain = 0.0002400396333541721
+    relative = 1.2124593780641121e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = -31.739723205566406
+    chain = -31.73971939086914
+    relative = 1.2018686172513576e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = 6.538621528306976e-5
+    chain = 6.538622164953267e-5
+    relative = 9.736704081992173e-8
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = -0.0012997188605368137
+    chain = -0.0012997189842280932
+    relative = 9.51677100527841e-8
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = -0.9677788019180298
+    chain = -0.9677787125110626
+    relative = 9.238368855118203e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = -78.12498474121094
+    chain = -78.12498950958252
+    relative = 6.103516444563976e-8
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = -10.405411720275879
+    chain = -10.405411958694458
+    relative = 2.29129399247232e-8
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = -0.1667424440383911
+    chain = -0.16674244031310081
+    relative = 2.2341584370882097e-8
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = -128.7777862548828
+    chain = -128.77778339385986
+    relative = 2.2216743244201267e-8
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = -1.814985211012754e-7
+    chain = -1.8149852465398908e-7
+    relative = 1.9574339161012112e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = -84.89033508300781
+    chain = -84.89033603668213
+    relative = 1.1234191792975774e-8
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = 0.7265524864196777
+    chain = 0.7265524789690971
+    relative = 1.0254703978844627e-8
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = -115.67284393310547
+    chain = -115.67284488677979
+    relative = 8.244582532224425e-9
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = -125.54454040527344
+    chain = -125.54454135894775
+    relative = 7.596302524054584e-9
+[[rows]]
+seconds = 0.078901382
+n = 10
+worst_relative = 4.3053832728037474e-7
+replay_gap = 1.430511474609375e-6
+worst_array = "st.fields.Bz"
+
+    [[rows.arrays]]
+    norm_chain = 1118.383554083761
+    path = "st.fields.Bz"
+    differing = 104363
+    relative = 4.3053832728037474e-7
+    [[rows.arrays]]
+    norm_chain = 732.7138525634799
+    path = "st.fields.By"
+    differing = 104187
+    relative = 3.774208417473192e-7
+    [[rows.arrays]]
+    norm_chain = 13.044147227936238
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 1360
+    relative = 3.6814363586234764e-7
+    [[rows.arrays]]
+    norm_chain = 6.830135023991499
+    path = "st.modifiers.1.node.2"
+    differing = 40
+    relative = 3.6503250956204414e-7
+    [[rows.arrays]]
+    norm_chain = 1.7879701902876322
+    path = "st.modifiers.2.node.3"
+    differing = 7
+    relative = 3.599928193120748e-7
+    [[rows.arrays]]
+    norm_chain = 509.9905080851496
+    path = "st.fields.Ez"
+    differing = 105441
+    relative = 3.5918395532331556e-7
+    [[rows.arrays]]
+    norm_chain = 703.6915567348618
+    path = "st.fields.Bx"
+    differing = 101009
+    relative = 2.4574994481281964e-7
+    [[rows.arrays]]
+    norm_chain = 26.060001281924695
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 1336
+    relative = 2.1476767133012024e-7
+    [[rows.arrays]]
+    norm_chain = 24.1417774874199
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 1539
+    relative = 2.1360572002201487e-7
+    [[rows.arrays]]
+    norm_chain = 1583.596408491884
+    path = "st.fields.Ey"
+    differing = 97365
+    relative = 1.9961545066301787e-7
+    [[rows.arrays]]
+    norm_chain = 7.2623737744843275
+    path = "st.modifiers.1.center.2"
+    differing = 30
+    relative = 1.8987811749289697e-7
+    [[rows.arrays]]
+    norm_chain = 112.32123961070546
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 18300
+    relative = 1.8125138105926636e-7
+    [[rows.arrays]]
+    norm_chain = 40.64269683609262
+    path = "st.modifiers.2.ψ.By"
+    differing = 1579
+    relative = 1.807531447104522e-7
+    [[rows.arrays]]
+    norm_chain = 208.7338784099952
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 18065
+    relative = 1.592322250787695e-7
+    [[rows.arrays]]
+    norm_chain = 7.231318654340605
+    path = "st.modifiers.1.center.1"
+    differing = 20
+    relative = 1.4336234891745318e-7
+    [[rows.arrays]]
+    norm_chain = 6.876387047484825
+    path = "st.modifiers.1.center.3"
+    differing = 25
+    relative = 1.411092652603947e-7
+    [[rows.arrays]]
+    norm_chain = 277.1369779793048
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 16721
+    relative = 1.363961834816913e-7
+    [[rows.arrays]]
+    norm_chain = 6.588405539387735
+    path = "st.modifiers.1.node.1"
+    differing = 27
+    relative = 1.3269726721667214e-7
+    [[rows.arrays]]
+    norm_chain = 0.9281582480568151
+    path = "st.modifiers.2.center.1"
+    differing = 3
+    relative = 1.3263233400675592e-7
+    [[rows.arrays]]
+    norm_chain = 5.768740879658911
+    path = "st.modifiers.1.node.3"
+    differing = 31
+    relative = 1.3195885365457072e-7
+
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = -1.774213842509198e-6
+    chain = -1.774216087824243e-6
+    relative = 1.2655251298929387e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = 8.307638927362859e-5
+    chain = 8.307645066452096e-5
+    relative = 7.389686472955031e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = -0.004681690596044064
+    chain = -0.004681693280872423
+    relative = 5.734737836420955e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = 0.00022612452448811382
+    chain = 0.00022612465090787737
+    relative = 5.590711275346098e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = -6.620347221542033e-7
+    chain = -6.620350845309986e-7
+    relative = 5.473679623707065e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = -2.776458501815796
+    chain = -2.776459414511919
+    relative = 3.2872662152117723e-7
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = -74.21780395507812
+    chain = -74.21778392791748
+    relative = 2.6984315058480084e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = -17.11712646484375
+    chain = -17.117122173309326
+    relative = 2.507158843862142e-7
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = -7.549078941345215
+    chain = -7.549077332019806
+    relative = 2.131817357479581e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = -0.0005288307438604534
+    chain = -0.000528830854818807
+    relative = 2.0981822941158537e-7
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = 0.14141684770584106
+    chain = 0.1414168634219095
+    relative = 1.1113291630396416e-7
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = 0.0005370689905248582
+    chain = 0.0005370690487325191
+    relative = 1.0838021861590658e-7
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = -143.0869903564453
+    chain = -143.08697724342346
+    relative = 9.16437128186565e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = -391.83062744140625
+    chain = -391.83060359954834
+    relative = 6.084736029073084e-8
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = 0.0006429592613130808
+    chain = 0.0006429592322092503
+    relative = 4.526543674741402e-8
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = -471.22381591796875
+    chain = -471.22380924224854
+    relative = 1.4166771890364882e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = -250.34121704101562
+    chain = -250.34121417999268
+    relative = 1.1428493540666879e-8
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = 0.37989377975463867
+    chain = 0.37989378347992897
+    relative = 9.806136505676021e-9
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = 0.517271101474762
+    chain = 0.5172710996121168
+    relative = 3.600907049761118e-9
+[[rows]]
+seconds = 0.170496662
+n = 20
+worst_relative = 8.926815374128155e-7
+replay_gap = 3.889203071594238e-6
+worst_array = "st.fields.Bz"
+
+    [[rows.arrays]]
+    norm_chain = 2162.0150060806945
+    path = "st.fields.Bz"
+    differing = 107622
+    relative = 8.926815374128155e-7
+    [[rows.arrays]]
+    norm_chain = 718.701979752494
+    path = "st.fields.By"
+    differing = 107713
+    relative = 5.652895521545951e-7
+    [[rows.arrays]]
+    norm_chain = 501.5472394189694
+    path = "st.fields.Ez"
+    differing = 108751
+    relative = 5.359863541066208e-7
+    [[rows.arrays]]
+    norm_chain = 7.942077108145382
+    path = "st.modifiers.1.center.2"
+    differing = 37
+    relative = 4.889239786331573e-7
+    [[rows.arrays]]
+    norm_chain = 6.404928833839297
+    path = "st.modifiers.1.node.1"
+    differing = 30
+    relative = 4.5124828100605605e-7
+    [[rows.arrays]]
+    norm_chain = 10.465823080387018
+    path = "st.modifiers.1.node.2"
+    differing = 46
+    relative = 4.43130457588267e-7
+    [[rows.arrays]]
+    norm_chain = 8.042218023161217
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 1357
+    relative = 4.4009849328205616e-7
+    [[rows.arrays]]
+    norm_chain = 9.192049932255252
+    path = "st.modifiers.2.ψ.By"
+    differing = 1588
+    relative = 4.042582986048595e-7
+    [[rows.arrays]]
+    norm_chain = 721.3054982895057
+    path = "st.fields.Bx"
+    differing = 105376
+    relative = 3.5810059631292616e-7
+    [[rows.arrays]]
+    norm_chain = 6.080235824485801
+    path = "st.modifiers.1.node.3"
+    differing = 44
+    relative = 2.7220628593667714e-7
+    [[rows.arrays]]
+    norm_chain = 0.92810891581687
+    path = "st.modifiers.2.center.1"
+    differing = 2
+    relative = 2.5701182474430177e-7
+    [[rows.arrays]]
+    norm_chain = 119.51320960785755
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 19305
+    relative = 2.481574528334443e-7
+    [[rows.arrays]]
+    norm_chain = 11.494791711446618
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 1261
+    relative = 2.437902270239515e-7
+    [[rows.arrays]]
+    norm_chain = 13.438163562454763
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 1505
+    relative = 2.3208842595645228e-7
+    [[rows.arrays]]
+    norm_chain = 5640.3431565587725
+    path = "st.fields.Ey"
+    differing = 100812
+    relative = 2.2935625002636984e-7
+    [[rows.arrays]]
+    norm_chain = 7.108707722111259
+    path = "st.modifiers.1.center.1"
+    differing = 29
+    relative = 2.251198748481388e-7
+    [[rows.arrays]]
+    norm_chain = 493.30014491606323
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 18365
+    relative = 1.8820238840358418e-7
+    [[rows.arrays]]
+    norm_chain = 1.7797567756826236
+    path = "st.modifiers.2.node.3"
+    differing = 7
+    relative = 1.8118712452112063e-7
+    [[rows.arrays]]
+    norm_chain = 7.03951695839146
+    path = "st.modifiers.1.center.3"
+    differing = 34
+    relative = 1.7575312242592508e-7
+    [[rows.arrays]]
+    norm_chain = 864.8639616186264
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 18776
+    relative = 1.7524512357437177e-7
+
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = -2.192028045654297
+    chain = -2.19204044342041
+    relative = 5.65581084532184e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = 0.02782677486538887
+    chain = 0.02782688441220671
+    relative = 3.936725945183112e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = -0.6793799996376038
+    chain = -0.6793819945305586
+    relative = 2.9363347437619274e-6
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = 2.5665756311354926e-6
+    chain = 2.566568845452366e-6
+    relative = 2.643873410421982e-6
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = -0.0001686456089373678
+    chain = -0.00016864536155480891
+    relative = 1.4668803019633502e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = -0.00013723470328841358
+    chain = -0.00013723490292250062
+    relative = 1.4546888786149048e-6
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = 0.003609802108258009
+    chain = 0.003609797036915552
+    relative = 1.4048829907121694e-6
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = 5.160712817087187e-7
+    chain = 5.160706049167629e-7
+    relative = 1.31143287248584e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = 0.00017181437578983605
+    chain = 0.00017181418934342219
+    relative = 1.0851630739925748e-6
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = -10.774816513061523
+    chain = -10.774813950061798
+    relative = 2.3786951099300393e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = -102.00935363769531
+    chain = -102.00933456420898
+    relative = 1.8697785266033022e-7
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = 0.7505224347114563
+    chain = 0.750522343441844
+    relative = 1.216081214767847e-7
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = -0.010931970551609993
+    chain = -0.010931969532975927
+    relative = 9.317937293119995e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = -3590.339111328125
+    chain = -3590.3392839431763
+    relative = 4.8077643258258484e-8
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = 911.1517944335938
+    chain = 911.1518354415894
+    relative = 4.500676397759133e-8
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = -50.92281723022461
+    chain = -50.92281540855765
+    relative = 3.577309976544899e-8
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = -231.78317260742188
+    chain = -231.78318044543266
+    relative = 3.381613270169586e-8
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = 1075.438232421875
+    chain = 1075.4382009506226
+    relative = 2.9263654958125496e-8
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = -0.0022705746814608574
+    chain = -0.0022705746632709634
+    relative = 8.011141113172828e-9
+[[rows]]
+seconds = 0.27612522
+n = 30
+worst_relative = 1.418171861823525e-6
+replay_gap = 1.1980533599853516e-5
+worst_array = "st.fields.Bz"
+
+    [[rows.arrays]]
+    norm_chain = 3450.328114734276
+    path = "st.fields.Bz"
+    differing = 109244
+    relative = 1.418171861823525e-6
+    [[rows.arrays]]
+    norm_chain = 7.845551410350552
+    path = "st.modifiers.1.node.1"
+    differing = 40
+    relative = 8.219229511592779e-7
+    [[rows.arrays]]
+    norm_chain = 20.940357284055416
+    path = "st.modifiers.1.node.2"
+    differing = 45
+    relative = 7.717401950697939e-7
+    [[rows.arrays]]
+    norm_chain = 12.842816297696567
+    path = "st.modifiers.1.center.2"
+    differing = 43
+    relative = 7.136649595779767e-7
+    [[rows.arrays]]
+    norm_chain = 714.5211289091042
+    path = "st.fields.By"
+    differing = 109358
+    relative = 7.018614033270707e-7
+    [[rows.arrays]]
+    norm_chain = 495.06470430280274
+    path = "st.fields.Ez"
+    differing = 110152
+    relative = 6.668790069866871e-7
+    [[rows.arrays]]
+    norm_chain = 7.829303499346342
+    path = "st.modifiers.1.center.1"
+    differing = 38
+    relative = 4.7578996389667985e-7
+    [[rows.arrays]]
+    norm_chain = 732.092302165802
+    path = "st.fields.Bx"
+    differing = 107292
+    relative = 4.4716138833811697e-7
+    [[rows.arrays]]
+    norm_chain = 7.2426769121384424
+    path = "st.modifiers.1.node.3"
+    differing = 45
+    relative = 3.919279900387617e-7
+    [[rows.arrays]]
+    norm_chain = 7.377176269274983
+    path = "st.modifiers.1.center.3"
+    differing = 46
+    relative = 3.768389979802143e-7
+    [[rows.arrays]]
+    norm_chain = 8.959236274390193
+    path = "st.modifiers.2.ψ.By"
+    differing = 1682
+    relative = 3.3071710080482773e-7
+    [[rows.arrays]]
+    norm_chain = 1.7769463106047083
+    path = "st.modifiers.2.node.3"
+    differing = 8
+    relative = 3.3045797765201894e-7
+    [[rows.arrays]]
+    norm_chain = 7.783094138599535
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 1434
+    relative = 3.2551479888132444e-7
+    [[rows.arrays]]
+    norm_chain = 131.66554251636492
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 19516
+    relative = 2.84675927523223e-7
+    [[rows.arrays]]
+    norm_chain = 11964.925385160604
+    path = "st.fields.Ey"
+    differing = 103604
+    relative = 2.7859775332949965e-7
+    [[rows.arrays]]
+    norm_chain = 1076.1486677045737
+    path = "st.species.1.data.x.offset.1"
+    differing = 234993
+    relative = 2.5485011995971373e-7
+    [[rows.arrays]]
+    norm_chain = 11.95667537120269
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 1346
+    relative = 2.4225440866412464e-7
+    [[rows.arrays]]
+    norm_chain = 698.3612928285346
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 19010
+    relative = 2.2478180261025532e-7
+    [[rows.arrays]]
+    norm_chain = 13.859839057592671
+    path = "st.modifiers.2.ψ.Bz"
+    differing = 1577
+    relative = 2.197769085239294e-7
+    [[rows.arrays]]
+    norm_chain = 2044.5770946766825
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 19259
+    relative = 2.1204255049514676e-7
+
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = 264.364990234375
+    chain = 264.3645029067993
+    relative = 1.8433926276985803e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = 0.00030351034365594387
+    chain = 0.00030350990027727676
+    relative = 1.4608375763335766e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = -4.717453956604004
+    chain = -4.717460608109832
+    relative = 1.4099759129878222e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = -0.0009028301574289799
+    chain = -0.0009028313547787548
+    relative = 1.326216428512808e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = 0.2363329529762268
+    chain = 0.23633324436377734
+    relative = 1.2329520178900343e-6
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = -0.00032250795629806817
+    chain = -0.00032250825643131975
+    relative = 9.30621916183351e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = 0.006870887242257595
+    chain = 0.006870893186714966
+    relative = 8.651651552787355e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = 9.807772585190833e-7
+    chain = 9.807780827486567e-7
+    relative = 8.403833527476378e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = -1297.40283203125
+    chain = -1297.4033708572388
+    relative = 4.1531107508492947e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = -762.4912109375
+    chain = -762.4909152984619
+    relative = 3.87727948168688e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = 4.594970960170031e-6
+    chain = 4.594969638560542e-6
+    relative = 2.8762094039163325e-7
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = -69.93397521972656
+    chain = -69.93396225199103
+    relative = 1.854282970871814e-7
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = -125.85704803466797
+    chain = -125.85706555843353
+    relative = 1.3923545321997694e-7
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = -0.0023576291278004646
+    chain = -0.0023576293255871406
+    relative = 8.38921851622816e-8
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = 4755.5390625
+    chain = 4755.539439201355
+    relative = 7.92131701979391e-8
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = -0.011588347144424915
+    chain = -0.011588346678763628
+    relative = 4.01835827159963e-8
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = -3.0491089820861816
+    chain = -3.0491089168936014
+    relative = 2.1380863065233164e-8
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = -199.8752899169922
+    chain = -199.87528905272484
+    relative = 4.3240330174841176e-9
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = 42.005104064941406
+    chain = 42.00510394573212
+    relative = 2.8379715404297527e-9
+[[rows]]
+seconds = 0.406047463
+n = 40
+worst_relative = 1.981874154299392e-6
+replay_gap = 1.728534698486328e-5
+worst_array = "st.fields.Bz"
+
+    [[rows.arrays]]
+    norm_chain = 4815.994677688853
+    path = "st.fields.Bz"
+    differing = 110086
+    relative = 1.981874154299392e-6
+    [[rows.arrays]]
+    norm_chain = 31.542478308294736
+    path = "st.modifiers.1.node.2"
+    differing = 46
+    relative = 1.329421820444348e-6
+    [[rows.arrays]]
+    norm_chain = 19.59048390205026
+    path = "st.modifiers.1.node.1"
+    differing = 39
+    relative = 1.0185274872476565e-6
+    [[rows.arrays]]
+    norm_chain = 707.5820950638166
+    path = "st.fields.By"
+    differing = 110003
+    relative = 8.146158169538728e-7
+    [[rows.arrays]]
+    norm_chain = 488.01550522095624
+    path = "st.fields.Ez"
+    differing = 110809
+    relative = 7.834069455538363e-7
+    [[rows.arrays]]
+    norm_chain = 8.34486729993536
+    path = "st.modifiers.1.node.3"
+    differing = 46
+    relative = 7.353708676925756e-7
+    [[rows.arrays]]
+    norm_chain = 7.877016072627122
+    path = "st.modifiers.1.center.3"
+    differing = 44
+    relative = 5.546336084029603e-7
+    [[rows.arrays]]
+    norm_chain = 1071.5380078700637
+    path = "st.species.1.data.x.offset.1"
+    differing = 264404
+    relative = 5.391008119190768e-7
+    [[rows.arrays]]
+    norm_chain = 734.71390346926
+    path = "st.fields.Bx"
+    differing = 108606
+    relative = 5.388448812658862e-7
+    [[rows.arrays]]
+    norm_chain = 12.807988236451616
+    path = "st.modifiers.1.center.1"
+    differing = 42
+    relative = 5.059432532399783e-7
+    [[rows.arrays]]
+    norm_chain = 34.08908706887322
+    path = "st.modifiers.1.center.2"
+    differing = 45
+    relative = 4.755661005781834e-7
+    [[rows.arrays]]
+    norm_chain = 5.105751734426494
+    path = "st.modifiers.2.ψ.Ez"
+    differing = 1386
+    relative = 4.3109835801396145e-7
+    [[rows.arrays]]
+    norm_chain = 6.566586715400049
+    path = "st.modifiers.2.ψ.By"
+    differing = 1630
+    relative = 3.8013749672641507e-7
+    [[rows.arrays]]
+    norm_chain = 19975.71173426824
+    path = "st.fields.Ey"
+    differing = 105612
+    relative = 3.2908040699924474e-7
+    [[rows.arrays]]
+    norm_chain = 138.50261500658303
+    path = "st.modifiers.1.ψ.Ez"
+    differing = 19670
+    relative = 3.0393577471125497e-7
+    [[rows.arrays]]
+    norm_chain = 1007.0429700503602
+    path = "st.species.1.data.x.offset.2"
+    differing = 270937
+    relative = 2.984581794248359e-7
+    [[rows.arrays]]
+    norm_chain = 888.7486202797
+    path = "st.modifiers.1.ψ.Bx"
+    differing = 19382
+    relative = 2.5508276491508797e-7
+    [[rows.arrays]]
+    norm_chain = 3663.0526910577314
+    path = "st.modifiers.1.ψ.Bz"
+    differing = 19514
+    relative = 2.409368571352119e-7
+    [[rows.arrays]]
+    norm_chain = 7.821244106789569
+    path = "st.modifiers.2.ψ.Ey"
+    differing = 1276
+    relative = 2.2331134695699116e-7
+    [[rows.arrays]]
+    norm_chain = 45331.56789913831
+    path = "st.fields.Ex"
+    differing = 101729
+    relative = 2.2303463018823602e-7
+
+    [[rows.params]]
+    path = "x.ionization.levels.2.cutoff"
+    one_call = 6.521134764625458e-6
+    chain = 6.521115373914199e-6
+    relative = 2.9735267890612643e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.prefactor"
+    one_call = -0.0002383774408372119
+    chain = -0.00023837809067117632
+    relative = 2.7260641386424713e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.power"
+    one_call = -1.223583698272705
+    chain = -1.2235860172659159
+    relative = 1.8952433078422194e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.field"
+    one_call = 0.057338815182447433
+    chain = 0.057338900442118756
+    relative = 1.4869429072688182e-6
+    [[rows.params]]
+    path = "x.ionization.levels.1.cutoff"
+    one_call = 0.00032030444708652794
+    chain = 0.0003203047829174466
+    relative = 1.048473006149923e-6
+    [[rows.params]]
+    path = "x.species.1.thermal.2"
+    one_call = 746.0542602539062
+    chain = 746.0534954071045
+    relative = 1.025190293278437e-6
+    [[rows.params]]
+    path = "x.species.1.thermal.1"
+    one_call = -2593.927978515625
+    chain = -2593.9294023513794
+    relative = 5.489107579812442e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.power"
+    one_call = 0.008665388450026512
+    chain = 0.008665393044793746
+    relative = 5.302433726439467e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.prefactor"
+    one_call = 1.2349395319688483e-6
+    chain = 1.2349398219591023e-6
+    relative = 2.348213644710653e-7
+    [[rows.params]]
+    path = "x.species.1.drift.2"
+    one_call = 2389.0283203125
+    chain = 2389.027766227722
+    relative = 2.3192898201720435e-7
+    [[rows.params]]
+    path = "x.ionization.density"
+    one_call = -65.31287384033203
+    chain = -65.31286264583468
+    relative = 1.7139805075734156e-7
+    [[rows.params]]
+    path = "x.ionization.levels.2.field"
+    one_call = -0.00040909191011451185
+    chain = -0.00040909194865434984
+    relative = 9.42082534608642e-8
+    [[rows.params]]
+    path = "x.ionization.section.ramp"
+    one_call = -0.0023576291278004646
+    chain = -0.0023576293255871406
+    relative = 8.38921851622816e-8
+    [[rows.params]]
+    path = "x.species.1.amplitude"
+    one_call = -3.8287553787231445
+    chain = -3.828755585476756
+    relative = 5.400021154363952e-8
+    [[rows.params]]
+    path = "x.ionization.section.stop"
+    one_call = -0.011588347144424915
+    chain = -0.011588346678763628
+    relative = 4.01835827159963e-8
+    [[rows.params]]
+    path = "x.species.1.density"
+    one_call = 52.964508056640625
+    chain = 52.964506566524506
+    relative = 2.8134239625420643e-8
+    [[rows.params]]
+    path = "x.species.1.drift.1"
+    one_call = -1555.494140625
+    chain = -1555.4941091537476
+    relative = 2.0232318628662567e-8
+    [[rows.params]]
+    path = "x.species.1.thermal.3"
+    one_call = -60.482505798339844
+    chain = -60.48250615596771
+    relative = 5.912914185965113e-9
+    [[rows.params]]
+    path = "x.species.1.drift.3"
+    one_call = -179.0114288330078
+    chain = -179.0114298760891
+    relative = 5.826897669558598e-9
+
+[case]
+theta = [6.0, 10.0, 80.0, 0.072]
+s0 = 900
+ny = 2
+ppl = 32
+a0E = 1.9
+seed = 7
+state_memory = "host"
+ns = [1, 2, 5, 10, 20, 30, 40]
+mode = "Reference"
+eltype = "Float32"
+gather = "CompensatedGather(k = 1)"

@@ -1,0 +1,1 @@
+# gpu-run 2026-11-28T16:12:29Z tag=wp088-ionize4 prio=4 host=rtx5090-workstation cwd=~/pm-wp088 cmd=bash scripts/enzyme/wp088_checks.sh ~/pm-wp088 ~/pm-wp088/scripts/runs/wp088-5090-b ionize:pending ionize

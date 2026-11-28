@@ -1,0 +1,4 @@
+[18:37:23] start: ppl 32 ny 2 a0E 1.9 θ [6.0, 10.0, 80.0, 0.072], method dual1 (pool used 0.00 GiB, reserved 0.00 GiB)
+[18:37:58] warm-up 0: 33.63 s, J 0.026008623, gradient [0.00203786]; peak above baseline: pool 0.37 GiB, card 0.79 GiB (pool used 0.37 GiB, reserved 0.38 GiB)
+[18:38:11] rep 1: 13.72 s, J 0.026008623, gradient [0.00203786]; peak above baseline: pool 0.37 GiB, card 0.00 GiB (pool used 0.37 GiB, reserved 0.38 GiB)
+wrote scripts/runs/enzyme-trapped-cost-dual1-20261128T183812

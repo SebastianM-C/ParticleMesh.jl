@@ -1,0 +1,87 @@
+piece step at step 1080 (t = 180.01967072486877), ppl 32 ny 2; born alive 85687
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception194)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func205, ptr nonnull @di_file216, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception194)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func205, ptr nonnull @di_file216, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception2744)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func275, ptr nonnull @di_file2766, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception1854)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func1865, ptr nonnull @di_file1876, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception({ ptr, i32 } %state, ptr nonnull @enz_exception1854)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_report_exception_frame({ ptr, i32 } %state, i32 1, ptr nonnull @di_func1865, ptr nonnull @di_file1876, i32 0)
+inlinable function call in a function with debug info must have a !dbg location
+  call fastcc void @gpu_signal_exception({ ptr, i32 } %state)
+┌ Warning: Assignment to `rev` in soft scope is ambiguous because a global variable by the same name exists: `rev` will be treated as a new local. Disambiguate by using `local rev` to suppress this warning or `global rev` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:246
+┌ Warning: Assignment to `fwd` in soft scope is ambiguous because a global variable by the same name exists: `fwd` will be treated as a new local. Disambiguate by using `local fwd` to suppress this warning or `global fwd` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:247
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.julia/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.julia/packages/GPUCompiler/Do44q/src/utils.jl:96
+┌ Warning: The NVPTX back-end reported:
+│ warning: ignoring invalid debug info in <input>
+└ @ GPUCompiler ~/.julia/packages/GPUCompiler/Do44q/src/utils.jl:96
+in context: ran Symbol[] of step 1080 first
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev -2.206590e+02 fwd +1.555123e+02
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev -4.107748e+02 fwd -4.328677e+02
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev +8.320088e+01 fwd -1.904373e+02
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev +1.857004e+02 fwd +2.025596e+02
+    region ≤count st.aux.ionization.electrons.data.x.offset.1   rev -3.409217e+02 fwd -2.310529e+01
+    region >count st.aux.ionization.electrons.data.x.offset.1   rev +2.706154e+00 fwd +2.939350e+00
+    region ≤count st.aux.ionization.electrons.data.x.offset.2   rev -4.869574e+02 fwd -2.747872e+02
+    region >count st.aux.ionization.electrons.data.x.offset.2   rev +3.421950e+02 fwd +1.515768e+02
+    region ≤count st.aux.ionization.electrons.data.x.u.1        rev +2.079152e+02 fwd +2.816802e+02
+    region >count st.aux.ionization.electrons.data.x.u.1        rev -1.434037e+02 fwd -1.966929e+02
+    region ≤count st.aux.ionization.electrons.data.x.u.2        rev +4.035168e+02 fwd -8.584700e+01
+    region >count st.aux.ionization.electrons.data.x.u.2        rev -8.862535e+01 fwd +1.921106e+02
+    region ≤count st.aux.ionization.electrons.data.x.u.3        rev -2.723151e+02 fwd +2.216037e+02
+    region >count st.aux.ionization.electrons.data.x.u.3        rev -2.759644e+02 fwd +7.769572e+02
+    region ≤count st.aux.ionization.electrons.data.x.w          rev -7.600780e+02 fwd -3.054060e+02
+    region >count st.aux.ionization.electrons.data.x.w          rev +2.279515e+02 fwd +1.868092e+02
+    count before 85687, after (reverse state) 86400, after (dual) 95369
+piece step check: reverse 235.505 s; total ⟨Jᵀr,v⟩−⟨r,v⟩ = +3.322501e+03, ⟨r,Jv⟩−⟨r,v⟩ = +5.738156e+03, relative 4.21e-01
+    st.aux.ionization.electrons.data.x.u.3             rev -5.482796e+02 fwd +9.985608e+02 rel 1.55e+00 (|r·v| 2.54e+05)
+    st.fields.Ex                                       rev +7.715040e+02 fwd -5.929895e+02 rel 1.77e+00 (|r·v| 7.59e+04)
+    st.fields.By                                       rev +1.453487e+03 fwd +2.149931e+02 rel 8.52e-01 (|r·v| 7.57e+04)
+    st.species.1.data.x.extras.old_offset_1            rev -5.643176e+02 fwd +3.920671e+02 rel 1.69e+00 (|r·v| 3.66e+05)
+    st.fields.Ez                                       rev -6.057531e+02 fwd +7.459656e+01 rel 1.12e+00 (|r·v| 7.53e+04)
+    st.sharpened.By                                    rev -8.161012e+01 fwd +5.892957e+02 rel 1.14e+00 (|r·v| 7.53e+04)
+    st.fields.Bz                                       rev +1.239615e+02 fwd +6.176384e+02 rel 7.99e-01 (|r·v| 7.55e+04)
+    st.species.1.data.x.u.1                            rev +1.825878e+03 fwd +1.362471e+03 rel 2.54e-01 (|r·v| 3.65e+05)
+    st.sharpened.Ex                                    rev +5.570985e+01 fwd +4.984211e+02 rel 8.88e-01 (|r·v| 7.62e+04)
+    st.species.1.data.x.offset.1                       rev +8.245539e+02 fwd +3.959136e+02 rel 5.20e-01 (|r·v| 3.67e+05)
+    st.aux.ionization.electrons.data.x.w               rev -5.321265e+02 fwd -1.185969e+02 rel 7.77e-01 (|r·v| 2.54e+05)
+    st.modifiers.1.ψ.Bx                                rev +7.386292e+00 fwd +4.165460e+02 rel 9.82e-01 (|r·v| 1.37e+04)

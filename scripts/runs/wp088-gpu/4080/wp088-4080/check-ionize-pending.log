@@ -1,0 +1,35 @@
+piece ionize at step 1080 (t = 180.01967072486877), ppl 32 ny 2; born alive 85687
+┌ Warning: Assignment to `rev` in soft scope is ambiguous because a global variable by the same name exists: `rev` will be treated as a new local. Disambiguate by using `local rev` to suppress this warning or `global rev` to assign to the existing global variable.
+└ @ ~/.julia/dev/ParticleMesh/.claude/worktrees/wp088/scripts/enzyme/probes/trapped_pieces.jl:297
+┌ Warning: Assignment to `fwd` in soft scope is ambiguous because a global variable by the same name exists: `fwd` will be treated as a new local. Disambiguate by using `local fwd` to suppress this warning or `global fwd` to assign to the existing global variable.
+└ @ ~/.julia/dev/ParticleMesh/.claude/worktrees/wp088/scripts/enzyme/probes/trapped_pieces.jl:298
+in context: ran [:sharpen] of step 1080 first
+kinks: no tangent on the 31327 alive atoms without a birth (713 births)
+primal values, Dual run against the reverse pass's run: 6 arrays differ
+    st.aux.ionization.atoms.data.x.extras.bound_1             1 elements differ, max 5.960e-08
+    st.aux.ionization.atoms.data.x.extras.emitted            55 elements differ, max 7.451e-09
+    st.aux.ionization.atoms.data.x.extras.bound_2            55 elements differ, max 7.451e-09
+    st.aux.ionization.electrons.data.x.u.2                    3 elements differ, max 7.451e-09
+    st.aux.ionization.electrons.data.x.u.1                  114 elements differ, max 1.863e-09
+    st.aux.ionization.electrons.data.x.w                     96 elements differ, max 5.457e-12
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.offset.1   rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.offset.1   rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.offset.2   rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.offset.2   rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.1        rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.u.1        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.2        rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.u.2        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.3        rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.u.3        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.w          rev +0.000000e+00 fwd +0.000000e+00
+    region >count st.aux.ionization.electrons.data.x.w          rev +0.000000e+00 fwd +2.888370e-02
+    count before 85687, after (reverse state) 117727, after (dual) 117727
+piece ionize check: reverse 84.518 s; total ⟨Jᵀr,v⟩−⟨r,v⟩ = -1.374991e+01, ⟨r,Jv⟩−⟨r,v⟩ = -1.374990e+01, relative 3.29e-07
+    st.aux.ionization.atoms.data.x.extras.emitted      rev +0.000000e+00 fwd -6.618603e+00 rel 1.00e+00 (|r·v| 0.00e+00)
+    st.aux.ionization.atoms.data.x.extras.pending      rev -1.374991e+01 fwd -7.160185e+00 rel 4.79e-01 (|r·v| 4.26e+02)
+    st.aux.ionization.electrons.data.x.w               rev +0.000000e+00 fwd +2.888370e-02 rel 1.00e+00 (|r·v| 0.00e+00)

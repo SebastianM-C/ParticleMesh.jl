@@ -1,0 +1,41 @@
+card_peak_GiB_max = 0.0
+method = "dual1"
+seconds_min = 13.729707956314087
+checkpoint_memory = "none"
+pool_peak_GiB_max = 0.3682153522968292
+checkpoint_every = 0
+state_bytes = 387348656
+threads = 2
+dual1_parameter = "waist"
+checkpoints = 0
+
+[case]
+ppl = 32
+eltype = "Float32"
+gather = "CompensatedGather(k = 1)"
+theta = [6.0, 10.0, 80.0, 0.072]
+ny = 2
+a0E = 1.9
+mode = "Reference"
+nsteps = 1799
+
+[[rows]]
+baseline_pool_GiB = 0.0
+seconds = 33.71427297592163
+J = 0.026008622720837593
+warmup = true
+pool_peak_GiB = 0.3681298866868019
+card_peak_GiB = 0.84716796875
+baseline_card_GiB = 2.302001953125
+gradient = [0.0007674522348679602]
+rep = 0
+[[rows]]
+baseline_pool_GiB = 0.0
+seconds = 13.729707956314087
+J = 0.026008622720837593
+warmup = false
+pool_peak_GiB = 0.3682153522968292
+card_peak_GiB = 0.0
+baseline_card_GiB = 3.149169921875
+gradient = [0.0007674522348679602]
+rep = 1

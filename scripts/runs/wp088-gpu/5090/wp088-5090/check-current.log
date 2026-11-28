@@ -1,0 +1,36 @@
+piece current at step 1080 (t = 180.01967072486877), ppl 32 ny 2; born alive 85687
+┌ Warning: Assignment to `rev` in soft scope is ambiguous because a global variable by the same name exists: `rev` will be treated as a new local. Disambiguate by using `local rev` to suppress this warning or `global rev` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:246
+┌ Warning: Assignment to `fwd` in soft scope is ambiguous because a global variable by the same name exists: `fwd` will be treated as a new local. Disambiguate by using `local fwd` to suppress this warning or `global fwd` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:247
+in context: ran [:sharpen, :ionize, :push, :retire_x] of step 1080 first
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev -6.204832e+02 fwd -6.204832e+02
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_1 rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev -8.438762e+01 fwd -8.438760e+01
+    region >count st.aux.ionization.electrons.data.x.extras.old_offset_2 rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.offset.1   rev -2.425336e+02 fwd -2.425336e+02
+    region >count st.aux.ionization.electrons.data.x.offset.1   rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.offset.2   rev +1.530228e+00 fwd +1.530548e+00
+    region >count st.aux.ionization.electrons.data.x.offset.2   rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.1        rev +4.470334e+01 fwd +4.470340e+01
+    region >count st.aux.ionization.electrons.data.x.u.1        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.2        rev +4.498914e+02 fwd +4.498915e+02
+    region >count st.aux.ionization.electrons.data.x.u.2        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.u.3        rev -5.108006e+02 fwd -5.108008e+02
+    region >count st.aux.ionization.electrons.data.x.u.3        rev +0.000000e+00 fwd +0.000000e+00
+    region ≤count st.aux.ionization.electrons.data.x.w          rev -4.584446e+02 fwd -7.061530e+02
+    region >count st.aux.ionization.electrons.data.x.w          rev +0.000000e+00 fwd +0.000000e+00
+    count before 117727, after (reverse state) 86400, after (dual) 86400
+piece current check: reverse 129.102 s; total ⟨Jᵀr,v⟩−⟨r,v⟩ = -5.836006e+03, ⟨r,Jv⟩−⟨r,v⟩ = -5.836006e+03, relative 7.32e-08
+    st.aux.ionization.electrons.data.x.w               rev -4.584445e+02 fwd -7.061528e+02 rel 3.51e-01 (|r·v| 2.54e+05)
+    st.fields.Jy                                       rev -3.924877e+02 fwd -2.631250e+02 rel 3.30e-01 (|r·v| 7.59e+04)
+    st.species.1.data.x.w                              rev -2.760826e+02 fwd -1.607780e+02 rel 4.18e-01 (|r·v| 3.66e+05)
+    st.fields.Jx                                       rev -5.664836e+02 fwd -5.169103e+02 rel 8.75e-02 (|r·v| 7.56e+04)
+    st.species.1.data.x.extras.old_offset_1            rev -4.653518e+02 fwd -4.871236e+02 rel 4.47e-02 (|r·v| 3.66e+05)
+    st.species.1.data.x.offset.2                       rev -9.940857e+02 fwd -1.007821e+03 rel 1.36e-02 (|r·v| 3.65e+05)
+    st.species.1.data.x.extras.old_offset_2            rev +6.099358e+02 fwd +5.978156e+02 rel 1.99e-02 (|r·v| 3.66e+05)
+    st.species.1.data.x.u.3                            rev -1.375231e+03 fwd -1.373553e+03 rel 1.22e-03 (|r·v| 3.65e+05)
+    st.fields.Jz                                       rev -1.419462e+02 fwd -1.436236e+02 rel 1.17e-02 (|r·v| 7.60e+04)
+    st.species.1.data.x.offset.1                       rev -1.396496e+03 fwd -1.395402e+03 rel 7.84e-04 (|r·v| 3.67e+05)
+    st.aux.ionization.electrons.data.x.extras.old_offset_1 rev -6.204834e+02 fwd -6.204831e+02 rel 4.92e-07 (|r·v| 2.55e+05)
+    st.aux.ionization.electrons.data.x.offset.1        rev -2.425338e+02 fwd -2.425336e+02 rel 8.81e-07 (|r·v| 2.56e+05)

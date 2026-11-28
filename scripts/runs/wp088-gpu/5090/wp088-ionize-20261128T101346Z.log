@@ -1,0 +1,62 @@
+# gpu-run 2026-11-28T10:13:46Z tag=wp088-ionize prio=4 host=rtx5090-workstation cwd=~/pm-wp088 cmd=bash -c cd ~/pm-wp088 && julia +1.13 --project -e "using Pkg; Pkg.instantiate(workspace = true)" && PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH="@:$HOME/pm-wp088:@stdlib" timeout 5400 julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/spike/ionize_probe.jl ionize_k,ionize_v1,ionize_v2 180 32 2
+# gpu-run 2026-11-28T15:44:28Z got the GPU after waiting 19842s
+Precompiling packages...
+   0.4 s  ✓ RunManifests
+  1 dependency successfully precompiled in 1 seconds. 297 already precompiled.
+piece ionize_k at step 1080 (t = 180.01967072486877), ppl 32 ny 2; born alive 85687
+in context: ran [:sharpen] of step 1080 first
+probe: electrons count 85687 of 400000; alive atoms 32040 of 32040
+variant ionize_k: 713 births, 31327 alive atoms without one
+  seed pending = 1 (reverse 69.2 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, alive                 32040 atoms,       0 off; max |got − want| 0.000e+00
+  seed emitted = 1 (reverse 0.0 s)
+    adj emitted, alive             32040 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+  seed ew = 1 (reverse 0.0 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, no birth              31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, birth                   713 atoms,       0 off; max |got − want| 7.451e-09
+    adj e.w, birth slots             713 atoms,       0 off; max |got − want| 0.000e+00
+    adj e.w, other slots          399287 atoms,       0 off; max |got − want| 0.000e+00
+variant ionize_v1: 713 births, 31327 alive atoms without one
+  seed pending = 1 (reverse 23.8 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, alive                 32040 atoms,       0 off; max |got − want| 0.000e+00
+  seed emitted = 1 (reverse 0.0 s)
+    adj emitted, alive             32040 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+  seed ew = 1 (reverse 0.0 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, no birth              31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, birth                   713 atoms,       0 off; max |got − want| 7.451e-09
+    adj e.w, birth slots             713 atoms,       0 off; max |got − want| 0.000e+00
+    adj e.w, other slots          399287 atoms,       0 off; max |got − want| 0.000e+00
+variant ionize_v2: 713 births, 31327 alive atoms without one
+  seed pending = 1 (reverse 23.7 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, alive                 32040 atoms,       0 off; max |got − want| 0.000e+00
+  seed emitted = 1 (reverse 0.0 s)
+    adj emitted, alive             32040 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,     713 off; max |got − want| 1.000e+00; first off (atom: got, want) 5619: +0.0000e+00, +1.0000e+00; 6063: +0.0000e+00, +1.0000e+00; 6064: +0.0000e+00, +1.0000e+00; 6065: +0.0000e+00, +1.0000e+00;
+  seed ew = 1 (reverse 0.0 s)
+    adj pending, no birth          31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj pending, birth               713 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, no birth              31327 atoms,       0 off; max |got − want| 0.000e+00
+    adj a.w, birth                   713 atoms,       0 off; max |got − want| 7.451e-09
+    adj e.w, birth slots             713 atoms,       0 off; max |got − want| 0.000e+00
+    adj e.w, other slots          399287 atoms,       0 off; max |got − want| 0.000e+00
+┌ Warning: Assignment to `rev` in soft scope is ambiguous because a global variable by the same name exists: `rev` will be treated as a new local. Disambiguate by using `local rev` to suppress this warning or `global rev` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:248
+┌ Warning: Assignment to `fwd` in soft scope is ambiguous because a global variable by the same name exists: `fwd` will be treated as a new local. Disambiguate by using `local fwd` to suppress this warning or `global fwd` to assign to the existing global variable.
+└ @ ~/pm-wp088/scripts/enzyme/spike/trapped_pieces.jl:249
+probe done
+# gpu-run finished: exit 0 after 144s; waited 19842s; log: ~/gpu-queue/logs/wp088-ionize-20261128T101346Z.log
