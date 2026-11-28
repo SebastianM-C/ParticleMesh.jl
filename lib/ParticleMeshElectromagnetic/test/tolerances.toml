@@ -1434,3 +1434,9 @@ scale = "per input k, Σ_i |w̄_i|·(|J_ik| + Σ_l |H_ikl|·|z_il|) over the poi
 C = 8
 measured = { positions_Float32_CUDA = 0.65, parameters_Float32_CUDA = 0.039, positions_Float64_CUDA = 0.64, parameters_Float64_CUDA = 0.055 }
 status = "proposed; one run on the RTX 5090 at 765c50d; the CPU's Float32 ForwardDiff against its Float64 reaches 0.37 in this scale"
+
+["T-1332"]
+quantity = "Enzyme's reverse mode on CUDA through scripts/enzyme/ka_reverse_rule.jl: the gradient of the field energy after k = 1 and 3 steps of the 2D step with a laser antenna in vacuum (Float64, Reference) with respect to the laser's a₀, which the antenna's kernels take as an Active struct, against a forward-mode dual of the same steps"
+scale = "|reverse − forward| / |forward| in units of eps(Float64)"
+C = 64
+status = "unmeasured: set from the first CUDA run"

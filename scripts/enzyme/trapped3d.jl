@@ -6,12 +6,12 @@
 # (WP-084; WP-086: the loop body a `StepBody`, whose reverse sweep works on a copy of the evolved
 # arrays alone, and the engine's own `current!`, ramp and counts).
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl \
+#     PM_BACKEND=cuda \
 #       JULIA_LOAD_PATH=@:<repo>:@stdlib \
 #       julia +1.13 -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped3d.jl grad [key=value ...]
 #
 # The module's test environment carries Enzyme, Checkpointing, CUDA and CUDACore; the repository's
-# root project is stacked behind it for `ParticleMesh`. The one patch: WP-078's Active kernel
+# root project is stacked behind it for `ParticleMesh`. The one patch (ka_reverse_rule.jl): Active kernel
 # arguments with their adjoints, a rule of KernelAbstractions' Enzyme extension (#546; upstream in
 # KernelAbstractions#979). The other two that WP-084 needed are the engine's since WP-086: the
 # species loops of `current!` as `map`s (#384), the flag counts through `add_count!` and the
@@ -328,16 +328,14 @@ function write_run(result)
     commit = try readchomp(`git -C $REPO rev-parse HEAD`) catch; "unknown" end
     dirty = try !isempty(readchomp(`git -C $REPO status --porcelain --untracked-files=no`)) catch; missing end
     hashfile(f) = bytes2hex(open(sha256, f))
-    # the patches the run loaded (PM_ENZYME_PATCH, relative to the repository) are hashed with the rest
-    patches = [isabspath(f) ? f : joinpath(REPO, f) for f in split(get(ENV, "PM_ENZYME_PATCH", ""), ';'; keepempty = false)]
-    inputs = [@__FILE__, joinpath(@__DIR__, "common.jl"), joinpath(@__DIR__, "contract.jl"), patches...,
+    inputs = [@__FILE__, joinpath(@__DIR__, "common.jl"), joinpath(@__DIR__, "contract.jl"), joinpath(@__DIR__, "ka_reverse_rule.jl"),
               joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"),
               joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"), joinpath(REPO, "scripts", "optim", "born2d_case.jl"),
               Base.active_project(), joinpath(REPO, "Manifest.toml")]
     open(io -> TOML.print(io, Dict(
         "commit" => commit, "dirty" => string(dirty), "julia" => string(VERSION), "threads" => Threads.nthreads(),
         "cpu" => Sys.cpu_info()[1].model, "args" => ARGS, "backend" => string(backend()), "work_package" => "WP-086",
-        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "patches" => get(ENV, "PM_ENZYME_PATCH", ""),
+        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "ka_reverse_rule" => ka_rule_manifest(),
         "cuda_heap" => get(ENV, "PM_CUDA_HEAP", "default"),
         "versions" => Dict(string(m) => string(pkgversion(m)) for m in (Enzyme, ForwardDiff, KernelAbstractions, Checkpointing)),
         "inputs" => Dict(relpath(f, REPO) => hashfile(f) for f in inputs if isfile(f) && startswith(f, REPO)))), joinpath(out, "manifest.toml"), "w")
