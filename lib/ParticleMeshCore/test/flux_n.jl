@@ -38,7 +38,7 @@ function flux_case_n(vN::Val, ::Type{T}, shape, st; bins = CellBins(), be = CPU(
     return (; Jx, Jy, Jz, s, ws, grid, dt)
 end
 
-"T-1310's sums in the stated order on `be`: bit for bit on the CPU backend, to roundoff of Σ|values| per node on a device."
+"T-1310's sums in the stated order on `be`: bit for bit on the CPU backend, to roundoff of the particles' values per node on a device."
 function body_T1310(be)
     C = tolC("T-1310")
     for (N, types) in ((1, TYPES), (2, TYPES), (3, (Float32,))), T in types, shape in SHAPES, st1 in STAGGERS, nodebins in (false, true)
@@ -51,8 +51,9 @@ function body_T1310(be)
         if be isa CPU
             @test same_bits.(H, (c.Jx, c.Jy, c.Jz)) == (true, true, true)
         else
-            # the scale: per node, the sum of the values' magnitudes in the same order
-            A = reference_by_hand(c, shape, st, bins, stencil_quantities(vN); value = absmax, eltype = basetype(T))
+            # the scale: per node, the sum over the particles whose bin frame holds it of the particle's |value| there, or of
+            # its largest |value| where the node is outside the particle's own frame (zeros and the roundoff tail), as T-946's
+            A = reference_by_hand(c, shape, st, bins, stencil_quantities(vN); bound = true)
             worst = maximum(zip(H, (c.Jx, c.Jy, c.Jz), A)) do (h, j, a)
                 maximum(k -> iszero(a[k]) ? (iszero(h[k]) && iszero(j[k]) ? 0.0 : Inf) : Float64(absdiff(h[k], j[k]) / (base_eps(T) * a[k])), eachindex(h))
             end
@@ -179,15 +180,16 @@ end
     @test FL(D3, Val(3), (2,), (0,), ((4, 5, 5), (5, 4, 5), (5, 5, 4)), nothing, nothing) == [((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)]
     @test ParticleMeshCore.flux_patch_groups(Val(1)) == ParticleMeshCore.flux_patch_groups(Val(2)) == ((1, 2, 3),)
     @test ParticleMeshCore.flux_patch_groups(Val(3)) == ((1,), (2,), (3,))
-    # the plan: per group of components the patch holds together, its launches and then its reductions (component, offset)
+    # the plan: per group of components the patch holds together, its launches and then its one reduction (component, node counts, offset)
     FP = ParticleMeshCore.flux_plan
-    @test FP(Float32, Val(1), ((5,), (6,), (6,)), nothing, nothing) == (((((1, 0, 0, 5), (2, 5, 0, 6), (3, 11, 0, 6)),), ((1, 0), (2, 5), (3, 11))),)
+    @test FP(Float32, Val(1), ((5,), (6,), (6,)), nothing, nothing) ==
+          (((((1, 0, 0, 5), (2, 5, 0, 6), (3, 11, 0, 6)),), ((1, (5,), 0), (2, (6,), 5), (3, (6,), 11))),)
     @test FP(Float64, Val(2), ((6, 6), (6, 6), (6, 6)), 2, nothing) ==
-          (((((1, 0, 0, 36), (2, 36, 0, 36)), ((3, 72, 0, 36),)), ((1, 0), (2, 36), (3, 72))),)
+          (((((1, 0, 0, 36), (2, 36, 0, 36)), ((3, 72, 0, 36),)), ((1, (6, 6), 0), (2, (6, 6), 36), (3, (6, 6), 72))),)
     d3 = ((4, 5, 5), (5, 4, 5), (5, 5, 4))
-    @test FP(D3, Val(3), d3, nothing, nothing) == (((((1, 0, 0, 40),), ((1, 0, 40, 40),), ((1, 0, 80, 20),)), ((1, 0),)),
-                                                   ((((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)), ((2, 0),)),
-                                                   ((((3, 0, 0, 50),), ((3, 0, 50, 50),)), ((3, 0),)))
+    @test FP(D3, Val(3), d3, nothing, nothing) == (((((1, 0, 0, 40),), ((1, 0, 40, 40),), ((1, 0, 80, 20),)), ((1, (4, 5, 5), 0),)),
+                                                   ((((2, 0, 0, 40),), ((2, 0, 40, 40),), ((2, 0, 80, 20),)), ((2, (5, 4, 5), 0),)),
+                                                   ((((3, 0, 0, 50),), ((3, 0, 50, 50),)), ((3, (5, 5, 4), 0),)))
     @test ParticleMeshCore.default_flux_plan(D3, Val(3), d3) === FP(D3, Val(3), d3, nothing, nothing)
 end
 

@@ -204,18 +204,40 @@ function particle_values(s, i, shape, st, n, sx, quantities, frame)
 end
 
 """
-    reference_by_hand(c, shape, st::NTuple{N}, bins, quantities; value = identity, eltype = eltype(c.s)) -> (Jx, Jy, Jz)
+    bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v) -> (ax, ay, az)
+
+Per component, the magnitudes that particle `i`'s values `v` in `frame` (first node `lo` relative
+to its bin, `D` nodes per axis) add to the scale of a per-node roundoff bound: the |value| on a
+node of the particle's own frame, and the particle's largest |value| on every other node of
+`frame`, where the value is zero or roundoff of the particle's contribution (the prefix sum of all
+its weight changes along the component's own axis). `flux_abs_2d` and `flux_abs_3d` count the same.
+"""
+function bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v)
+    h = frame_shift(frame, s, i)
+    lp, Dp, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, ParticleMeshCore.ParticleFrame())
+    return ntuple(3) do C
+        m = maximum(absmax, v[C])
+        ci = CartesianIndices(D[C])
+        return ntuple(length(v[C])) do k
+            shared = all(d -> 0 <= lo[d] + h[d] + ci[k][d] - 1 - lp[d] < Dp[C][d], eachindex(h))
+            return shared ? absmax(v[C][k]) : m
+        end
+    end
+end
+
+"""
+    reference_by_hand(c, shape, st::NTuple{N}, bins, quantities; bound = false) -> (Jx, Jy, Jz)
 
 The Reference() flux of the case `c` (a species sorted by `bins` in the workspace `c.ws`, deposited
 into fields of zeros) summed on the host in the order contract 13 states, from the engine's own
 per-particle values (`flux_stencil` in the frame of `bins`): per bin, its particles' values in slot
 order from zero; per node, the bins' sums in increasing column-major linear bin index from zero.
-The engine's bits on the CPU backend. With `value = absmax` and `eltype = basetype(T)`, the sums of
-the values' magnitudes in the same order: the scale of a roundoff bound per node.
+The engine's bits on the CPU backend. With `bound = true`, the sums of the particles'
+`bound_values` on the same nodes instead, in the base type: the scale of a roundoff bound per node.
 """
-function reference_by_hand(c, shape, st::NTuple{N,Any}, bins, quantities; value = identity, eltype = eltype(c.s)) where {N}
+function reference_by_hand(c, shape, st::NTuple{N,Any}, bins, quantities; bound = false) where {N}
     (; s, grid, ws, dt) = c
-    T = eltype
+    T = bound ? basetype(eltype(s)) : eltype(s)
     n, g = Int32.(grid.n), guards(grid)
     sx = map(h -> h / dt, grid.dx)
     frame = bin_frame(bins)
@@ -229,8 +251,9 @@ function reference_by_hand(c, shape, st::NTuple{N,Any}, bins, quantities; value 
         patch, lo, D = nothing, nothing, nothing
         for i in seg_start[L]:seg_stop[L]
             l, D, v = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, frame)
-            patch = patch === nothing ? map(vC -> map(x -> zero(T) + value(x), vC), v) : map((p, vC) -> map((a, x) -> a + value(x), p, vC), patch, v)
             lo = Int.(l)
+            bound && (v = bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v))
+            patch = patch === nothing ? map(vC -> map(x -> zero(T) + x, vC), v) : map((p, vC) -> map(+, p, vC), patch, v)
         end
         for C in 1:3, (k, K) in enumerate(CartesianIndices(D[C]))
             J[C][ntuple(d -> b[d] + lo[d] + K[d] - 1 + g, N)...] += patch[C][k]

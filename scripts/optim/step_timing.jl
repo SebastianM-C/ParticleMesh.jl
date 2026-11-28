@@ -148,7 +148,7 @@ function deposition_kernels(st)
                       (fields.Jx, fields.Jy, fields.Jz, ws.flux_patch, n, Int32(guards(grid)), reach(ws)..., Int32.(widths(ws)))
     patch_launch = isdefined(PMC, :item_launcher) ? PMC.item_launcher : PMC.launcher
     unified = isdefined(PMC, :flux_patch_kernel!)     # a tree with the one flux deposition over N (WP-097)
-    # the launches of that tree's Reference driver: all three components in one patch launch, one reduce launch per component
+    # the launches of that tree's Reference driver: all three components in one patch launch and in one reduce launch
     function unified_patch(ws, launch, g)
         dims = PMC.flux_patch_dims(shape, stg, ws.bins)
         offsets = (0, prod(dims[1]), prod(dims[1]) + prod(dims[2]))
@@ -161,10 +161,8 @@ function deposition_kernels(st)
         dims = PMC.flux_patch_dims(shape, stg, ws.bins)
         offsets = (0, prod(dims[1]), prod(dims[1]) + prod(dims[2]))
         lo = (first(PMC.flux_bin_reach(ws.bins, shape, stg[1], 1)), first(PMC.flux_bin_reach(ws.bins, shape, stg[2], 2)))
-        for (C, J) in enumerate((fields.Jx, fields.Jy, fields.Jz))
-            PMC.launcher(PMC.flux_reduce_kernel!, BE, wgs)(J, ws.flux_patch, ws.flux_layout, n, Int32(guards(grid)), lo, Int32.(dims[C]), Int32(offsets[C]);
-                                                           ndrange = size(J))
-        end
+        PMC.launcher(PMC.flux_reduce_kernel!, BE, wgs)((fields.Jx, fields.Jy, fields.Jz), ws.flux_patch, ws.flux_layout, n, Int32(guards(grid)), lo,
+                                                       Val(map(tuple, dims, offsets)); ndrange = size(fields.Jx))
     end
     patch_time(ws, launch, g) = unified ? least(() -> unified_patch(ws, launch, g)) :
                                 least(() -> launch(PMC.flux_patch_2d_kernel!, BE, g)(patch_args(ws)...; ndrange = prod(n)))

@@ -579,7 +579,7 @@ status = "proposed"
 
 ["T-1310"]
 quantity = "per node, the device's Reference flux against the host's sums in the stated order (per bin in slot order, then the bins in increasing index), N = 1, 2, 3; on the CPU backend the two are the same bits and nothing is measured"
-scale = "per node, the sum of the magnitudes of the values in the same order"
+scale = "per node, the sum over the particles whose bin frame holds it of the particle's |value| there, or of its largest |value| where the node is outside the particle's own frame (zeros and the roundoff tail of its prefix sums), as T-946's"
 C = 8
 status = "proposed; not measured on a device yet"
 
