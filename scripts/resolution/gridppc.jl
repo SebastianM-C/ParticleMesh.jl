@@ -658,6 +658,16 @@ function campaign_jobs(name)
             plain!(jobs, jid(name, "r$(ppl)x$(ny)"); ppl, ny, gather = "compensated", series = false)
         end
         plain!(jobs, jid(name, "r16x1", "cfl48"); ppl = 16, ny = 1, cfl = 48, gather = "compensated", series = false)
+    elseif name == "review"
+        # what the numerics review of WP-094 asked: the five pushers with M4 at λ₀/32 (does their order against J∞ flip with the sign
+        # of the field solver's error?), both solvers at λ₀/96 with Δy = λ₀/8 (the fixed-Δy limits), and Float32 at λ₀/96
+        for pusher in ("boris", "hc", "vay", "exact", "qu")
+            plain!(jobs, jid("pusher-m4", "r32x2", pusher); ppl = 32, ny = 2, pusher, solver = "m4", gather = "compensated", series = false)
+        end
+        for solver in ("yee", "m4")
+            plain!(jobs, jid("v2", "r96x1", solver, "compensated"); ppl = 96, ny = 1, solver, gather = "compensated", series = false)
+        end
+        plain!(jobs, "cg-types-r96x6-f32"; ppl = 96, ny = 6, T = "f32", gather = "compensated", series = false)
     elseif name == "linear"
         # the linear shape with the engine's gathers, against pusher-cg's Boris runs (the quadratic shape, compensated): the
         # shape study's linear runs were made with the prototype of the compensated gather (at db58024)

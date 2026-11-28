@@ -101,7 +101,7 @@ end
     @test_throws ErrorException G.study_numerics(16, 1; gather = "sharp")
     @test_throws ErrorException G.study_numerics(16, 1; shape = 3)
     names = ("smoke", "smoke8", "grid", "ppc", "types", "numerics", "rough", "rough16", "fd", "comp", "cg", "v2", "v2-coarse", "v2-fine",
-             "pusher", "pusher-coarse", "pusher-cg", "linear", "offdiag", "timing", "timing2", "frames")
+             "pusher", "pusher-coarse", "pusher-cg", "linear", "offdiag", "review", "timing", "timing2", "frames")
     for name in names
         jobs = G.campaign_jobs(name)
         ids = [j["id"] for j in jobs]
