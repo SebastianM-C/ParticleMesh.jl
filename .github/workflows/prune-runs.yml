@@ -1,0 +1,43 @@
+name: Prune run branches
+
+# Deletes the CPU box's test and smoke run branches two weeks after their result, unless a tracked file
+# on main names the tag (scripts/rundata/prune-runs.sh). It runs here because a cloud session cannot
+# delete a remote branch (#602). Started by hand it only lists, unless dry_run is turned off.
+
+on:
+  schedule:
+    - cron: '43 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be deleted, and delete nothing"
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: prune-runs
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune run branches
+    # The schedule runs on the default branch; a run started by hand on another branch would read that
+    # branch's files for the tags they name.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Delete the test and smoke run branches that are two weeks old
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            bash scripts/rundata/prune-runs.sh --dry-run
+          else
+            bash scripts/rundata/prune-runs.sh
+          fi

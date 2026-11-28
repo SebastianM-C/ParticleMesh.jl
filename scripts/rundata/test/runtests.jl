@@ -1,4 +1,4 @@
-# Tests of the run-data tools (F3) and of the branches scripts/cpu-box.sh keeps:
+# Tests of the run-data tools (F3), with the weekly pruning of the CPU box's test and smoke runs:
 # julia +1.13 --project=scripts scripts/rundata/test/runtests.jl
 # Each test builds a throwaway repository with a bare remote in a temporary directory; nothing here
 # touches this repository or the network.
@@ -10,6 +10,7 @@ const RD = dirname(@__DIR__)
 const RUNDATA = joinpath(RD, "run-data.sh")
 const BUDGET = joinpath(RD, "report-budget.sh")
 const CPUBOX = joinpath(dirname(RD), "cpu-box.sh")
+const PRUNE = joinpath(RD, "prune-runs.sh")
 const GITENV = ("GIT_AUTHOR_NAME" => "test", "GIT_AUTHOR_EMAIL" => "test@example.invalid",
                 "GIT_COMMITTER_NAME" => "test", "GIT_COMMITTER_EMAIL" => "test@example.invalid",
                 "GIT_CONFIG_GLOBAL" => "/dev/null", "GIT_CONFIG_NOSYSTEM" => "1")
@@ -195,10 +196,13 @@ end
 
 # A request of one julia step, pushed with `cpu-box.sh submit`, and the box's part played here: the
 # result as one commit on runs/<tag>, as the relay pushes it.
-function box_run(root, work, tag, category; extra = "")
+function box_request(root, tag, category)
     req = joinpath(root, "$tag.toml")
-    write(req, "timeout = 600\ncategory = \"$category\"\n$(extra)outputs = []\n[[steps]]\nkind = \"julia\"\nargs = [\"-e\", \"1\"]\n")
-    out = sh(work, `bash $CPUBOX submit $tag $req`)
+    write(req, "timeout = 600\ncategory = \"$category\"\noutputs = []\n[[steps]]\nkind = \"julia\"\nargs = [\"-e\", \"1\"]\n")
+    return req
+end
+function box_run(root, work, tag, category)
+    out = sh(work, `bash $CPUBOX submit $tag $(box_request(root, tag, category))`)
     @test occursin("pushed runs/$tag", out)
     box = joinpath(root, "box-$tag")
     sh(root, `git clone -q $(joinpath(root, "remote.git")) $box`)
@@ -211,64 +215,82 @@ function box_run(root, work, tag, category; extra = "")
     sh(box, `git push -q origin HEAD:refs/heads/runs/$tag`)
     return strip(sh(box, `git rev-parse HEAD`))
 end
-remote_ref(work, ref) = first(split(sh(work, `git ls-remote origin refs/heads/$ref`); keepempty = true))
+# the run branches of the remote, as "<commit> <tag>" lines
+run_branches(work) = sort([replace(l, "\trefs/heads/runs/" => " ") for l in eachline(IOBuffer(sh(work, `git ls-remote origin 'refs/heads/runs/*'`)))])
+# prune-runs.sh with its clock set `days` days ahead
+prune(work, days, args...) = trysh(work, addenv(`bash $PRUNE $args`, "PRUNE_RUNS_NOW" => string(round(Int, time()) + days * 86400)))
 
-@testset "T-1271 cpu-box fetch moves a test or smoke run to scratch/<tag>, where status and fetch find it [A6]" begin
+@testset "T-1271 prune-runs deletes the branch of a test or smoke run two weeks after its result, and no other [A6]" begin
     mktempdir() do root
         work = fixture(root)
-        for (tag, category) in (("suite-1", "test"), ("smoke-1", "smoke"))
-            result = box_run(root, work, tag, category)
-            @test occursin("ok = true", sh(work, `bash $CPUBOX status $tag`))     # still on runs/<tag>
-            @test remote_ref(work, "runs/$tag") == result
-            code, out = trysh(work, `bash $CPUBOX fetch $tag`)
-            @test code == 0 && occursin("ok = true", out) && occursin("its branch is scratch/$tag now", out)
-            @test read(joinpath(work, "scripts/runs/box-$tag/box-log.txt"), String) == "log of $tag\n"
-            @test remote_ref(work, "scratch/$tag") == result                       # the same commit, renamed
-            @test remote_ref(work, "runs/$tag") == ""
-            # from the scratch branch: status, and a fetch in a fresh clone, which moves nothing
-            @test occursin("ok = true", sh(work, `bash $CPUBOX status $tag`))
-            other = joinpath(root, "other-$tag")
-            sh(root, `git clone -q $(joinpath(root, "remote.git")) $other`)
-            code, out = trysh(other, `bash $CPUBOX fetch $tag`)
-            @test code == 0 && occursin("ok = true", out) && !occursin("scratch/", out)
-            @test isfile(joinpath(other, "scripts/runs/box-$tag/box-status.toml"))
-            @test remote_ref(work, "scratch/$tag") == result
-            # the tag is used: a new request under it is refused before anything is pushed
-            code, out = trysh(work, `bash $CPUBOX submit $tag $(joinpath(root, "$tag.toml"))`)
-            @test code == 64 && occursin("scratch/$tag exists; pick a new tag", out)
-            @test remote_ref(work, "runs/$tag") == ""
-        end
-        code, out = trysh(work, `bash $CPUBOX status no-such-tag`)
-        @test code == 64 && occursin("no branch runs/no-such-tag or scratch/no-such-tag", out)
+        result = Dict(tag => box_run(root, work, tag, category) for (tag, category) in
+                      (("suite-1", "test"), ("smoke-1", "smoke"), ("scan-1", "validation"), ("plain-1", "unspecified")))
+        sh(work, `bash $CPUBOX submit pending-1 $(box_request(root, "pending-1", "test"))`)   # no result yet
+        run_dir(work, "demo")
+        sh(work, `bash $RUNDATA publish demo-1 scripts/runs/demo`)                             # published run data
+        before = run_branches(work)
+        @test length(before) == 6
+        # no result is two weeks old: nothing goes
+        code, out = prune(work, 0)
+        @test code == 0 && occursin("prune-runs: 0 deleted, 6 kept", out)
+        code, out = prune(work, 13)
+        @test code == 0 && occursin("prune-runs: 0 deleted, 6 kept", out)
+        @test run_branches(work) == before
+        # fifteen days after the results the dry run names the two, with their commits, and deletes nothing
+        code, out = prune(work, 15, "--dry-run")
+        @test code == 0 && occursin("prune-runs: 2 to delete, 4 to keep", out)
+        @test occursin("would delete runs/suite-1 (test run, result of ", out) && occursin(result["suite-1"], out)
+        @test occursin("would delete runs/smoke-1 (smoke run, result of ", out) && occursin(result["smoke-1"], out)
+        @test count("would delete", out) == 2
+        @test run_branches(work) == before
+        code, out = prune(work, 15)
+        @test code == 0 && occursin("prune-runs: 2 deleted, 4 kept", out)
+        @test occursin("deleted runs/suite-1 (test run", out) && occursin(result["suite-1"], out)
+        @test occursin("deleted runs/smoke-1 (smoke run", out) && occursin(result["smoke-1"], out)
+        @test run_branches(work) == filter(l -> !endswith(l, " suite-1") && !endswith(l, " smoke-1"), before)
+        # the worktree, its index and its branches are untouched, and a second run finds nothing
+        @test strip(sh(work, `git status --porcelain`)) == ""
+        @test strip(sh(work, `git for-each-ref --format='%(refname)' refs/heads refs/runs`)) == "refs/heads/main"
+        code, out = prune(work, 15)
+        @test code == 0 && occursin("prune-runs: 0 deleted, 4 kept", out)
+        # the commit is still pushable while a clone holds it: the branch comes back as it was
+        sh(joinpath(root, "box-suite-1"), `git push -q origin $(result["suite-1"]):refs/heads/runs/suite-1`)
+        @test run_branches(work) == filter(l -> !endswith(l, " smoke-1"), before)
     end
 end
 
-@testset "T-1272 cpu-box fetch leaves on runs/<tag> what a report can cite, a batch, and a run without a result [A6]" begin
+@testset "T-1272 prune-runs keeps a run that a tracked file names, takes --days, and exits 1 on a refused delete [A6]" begin
     mktempdir() do root
         work = fixture(root)
-        batch = "batch = \"campaign\"\nbatch_total = 2\nbranch = \"main\"\n"
-        for (tag, category, extra) in (("scan-1", "validation", ""), ("cross-1", "crosscode", ""),
-                                       ("plain-1", "unspecified", ""), ("batch-1", "test", batch))
-            result = box_run(root, work, tag, category; extra)
-            code, out = trysh(work, `bash $CPUBOX fetch $tag`)
-            @test code == 0 && occursin("ok = true", out) && !occursin("scratch/", out)
-            @test remote_ref(work, "runs/$tag") == result
-            @test remote_ref(work, "scratch/$tag") == ""
+        result = Dict(tag => box_run(root, work, tag, "test") for tag in ("cited-1", "loose-1", "stuck-1"))
+        mkpath(joinpath(work, "reports"))
+        write(joinpath(work, "reports", "note.md"), "The suite's log is on the run branch `runs/cited-1`.\n")
+        sh(work, `git add reports/note.md`)
+        sh(work, `git commit -q -m note`)
+        before = run_branches(work)
+        # --days moves the limit
+        code, out = prune(work, 15, "--days", "30", "--dry-run")
+        @test code == 0 && occursin("prune-runs: 0 to delete, 3 to keep (test and smoke runs go 30 days after their result)", out)
+        code, out = prune(work, 3, "--days", "2", "--dry-run")
+        @test code == 0 && occursin("prune-runs: 2 to delete, 1 to keep", out) && !occursin("cited-1", out)
+        # a remote that refuses to delete a branch: the run says which, deletes what it can, and exits 1
+        hook = joinpath(root, "remote.git", "hooks", "pre-receive")
+        write(hook, "#!/bin/sh\nwhile read old new ref; do\n  [ \"\$ref\" = refs/heads/runs/stuck-1 ] && { echo 'no deletes here' >&2; exit 1; }\ndone\nexit 0\n")
+        chmod(hook, 0o755)
+        code, out = prune(work, 15)
+        @test code == 1 && occursin("prune-runs: could not delete runs/stuck-1", out) && occursin("no deletes here", out)
+        @test occursin("deleted runs/loose-1 (test run", out) && occursin("prune-runs: 1 deleted, 2 kept", out)
+        @test run_branches(work) == filter(l -> !endswith(l, " loose-1"), before)
+        # arguments
+        for args in (("--days",), ("--days", "soon"), ("--all",), ("runs/cited-1",))
+            code, out = prune(work, 15, args...)
+            @test code == 64 && occursin("prune-runs: ", out)
         end
-        # a request whose result is not back: nothing to fetch, nothing moved
-        req = joinpath(root, "pending-1.toml")
-        write(req, "timeout = 600\ncategory = \"test\"\noutputs = []\n[[steps]]\nkind = \"julia\"\nargs = [\"-e\", \"1\"]\n")
-        sh(work, `bash $CPUBOX submit pending-1 $req`)
-        code, out = trysh(work, `bash $CPUBOX fetch pending-1`)
-        @test code == 64 && occursin("no result on runs/pending-1 yet", out)
-        code, out = trysh(work, `bash $CPUBOX status pending-1`)
-        @test code == 1 && occursin("pending", out)
-        @test remote_ref(work, "runs/pending-1") != "" && remote_ref(work, "scratch/pending-1") == ""
-        # a result that is on both branches (the delete failed once): the next fetch finishes the move
-        result = box_run(root, work, "twice-1", "test")
-        sh(joinpath(root, "box-twice-1"), `git push -q origin $result:refs/heads/scratch/twice-1`)
-        code, out = trysh(work, `bash $CPUBOX fetch twice-1`)
-        @test code == 0 && occursin("its branch is scratch/twice-1 now", out)
-        @test remote_ref(work, "runs/twice-1") == "" && remote_ref(work, "scratch/twice-1") == result
+        @test run_branches(work) == filter(l -> !endswith(l, " loose-1"), before)
+        # without run branches there is nothing to do
+        mktempdir() do empty
+            code, out = prune(fixture(empty), 15)
+            @test code == 0 && occursin("prune-runs: no run branches", out)
+        end
     end
 end

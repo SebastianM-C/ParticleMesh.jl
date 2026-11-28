@@ -9,8 +9,7 @@
 #                                                    before its result was staged
 #   scripts/cpu-box.sh fetch <tag>                   put the result into scripts/runs/box-<tag>/ (the run
 #                                                    directories, box-status.toml, box-log.txt); never
-#                                                    overwrites a local run; then move the branch of a
-#                                                    test or smoke run to scratch/<tag>
+#                                                    overwrites a local run
 #
 # Run from the root of your worktree, with HEAD pushed. The worktree is not touched by submit (a
 # temporary index builds the commit). The request's directories must exist, be named exactly
@@ -41,10 +40,8 @@
 # lists them under dumps_over_20MB; the owner keeps them 30 days), so analyse large dumps in a
 # julia step. Nothing comes back if a file fails the leak scan of CI. Run branches are never
 # merged and stay, as the record of the run that a report can cite. A run of category test or smoke
-# is no such record: fetch moves its branch to scratch/<tag>, which anyone may delete after two
-# weeks, and status and fetch find it there. The box takes requests from runs/ only, so the branch
-# moves when its result is fetched, and a request of a batch stays on runs/, where the batch is
-# counted. The box is a spot instance:
+# is no such record: a weekly workflow deletes its branch two weeks after the result, unless a
+# tracked file names the tag (scripts/rundata/prune-runs.sh). The box is a spot instance:
 # a request lost to an eviction runs again on the next box. A request the box itself lost (status
 # says so) gets no result until the owner, already alerted, restarts the poller or stages it by hand;
 # do not resubmit it unless it is still missing after its timeout plus an hour.
@@ -62,13 +59,6 @@ die() { echo "cpu-box: $*" >&2; exit 64; }
 cmd="$1" tag="$2"
 [[ "$tag" =~ ^[A-Za-z0-9._-]{1,80}$ ]] || die "tag: letters, digits, . _ - only"
 [ -e .git ] || die "run from the root of your worktree"
-# The tag's branch: runs/<tag>, or scratch/<tag> once a test or smoke result was fetched. Sets ref and FETCH_HEAD.
-find_ref() {
-  for ref in "runs/$tag" "scratch/$tag"; do
-    git fetch -q origin "refs/heads/$ref" 2>/dev/null && return 0
-  done
-  die "no branch runs/$tag or scratch/$tag"
-}
 case "$cmd" in
   submit)
     [ $# -eq 3 ] && [ -f "$3" ] || die "usage: cpu-box.sh submit <tag> <request.toml>"
@@ -92,7 +82,6 @@ EOF
       big="$(find "$d" -type f -size +20M)"; [ -z "$big" ] || die "files over 20 MB in the request: $big"
       ! grep -rIlE "$LEAK" -- "$d" "$req" >/dev/null || die "leak-scan pattern in: $(grep -rIlE "$LEAK" -- "$d" "$req" | tr '\n' ' ')"
     done <<< "$dirs"
-    [ -z "$(git ls-remote origin "refs/heads/scratch/$tag")" ] || die "scratch/$tag exists; pick a new tag"
     idx="$(mktemp)"; trap 'rm -f "$idx"' EXIT
     GIT_INDEX_FILE="$idx" git read-tree HEAD
     while IFS= read -r d; do
@@ -107,7 +96,7 @@ EOF
     echo "pushed runs/$tag at $commit; poll with: scripts/cpu-box.sh status $tag"
     ;;
   status)
-    find_ref
+    git fetch -q origin "refs/heads/runs/$tag" || die "no branch runs/$tag"
     git show FETCH_HEAD:box-status.toml 2>/dev/null && exit 0
     echo "pending"
     if git fetch -q origin refs/heads/box-status 2>/dev/null; then
@@ -135,37 +124,17 @@ else:
     exit 1
     ;;
   fetch)
-    find_ref
-    result="$(git rev-parse FETCH_HEAD)"
-    git cat-file -e "$result:box-status.toml" 2>/dev/null || die "no result on $ref yet"
+    git fetch -q origin "refs/heads/runs/$tag" || die "no branch runs/$tag"
+    git cat-file -e FETCH_HEAD:box-status.toml 2>/dev/null || die "no result on runs/$tag yet"
     dest="scripts/runs/box-$tag"
     [ ! -e "$dest" ] || die "$dest exists already; move it away to fetch again"
     mkdir -p "$dest"
-    if git cat-file -e "$result:scripts/runs" 2>/dev/null; then
-      git archive "$result" scripts/runs | tar -x -C "$dest" --strip-components=2
+    if git cat-file -e FETCH_HEAD:scripts/runs 2>/dev/null; then
+      git archive FETCH_HEAD scripts/runs | tar -x -C "$dest" --strip-components=2
     fi
-    git show "$result:box-status.toml" > "$dest/box-status.toml"
-    git show "$result:box-log.txt" > "$dest/box-log.txt" 2>/dev/null || rm -f "$dest/box-log.txt"
+    git show FETCH_HEAD:box-status.toml > "$dest/box-status.toml"
+    git show FETCH_HEAD:box-log.txt > "$dest/box-log.txt" 2>/dev/null || rm -f "$dest/box-log.txt"
     cat "$dest/box-status.toml"
-    # A test or smoke run is not a record that a report cites: its branch moves to scratch/<tag>.
-    [ "$ref" = "runs/$tag" ] || exit 0
-    kind="$(git show "$result:box-request.toml" 2>/dev/null | python3 -c '
-import sys, tomllib
-try:
-    r = tomllib.loads(sys.stdin.read())
-except Exception:
-    sys.exit(0)
-if r.get("category") in ("test", "smoke") and "batch" not in r:
-    print(r["category"])
-' || true)"
-    [ -n "$kind" ] || exit 0
-    if ! git push -q origin "$result:refs/heads/scratch/$tag" 2>/dev/null; then
-      echo "cpu-box: could not push scratch/$tag; the result stays on runs/$tag" >&2
-    elif git push -q origin ":refs/heads/runs/$tag" 2>/dev/null || [ -z "$(git ls-remote origin "refs/heads/runs/$tag")" ]; then
-      echo "cpu-box: a $kind run, so its branch is scratch/$tag now, which anyone may delete after two weeks" >&2
-    else
-      echo "cpu-box: the result is on scratch/$tag too; runs/$tag could not be deleted" >&2
-    fi
     ;;
   *) die "unknown command $cmd (submit, status, fetch)" ;;
 esac
