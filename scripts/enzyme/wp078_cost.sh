@@ -25,7 +25,7 @@ for m in primal dual1 dual4 reverse; do
     echo "[$(stamp)] cost: $m"
     nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader -lms 100 > "$OUT/smi-$m.csv" 2>&1 &
     SMI=$!
-    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 JULIA_LOAD_PATH="@:$W:@stdlib" \
+    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 JULIA_LOAD_PATH="@:$W:$W/lib/Wakefields:@stdlib" \
         timeout 5400 julia +1.13 -t $NT --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped.jl cost method=$m reps=$reps \
         > "$OUT/cost-$m.log" 2>&1
     echo "[$(stamp)] cost: $m exit $?"

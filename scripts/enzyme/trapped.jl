@@ -3,11 +3,12 @@
 # CompensatedGather, Reference mode), on a GPU, checked against ForwardDiff by the chain rule.
 #
 #     PM_BACKEND=cuda PM_CUDA_HEAP=<bytes> \
-#       JULIA_LOAD_PATH=@:<repo>:@stdlib \
+#       JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped.jl <command> [key=value ...]
 #
 # The module's test environment carries Enzyme, CUDA and CUDACore; the repository's root project is
-# stacked behind it for `ParticleMesh` (both resolve through the root manifest). Keys: ppl=32
+# stacked behind it for `ParticleMesh`, and lib/Wakefields for the case's ionization level (both
+# resolve through the root manifest). Keys: ppl=32
 # ny=2 (Δx = λ₀/ppl, Δy = π/(4·ny)), a0E=1.9 (the energy budget's a₀ at the base pulse), the point
 # `theta=duration,waist,focus,density` (default the base point), seed=7.
 #
