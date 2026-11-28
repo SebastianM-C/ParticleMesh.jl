@@ -192,14 +192,11 @@ end
 # --- a job -----------------------------------------------------------------------------------------
 
 """
-    run_job3(job, dir) -> Dict
+    job3_problem(job0) -> (; job, T, ppl, nt, x64, a0E, x, grad, gd, capacity, prob, numerics)
 
-One run of the 3D case as the job describes it (`JOB3_DEFAULTS`): J and its parts, the bunch, the time series every 5 c/ω₀ and,
-with `frames`, that many frames (`<id>.frames.bin`, six Float16 maps each, `frame_maps3`); a `grad` job runs with duals in duration,
-waist, focus and density and gives J with its gradient. `seconds` is the wall time of the state's construction, the load and the
-steps, `state_mib` the host state's size (CPU), `gpu_peak_used_mib` the device pool's high-water mark (CUDA).
+A 3D job's inputs with `JOB3_DEFAULTS` filled in, and the problem and numerics it runs (T-1283).
 """
-function run_job3(job0, dir)
+function job3_problem(job0)
     job = merge(JOB3_DEFAULTS, job0)
     T = eltype_named(job["T"])
     ppl, nt = Int(job["ppl"]), Int(job["nt"])
@@ -216,6 +213,19 @@ function run_job3(job0, dir)
     prob = study3d_problem(x, T(a0E); T, ppl, nt, rows = Int(job["rows"]), ppc = Int.(job["ppc"]), ion_ppc = Int.(job["ion_ppc"]),
                            cfl = Int(job["cfl"]), law = job["law"], every = Int(job["every"]), capacity, t_end = Float64(job["t_end"]))
     numerics = study3d_numerics(ppl, nt; mode = job["mode"], gather = job["gather"], solver = job["solver"])
+    return (; job, T, ppl, nt, x64, a0E, x, grad, gd, capacity, prob, numerics)
+end
+
+"""
+    run_job3(job, dir) -> Dict
+
+One run of the 3D case as the job describes it (`JOB3_DEFAULTS`): J and its parts, the bunch, the time series every 5 c/ω₀ and,
+with `frames`, that many frames (`<id>.frames.bin`, six Float16 maps each, `frame_maps3`); a `grad` job runs with duals in duration,
+waist, focus and density and gives J with its gradient. `seconds` is the wall time of the state's construction, the load and the
+steps, `state_mib` the host state's size (CPU), `gpu_peak_used_mib` the device pool's high-water mark (CUDA).
+"""
+function run_job3(job0, dir)
+    (; job, T, ppl, nt, x64, a0E, x, grad, gd, capacity, prob, numerics) = job3_problem(job0)
     reset_pool_peaks!()
     t0 = time()
     st = EMState(prob, numerics; backend = BE, record = ())

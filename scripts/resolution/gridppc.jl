@@ -347,17 +347,13 @@ end
 # --- a job -----------------------------------------------------------------------------------------
 
 """
-    run_job(job, dir) -> Dict
+    job_problem(job0) -> (; job, T, ppl, ny, x64, a0E, x, grad, extend, fade, capacity, prob, numerics)
 
-One run of the case as the job describes it (`JOB_DEFAULTS`). A plain job gives J, the summaries,
-the bunch, the wake's energy, the on-axis lines at the read-out and, with `series`, the time
-series every 2.5 c/ω₀; a `grad` job runs with duals in duration, waist, focus and density and
-gives J with its gradient and the wake energy with its own. With `extend` the window is that many
-wavelengths longer and the read-outs' positions move back with it (as WP-068's runs under a power
-cap); the time series and the on-axis lines are left out there. `seconds` is the wall time of the
-state's construction, the load and the steps, `seconds_init` the part before the first step.
+A job's inputs with `JOB_DEFAULTS` filled in, and the problem and numerics it runs: the parameters as
+duals in `GRAD_DIRS` when it asks for the gradient. At the defaults these are the trapped-beam case's
+(T-1280).
 """
-function run_job(job0, dir)
+function job_problem(job0)
     job = merge(JOB_DEFAULTS, job0)
     T = eltype_named(job["T"])
     ppl, ny = Int(job["ppl"]), Int(job["ny"])
@@ -376,6 +372,22 @@ function run_job(job0, dir)
                          dopant_fraction = Float64(job["dopant_fraction"]), extend)
     numerics = study_numerics(ppl, ny; shape = Int(job["shape"]), mode = job["mode"], gather = job["gather"], solver = job["solver"],
                               pusher = job["pusher"])
+    return (; job, T, ppl, ny, x64, a0E, x, grad, extend, fade, capacity, prob, numerics)
+end
+
+"""
+    run_job(job, dir) -> Dict
+
+One run of the case as the job describes it (`JOB_DEFAULTS`). A plain job gives J, the summaries,
+the bunch, the wake's energy, the on-axis lines at the read-out and, with `series`, the time
+series every 2.5 c/ω₀; a `grad` job runs with duals in duration, waist, focus and density and
+gives J with its gradient and the wake energy with its own. With `extend` the window is that many
+wavelengths longer and the read-outs' positions move back with it (as WP-068's runs under a power
+cap); the time series and the on-axis lines are left out there. `seconds` is the wall time of the
+state's construction, the load and the steps, `seconds_init` the part before the first step.
+"""
+function run_job(job0, dir)
+    (; job, T, ppl, ny, x64, a0E, x, grad, extend, fade, capacity, prob, numerics) = job_problem(job0)
     t0 = time()
     st = EMState(prob, numerics; backend = BE, record = ())
     p = params(prob)
