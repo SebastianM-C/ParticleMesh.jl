@@ -13,8 +13,9 @@ end
 "The records of a phase run directory, by id."
 phase_records(dir) = Dict(r["id"] => r for r in (JSON.parsefile(joinpath(dir, "phase", f)) for f in readdir(joinpath(dir, "phase")) if endswith(f, ".json")))
 
-"The gradient samples of `recs` in unit coordinates, one per row, and the samples' J; `log` takes ∇ln J = ∇J/J instead."
+"The gradient samples of `recs` in unit coordinates, one per row, and the samples' J; `log` takes ∇ln J = ∇J/J instead, over the samples with J > 0 (where no electron is trapped, J and its gradient are 0)."
 function gradient_matrix(recs; log::Bool = false)
+    log && (recs = filter(r -> r["J"] > 0, recs))
     G = reduce(vcat, (unit_gradient(r["gradient"])' ./ (log ? r["J"] : 1.0) for r in recs))
     return G, [r["J"] for r in recs]
 end
@@ -136,8 +137,8 @@ function screen_report(out, optdir, sobdir, phdir)
     axf = Axis(fig[2, 3]; xlabel = "(dx_peak/dP₄)·∂J/∂focus", ylabel = "∂J/∂P₄", title = "P₄ through the vacuum peak alone (line: y = x)")
     side["focus"] = Dict{String,Any}()
     println(io, "The wavefront as focus: J's derivative in P_n against (dx_peak/dP_n)·∂J/∂focus, which it would equal if the mode acted only through the vacuum peak's position x_peak.\n")
-    println(io, "| points | mode | samples | median dx_peak/dP_n | Σ(actual − predicted)²/Σ actual² | correlation |")
-    println(io, "|---|---|---|---|---|---|")
+    println(io, "| points | mode | samples | median dx_peak/dP_n | Σ(actual − predicted)²/Σ actual² | correlation | median actual/predicted (J > 0) |")
+    println(io, "|---|---|---|---|---|---|---|")
     for (s, (label, recs)) in enumerate(sets[1:2])
         pg = [peak_gradient(r["free"]) for r in recs]
         side["focus"][label] = Dict{String,Any}("xpeak" => [q.xpeak for q in pg], "ypeak" => [q.ypeak for q in pg], "dpeak" => [q.gradient for q in pg])
@@ -148,8 +149,20 @@ function screen_report(out, optdir, sobdir, phdir)
             side["focus"][label][mname] = Dict("actual" => a, "predicted" => pr)
             r2 = sum(abs2, a .- pr) / sum(abs2, a)
             cr = sum((a .- mean(a)) .* (pr .- mean(pr))) / sqrt(sum(abs2, a .- mean(a)) * sum(abs2, pr .- mean(pr)))
-            println(io, "| $label | $mname | $(length(a)) | $(pfmt(sort([q.gradient[mode] for q in pg])[cld(length(pg), 2)]; d = 3)) | $(pfmt(r2; d = 3)) | $(pfmt(cr; d = 3)) |")
+            ratios = sort([v.actual / v.predicted for (v, r) in zip(sh, recs) if r["J"] > 0 && v.predicted != 0])
+            println(io, "| $label | $mname | $(length(a)) | $(pfmt(sort([q.gradient[mode] for q in pg])[cld(length(pg), 2)]; d = 3)) | $(pfmt(r2; d = 3)) | $(pfmt(cr; d = 3)) | ",
+                    "$(isempty(ratios) ? "–" : pfmt(ratios[cld(length(ratios), 2)]; d = 3)) |")
         end
+    end
+    # the first active direction of ln J against the direction in u that moves the vacuum peak
+    println(io, "\nThe angle between the first active direction W₁ and the direction ∇ᵤx_peak that moves the vacuum peak (degrees; the median over the samples' ∇ᵤx_peak, and at the unaberrated pulse):\n")
+    println(io, "| points | of | median angle | at the unaberrated pulse |")
+    println(io, "|---|---|---|---|")
+    peak_angle(w, x) = (d = unit_gradient(peak_gradient(x).gradient); acosd(min(1.0, abs(dot(w, d)) / norm(d))))
+    for (label, recs) in sets[1:2], lg in (false, true)
+        w = active_subspace(gradient_matrix(recs; log = lg)[1]).W[:, 1]
+        an = sort([peak_angle(w, r["free"]) for r in recs])
+        println(io, "| $label | $(lg ? "ln J" : "J") | $(pfmt(an[cld(length(an), 2)]; d = 3)) | $(pfmt(peak_angle(w, collect(PCASE.x0)); d = 3)) |")
     end
     lim = maximum(abs, vcat((side["focus"][l]["P₄"]["actual"] for l in keys(side["focus"]))...))
     lines!(axf, [-lim, lim], [-lim, lim]; color = :black, linestyle = :dot)
