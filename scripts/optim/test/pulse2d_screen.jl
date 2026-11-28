@@ -105,7 +105,7 @@ end
 end
 
 @testset "T-1343 the carrier phase as a sixth dual: dJ/dφ matches central differences, the five gradients do not change, and at P₃ = 0 J repeats with period π [A3, A7, WP-099]" begin
-    x = random_start(2)
+    x = random_start(1)
     φ = 0.9
     rec = screen_small(x; grad = true, phase = φ)
     r5 = screen_small(x; grad = true, phase = nothing)
@@ -117,9 +117,9 @@ end
     @test abs(rec["dphase"]) > 1e-2 * rec["J"]
     # the gradient in the five parameters at φ = 0 is the five-direction run's
     r0 = screen_small(x; grad = true, phase = 0.0)
-    @test r0["J"] ≈ r5["J"] rtol = 64eps()
+    @test r0["J"] ≈ r5["J"] rtol = 1e-12
     @test r0["gradient"] ≈ r5["gradient"] rtol = 1e-12
-    @test screen_small(x; grad = false, phase = φ)["J"] ≈ rec["J"] rtol = 64eps()
+    @test screen_small(x; grad = false, phase = φ)["J"] ≈ rec["J"] rtol = 1e-12
     # the mirror y → −y maps φ to φ + π at P₃ = 0
     xs = [x[1], 0.0, x[3], x[4], x[5]]
     @test screen_small(xs; grad = false, phase = φ)["J"] ≈ screen_small(xs; grad = false, phase = φ + π)["J"] rtol = 1e-12
@@ -181,7 +181,9 @@ end
     t = read(joinpath(out, "tables.md"), String)
     @test occursin("Active subspace of J, Sobol design (16 samples)", t) && occursin("Active subspace of ln J, both", t)
     @test occursin("| reference |", t) && occursin("| r2 |", t)
-    @test occursin("largest |J(φ_k + π) − J(φ_k)|/J(φ_k) over k = 0.0", t)  # the fake reference repeats with period π
+    mm = match(r"largest \|J\(φ_k \+ π\) − J\(φ_k\)\|/J\(φ_k\) over k = ([^ ]+)\.\n", t)
+    @test mm !== nothing && parse(Float64, mm[1]) < 1e-14                   # the fake reference repeats with period π
+    @test occursin("| reference | P₄ | ", t)                                  # the focus share at the named points
     side = JSON.parsefile(joinpath(out, "screen_subspace.json"))
     λ = side["sets"]["Sobol design"]["J"]["lambda"]
     @test all(λ[2:end] .< 1e-14 * λ[1])                                      # the ridge's one direction

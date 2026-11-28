@@ -98,8 +98,9 @@ function screen_report(out, optdir, sobdir, phdir)
             bs = bootstrap_subspace(G)
             a = active_subspace(G)
             k = collect(1:length(bs.λ)) .+ 0.15 * (s - 2)
-            scatter!(ax, k, bs.λ; color = c, label)
-            rangebars!(ax, k, bs.lo, bs.hi; color = c)
+            fl(v) = max.(v, eps() * bs.λ[1])                                      # roundoff below zero, for the log axis
+            scatter!(ax, k, fl(bs.λ); color = c, label)
+            rangebars!(ax, k, fl(bs.lo), fl(bs.hi); color = c)
             lg || (scatterlines!(axd, collect(1:length(bs.dist)) .+ 0.1 * (s - 2), bs.dist; color = c);
                    scatter!(axd, collect(1:length(bs.dist)) .+ 0.1 * (s - 2), bs.dist_hi; color = c, marker = :hline, markersize = 14))
             key = lg ? "lnJ" : "J"
@@ -157,8 +158,20 @@ function screen_report(out, optdir, sobdir, phdir)
     # the optima's vacuum peaks
     results = load_results(optdir)
     starts = sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
-    println(io, "\nVacuum peaks: ", join(("$n x_peak $(pfmt(peak_gradient(results[n]["free"]).xpeak; d = 4)), dx_peak/dP₄ $(pfmt(peak_gradient(results[n]["free"]).gradient[3]; d = 3))" for n in starts), "; "),
-            "; reference x_peak $(pfmt(peak_gradient(collect(PCASE.x0)).xpeak; d = 4)), dx_peak/dP₄ $(pfmt(peak_gradient(collect(PCASE.x0)).gradient[3]; d = 3)).\n")
+    allp = pulse_points(optdir)
+    println(io, "\nAt the named points (WP-087's records), the vacuum peak and J's derivatives in the modes against the peak's prediction (per wave):\n")
+    println(io, "| point | mode | x_peak | dx_peak/dP_n | ∂J/∂P_n | (dx_peak/dP_n)·∂J/∂focus |")
+    println(io, "|---|---|---|---|---|---|")
+    for n in ["reference"; starts]
+        x = n == "reference" ? collect(PCASE.x0) : collect(Float64, results[n]["free"])
+        r = allp[point_key(x)]
+        q = peak_gradient(x)
+        for (mode, mname) in ((3, "P₄"), (2, "P₃"))
+            f = focus_share(r["gradient"], q.gradient; mode)
+            println(io, "| $n | $mname | $(pfmt(q.xpeak; d = 4)) | $(pfmt(q.gradient[mode]; d = 3)) | $(pfmt(f.actual; d = 3)) | $(pfmt(f.predicted; d = 3)) |")
+        end
+    end
+    println(io)
 
     # the carrier phase
     recs = phase_records(phdir)
@@ -185,7 +198,7 @@ function screen_report(out, optdir, sobdir, phdir)
         lines!(ax1, collect(ψ), trig_interp(s.J, ψ); color = c)
         scatter!(ax2, s.φ, s.J ./ ref.mean; color = c)
         pg = [projected_gradient(x, g) for g in s.gradient]
-        scatterlines!(ax3, s.φ, pg; color = c)
+        scatterlines!(ax3, s.φ, max.(pg, 1e-12); color = c)
         side2["points"][n] = Dict{String,Any}("x" => x, "J" => s.J, "dJdphi" => s.dJ, "dinterp" => s.dinterp, "gradient" => s.gradient, "projected" => pg, "dark_weight" => s.dark)
         st = get(stored, point_key(x), nothing)
         println(io, "| $n | $(fmtv(x; d = 4)) | $(pfmt(s.J[1])) | $(st === nothing ? "–" : pfmt(st["J"])) | $(pfmt(s.mean)) | $(pfmt(s.min)) | $(pfmt(s.max)) | ",
