@@ -85,11 +85,13 @@ function figures(res, dir)
         CM.scatterlines!(ax, first.(pts), last.(pts); color = col, linestyle = :dash, label = "ParticleMesh Yee, $gather gather")
         side["pm-$gather"] = Dict("ppl" => first.(pts), "J_over_pm_r128" => last.(pts))
     end
-    for (sv, col) in (("Yee", :black), ("M4", :red))
-        pts = sort([(parse(Int, split(p["grid"][2:end], 'x')[1]), p["J"] / pmref) for (_, p) in get(res, "pm_solver", Dict()) if p["solver"] == sv])
+    for (sv, gather, col, mk) in (("M4", "compensated", :red, :xcross), ("M4", "plain", :red, :circle))
+        pts = sort([(parse(Int, split(p["grid"][2:end], 'x')[1]), p["J"] / pmref) for (_, p) in get(res, "pm_solver", Dict())
+                    if p["solver"] == sv && p["gather"] == gather])
         isempty(pts) && continue
-        CM.scatter!(ax, first.(pts), last.(pts); color = col, marker = :xcross, markersize = 14, label = "ParticleMesh $sv, compensated gather, CPU rerun")
-        side["pm-rerun-$sv"] = Dict("ppl" => first.(pts), "J_over_pm_r128" => last.(pts))
+        CM.scatterlines!(ax, first.(pts), last.(pts); color = col, marker = mk, markersize = 12, linestyle = gather == "plain" ? :dash : :solid,
+                         label = "ParticleMesh M4, $gather gather")
+        side["pm-M4-$gather"] = Dict("ppl" => first.(pts), "J_over_pm_r128" => last.(pts))
     end
     CM.Legend(fig[2, 1], ax; orientation = :horizontal, nbanks = 4, framevisible = false)
     save_fig(CM, fig, dir, "j_convergence", side, "J over the converged J (mean of Smilei's λ₀/96 Yee and M4 runs), bars ±2 seed standard deviations where three seeds ran; ParticleMesh's grid campaign (GPU) and its CPU reruns with Yee and M4 over its own λ₀/128 plain-gather run")

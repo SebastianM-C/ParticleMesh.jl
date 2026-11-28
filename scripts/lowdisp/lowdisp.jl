@@ -577,7 +577,7 @@ function collect_results(runs, gridppc)
     res["pm_solver"] = Dict{String,Any}()
     for d in sort(filter(d -> startswith(d, "lowdisp-pm-"), readdir(runs)))
         p = JSON.parsefile(joinpath(runs, d, "summary.json"))
-        res["pm_solver"][d] = Dict{String,Any}("solver" => p["solver"], "grid" => gridname(p["ppl"], p["ny"]), "J" => p["J"],
+        res["pm_solver"][d] = Dict{String,Any}("solver" => p["solver"], "gather" => p["gather"], "grid" => gridname(p["ppl"], p["ny"]), "J" => p["J"],
                                                "dt_over_dx" => p["dt"] / (2π / p["ppl"]), "seconds" => p["seconds"], "float" => p["float"])
     end
     dirs = sort(filter(d -> startswith(d, "lowdisp-") && !startswith(d, "lowdisp-pm-") && !endswith(d, "-rerun"), readdir(runs)))
@@ -713,12 +713,13 @@ function tables(res)
         println(io)
     end
     if !isempty(get(res, "pm_solver", Dict()))
-        println(io, "| ParticleMesh, compensated gather, CPU | grid | Δt/Δx | J (10⁻²) | J / its λ₀/128 run |")
-        println(io, "|---|---|---|---|---|")
-        for sv in ("Yee", "M4"), g in GRIDS
-            p = get(res["pm_solver"], "lowdisp-pm-$g-$sv", nothing)
-            p === nothing && continue
-            println(io, "| $sv | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(p["dt_over_dx"])) | $(fmt(100 * p["J"])) | $(fmt(p["J"] / pmref["J"])) |")
+        println(io, "| ParticleMesh on the CPU | gather | grid | Δt/Δx | J (10⁻²) | J / its λ₀/128 run |")
+        println(io, "|---|---|---|---|---|---|")
+        for gather in ("plain", "compensated"), sv in ("Yee", "M4"), g in GRIDS
+            for (_, p) in sort(collect(res["pm_solver"]); by = first)
+                (p["solver"], p["gather"], p["grid"]) == (sv, gather, g) || continue
+                println(io, "| $sv | $gather | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(p["dt_over_dx"])) | $(fmt(100 * p["J"])) | $(fmt(p["J"] / pmref["J"])) |")
+            end
         end
         println(io)
     end
