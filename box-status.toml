@@ -1,0 +1,20 @@
+branch = "runs/wp094-offdiag"
+request_commit = "7c65d23c11fff5c58b3d58b67fcac5a988bde1ed"
+started = "2026-11-28T17:27:02Z"
+category = "validation"
+outputs = ["scripts/runs/box-wp094-offdiag"]
+finished = "2026-11-28T17:32:22Z"
+ok = true
+files_returned = 9
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T17:27:02Z"
+exit = 0
+seconds = 320

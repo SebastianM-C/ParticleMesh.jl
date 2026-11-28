@@ -1,0 +1,45 @@
+[
+ {
+  "cfl": 48,
+  "gather": "compensated",
+  "id": "offdiag-r16x1-cfl48",
+  "ny": 1,
+  "ppl": 16,
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "offdiag-r16x2",
+  "ny": 2,
+  "ppl": 16,
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "offdiag-r16x3",
+  "ny": 3,
+  "ppl": 16,
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "offdiag-r16x4",
+  "ny": 4,
+  "ppl": 16,
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "offdiag-r24x4",
+  "ny": 4,
+  "ppl": 24,
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "offdiag-r32x4",
+  "ny": 4,
+  "ppl": 32,
+  "series": false
+ }
+]

@@ -1,0 +1,9 @@
+## step 0 (julia): exit 0 after 320s
+campaign offdiag on cpu: 6 of 6 jobs to run, into /home/pm/jobs/wp094-offdiag/scripts/runs/box-wp094-offdiag/offdiag
+done offdiag-r16x1-cfl48 (1 of 6): J = 0.026791531684427057, lost 0, 29.1 s, total 33.0 s
+done offdiag-r16x2 (2 of 6): J = 0.023143457892016685, lost 0, 16.7 s, total 49.0 s
+done offdiag-r16x3 (3 of 6): J = 0.025036268576933564, lost 0, 26.8 s, total 76.0 s
+done offdiag-r16x4 (4 of 6): J = 0.026632910355914495, lost 0, 40.4 s, total 117.0 s
+done offdiag-r24x4 (5 of 6): J = 0.023890537579909985, lost 0, 69.1 s, total 186.0 s
+done offdiag-r32x4 (6 of 6): J = 0.025267080904091365, lost 0, 111.9 s, total 298.0 s
+campaign offdiag finished in 298.0 s
