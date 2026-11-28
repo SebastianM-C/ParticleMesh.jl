@@ -1,0 +1,17 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout/manifest.toml"
+bytes = 1080
+sha256 = "97a3ab032d53b703bc00361584301f2a25980ebe6fdd44516badf28a5b8eec7c"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout/readout-lex.bin"
+bytes = 80640
+sha256 = "7e5bfa23cc743ab13deeedeba25bd7d96d644175a68574948416265a5e203601"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-readout/readout.json"
+bytes = 7799
+sha256 = "6b4aaa686b74700d29e8372ea93b74daef41f5bf42bcdf457cb04ec104fda391"

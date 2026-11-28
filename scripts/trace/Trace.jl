@@ -34,6 +34,7 @@ struct Package
     id::String
     file::String
     meta::Dict{String,Any}
+    left::Union{Nothing,String}   # the text of the body's `Left:` line, if it has one
 end
 
 """
@@ -77,6 +78,23 @@ function front_matter(text::AbstractString)
 end
 
 """
+    left_line(text) -> the text after `Left:` or nothing
+
+What an active package says is still open: the first line below the front matter that starts
+with `Left:`.
+"""
+function left_line(text::AbstractString)
+    lines = split(text, '\n')
+    close = findnext(l -> rstrip(l) == "+++", lines, 2)
+    close === nothing && return nothing
+    for l in @view lines[close+1:end]
+        m = match(r"^Left:\s*(\S.*?)\s*$", l)
+        m === nothing || return String(m[1])
+    end
+    return nothing
+end
+
+"""
     load_packages(dir) -> (packages::Dict{String,Package}, errors::Vector{String})
 """
 function load_packages(dir::AbstractString)
@@ -89,8 +107,9 @@ function load_packages(dir::AbstractString)
             push!(errors, "$f: a work package is named WP-<nnn>-<slug>.md")
             continue
         end
+        text = read(joinpath(dir, f), String)
         fm = try
-            front_matter(read(joinpath(dir, f), String))
+            front_matter(text)
         catch e
             push!(errors, "$f: front matter is not valid TOML: $(sprint(showerror, e))")
             continue
@@ -103,7 +122,7 @@ function load_packages(dir::AbstractString)
         id = String(m[1])
         get(meta, "id", nothing) == id || push!(errors, "$f: front matter id must be \"$id\"")
         haskey(packages, id) && push!(errors, "$f: package id $id is used twice")
-        packages[id] = Package(id, f, meta)
+        packages[id] = Package(id, f, meta, left_line(text))
     end
     return packages, errors
 end
@@ -152,6 +171,13 @@ function check_package!(errors, p::Package, goals, packages)
     end
     status = get(m, "status", nothing)
     status in STATUSES || push!(errors, "$f: status must be one of $(join(STATUSES, ", "))")
+    if status == "active"
+        p.left === nothing &&
+            push!(errors, "$f: an active package ends with a line \"Left: <what is still open, and where>\" (trace/README.md)")
+    elseif status == "done"
+        p.left === nothing ||
+            push!(errors, "$f: a done package has nothing left; delete its \"Left:\" line")
+    end
     gs = get(m, "goals", nothing)
     if !string_list(gs) || isempty(gs)
         push!(errors, "$f: goals must be a non-empty list of goal ids")
@@ -235,6 +261,11 @@ function summary_text(r::Report)
         tests = sort!(unique([t.id for t in r.testsets if g in t.tags || any(in(wps), t.tags)]))
         println(io, "  $g $(r.goals[g].title): ",
             isempty(wps) ? "-" : join(wps, ", "), "; ", isempty(tests) ? "-" : join(tests, ", "))
+    end
+    active = sort!([p.id for p in values(r.packages) if get(p.meta, "status", "") == "active"])
+    println(io, "active (what is left):", isempty(active) ? " none" : "")
+    for id in active
+        println(io, "  $id: ", something(r.packages[id].left, "not stated"))
     end
     println(io, "errors: ", isempty(r.errors) ? "none" : "")
     for e in r.errors
