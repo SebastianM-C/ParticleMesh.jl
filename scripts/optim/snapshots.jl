@@ -12,6 +12,7 @@
 #   julia +1.13 --project=scripts -t 8 scripts/optim/snapshots.jl readout <tag>
 #   julia +1.13 --project=scripts -t 8 scripts/optim/snapshots.jl grid <tag>
 #   julia +1.13 --project=scripts -t 8 scripts/optim/snapshots.jl scan <tag> τ1,τ2,…
+#   julia +1.13 --project=scripts scripts/optim/snapshots.jl table <run directory>...
 #
 # Each writes scripts/runs/optim-snapshots-<tag>/: manifest.toml and <mode>.json, the frame modes with
 # byte blobs (<mode>-<key>.bin) that the JSON's "blobs" entry describes. No figure is drawn
@@ -22,7 +23,7 @@ using ParticleMesh, KernelAbstractions
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!, window_back_band, witness_frame
 using ForwardDiff: ForwardDiff
-using JSON, Dates, Base64
+using JSON, Dates, Base64, TOML
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 using RunManifests: write_manifest
@@ -545,6 +546,123 @@ function scan_mode(tag, taus)
     println("DONE scan")
 end
 
+# --- the report's table (reports/wp-096-objective-snapshots.md) ------------------------------------
+
+const RECORDED = joinpath(REPO, "reports")
+reldiff(a, b) = abs(a - b) / max(abs(b), floatmin(Float64))
+g3(x; n = 3) = x === nothing ? "" : x isa Bool ? string(x) : x isa Integer ? string(x) : string(round(Float64(x); sigdigits = n))
+g6(x) = g3(x; n = 6)
+
+"""
+The page's numbers against what they claim and against the reports' recorded values: one row
+per check, from the run directories named (any of the modes above; a mode not given has no rows).
+Each row: what is checked, the run, the value, what it is compared with, the relative difference
+(for a gradient component, relative to the gradient's largest component). The `wake` runs of one
+grid are taken together as one scan over τ.
+"""
+function table_mode(dirs)
+    runs = Dict{String,Vector{String}}()
+    for d in dirs
+        m = TOML.parsefile(joinpath(d, "manifest.toml"))["mode"]
+        push!(get!(runs, m, String[]), d)
+    end
+    rows = Vector{Vector{String}}()
+    row(what, run, value, against, rel) = push!(rows, [what, basename(normpath(run)), value, against, rel])
+    w45 = JSON.parsefile(joinpath(RECORDED, "wp-045-wake-optimization", "wake2d.json"))
+    for d in get(runs, "grid", String[])
+        g = JSON.parsefile(joinpath(d, "grid.json"))
+        pts = filter(p -> p["kind"] == "grid", g["points"])
+        taus, foci = range(w45["box_tau"]..., length = 7), range(w45["box_focus"]..., length = 7)
+        rec = [w45["grid"]["J"][i][j] for p in pts for (i, τ) in enumerate(taus), (j, f) in enumerate(foci) if τ ≈ p["tau"] && f ≈ p["focus"]]
+        length(rec) == length(pts) || error("table: the grid run's points are not WP-045's scan")
+        Jg = [p["J"] for p in pts]
+        row("WP-045's 7 × 7 scan, J at its $(length(pts)) points", d, "$(count(Jg .== rec)) bitwise equal", "wake2d.json grid", g3(maximum(reldiff.(Jg, rec))))
+        opt = [q["J"] for o in w45["optimizer"] for q in o["path"]]
+        Jo = [p["J"] for p in g["points"] if p["kind"] != "grid"]
+        row("WP-045's two BFGS paths, J at their $(length(Jo)) points", d, "$(count(in(opt), Jo)) bitwise equal", "wake2d.json optimizer",
+            g3(maximum(j -> minimum(o -> reldiff(j, o), opt), Jo)))
+    end
+    rd = get(runs, "readout", String[])
+    for d in rd
+        r = JSON.parsefile(joinpath(d, "readout.json"))
+        i = argmin(abs.(r["t"] .- BOX_TIME))
+        row("J read at t = $(round(r["t"][i]; digits = 2)), WP-045's read-out, at its optimum", d, g6(r["J"][i]), "WP-045's J, 0.2586461504406337",
+            g3(reldiff(r["J"][i], 0.2586461504406337)))
+        k = argmax(r["J"])
+        row("largest J over the read-out times $(round(first(r["t"]); digits = 1)) to $(round(last(r["t"]); digits = 1)), and its time", d,
+            "$(g6(r["J"][k])) at t = $(round(r["t"][k]; digits = 1))", "J at t = 185.3", g3(reldiff(r["J"][k], r["J"][i])))
+    end
+    if length(rd) >= 2
+        a, b = (JSON.parsefile(joinpath(d, "readout.json"))["J"] for d in rd[1:2])
+        row("the read-out series on two machines: values that differ", rd[2], "$(count(a .!= b)) of $(length(a))", basename(normpath(rd[1])),
+            g3(maximum(reldiff.(b, a))))
+    end
+    wakes = Dict{Tuple{Int,Int},Vector{Any}}()
+    for d in get(runs, "wake", String[])
+        w = JSON.parsefile(joinpath(d, "wake.json"))
+        push!(get!(wakes, (w["ppl"], w["dy_cells"]), Any[]), (d, w))
+    end
+    for (_, ws) in sort(collect(wakes); by = first)
+        d = join((basename(normpath(x[1])) for x in ws), ", ")
+        w = ws[1][2]
+        sc = sort(reduce(vcat, (x[2]["tau_scan"] for x in ws)); by = p -> p["tau"])
+        best = sc[argmax([p["J_slab"] for p in sc])]
+        row("slab J over $(length(sc)) durations τ at λ₀/$(w["ppl"]), Δy = $(w["dy_cells"])Δx: the largest", d, "$(g6(best["J_slab"])) at τ = $(round(best["tau"]; digits = 3))",
+            "WP-051's optimum τ = $(round(w["tau0"]; digits = 3))", g3(reldiff(best["tau"], w["tau0"])))
+        at0 = filter(p -> p["tau"] == w["tau0"], sc)
+        if (w["ppl"], w["dy_cells"]) == (32, 2) && !isempty(at0)
+            c = JSON.parsefile(joinpath(RECORDED, "wp-051-converged-optimization", "convergence-tau8.22-focus118.0.json"))
+            rec = only(r["slab"]["main"]["J"] for r in c["runs"] if (r["ppl"], r["dy_cells"]) == (32, 2))
+            row("slab J at WP-051's optimum, λ₀/32 × λ₀/16", d, g6(at0[1]["J_slab"]), "WP-051's $(g6(rec)) at (8.2192, 118.0394)",
+                g3(reldiff(at0[1]["J_slab"], rec)))
+        end
+    end
+    w52 = JSON.parsefile(joinpath(RECORDED, "wp-052-fixed-energy-optimization", "witness2d.json"))
+    J52 = w52["optimizer"][1]["J"]
+    for d in get(runs, "frames-witness", String[])
+        f = JSON.parsefile(joinpath(d, "frames.json"))
+        row("witness gain at WP-052's optimum, the frames' run", d, g6(f["J"]), "WP-052's $(g6(J52))", g3(reldiff(f["J"], J52)))
+    end
+    for d in get(runs, "witness", String[])
+        w = JSON.parsefile(joinpath(d, "witness.json"))
+        p = only(q for q in w["fixed_energy"] if q["tau"] == 4.9356 && q["density"] == 0.072)
+        row("witness gain at τ = 4.9356, n₀ = 0.072, centre 36.5", d, g6(p["J_at_36.5"]), "WP-052's $(g6(J52)) at its optimum", g3(reldiff(p["J_at_36.5"], J52)))
+    end
+    for d in get(runs, "sensitivity", String[])
+        s = JSON.parsefile(joinpath(d, "sensitivity.json"))
+        row("sensitivity: J of the rebuilt case against the case's own J", d, g6(s["J0"]), g6(s["J_case"]), g3(reldiff(s["J0"], s["J_case"])))
+        gmax = maximum(abs, s["grad_z"])
+        for (i, name) in enumerate(s["names"])
+            fd = Dict(x["h"] => x["fd"] for x in s["fd"] if x["name"] == name)
+            (haskey(fd, 0.01) && haskey(fd, 0.001)) || continue
+            ad = s["grad_z"][i]
+            e1, e2 = abs(fd[0.01] - ad), abs(fd[0.001] - ad)
+            row("sensitivity ∂J/∂z, $name: ForwardDiff against central differences at h = 10⁻³ (error ratio from h = 10⁻²)", d, g3(ad),
+                "$(g3(fd[0.001])) ($(e2 == 0 ? "∞" : g3(e1 / e2)))", g3(abs(fd[0.001] - ad) / gmax))
+        end
+    end
+    cpu = get(runs, "backend-cpu", String[])
+    gpu = get(runs, "backend-cuda", String[])
+    if !isempty(cpu) && !isempty(gpu)
+        key(r) = (r["ppl"], r["dy_cells"], r["type"], r["kind"], r["mode"])
+        C = Dict(key(r) => r for r in JSON.parsefile(joinpath(cpu[1], "backend-cpu.json"))["runs"] if haskey(r, "J"))
+        G = JSON.parsefile(joinpath(gpu[1], "backend-cuda.json"))
+        for r in G["runs"]
+            haskey(r, "J") && haskey(C, key(r)) || continue
+            c = C[key(r)]
+            dg = r["kind"] == "gradient" ? maximum(abs.(r["grad"] .- c["grad"])) / maximum(abs, c["grad"]) : nothing
+            row("WP-045's J at λ₀/$(r["ppl"]), Δy = $(r["dy_cells"])Δx, $(r["type"]), $(r["kind"]), $(r["mode"]): GPU against CPU" *
+                (dg === nothing ? "" : " (gradient: $(g3(dg)))"), gpu[1], "$(g6(r["J"])), $(g3(c["seconds"] / r["seconds"]))× faster",
+                g6(c["J"]), g3(reldiff(r["J"], c["J"])))
+        end
+    end
+    io = IOBuffer()
+    println(io, "| Check | Run | Value | Against | Relative difference |")
+    println(io, "|---|---|---|---|---|")
+    foreach(r -> println(io, "| ", join(r, " | "), " |"), rows)
+    print(String(take!(io)))
+    return rows
+end
 
 function main(args)
     mode = args[1]
@@ -566,8 +684,10 @@ function main(args)
         grid_mode(args[2])
     elseif mode == "scan"
         scan_mode(args[2], parse.(Float64, split(args[3], ",")))
+    elseif mode == "table"
+        table_mode(args[2:end])
     else
-        error("mode $mode: wake, witness, sensitivity, backend, frames, readout, grid or scan")
+        error("mode $mode: wake, witness, sensitivity, backend, frames, readout, grid, scan or table")
     end
 end
 
