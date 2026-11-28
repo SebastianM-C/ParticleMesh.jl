@@ -1,0 +1,25 @@
+commit = "7cb03ee15c907f096dca87bafe9b3af80b4f8a4a"
+backend = "CUDABackend(false, false, false)"
+dirty = "false"
+cuda_heap = "1073741824"
+cpu = "Intel(R) Core(TM) i9-14900K"
+threads = 2
+args = ["cost", "method=dual1", "dir=4", "reps=1", "wp=WP-088"]
+work_package = "WP-088"
+patches = "scripts/enzyme/active_reduce.jl"
+julia = "1.13.3"
+gpu = "NVIDIA GeForce RTX 4080 SUPER"
+
+[versions]
+Enzyme = "0.13.221"
+ForwardDiff = "1.4.6"
+KernelAbstractions = "0.10.8"
+
+[inputs]
+"scripts/enzyme/trapped.jl" = "fb2aba489d7060f22021454748db45e3ced9dc71167e197c0c9695cbdfe4be91"
+"scripts/enzyme/common.jl" = "4702d96d795b727454dfe0193470a7e65928f4087ec5d3e0ab2a379fc3bbb741"
+"scripts/enzyme/contract.jl" = "aa7f9ae499087149890e41f81502851244e57c4c404a4a04090e6536450317ce"
+"scripts/optim/born2d_case.jl" = "5f89f434e7172d2c18a458aae814969096584de95ba704f5747c8366d2fc4a82"
+"scripts/optim/trapped2d_case.jl" = "618d15ba4a169abd58a6a71fbc6031bb075d245c0d254d0ee06e62526663b377"
+"scripts/enzyme/active_reduce.jl" = "37cf9f65d0beb5f8e7eef22e51b4adb5bdab168fb091318075ac27e5619d8a49"
+"Manifest.toml" = "f72c4d38e51eb6a56c87d4db796b202ac90a373a70ee2b8dc53fba928cd892b2"
