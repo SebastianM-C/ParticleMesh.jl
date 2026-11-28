@@ -1,0 +1,6 @@
+timeout = 21600
+category = "validation"
+outputs = ["scripts/runs/wp101-laws"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/resolution/gridppc.jl", "campaign", "laws", "scripts/runs/wp101-laws", "cpu"]
