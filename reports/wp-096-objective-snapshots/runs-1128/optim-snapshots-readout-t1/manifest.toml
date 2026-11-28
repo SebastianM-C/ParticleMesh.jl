@@ -1,0 +1,20 @@
+commit = "5fbe850423aaae9121afaf81e5099de2cb97bc5c"
+cpu = "Intel(R) Xeon(R) Processor @ 2.30GHz"
+dirty = false
+julia = "1.13.4"
+mode = "readout"
+run_id = "optim-snapshots-readout-t1"
+threads = 1
+updated = "2026-11-28T17:48:06.997Z"
+
+[inputs]
+"/home/user/ParticleMesh.jl/Manifest.toml" = "sha256:aadc32b8e2465432b27bfa883c133a800a4b268afe137fc27e6d7bbe935622bd"
+"/home/user/ParticleMesh.jl/scripts/Manifest.toml" = "sha256:b981310739a837ed2486cebbadd80e918189b2362b8104b46df79fafefe7f4d2"
+"/home/user/ParticleMesh.jl/scripts/optim/slab.jl" = "sha256:d61482727d33c97e36838cdb2c735f298559cb1585312bf6d677800d104eb1f4"
+"/home/user/ParticleMesh.jl/scripts/optim/snapshots.jl" = "sha256:35daac130b5df902f627fecccfed120e98144f18cd36060ac0fae2dd7efe683b"
+"/home/user/ParticleMesh.jl/scripts/optim/wake2d_case.jl" = "sha256:335a1b4279f2388876e2fcd3ad8b6749f0146c926a59ad0a74e533bfb7efec31"
+"/home/user/ParticleMesh.jl/scripts/optim/witness2d_case.jl" = "sha256:bf37d9b4018a0f38156592800820eaad2cb6d99d536286f3dda54bbb7b73b6e9"
+
+[parameters]
+focus = 112.96457420993261
+tau = 7.742271854441553

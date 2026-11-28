@@ -1,0 +1,17 @@
+branch = "runs/wp096-cpu-xeon-main"
+commit = "5b405768a91b50fcf1df6e2058ae2615d27ddcf9"
+
+[[files]]
+path = "scripts/runs/deposition-bench2d-cpu-20261128T161211/bench2d.json"
+bytes = 32939
+sha256 = "04f31511a79a399aac41ef65f0adef2e8a63263dbbd038c5496896440ac5a425"
+
+[[files]]
+path = "scripts/runs/deposition-bench2d-cpu-20261128T161211/manifest.toml"
+bytes = 7525
+sha256 = "287fad68276f3162bb4ca783833e5459098d1deaeadb27964fef68504237e22d"
+
+[[files]]
+path = "scripts/runs/deposition-bench2d-cpu-20261128T161211/tables.md"
+bytes = 5791
+sha256 = "84e7715c80454eb3a05156a8bd264a014c2ca17cb8bdbba2df2ac5c8ca77c081"

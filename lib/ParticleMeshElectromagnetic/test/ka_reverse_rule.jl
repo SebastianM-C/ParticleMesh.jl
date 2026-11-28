@@ -93,9 +93,8 @@ end
     # not installed here: the manifest says so
     @test KARule.ka_rule_manifest()["installed"] == false
     # no driver chooses a file through an environment variable any more
-    # (spike/trapped_pieces.jl is WP-088's probe, which that thread moves to scripts/enzyme/probes/ and switches)
     for (dir, _, files) in walkdir(joinpath(REPO, "scripts", "enzyme")), f in joinpath.(dir, files)
-        endswith(f, r"\.(jl|sh)") && f != KA_RULE_FILE && !endswith(f, joinpath("spike", "trapped_pieces.jl")) || continue
+        endswith(f, r"\.(jl|sh)") && f != KA_RULE_FILE || continue
         @test !occursin("PM_ENZYME_PATCH", read(f, String))
     end
 end
