@@ -15,7 +15,23 @@ mkpath(out)
 stamp() = Dates.format(now(UTC), "HH:MM:SS")
 say(s) = (println("[", stamp(), "] ", s); flush(stdout))
 cd(W)
-write(joinpath(out, "commit.txt"), read(`git rev-parse HEAD`, String), read(`git log --oneline -3`, String))
+# a queue may clear PATH: git and timeout are optional; the commit is then read from .git
+git = Sys.which("git")
+head = git === nothing ? nothing : strip(read(ignorestatus(`$git rev-parse HEAD`), String))
+if head === nothing || isempty(head)
+    g = isdir(joinpath(W, ".git")) ? joinpath(W, ".git") : joinpath(W, strip(last(split(read(joinpath(W, ".git"), String), "gitdir:"))))
+    head = strip(read(joinpath(g, "HEAD"), String))
+    if startswith(head, "ref: ")
+        ref = head[6:end]
+        common = isfile(joinpath(g, "commondir")) ? normpath(joinpath(g, strip(read(joinpath(g, "commondir"), String)))) : g
+        f = [joinpath(d, ref) for d in (g, common) if isfile(joinpath(d, ref))]
+        packed = joinpath(common, "packed-refs")
+        hits = isfile(packed) ? [first(split(l)) for l in eachline(packed) if endswith(l, " " * ref)] : String[]
+        head = !isempty(f) ? strip(read(f[1], String)) : !isempty(hits) ? hits[1] : head
+    end
+end
+write(joinpath(out, "commit.txt"), head, "\n")
+tmo = Sys.which("timeout")
 smi = Sys.which("nvidia-smi")
 smi === nothing || write(joinpath(out, "nvidia-smi-start.txt"), read(ignorestatus(`$smi`), String))
 if get(ARGS, 3, "") == "instantiate"
@@ -40,7 +56,8 @@ for (i, r) in enumerate(runs)
     say(r)
     smiproc = smi === nothing ? nothing :
               run(pipeline(`$smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader -lms 500`; stdout = joinpath(out, "$name.smi.csv")); wait = false)
-    cmd = addenv(`timeout 5400 julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/$(rest[1]) $(rest[2:end])`, merge(env, vars))
+    jl = `$(Base.julia_cmd()[1]) --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/$(rest[1]) $(rest[2:end])`
+    cmd = addenv(tmo === nothing ? jl : `$tmo 5400 $jl`, merge(env, vars))
     p = open(io -> run(pipeline(ignorestatus(cmd); stdout = io, stderr = io)), joinpath(out, "$name.log"), "w")
     say("$r: exit $(p.exitcode)")
     smiproc === nothing || kill(smiproc)
