@@ -133,9 +133,9 @@ function check(::Type{T}, N; n, ppc, tol) where {T}
             report("$label patch in registers, cell binning, straight-line stencil, 2 planes per launch: same bits", !all(map(same, c, b)), false)
         end
     end
-    for (name, a) in variants
+    for (k, (name, a)) in enumerate(variants)
         report("$label $name: continuity", continuity_residual(a, s, shape, st, grid, dt), tol)
-        report("$label $name: against $(N == 2 ? "the engine" : variants[1][1])", field_difference(a, ref), tol)
+        (N == 2 || k > 1) && report("$label $name: against $(N == 2 ? "the engine" : variants[1][1])", field_difference(a, ref), tol)   # at N = 3 the first variant is the reference
     end
     return nothing
 end

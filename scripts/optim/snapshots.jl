@@ -45,11 +45,12 @@ end
 
 sig(x; n = 4) = x isa AbstractArray ? map(v -> sig(v; n), x) : (isfinite(x) ? round(Float64(x); sigdigits = n) : nothing)
 
-"A matrix as bytes: 0 … 254 linear between lo and hi, 255 for a missing value; base64, column-major."
+"A value as a byte: 0 … 254 linear between lo and hi, rounded and clamped, 255 for a missing value."
+byte8(v, lo, hi) = isfinite(v) ? UInt8(clamp(round(Int, 254 * (v - lo) / (hi - lo)), 0, 254)) : 0xff
+
+"A matrix as bytes (`byte8`), base64, column-major."
 function bytes(M, lo, hi)
-    b = map(M) do v
-        isfinite(v) ? UInt8(clamp(round(Int, 254 * (v - lo) / (hi - lo)), 0, 254)) : 0xff
-    end
+    b = map(v -> byte8(v, lo, hi), M)
     return Dict{String,Any}("n" => collect(size(M)), "lo" => lo, "hi" => hi, "b64" => base64encode(vec(b)))
 end
 
@@ -347,7 +348,7 @@ Blobs() = Blobs(Dict{String,Vector{UInt8}}(), Dict{String,Any}())
 
 "Append `M` to the blob `key` as bytes, 0 … 254 linear between lo and hi (255 for a missing value)."
 function put8!(b::Blobs, key, M, lo, hi)
-    append!(get!(b.data, key, UInt8[]), (isfinite(x) ? UInt8(clamp(round(Int, 254 * (x - lo) / (hi - lo)), 0, 254)) : 0xff for x in M))
+    append!(get!(b.data, key, UInt8[]), (byte8(x, lo, hi) for x in M))
     e = get!(b.index, key, Dict{String,Any}("type" => "u8", "n" => collect(size(M)), "lo" => lo, "hi" => hi, "frames" => 0))
     e["frames"] += 1
     return b
@@ -437,7 +438,7 @@ function frames_mode(which, tag)
         st, p, b, meta = record_frames(prob, CASE.density, 60.0:3.0:255.0; sx = 2, sy = 2, half = 24, exr = 0.6, eyr = 1.3, ppl)
         merge!(meta, Dict{String,Any}("tau" => τ, "focus" => focus, "density" => CASE.density, "dx" => 2h, "dy" => 2 * dy_cells * h))
     elseif which == "witness"
-        τ, n0, c = 4.935566813273559, 0.07200235514790519, 36.55596361907769
+        τ, n0, c = SENS_P0[2], SENS_P0[7], SENS_P0[11]                # WP-052's optimum
         dir = out_dir(tag, "frames-witness", Dict{String,Any}("tau" => τ, "density" => n0, "center" => c))
         prob = witness_problem(τ, n0, c)
         dt = Float64(prob.dt)
@@ -550,6 +551,40 @@ end
 
 const RECORDED = joinpath(REPO, "reports")
 reldiff(a, b) = abs(a - b) / max(abs(b), floatmin(Float64))
+
+"The numbers of a run's JSON as path => value, without its timings (keys with \"seconds\")."
+function leaves(x, path = "", out = Dict{String,Float64}())
+    if x isa AbstractDict
+        foreach(((k, v),) -> occursin("seconds", k) || leaves(v, "$path/$k", out), x)
+    elseif x isa AbstractVector
+        foreach(((i, v),) -> leaves(v, "$path[$i]", out), enumerate(x))
+    elseif x isa Real && !(x isa Bool)
+        out[path] = Float64(x)
+    end
+    return out
+end
+
+"""
+A rerun against an earlier run of the same mode: how many of the numbers both hold have the same
+bits, and their largest difference relative to the largest magnitude of its array (the entries
+of a path that differ only in their indices: a lineout, a gradient), so that a value near zero in
+a lineout counts by the lineout's scale.
+"""
+function rerun_difference(a, b)
+    la, lb = leaves(a), leaves(b)
+    common = collect(intersect(keys(la), keys(lb)))
+    isempty(common) && error("table: the two runs hold no number in common")
+    array(k) = replace(k, r"\[\d+\]" => "[]")
+    scale = Dict{String,Float64}()
+    foreach(k -> scale[array(k)] = max(get(scale, array(k), 0.0), abs(la[k])), common)
+    rel(k) = isequal(la[k], lb[k]) ? 0.0 : abs(la[k] - lb[k]) / max(scale[array(k)], floatmin(Float64))
+    return count(k -> isequal(la[k], lb[k]), common), length(common), maximum(rel, common)
+end
+
+backend_key(r) = (r["ppl"], r["dy_cells"], r["type"], r["kind"], r["mode"])
+run_time(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["updated"]
+run_commit(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["commit"]
+run_cpu(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["cpu"]
 g3(x; n = 3) = x === nothing ? "" : x isa Bool ? string(x) : x isa Integer ? string(x) : string(round(Float64(x); sigdigits = n))
 g6(x) = g3(x; n = 6)
 
@@ -603,9 +638,15 @@ function table_mode(dirs)
         push!(get!(wakes, (w["ppl"], w["dy_cells"]), Any[]), (d, w))
     end
     for (_, ws) in sort(collect(wakes); by = first)
-        d = join((basename(normpath(x[1])) for x in ws), ", ")
+        sort!(ws; by = x -> run_time(x[1]))
+        firsts = Dict{Float64,Any}()                                     # a τ that a later run repeats is a rerun (below), not another point
+        for x in ws, p in x[2]["tau_scan"]
+            haskey(firsts, p["tau"]) || (firsts[p["tau"]] = (x[1], p))
+        end
+        used = unique(first(v) for v in values(firsts))
+        d = join(sort([basename(normpath(x[1])) for x in ws if x[1] in used]), ", ")
         w = ws[1][2]
-        sc = sort(reduce(vcat, (x[2]["tau_scan"] for x in ws)); by = p -> p["tau"])
+        sc = sort([last(v) for v in values(firsts)]; by = p -> p["tau"])
         best = sc[argmax([p["J_slab"] for p in sc])]
         row("slab J over $(length(sc)) durations τ at λ₀/$(w["ppl"]), Δy = $(w["dy_cells"])Δx: the largest", d, "$(g6(best["J_slab"])) at τ = $(round(best["tau"]; digits = 3))",
             "WP-051's optimum τ = $(round(w["tau0"]; digits = 3))", g3(reldiff(best["tau"], w["tau0"])))
@@ -628,7 +669,7 @@ function table_mode(dirs)
         p = only(q for q in w["fixed_energy"] if q["tau"] == 4.9356 && q["density"] == 0.072)
         row("witness gain at τ = 4.9356, n₀ = 0.072, centre 36.5", d, g6(p["J_at_36.5"]), "WP-052's $(g6(J52)) at its optimum", g3(reldiff(p["J_at_36.5"], J52)))
     end
-    for d in get(runs, "sensitivity", String[])
+    for d in first(sort(get(runs, "sensitivity", String[]); by = run_time), 1)   # a later run is a rerun (below)
         s = JSON.parsefile(joinpath(d, "sensitivity.json"))
         row("sensitivity: J of the rebuilt case against the case's own J", d, g6(s["J0"]), g6(s["J_case"]), g3(reldiff(s["J0"], s["J_case"])))
         gmax = maximum(abs, s["grad_z"])
@@ -644,17 +685,33 @@ function table_mode(dirs)
     cpu = get(runs, "backend-cpu", String[])
     gpu = get(runs, "backend-cuda", String[])
     if !isempty(cpu) && !isempty(gpu)
-        key(r) = (r["ppl"], r["dy_cells"], r["type"], r["kind"], r["mode"])
-        C = Dict(key(r) => r for r in JSON.parsefile(joinpath(cpu[1], "backend-cpu.json"))["runs"] if haskey(r, "J"))
+        C = Dict(backend_key(r) => r for r in JSON.parsefile(joinpath(cpu[1], "backend-cpu.json"))["runs"] if haskey(r, "J"))
         G = JSON.parsefile(joinpath(gpu[1], "backend-cuda.json"))
         for r in G["runs"]
-            haskey(r, "J") && haskey(C, key(r)) || continue
-            c = C[key(r)]
+            haskey(r, "J") && haskey(C, backend_key(r)) || continue
+            c = C[backend_key(r)]
             dg = r["kind"] == "gradient" ? maximum(abs.(r["grad"] .- c["grad"])) / maximum(abs, c["grad"]) : nothing
             row("WP-045's J at λ₀/$(r["ppl"]), Δy = $(r["dy_cells"])Δx, $(r["type"]), $(r["kind"]), $(r["mode"]): GPU against CPU" *
                 (dg === nothing ? "" : " (gradient: $(g3(dg)))"), gpu[1], "$(g6(r["J"])), $(g3(c["seconds"] / r["seconds"]))× faster",
                 g6(c["J"]), g3(reldiff(r["J"], c["J"])))
         end
+    end
+    # reruns: a later run of a mode against its earliest run at another commit, on the numbers both hold
+    for (m, ds) in sort(collect(runs); by = first), d in sort(ds; by = run_time)[2:end]
+        d0 = first(sort(ds; by = run_time))
+        run_commit(d) == run_commit(d0) && continue
+        file = only(filter(f -> endswith(f, ".json"), readdir(d)))
+        a, b = JSON.parsefile(joinpath(d0, file)), JSON.parsefile(joinpath(d, file))
+        if m == "wake"                                                   # the durations both runs hold
+            a, b = (Dict("tau_scan" => [p for p in x["tau_scan"] if any(q -> q["tau"] == p["tau"], y["tau_scan"])]) for (x, y) in ((a, b), (b, a)))
+        elseif startswith(m, "backend")                                  # the cases both runs hold, by what they are
+            A, B = (Dict(backend_key(r) => r for r in x["runs"]) for x in (a, b))
+            ks = sort(collect(intersect(keys(A), keys(B))); by = string)
+            a, b = [A[k] for k in ks], [B[k] for k in ks]
+        end
+        same, n, rel = rerun_difference(a, b)
+        row("rerun of $m at $(run_commit(d)[1:7]) on an $(run_cpu(d)), against $(run_commit(d0)[1:7]) on an $(run_cpu(d0)): numbers with the same bits",
+            d, "$same of $n", basename(normpath(d0)), g3(rel))
     end
     io = IOBuffer()
     println(io, "| Check | Run | Value | Against | Relative difference |")

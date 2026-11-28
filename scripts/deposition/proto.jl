@@ -310,10 +310,18 @@ end
 # One work item per tile of one colour (every second tile per axis, starting at 1 + colour): its
 # particles added straight into the fields. Tiles of one colour are 2S cells apart and write
 # S + reach nodes, so with S ≥ reach they share no node.
+
+"The tile of work item `I` of a colour's pass: every second tile per axis, starting at 1 + `colour`."
+@inline colour_tile(I, colour::NTuple{N,Int32}) where {N} = ntuple(d -> Int32(2) * (Int32(I[d]) - Int32(1)) + Int32(1) + colour[d], Val(N))
+
+"The colours of the 2^N passes over `nt` tiles per axis, each with the extent of its pass (a colour with no tile is left out)."
+colour_passes(nt::NTuple{N}) where {N} =
+    [(Int32.(c), ntuple(d -> length((1 + c[d]):2:nt[d]), Val(N))) for c in Iterators.product(ntuple(_ -> 0:1, Val(N))...) if all(d -> 1 + c[d] <= nt[d], 1:N)]
+
 @kernel function colour_flux_kernel!(Jx, Jy, Jz, s, @Const(seg_start), @Const(seg_stop), frame, shape, st, n::NTuple{N,Int32}, g::Int32,
                                      colour::NTuple{N,Int32}, sx, quantity_z, ::Val{S}) where {N,S}
     I = @index(Global, NTuple)
-    t = ntuple(d -> Int32(2) * (Int32(I[d]) - Int32(1)) + Int32(1) + colour[d], Val(N))
+    t = colour_tile(I, colour)
     lo = map(x -> (x - Int32(1)) * Int32(S) + Int32(1), t)
     tile_scatter!(GridSink(Jx, Jy, Jz, g), lo, Val(S), n, seg_start, seg_stop, frame, s, shape, st, sx, quantity_z)
 end
@@ -329,11 +337,9 @@ function deposit_coloured!(J, s, frame, shape, st::NTuple{N,PMC.Stagger}, grid, 
     S >= maximum(map(x -> Int(x[2] - x[1]), r)) || throw(ArgumentError("coloured tiles need S ≥ the flux reach (5 at order 2 on nodes), got $S"))
     backend = get_backend(s)
     nt = map(m -> cld(m, S), grid.n)
-    for colour in Iterators.product(ntuple(_ -> 0:1, Val(N))...)
-        range = ntuple(d -> length((1 + colour[d]):2:nt[d]), Val(N))
-        any(iszero, range) && continue
+    for (colour, range) in colour_passes(nt)
         launch(colour_flux_kernel!, backend, workgroupsize)(J..., s, seg_start, seg_stop, frame, shape, st, Int32.(grid.n), Int32(grid.g),
-                                                            Int32.(colour), sx, quantity_z, Val(S); ndrange = range)
+                                                            colour, sx, quantity_z, Val(S); ndrange = range)
     end
     return J
 end

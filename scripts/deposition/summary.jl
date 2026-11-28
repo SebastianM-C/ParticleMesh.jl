@@ -6,10 +6,11 @@
 # A claim is a ratio a/b of two rows of one run: the time of row `a` over the time of row `b`, on
 # the same state, element type and device, so a ratio above 1 means b is faster. A row name that
 # starts with "min:" is the least of the rows of that run whose names start with the rest. Only
-# rows of the same run are divided, never rows of two runs. The compact table gives, per claim,
-# device and kind of element type (floats or duals), the range of the ratio over the run's cases
-# (sizes, grids, element types) and over the runs; `--detail` prints every ratio with its run and
-# case instead, and `--detail=R,K` those of claims R and K.
+# rows of the same run are divided, never rows of two runs. The compact table lists the claims,
+# then gives per claim, day of the runs (from the run directory's name), device and kind of element
+# type (floats or duals) the range of the ratio over the runs' cases (sizes, grids, element
+# types); `--detail` prints every ratio with its run and case instead, and `--detail=R,K` those of
+# claims R and K.
 using JSON
 
 """
@@ -94,17 +95,25 @@ end
 
 fmt(x) = x >= 100 ? string(round(Int, x)) : x >= 10 ? string(round(x; digits = 1)) : string(round(x; digits = 2))
 
+"The day a run directory was made, from its name (`...-20261128T164306`), or \"\" if the name has none."
+run_date(run) = (m = match(r"(\d{4})(\d{2})(\d{2})T\d{6}", run); m === nothing ? "" : join(m.captures, "-"))
+
 function compact(rs)
     io = IOBuffer()
-    println(io, "| Claim | What the ratio is | Device | Ratio a/b | Cases | Runs |")
-    println(io, "|---|---|---|---|---|---|")
-    for c in CLAIMS, device in unique(r.device for r in rs), duals in (false, true)
-        sel = filter(r -> r.id == c.id && r.device == device && startswith(r.T, "Dual") == duals, rs)
+    for c in CLAIMS
+        any(r -> r.id == c.id, rs) && println(io, "- $(c.id): $(c.what)")
+    end
+    println(io)
+    println(io, "| Claim | Date | Device | Kind | Ratio a/b | Cases | Runs |")
+    println(io, "|---|---|---|---|---|---|---|")
+    days = sort(unique(run_date(r.run) for r in rs))
+    for c in CLAIMS, day in days, device in unique(r.device for r in rs), duals in (false, true)
+        sel = filter(r -> r.id == c.id && run_date(r.run) == day && r.device == device && startswith(r.T, "Dual") == duals, rs)
         isempty(sel) && continue
         lo, hi = extrema(r.ratio for r in sel)
         range = lo == hi ? fmt(lo) : "$(fmt(lo)) to $(fmt(hi))"
         cases = join(unique(r.case for r in sel), ", ") * "; " * join(unique(r.T for r in sel), ", ")
-        println(io, "| $(c.id) | $(c.what) | $device | $range | $cases | $(length(unique(r.run for r in sel))) |")
+        println(io, "| $(c.id) | $day | $device | $(duals ? "duals" : "floats") | $range | $cases | $(length(unique(r.run for r in sel))) |")
     end
     return String(take!(io))
 end
