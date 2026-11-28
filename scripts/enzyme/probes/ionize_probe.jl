@@ -18,6 +18,7 @@ let a = copy(ARGS)
 end
 ENV["PM_CHECK_CTX"] = "1"
 include(joinpath(@__DIR__, "trapped_pieces.jl"))
+using Random: Xoshiro
 
 host(x) = Array(x)
 st0 = deepcopy(st)
@@ -94,6 +95,40 @@ for P in variants
             summarize("adj e.w, other slots", adjew, ones(F, length(adjew)), .!bslot)
         end
         flush(stdout)
+    end
+    P === :ionize_k || continue
+    # random seeds on pending, emitted and the electrons' w at once (a wrong atom or slot shows
+    # here, not with seeds of ones): adj pending = r_emit + a.w r_ew(slot) on a birth, r_pend elsewhere
+    let s = deepcopy(st0), ds = Enzyme.make_zero(s), rng = Xoshiro(5)
+        r = Dict(k => (sh = pick(s, ds, PICKS[k])[2]; x = randn(rng, F, length(sh)); copyto!(sh, x); x) for k in (:pending, :emitted, :ew))
+        Enzyme.autodiff(set_runtime_activity(Reverse), piece!, Const, Duplicated(s, ds), Active(p), Const(kmid + 1), Const(Val(P)))
+        sync()
+        pend, adjaw = host(pick(s, ds, PICKS.pending)[2]), host(pick(s, ds, PICKS.aw)[2])
+        want = [born[i] ? r[:emitted][i] + aw[i] * r[:ew][slots[i]] : r[:pending][i] for i in eachindex(alive)]
+        wantaw = [born[i] ? ptot[i] * r[:ew][slots[i]] : 0.0f0 for i in eachindex(alive)]
+        println("  random seeds on pending, emitted, e.w")
+        summarize("adj pending, no birth", pend, want, nb)
+        summarize("adj pending, birth", pend, want, born)
+        summarize("adj a.w, alive", adjaw, wantaw, alive)
+    end
+    # a seed of ones on each other array of the ionization frame and on the fields, alone: none of
+    # them may reach pending, emitted or the atoms' w
+    let L0 = leaves(st0)
+        own = Set(pick(st0, Enzyme.make_zero(st0), f)[1] for f in values(PICKS))
+        keysx = sort!([k for k in keys(L0) if !(k in own) && (occursin("ionization", k) || occursin(r"\.fields\.[EB][xyz]$", k)) &&
+                       !occursin(".ws.", k) && !occursin("_ws.", k)])
+        println("  seeds of ones on each other array, alone ($(length(keysx)) arrays): adjoints reaching pending, emitted, a.w")
+        for k in keysx
+            s = deepcopy(st0); ds = Enzyme.make_zero(s)
+            fill!(leaves(ds)[k], 1)
+            Enzyme.autodiff(set_runtime_activity(Reverse), piece!, Const, Duplicated(s, ds), Active(p), Const(kmid + 1), Const(Val(P)))
+            sync()
+            ad = map(f -> host(pick(s, ds, f)[2]), (pending = PICKS.pending, emitted = PICKS.emitted, aw = PICKS.aw))
+            m(x, mask) = any(mask) ? maximum(abs, x[mask]) : 0.0
+            @printf("    %-58s pending birth %.3e no birth %.3e; emitted %.3e; a.w birth %.3e no birth %.3e\n", k,
+                    m(ad.pending, born), m(ad.pending, nb), m(ad.emitted, alive), m(ad.aw, born), m(ad.aw, nb))
+            flush(stdout)
+        end
     end
 end
 println("probe done")
