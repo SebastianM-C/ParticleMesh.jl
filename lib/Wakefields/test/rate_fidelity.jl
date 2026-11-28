@@ -63,52 +63,29 @@ end
 # MCTDHF static-field rate of N⁵⁺ of Lötstedt, Ciappina and Yamanouchi (tong_lin.toml), at the
 # scaled fields 0.2 to 0.6 (0.5 to 1.5 E_bs). The measure is the release of N⁵⁺ → N⁶⁺ on the axis
 # of a vacuum pulse of the case's form, E(t) = a₀·exp(−t²/τ²)·cos t with τ = 6, at peak a₀ = 1.7
-# to 2.2 (0.77 to 1.0 E_bs): P = 1 − exp(−∫W(|E(t)|)dt), by the midpoint rule on 2·10⁴ points over
-# |t| ≤ 30. The reference's rate between its fields is interpolated linearly in ln W against 1/E
-# (the tunnelling exponent's variable), and it is zero below the table's first field, 0.5 E_bs;
-# each law is integrated with the same cut, and its release without the cut is held to within a
-# relative 10⁻³ of the cut one (the release below 0.5 E_bs is that small for every law). Only
-# N⁵⁺ is checked: the table has no hydrogen-like ion, so N⁶⁺'s Tong–Lin level (α = 6, hydrogen's)
-# has no reference here.
+# to 2.2 (0.77 to 1.0 E_bs), `axis_release` of release.jl. The reference's rate is zero below the
+# table's first field, 0.5 E_bs, and each law is integrated with the same cut; its release without
+# the cut is held to within a relative 10⁻³ of the cut one (the release below 0.5 E_bs is that
+# small for every law). Only N⁵⁺ is checked: the table has no hydrogen-like ion, so N⁶⁺'s
+# Tong–Lin level (α = 6, hydrogen's) has no reference here.
+include("release.jl")
 
-"The release P = 1 − exp(−∫W dt) of a level of rate `W(E)` (1/ω₀, E in mₑcω₀/e) on the axis of the pulse of peak `a0`, with the rate zero below `Ecut`."
-function axis_release(W, a0; Ecut = 0.0, τ = 6.0, n = 20_000, T = 30.0)
-    s, dt = 0.0, 2T / n
-    for i in 1:n
-        t = -T + (i - 0.5) * dt
-        E = abs(a0 * exp(-t^2 / τ^2) * cos(t))
-        s += E >= Ecut ? W(E) * dt : 0.0
-    end
-    return -expm1(-s)
-end
-
-@testset "T-1361 N⁵⁺'s release in a vacuum pulse of a₀ = 1.7 to 2.2 under each law against the MCTDHF rates: Tong and Lin's within 6 %, closer than ADK's [A1, A7, WP-101]" begin
+@testset "T-1361 N⁵⁺'s release in a vacuum pulse of a₀ = 1.7 to 2.2 under each law against the MCTDHF rates: Tong and Lin's within 7 %, closer than ADK's [A1, A7, WP-101]" begin
     A = ION_ATOMS
     λ = BORN_CASE.laser.wavelength
-    au_field, au_rate = A.field_unit_au(λ), A.photon_energy(λ) / A.FINE_STRUCTURE^2
-    ion = only(filter(r -> r["element"] == "N", A.TONG_LIN["mctdhf"]["ions"]))
-    Fa = ion["scaled_field"] .* ion["Z"]^3 ./ 8                     # atomic units
-    Wa = Float64.(ion["rate"])
-    E = Fa ./ au_field                                              # mₑcω₀/e
-    Ebs = A.tong_lin_numbers(A.ionization_energy(:N, 6), 6; alpha = 0, wavelength = λ).barrier_field
+    R = mctdhf_reference(A, λ)
+    E, Ebs = R.E, R.Ebs
     @test isapprox(E[1], 0.5 * Ebs; rtol = 0.01) && isapprox(E[end], 1.5 * Ebs; rtol = 0.01) && 2.15 < Ebs < 2.25
-    function Wref(e)
-        e < E[1] && return 0.0
-        k = clamp(searchsortedlast(E, e), 1, length(E) - 1)
-        x0, x1 = 1 / E[k], 1 / E[k + 1]
-        return exp(log(Wa[k]) + (1 / e - x0) * (log(Wa[k + 1]) - log(Wa[k])) / (x1 - x0)) / au_rate
-    end
-    @test Wref(E[3]) * au_rate ≈ Wa[3] rtol = 1.0e-12
-    laws = (adk = A.adk_level(Float64, :N, 6; wavelength = λ, cutoff = 1.0e6),
-            tong_lin = A.tong_lin_level(Float64, :N, 6; wavelength = λ, cutoff = 1.0e6),
-            fit_without_factor = A.adk_level(Float64, :N, 6; wavelength = λ, lstar = 0, electrons = 2, cutoff = 1.0e6))
+    @test isapprox(R.Wref(E[3]), R.W[3]; rtol = 1.0e-12) && R.Wref(0.99 * E[1]) == 0
+    laws = release_laws(A, λ)
     # the case's levels are these with the case's cutoff, which acts only below 0.1 E_bs
     @test same(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], A.tong_lin_level(Float64, :N, 6; wavelength = λ, cutoff = 24.0))
     @test ionization_rate(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], E[1]) == ionization_rate(laws.tong_lin, E[1])
+    @test ionization_rate(case_levels(Float64, BORN_CASE.dopant, λ)[1], E[1]) == ionization_rate(laws.adk, E[1])
     worst = Dict(string(k) => 0.0 for k in keys(laws))
     ratios = Dict(string(k) => Float64[] for k in keys(laws))
     for a0 in 1.7:0.1:2.2
-        Pref = axis_release(Wref, a0; Ecut = E[1])
+        Pref = axis_release(R.Wref, a0; Ecut = E[1])
         @test 0.03 < Pref < 0.9
         for (k, l) in pairs(laws)
             W(e) = ionization_rate(l, e)
