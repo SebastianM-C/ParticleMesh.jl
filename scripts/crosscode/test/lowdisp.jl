@@ -1,8 +1,8 @@
 # Tests of the field solver dispersion study (scripts/lowdisp/lowdisp.jl, WP-095), included by runtests.jl.
 module LowDispTests
 
-using Test, SHA, JSON
-using ParticleMeshElectromagnetic: m4_wavenumber
+using Test, SHA, JSON, HDF5
+using ParticleMeshElectromagnetic: m4_wavenumber, CompensatedGather, Yee, M4
 include(joinpath(dirname(dirname(@__DIR__)), "lowdisp", "lowdisp.jl"))
 using .LowDisp
 const LD = LowDisp
@@ -66,6 +66,17 @@ const REPORT = joinpath(dirname(dirname(dirname(@__DIR__))), "reports", "wp-095-
         @test omega("Lehe", dx, dy, dx, k) ≈ k rtol = 1e-12
     end
     @test 1 - velocities("Yee", dx, dy, dty).vg > 1e-3
+    # Lehe's interior is stable over the whole scan, which stability_limit reports as its upper end
+    @test stability_limit("Lehe", dx, dy) == 1.2
+    # the time steps yee_error and m4_error state: 0.95 of the 2D and the 3D Courant limit
+    for ppl in (64, 128, 256)
+        h = 2π / ppl
+        dt3 = 0.95 / sqrt(1 / h^2 + 2 / (2h)^2)
+        y3 = LD.yee_error(ppl, 2, 3)
+        @test y3.dt_over_dx ≈ 0.95 / sqrt(1.5) rtol = 1e-14
+        @test y3.err / ((h^2 - dt3^2) / 8) ≈ 1 rtol = 3h^2
+    end
+    @test LD.m4_error(32, 2) == 1 - velocities("M4", dx, dy, dty).vg
 end
 
 @testset "T-1291 the run measures on closed forms: J, the probe's zeros and slopes [A7, WP-095]" begin
@@ -80,9 +91,10 @@ end
     @test o["weight_trapped"] ≈ 2 + 4 * 0.25 rtol = 1e-14
     @test o["mean_energy"] ≈ o["J"] / 3 rtol = 1e-14
     @test o["n_trapped"] == 2 && o["n"] == 3 && o["weight"] == 7 && o["ux_max"] == 8
+    @test o["neff"] ≈ o["J"]^2 / ((2 * (g[1] - 1))^2 + (4 * 0.25 * (g[2] - 1))^2) rtol = 1e-14
     @test objective(nothing, 0.0)["J"] == 0
-    # ParticleMesh's window back moves by whole cells from t = 108
-    @test LD.pm_back(100.0, 0.2) == 0 && LD.pm_back(108.0 + 1.03, 0.2) ≈ 1.0
+    # ParticleMesh's window back moves by whole cells from t = 108 (5.65 cells is 5)
+    @test LD.pm_back(100.0, 0.2) == 0 && LD.pm_back(108.0 + 1.03, 0.2) ≈ 1.0 && LD.pm_back(108.0 + 1.13, 0.2) ≈ 1.0
     # the zeros of sin on a grid are at multiples of π, to second order in the spacing
     x = collect(0.05:0.1:20.0)
     @test LD.crossings(x, sin.(x)) ≈ [π, 2π, 3π, 4π, 5π, 6π] atol = 2e-3
@@ -128,6 +140,11 @@ const RECORDED = (("8672ed60ab65a31e7258ca3057f22c14065348d8a69a87f07914fdb56c62
     for (h, (ppl, ny, solver, dt), kw) in RECORDED
         s, meta = namelist(ppl, ny, solver, dt; kw...)
         @test bytes2hex(sha256(s)) == h
+        # the meta.json the runs were summarized from
+        d = derived(ppl, ny, dt)
+        @test meta["dt"] == d.dt && meta["dx"] == d.dx && meta["dy"] == d.dy && meta["vacuum"] == get(kw, :vacuum, false)
+        @test meta["ppl"] == ppl && meta["nyfac"] == ny && meta["solver"] == solver && meta["dtmode"] == dt
+        haskey(kw, :a0scale) && @test meta["a0scale"] == kw.a0scale && meta["ionppc"] == collect(kw.ionppc) && meta["seed"] == kw.seed
     end
     @test_throws ArgumentError namelist(32, 2, "Spectral", "yee")
 end
@@ -147,6 +164,25 @@ end
     @test round((mean_J("M4-yee", "r16x1") - mean_J("Yee-yee", "r16x1")) / R; digits = 2) == 0.12
     pm(d) = res["pm_solver"][d]["J"] / res["pm"]["plain-r128x4"]["J"]
     @test round.((pm("lowdisp-pm-r32x2-Yee"), pm("lowdisp-pm-r32x2-M4"), pm("lowdisp-pm-r16x1-M4")); digits = 3) == (0.984, 1.046, 1.155)
+    # the summary's other numbers: Yee's laser error at λ₀/32 in 2D and 3D, the spectrum's mean k²,
+    # Smilei's J over ParticleMesh's at λ₀/32, the CPU reruns against the GPU campaign
+    r32(label) = only(r for r in res["regimes"][label] if r["ppl"] == 32)
+    @test r32("2D, Δy = 2Δx")["yee"] == LD.yee_error(32, 2).err
+    @test round(1e3 * r32("2D, Δy = 2Δx")["yee"]; digits = 2) == 1.35
+    @test round(1e3 * r32("3D, Δy = Δz = 2Δx")["yee"]; digits = 2) == 1.93
+    k2 = [v["k2_spectral"] for v in values(res["vacuum"])]
+    @test round(sum(k2) / length(k2); digits = 2) == 1.06
+    @test round(mean_J("Yee-yee", "r32x2") / res["pm"]["plain-r32x2"]["J"]; digits = 3) == 2.385
+    pairs = (("lowdisp-pm-r16x1-Yee", "compensated-r16x1"), ("lowdisp-pm-r32x2-Yee", "compensated-r32x2"),
+             ("lowdisp-pm-r48x3-Yee", "compensated-r48x3"), ("lowdisp-pm-r32x2-Yee-plain", "plain-r32x2"))
+    @test maximum(abs(res["pm_solver"][d]["J"] / res["pm"][k]["J"] - 1) for (d, k) in pairs) < 6e-15
+    # the relations as collected: the limits on these cells, the theory curves on Δy = 2Δx
+    @test res["stability"]["Yee"] ≈ 1 / sqrt(1.25) atol = 2e-5
+    @test res["stability"]["M4"] ≈ 1 / sqrt(1.25) atol = 2e-5
+    @test res["stability"]["Lehe"] == 1.2
+    h = 2π / 32
+    @test only(p for p in res["theory"]["Yee"] if p["ppl"] == 32)["one_minus_vg"] ≈ 1 - velocities("Yee", h, 2h, 0.95 / sqrt(1 / h^2 + 1 / (2h)^2)).vg rtol = 1e-12
+    @test res["pm_solver"]["lowdisp-pm-r32x2-M4"]["dt_over_dx"] ≈ 0.95 / sqrt(1.25) rtol = 1e-3
 end
 
 @testset "T-1294 the vacuum runs move as the stencils' relations say, within the slopes' spread [A7, WP-095]" begin
@@ -165,6 +201,158 @@ end
     # the relation at k = ω₀ alone misses Yee's coarsest run by more than twice its spread
     v = res["vacuum"]["lowdisp-vac-r16x1-Yee-yee"]
     @test abs(v["dv"] - (ref["vg_theory"] - v["vg_theory"])) > 2v["dv_spread"]
+end
+
+# A small Smilei run directory written by hand: meta.json, container.txt, an axis probe
+# (Probes0.h5: `positions` and one (points × [Ex, Ey, Bz, Rho]) dataset per output, with the
+# window's shift as `x_moved`), a field dump at t = 100 (Fields0.h5) and, for a plasma run, the
+# tracked particles at the last step. E_y is a pulse on a carrier of wavenumber 1, split Gaussian
+# (σ₁ behind its peak, σ₂ ahead), its peak at lab x = 50 + v t + a (t − 150)²; E_x is a line through
+# lab x = (t − 108) + 27 + 0.01 (t − 297), so the bucket zero moves in the window at a known rate.
+const SYN = (dt = 0.07, dx = 0.1, dy = 0.2, h = 0.05, σ1 = 6.0, σ2 = 4.0, v = 0.998, a = 2e-5, E0 = 0.1, nx = 20, ny = 10,
+             steps = 2162:36:4286)
+syn_shift(t) = SYN.dx * floor(max(0.0, t - 100) / SYN.dx)
+syn_x() = collect(0.0:SYN.h:180.0)
+syn_zero(t) = (t - 108) + 27 + 0.01 * (t - 297)
+function syn_fields(t)
+    x, xm = syn_x(), syn_shift(t)
+    c = 50 + SYN.v * t + SYN.a * (t - 150)^2 - xm
+    Ey = [exp(-(q - c)^2 / (2 * (q < c ? SYN.σ1 : SYN.σ2)^2)) * cos(q + xm) for q in x]
+    return x .+ xm .- syn_zero(t), Ey
+end
+
+function synthetic_run(dir; vacuum)
+    mkpath(dir)
+    meta = Dict{String,Any}("dt" => SYN.dt, "dx" => SYN.dx, "dy" => SYN.dy, "solver" => "Yee", "vacuum" => vacuum)
+    open(io -> JSON.print(io, meta), joinpath(dir, "meta.json"), "w")
+    write(joinpath(dir, "container.txt"), "run, 42 s\n")
+    x = syn_x()
+    h5open(joinpath(dir, "Probes0.h5"), "w") do f
+        f["positions"] = permutedims(hcat(x, fill(3.0, length(x))))
+        for s in SYN.steps
+            Ex, Ey = syn_fields(s * SYN.dt)
+            f[lpad(s, 10, '0')] = hcat(Ex, Ey, zeros(length(x)), zeros(length(x)))
+            attributes(f[lpad(s, 10, '0')])["x_moved"] = syn_shift(s * SYN.dt)
+        end
+    end
+    h5open(f -> (f["data/0000001429/Ey"] = fill(SYN.E0, SYN.nx, SYN.ny)), joinpath(dir, "Fields0.h5"), "w")
+    vacuum && return dir
+    # at the last step t = 300.02 ParticleMesh's window back is 1920 cells of 0.1 (one Δt earlier,
+    # 1919); one electron of each species sits in J's fade, so a back off by a cell changes J
+    s = last(SYN.steps)
+    for (file, sp, xw, px) in (("TrackParticlesDisordered_born.h5", "born", [30.0, 18.0, 5.0], [6.0, 4.5, 8.0]),
+                               ("TrackParticlesDisordered_electron.h5", "electron", [26.0, 15.0], [7.0, 9.0]))
+        h5open(joinpath(dir, file), "w") do f
+            g = "data/$(lpad(s, 10, '0'))/particles/$sp"
+            f["$g/position/x"] = xw .+ 192.0
+            f["$g/position/y"] = zeros(length(xw))
+            f["$g/momentum/x"] = px
+            f["$g/momentum/y"] = fill(0.5, length(xw))
+            f["$g/momentum/z"] = fill(0.25, length(xw))
+            f["$g/weight"] = fill(2.0, length(xw))
+        end
+    end
+    return dir
+end
+
+@testset "T-1295 a run's measures from its output files, on a run written by hand [A7, WP-095]" begin
+    mktempdir() do tmp
+        vac = synthetic_run(joinpath(tmp, "vac"); vacuum = true)
+        meta = JSON.parsefile(joinpath(vac, "meta.json"))
+        series = LD.probe_series(joinpath(vac, "Probes0.h5"), meta)
+        @test length(series) == length(SYN.steps)
+        for e in series
+            # the output's time is its step times Δt, the centroid E_y²'s in lab x
+            t = e["step"] * SYN.dt
+            @test e["t"] == t && e["x_moved"] == syn_shift(t)
+            x, Ey = syn_x(), syn_fields(t)[2]
+            @test e["centroid_lab"] ≈ sum((x .+ syn_shift(t)) .* Ey .^ 2) / sum(Ey .^ 2) rtol = 1e-13
+            # E_x's zero in ParticleMesh's window x; the 4-point running mean puts a line's zero
+            # half a probe spacing ahead
+            @test e["pm_back"] == LD.pm_back(t, SYN.dx)
+            @test e["Ex_zeros"] ≈ [syn_zero(t) - LD.pm_back(t, SYN.dx) + SYN.h / 2] rtol = 1e-12
+        end
+        # the bucket zero at t = 297, interpolated between the outputs either side, and its lab velocity
+        i = findlast(e -> e["t"] <= 297, series)
+        (t0, t1) = (series[i]["t"], series[i+1]["t"])
+        z(t) = syn_zero(t) - LD.pm_back(t, SYN.dx) + SYN.h / 2
+        @test LD.zero_at(series) ≈ z(t0) + (297 - t0) / (t1 - t0) * (z(t1) - z(t0)) rtol = 1e-12
+        @test LD.wake_fit(series) ≈ -0.01 rtol = 1e-9
+        s = LD.summarize(vac)
+        t = [e["t"] for e in series]
+        k = 150 .<= t .<= 290
+        @test s["v"] ≈ LD.line_fit(t[k], [e["centroid_lab"] for e in series[k]])[1] rtol = 1e-14
+        @test abs(s["v"] - LD.line_fit(t, [e["centroid_lab"] for e in series])[1]) > 1e-4
+        @test s["seconds"] == 42
+        # the field energy ½ΣE_y²ΔxΔy over the case's πa₀²wτ/8
+        @test s["calibration"] ≈ 0.5 * SYN.E0^2 * SYN.nx * SYN.ny * SYN.dx * SYN.dy / (π * 1.9^2 * 10 * 6 / 8) rtol = 1e-12
+        # a carrier of wavenumber 1 under a wide envelope: the spectrum's mean k² is near 1, and
+        # Yee's 1 − v_g, near k²(Δx² − Δt²)/8, follows it
+        @test abs(s["spectral"].k2 - 1) < 0.05
+        @test 1 - s["spectral"].vg ≈ (1 - velocities("Yee", SYN.dx, SYN.dy, SYN.dt).vg) * s["spectral"].k2 rtol = 5e-3
+
+        pl = synthetic_run(joinpath(tmp, "pl"); vacuum = false)
+        s = LD.summarize(pl)
+        @test s["t_end"] == last(SYN.steps) * SYN.dt
+        @test s["pm_back"] ≈ 192.0 rtol = 1e-14
+        P(xw, px) = Dict("x" => xw .+ 192.0, "px" => px, "py" => fill(0.5, length(xw)), "pz" => fill(0.25, length(xw)), "w" => fill(2.0, length(xw)))
+        Jb = objective(P([30.0, 18.0, 5.0], [6.0, 4.5, 8.0]), 192.0)["J"]
+        Je = objective(P([26.0, 15.0], [7.0, 9.0]), 192.0)["J"]
+        @test s["J_born"] ≈ Jb rtol = 1e-14
+        @test s["J_plasma"] ≈ Je rtol = 1e-14
+        @test s["J"] ≈ Jb + Je rtol = 1e-14
+        @test s["zback"] == LD.zero_at(s["series"])
+        @test s["wake"] ≈ -0.01 rtol = 1e-9
+    end
+end
+
+# Every number of the committed results.json, recomputed from the runs' outputs where they are in
+# scripts/runs/ (`scripts/rundata/run-data.sh fetch` of each published.toml under the report's
+# runs/, and runs/gridppc-gpu's two tarballs unpacked into scripts/runs/gridppc-gpu/{plain,cg}).
+function same(a, b; path = "")
+    if a isa AbstractDict
+        b isa AbstractDict && Set(keys(a)) == Set(keys(b)) || return [path * " keys"]
+        return reduce(vcat, [same(a[k], b[k]; path = path * "/" * k) for k in keys(a) if k != "seconds"]; init = String[])
+    elseif a isa AbstractVector
+        b isa AbstractVector && length(a) == length(b) || return [path * " length"]
+        return reduce(vcat, [same(a[i], b[i]; path = "$path[$i]") for i in eachindex(a)]; init = String[])
+    elseif a isa Real && b isa Real
+        return isapprox(a, b; rtol = 1e-9, atol = 1e-300) ? String[] : ["$path: $a ≠ $b"]
+    else
+        return isequal(a, b) ? String[] : ["$path: $a ≠ $b"]
+    end
+end
+
+@testset "T-1296 results.json is what lowdisp.jl recomputes from the run data [A7, WP-095]" begin
+    runs = joinpath(dirname(REPORT), "..", "scripts", "runs")
+    names = filter(d -> isdir(joinpath(REPORT, "runs", d)), readdir(joinpath(REPORT, "runs")))
+    have = isdir(joinpath(runs, "gridppc-gpu", "cg")) && all(d -> isdir(joinpath(runs, d)), names)
+    if have
+        res = JSON.parse(JSON.json(LD.collect_results(runs, joinpath(runs, "gridppc-gpu"))))
+        diff = same(JSON.parsefile(joinpath(REPORT, "results.json")), res)
+        isempty(diff) || println(join(first(diff, 20), "\n"))
+        @test isempty(diff)
+    else
+        println("T-1296 skipped: the run data of reports/wp-095-field-solver-dispersion/runs is not in scripts/runs/")
+    end
+end
+
+# pm_solver.jl's numerics: born_numerics's (Reference mode, its absorbers) with the solver and the
+# gather the run names
+module PMSolver
+include(joinpath(dirname(dirname(@__DIR__)), "lowdisp", "pm_solver.jl"))
+end
+
+@testset "T-1297 pm_solver.jl runs the case's numerics with the solver and the gather it names [A2, WP-095]" begin
+    for (solver, gather) in (("Yee", "compensated"), ("M4", "compensated"), ("M4", "plain")), (ppl, ny) in ((16, 1), (32, 2), (64, 4))
+        num = PMSolver.numerics(ppl, ny, solver, gather)
+        ref = PMSolver.born_numerics(ppl, ny; gather = gather == "compensated" ? CompensatedGather(; k = 1) : nothing)
+        @test num.solver isa (solver == "M4" ? M4 : Yee)
+        @test num.mode == ref.mode && num.absorber.cells == ref.absorber.cells && num.back_absorber.cells == ref.back_absorber.cells
+        @test gather == "plain" ? num.gather === nothing === ref.gather : num.gather.k == ref.gather.k == 1
+    end
+    @test_throws ErrorException PMSolver.numerics(32, 2, "Lehe", "plain")
+    @test_throws ErrorException PMSolver.numerics(32, 2, "Yee", "galerkin")
 end
 
 end # module

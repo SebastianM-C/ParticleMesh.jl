@@ -13,13 +13,23 @@ using JSON, RunManifests
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 
+"""
+The case's numerics at λ₀/`ppl` with `ny` rows per base row: `born_numerics`'s, Reference mode and
+its absorbers, with the field solver `solver_name` (Yee or M4) and the gather `gather_name`
+(compensated: `CompensatedGather(k = 1)`; plain: the grid's fields).
+"""
+function numerics(ppl, ny, solver_name, gather_name)
+    solver = solver_name == "M4" ? M4() : solver_name == "Yee" ? Yee() : error("solver: Yee or M4")
+    gather = gather_name == "compensated" ? CompensatedGather(; k = 1) : gather_name == "plain" ? nothing : error("gather: compensated or plain")
+    return EMNumerics(; mode = Reference(), solver, gather, absorber = PML(; cells = BCASE.pml_y * ny),
+                      back_absorber = PML(; cells = max(4, round(Int, BCASE.pml_x_wavelengths * ppl))))
+end
+
 function main(out, ppl, ny, solver_name, float, gather_name = "compensated")
     T = float == "Float32" ? Float32 : Float64
-    solver = solver_name == "M4" ? M4() : solver_name == "Yee" ? Yee() : error("solver: Yee or M4")
     x0 = TCASE.x0
     prob = trapped_problem(T.(x0)...; ppl, ny)
-    num = EMNumerics(; mode = Reference(), solver, gather = gather_name == "compensated" ? CompensatedGather(; k = 1) : gather_name == "plain" ? nothing : error("gather: compensated or plain"),
-                     absorber = PML(; cells = BCASE.pml_y * ny), back_absorber = PML(; cells = max(4, round(Int, BCASE.pml_x_wavelengths * ppl))))
+    num = numerics(ppl, ny, solver_name, gather_name)
     st = EMState(prob, num; record = (), backend = CPU())
     p = params(prob)
     initialize!(st, p)

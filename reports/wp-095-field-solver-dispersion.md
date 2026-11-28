@@ -7,7 +7,7 @@
 - ParticleMesh with the compensated gather: Yee is at 0.984 of its λ₀/128 J at λ₀/32. M4 overshoots to 1.046 there, and the overshoot falls only slowly with resolution (1.155, 1.046, 1.025, 1.017 at λ₀/16, 32, 48, 64). With the plain gather M4 helps (0.883 to 0.940 at λ₀/32). So M4 is not needed for this case at λ₀/32, and with the compensated gather as it stands it moves J away from the converged value.
 - At 1.8 to 3·10⁻³ n_c, Yee's laser group-velocity error at λ₀/32 (1.35·10⁻³ in 2D with Δy = 2Δx, 1.93·10⁻³ in 3D) is as large as the wake's physical phase-velocity deficit (0.9 to 1.5·10⁻³). That comes from the relations, checked here in vacuum only; no low-density run was made.
 - Smilei's Lehe diverges from Δt = 0.93 Δx in this setup (reruns at 0.90 to 1.0 Δx). The growth starts on the x_min boundary column near the transverse edges; the interior stencil is stable to Δt = Δx and beyond.
-- Smilei's J is 2.39 times ParticleMesh's at λ₀/32. WP-081 measured 2.28 between them, with ParticleMesh's envelope timed on the axis as here and Smilei's along the wavefront; the other 4.6 % is mostly this study's Smilei grid and calibration (J 5.57·10⁻² here, 5.37·10⁻² in WP-081).
+- Smilei's J is 2.385 times ParticleMesh's at λ₀/32. WP-081 measured 2.28 between them, with ParticleMesh's envelope timed on the axis as here and Smilei's along the wavefront; the other 4.6 % is mostly this study's Smilei grid and calibration (J 5.57·10⁻² here, 5.37·10⁻² in WP-081).
 
 | | |
 |---|---|

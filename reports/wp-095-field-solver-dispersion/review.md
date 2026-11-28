@@ -4,7 +4,7 @@ Reviewer: a fresh `numerics-reviewer` session (claude-opus-5-5), 2026-11-28, at 
 
 ## Findings and answers
 
-**B1. The WP-081 factor 2.37 is not in WP-081.** WP-081's `comparison.json` gives ParticleMesh with the axis-timed envelope over Smilei as 0.4386 on J_trapped (a factor 2.28); this study's factor is 5.570/2.335 = 2.39, and the remainder is mostly this study's Smilei grid and calibration (J 5.570 against WP-081's 5.373).
+**B1. The WP-081 factor 2.37 is not in WP-081.** WP-081's `comparison.json` gives ParticleMesh with the axis-timed envelope over Smilei as 0.4386 on J_trapped (a factor 2.28); this study's factor is 5.570/2.335 = 2.385, and the remainder is mostly this study's Smilei grid and calibration (J 5.570 against WP-081's 5.373).
 Answer: the summary now cites 2.28 and names the other 4.6 % and where it comes from.
 
 **B2. The vacuum agreement's tolerance was read off the data and nothing tested it; the plotted floor was a constant.** Sub-window fits show the centroids' offset decays over time and the run differences move by up to 2·10⁻⁴ at λ₀/16.
