@@ -1,14 +1,15 @@
 # The deposition study's claims as ratios of benchmark rows, from the run directories of
 # bench2d.jl and bench3d.jl (reports/wp-096-deposition-study.md pastes its output):
 #
-#   julia +1.13 --project=scripts scripts/deposition/summary.jl [--detail] <run directory>...
+#   julia +1.13 --project=scripts scripts/deposition/summary.jl [--detail[=<id>,...]] <run directory>...
 #
 # A claim is a ratio a/b of two rows of one run: the time of row `a` over the time of row `b`, on
 # the same state, element type and device, so a ratio above 1 means b is faster. A row name that
 # starts with "min:" is the least of the rows of that run whose names start with the rest. Only
-# rows of the same run are divided, never rows of two runs. The compact table gives, per claim and
-# device, the range of the ratio over the run's cases (sizes, grids, element types) and over the
-# runs; `--detail` prints every ratio with its run and case instead.
+# rows of the same run are divided, never rows of two runs. The compact table gives, per claim,
+# device and kind of element type (floats or duals), the range of the ratio over the run's cases
+# (sizes, grids, element types) and over the runs; `--detail` prints every ratio with its run and
+# case instead, and `--detail=R,K` those of claims R and K.
 using JSON
 
 """
@@ -62,13 +63,16 @@ function row_time(ms, name)
     return get(ms, name, nothing)
 end
 
-"The runs: one entry per run directory, with the device it ran on and its rows."
-function load_run(dir)
-    f = first(filter(p -> occursin(r"^bench[23]d\.json$", basename(p)), readdir(dir; join = true)))
-    j = JSON.parsefile(f)
-    device = j["gpu"] === nothing ? "$(j["cpu"]), $(j["threads"]) threads" : j["gpu"]
-    dim = basename(f) == "bench2d.json" ? 2 : 3
-    return (; run = basename(normpath(dir)), device, dim, rows = j["rows"], cpu = j["gpu"] === nothing)
+"The runs of a run directory: one entry per `bench2d.json` or `bench3d.json` in it, with the device it ran on and its rows."
+function load_runs(dir)
+    files = filter(p -> occursin(r"^bench[23]d\.json$", basename(p)), readdir(dir; join = true))
+    isempty(files) && error("summary.jl: no bench2d.json or bench3d.json in $dir")
+    return map(files) do f
+        j = JSON.parsefile(f)
+        device = j["gpu"] === nothing ? "$(j["cpu"]), $(j["threads"]) threads" : j["gpu"]
+        dim = basename(f) == "bench2d.json" ? 2 : 3
+        (; run = basename(normpath(dir)) * (length(files) > 1 ? "/$(basename(f))" : ""), device, dim, rows = j["rows"])
+    end
 end
 
 case_of(r, dim) = dim == 2 ? "size $(r["size"])" : join(r["cells"], "×") * ", $(r["ppc"]) per cell"
@@ -94,12 +98,12 @@ function compact(rs)
     io = IOBuffer()
     println(io, "| Claim | What the ratio is | Device | Ratio a/b | Cases | Runs |")
     println(io, "|---|---|---|---|---|---|")
-    for c in CLAIMS, device in unique(r.device for r in rs)
-        sel = filter(r -> r.id == c.id && r.device == device, rs)
+    for c in CLAIMS, device in unique(r.device for r in rs), duals in (false, true)
+        sel = filter(r -> r.id == c.id && r.device == device && startswith(r.T, "Dual") == duals, rs)
         isempty(sel) && continue
         lo, hi = extrema(r.ratio for r in sel)
         range = lo == hi ? fmt(lo) : "$(fmt(lo)) to $(fmt(hi))"
-        cases = join(unique("$(r.case) $(r.T)" for r in sel), "; ")
+        cases = join(unique(r.case for r in sel), ", ") * "; " * join(unique(r.T for r in sel), ", ")
         println(io, "| $(c.id) | $(c.what) | $device | $range | $cases | $(length(unique(r.run for r in sel))) |")
     end
     return String(take!(io))
@@ -116,12 +120,17 @@ function detail(rs)
 end
 
 function main(args)
-    full = "--detail" in args
-    dirs = filter(!=("--detail"), args)
+    opts = filter(startswith("--detail"), args)
+    dirs = filter(!startswith("--detail"), args)
     isempty(dirs) && error("summary.jl: name the run directories of bench2d.jl or bench3d.jl")
-    runs = map(load_run, dirs)
+    runs = reduce(vcat, map(load_runs, dirs))
     rs = ratios(runs)
-    print(full ? detail(rs) : compact(rs))
+    if isempty(opts)
+        print(compact(rs))
+    else
+        ids = occursin('=', only(opts)) ? split(split(only(opts), '=')[2], ',') : nothing
+        print(detail(ids === nothing ? rs : filter(r -> r.id in ids, rs)))
+    end
     return rs
 end
 
