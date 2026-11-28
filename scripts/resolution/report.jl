@@ -145,7 +145,10 @@ function limits(S)
     y = lim(getJ(S, v2id(64, 4, "yee", "compensated")), getJ(S, v2id(96, 6, "yee", "compensated")), 64, 96)
     p = lim(getJ(S, v2id(48, 3, "yee", "plain")), getJ(S, v2id(64, 4, "yee", "plain")), 48, 64)
     m = lim(getJ(S, v2id(64, 4, "m4", "compensated")), getJ(S, v2id(96, 6, "m4", "compensated")), 64, 96)
-    return (; baseline = y, plain = p, m4 = m)
+    ord(ps, solver) = (js = [getJ(S, v2id(q, DIAG[q], solver, "compensated")) for q in ps];
+                       any(isnothing, js) ? nothing : observed_order(js..., ps...))
+    return (; baseline = y, plain = p, m4 = m, order = ord((48, 64, 96), "yee"), order_coarse = ord((32, 48, 64), "yee"),
+            order_m4 = ord((48, 64, 96), "m4"))
 end
 
 "The elasticities d ln J / d ln xᵢ of a gradient run in (duration, waist, focus, density)."
@@ -275,9 +278,12 @@ per grid of `COLUMNS`, "–" where no run exists.
 function table(S)
     L = limits(S)
     f(v) = v === nothing ? "–" : @sprintf("%.6f", v)
+    g(v) = v === nothing ? "–" : @sprintf("%.2f", v)
     io = IOBuffer()
     println(io, "J∞ = ", f(L.baseline), " (Yee, compensated gather, λ₀/64 and λ₀/96); the same limit of M4 with the compensated gather: ", f(L.m4),
-            "; of Yee with the grid's fields (λ₀/48 and λ₀/64): ", f(L.plain), ".")
+            "; of Yee with the grid's fields (λ₀/48 and λ₀/64): ", f(L.plain), ". The observed order of the baseline is ", g(L.order),
+            " from λ₀/48, /64 and /96 and ", g(L.order_coarse), " from λ₀/32, /48 and /64; of M4 with the compensated gather ",
+            g(L.order_m4), " from λ₀/48, /64 and /96.")
     println(io)
     println(io, "| row | unit | ", join(("λ₀/$p" for p in COLUMNS), " | "), " |")
     println(io, "|---|---|", repeat("---|", length(COLUMNS)))

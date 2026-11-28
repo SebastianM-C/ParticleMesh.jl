@@ -1,0 +1,57 @@
+branch = "runs/wp094-pshape-cpu"
+commit = "004c32cb6a2b4637fc994adb88dffcb9db0eed61"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/jobs.json"
+bytes = 1302
+sha256 = "0a78eb6ff21cb8058b61583a81c1897cad431d13becc0e6ea9893a38dd71ce3e"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/manifest.toml"
+bytes = 6022
+sha256 = "4e43016b956ec5ea3f67b4f3917f055a02e80067dd81904db0263947974b2211"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r16x1-cubic-comp.json"
+bytes = 72539
+sha256 = "a8b79fe1e06ae6da21fbcdc51a61c83627e084b6ddc8add7f035225f9e2e1845"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r16x1-cubic-grad.json"
+bytes = 2350
+sha256 = "a1e94c7215666348d64d9e1acf08e189f169843386e1a8eca2c05d86a03dd9ed"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r16x1-cubic.json"
+bytes = 72486
+sha256 = "e44f359338181fd6a15d8516838f65e088c400d22d4f9e9e545f5a173c809390"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r24x1-cubic-comp.json"
+bytes = 76601
+sha256 = "baa2c50660126f9528a3a233e946c87cc620674df7d75ded272d22593610f2e9"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r24x1-cubic-grad.json"
+bytes = 2379
+sha256 = "492c4d69d55bc6a4e7fe9df374c5a8eea988fd57e104756d550ba1f7c2138812"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r24x1-cubic.json"
+bytes = 76627
+sha256 = "bc579f066ce5c9d1e7e5ea03e944a1a202aa47a693af62083ca2207487310519"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r32x2-cubic-comp.json"
+bytes = 80339
+sha256 = "36637273c07bb81874567fef896bf0146a926c7c4a1a8962b66e2c38f0664e15"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r32x2-cubic-grad.json"
+bytes = 2383
+sha256 = "72bef8e4c1c3bafead7ae85c1f3e8e9dcc389d5a7e9439c8e2627b78f2036cd6"
+
+[[files]]
+path = "scripts/runs/wp094-cpu/pshape-cpu/shape/shape-r32x2-cubic.json"
+bytes = 80266
+sha256 = "bbc561b143b6bf52ceb39b4c1b26c90913662f7085c27d89206f59428c6a758c"
