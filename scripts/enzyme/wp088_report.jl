@@ -15,7 +15,7 @@ short(c) = c[1:8]
 reldiff(a, b) = abs(a - b) / max(abs(a), abs(b))
 
 names = ("dJ/dτ", "dJ/dw", "dJ/dfocus", "dJ/dn")
-rows = []        # (label, card, commit, gradient, is reference)
+rows = []        # (label, card, commit, gradient, J of the run's primal)
 for (d, sub) in ((joinpath(root, "5090", "wp088-5090"), ""), (joinpath(root, "4080", "wp088-4080-b", "runs"), ""), (joinpath(root, "4080", "wp088-4080", "runs"), ""))
     isdir(d) || continue
     for r in runs(d)
@@ -23,12 +23,12 @@ for (d, sub) in ((joinpath(root, "5090", "wp088-5090"), ""), (joinpath(root, "40
         if haskey(x, "gradient_reverse")
             c = x["case"]
             label = "reverse, C = $(c["checkpoint_every"]), $(c["steps_per_call"]) step(s) per call, $(c["checkpoint_memory"]) checkpoints"
-            push!(rows, (label, card(m), short(m["commit"]), x["gradient_reverse"]))
-            push!(rows, ("Dual{4} (same process)", card(m), short(m["commit"]), x["gradient_dual4"]))
+            push!(rows, (label, card(m), short(m["commit"]), x["gradient_reverse"], x["J"]))
+            push!(rows, ("Dual{4} (same process)", card(m), short(m["commit"]), x["gradient_dual4"], x["J_dual"]))
         elseif get(x, "method", "") == "dual1"
             j = findfirst(==(x["dual1_parameter"]), ("duration", "waist", "focus", "density"))
             g = fill(NaN, 4); g[j] = x["rows"][end]["gradient"][1]
-            push!(rows, ("Dual{1} in the $(x["dual1_parameter"])", card(m), short(m["commit"]), g))
+            push!(rows, ("Dual{1} in the $(x["dual1_parameter"])", card(m), short(m["commit"]), g, x["rows"][end]["J"]))
         end
     end
 end
@@ -37,18 +37,19 @@ d1 = [r for r in rows if startswith(r[1], "Dual{1}")]
 rows = [r for r in rows if !startswith(r[1], "Dual{1}")]
 if !isempty(d1)
     g = [something(findfirst(!isnan, [r[4][j] for r in d1]) |> (i -> i === nothing ? nothing : d1[i][4][j]), NaN) for j in 1:4]
-    push!(rows, ("Dual{1}, one run per parameter", d1[1][2], d1[1][3], g))
+    allequal(r[5] for r in d1) || error("the Dual{1} runs differ in J")
+    push!(rows, ("Dual{1}, one run per parameter", d1[1][2], d1[1][3], g, d1[1][5]))
 end
 # the Dual{4} rows of one card agree with each other bitwise; keep one per card and commit
 seen = Set{Tuple}()
 rows = [r for r in rows if !startswith(r[1], "Dual{4}") || (k = (r[2], r[3], r[4]); k in seen ? false : (push!(seen, k); true))]
 ref = isempty(d1) ? nothing : rows[end][4]
-println(out, "| gradient | card | commit | ", join(names, " | "), " | largest relative difference from Dual{1} (w, focus, n) |")
-println(out, "|---|---|---|", repeat("---|", length(names) + 1))
-for (label, c, commit, g) in rows
+println(out, "| gradient | card | commit | J of the run's primal | ", join(names, " | "), " | largest relative difference from Dual{1} (w, focus, n) |")
+println(out, "|---|---|---|---|", repeat("---|", length(names) + 1))
+for (label, c, commit, g, J) in rows
     cells = [isnan(v) ? "" : @sprintf("%.6e", v) for v in g]
     d = ref === nothing || startswith(label, "Dual{1}") ? "" : @sprintf("%.1e", maximum(reldiff(g[j], ref[j]) for j in 2:4 if !isnan(ref[j])))
-    println(out, "| $label | $c | $commit | ", join(cells, " | "), " | $d |")
+    println(out, "| $label | $c | $commit | ", @sprintf("%.10f", J), " | ", join(cells, " | "), " | $d |")
 end
 
 println(out)
