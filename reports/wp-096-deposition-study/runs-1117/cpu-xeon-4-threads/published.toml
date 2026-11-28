@@ -1,0 +1,92 @@
+branch = "runs/deposition-deep-dive-1117"
+commit = "e2641e34032e81350c6445557c7d7dc1b7924f88"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010248/bench2d.json"
+bytes = 9893
+sha256 = "aaa5693988e0996f652015779cd6ac2b998f28ac2c78e835c13058c7627cc14b"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010248/manifest.toml"
+bytes = 5363
+sha256 = "be6749fd777d3aba20cf094f4a9a885ac8109b11a6426c985a6de86d71cbb078"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010248/tables.md"
+bytes = 1678
+sha256 = "2c01a99e6a3d1e32ca4df89c314bbe65badc6a81930ec5f0d0bace87ba0806ac"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010941/bench2d.json"
+bytes = 9927
+sha256 = "610821042fc9a8e88b596a432fa99581e90b5c795b10dc9d3a790367923c8999"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010941/manifest.toml"
+bytes = 5363
+sha256 = "a1f9a25208a18f30030efea0bc1be530afda4c7e2c0ab5a5e1e61d641224a62b"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T010941/tables.md"
+bytes = 1682
+sha256 = "f1d7c7709811888f52c5d33125677d69826be1ca1cb28f13968cb247ab21e4d9"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T015748/bench2d.json"
+bytes = 7336
+sha256 = "f51ce1aa164cbdecc00ff1663016d5887d49b5cb402888dc2f67ad5aad10de18"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T015748/manifest.toml"
+bytes = 5489
+sha256 = "f29851e2ae45720cf5f9a6ff67e982d730fd6acc0f5f9c7781d6ffd6a13b6490"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench2d-cpu-20261117T015748/tables.md"
+bytes = 1292
+sha256 = "56a7b68fbe58b0415f8070b15711de8b1d2336161eebc56f248bbc27f98df031"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T010722/bench3d.json"
+bytes = 4712
+sha256 = "e98fc7c9babf4e0307475f8d3f62da4832b6aeeb0cbbb395ab05464de3273517"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T010722/manifest.toml"
+bytes = 5234
+sha256 = "46e6d013b7aeab94401626ab8cff221583cdada2616d9587b4bfda5d7f3a57c5"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T010722/tables.md"
+bytes = 1202
+sha256 = "62f7b0df709d3e03e52185ec549ec42495243e1756627d1f5629b66e630b2071"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T015532/bench3d.json"
+bytes = 4468
+sha256 = "7f18a34c07a727e66023129ae9cd5b4aeacb6e635a9b08a4e558f4a93e0d9c9a"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T015532/manifest.toml"
+bytes = 5356
+sha256 = "64b37c66cedf29036a62db6fae7bed938d971eb4b6da84786df9ad53943d5a4d"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/deposition-bench3d-cpu-20261117T015532/tables.md"
+bytes = 1288
+sha256 = "284c86c812f867de5421a3967cdda956eec8e18b6d3011c57a166acf3233e6b9"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/optim-step-timing-cpu-20261117T004048/manifest.toml"
+bytes = 5140
+sha256 = "42cdc270534ec2e2490b3972da5c59f6ea9071cfa2dcdf3b25ed6c811d9fbd54"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/optim-step-timing-cpu-20261117T004048/step_timing.json"
+bytes = 6048
+sha256 = "4a25a06164d87da2464ddffd881f9308cdfd46f92028dbd0d8ff2ea8f8155a19"
+
+[[files]]
+path = "scripts/runs/deposition-cpu-xeon-4-threads/optim-step-timing-cpu-20261117T004048/tables.md"
+bytes = 1834
+sha256 = "a6a12172fd4b1cfaf6a324eaf1eec5f46fa505efe871222b5869d5dc0ac7c61d"

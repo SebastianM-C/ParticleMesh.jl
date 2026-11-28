@@ -1,0 +1,16 @@
+# Review of `reports/wp-096-deposition-study.md`
+
+One pass on 2026-11-28 by a fresh numerics-reviewer subagent (`.claude/agents/numerics-reviewer.md`, claude-opus-5-5), given the report, the drivers and the run directories and no conclusions, on `5fbe850` of this report's pull request. It re-printed the table from the runs byte for byte, checked the quoted ratios and times against `bench2d.json` and `bench3d.json`, and ran T-1300 to T-1304 (all passing). It edited nothing.
+
+Verdict: the table and the other quoted numbers match the data; nine statements were wrong or stronger than the data (nine blocking, one minor).
+
+- Blocking: "tiles are the best deposit on the CPU (every case)" held only against the engine's patch by cells (T2); in 2D floats the nearest-node patch beats the best tiles (for example size M Float64, 10.22 against 10.77 ms on 17 November), and `min:tiles S = ` left out the coloured tiles. Answer: a claim T2b (the least of all tiles, coloured included, against the least of all patches) in `summary.jl`, held by T-1304; the sentence now says the tiles beat the best patch for duals on the CPU (0.48 to 0.78) and are level in floats (0.72 to 1.19).
+- Blocking: "the worst on a GPU" holds against the best patch only for floats and `Dual{Float32,2}`; in `Dual{Float64,2}` the tiles beat every patch at size S on the RTX 4090 and at every size on the 17 November RTX 4080 SUPER run, which the table had left out. Answer: that run is in the table (its directory has no date, so "undated"); the sentence gives the cases each way.
+- Blocking: C2e for GPU duals ("does not help the engine's 2D patch") rests on rows that carry #607 and contradicts the 17 November C2 and C2b. Answer: the verdict is limited to the CPU and floats; for GPU duals it is open until #607 is understood.
+- Blocking: #607's "3 times slower" holds for `Dual{Float32,2}` (3.05), not `Dual{Float64,2}` (2.2); the 17 November baseline has no manifest; the toolchain changed too; the engine's nearest-node patch slowed as well. Answer: all four in the #607 paragraph and the header; the same corrections are posted on #607.
+- Blocking: the switch to radix at 2^20 slots also puts size M on radix, which cost the RTX 4090 19 %; "the size is per card" compared two cards at two commits. Answer: the paragraph gives both, says card and commit are not separated, and keeps only "the choice depends on size".
+- Blocking: K "on every device" covered three of the five. Answer: the three are named and the two without rows said.
+- Blocking: A3r's range was 0.97 to 2.53, the RTX 4090 at 128³ Float64 was missing, and the engine's Fast reaches 3.2 on the CPU. Answer: corrected to 0.97 to 2.5 with both maxima, and A3er's 1.03 to 3.2.
+- Blocking: the engine's default for `Dual{Float32,3}` is already two planes, so P3e2 for duals compares a setting with itself; on the CPU the default is slower than the prototype in one launch. Answer: the sentence "the engine's default matches" is replaced by those two facts.
+- Blocking (low): two RTX 4090 logs have `DIFFERENCES ABOVE ROUNDOFF`. Answer: the setup says what those two lines compare and how close the currents are to the engine's.
+- Minor: "the same patch by cells" in the summary is B3e, the engine's patch, not the prototype's. Answer: the summary says "the engine's patch by node bins beats its patch by cells".
