@@ -22,3 +22,12 @@ adk_over_min = 1.8
 measured = { "0.7 to 1.75 E_bs" = 0.119, "below 0.7 E_bs" = 0.314, "above 1.75 E_bs" = 0.479, "least ADK/reference from 0.95 E_bs" = 1.91 }
 status = "proposed; the reference's own numerical accuracy is not stated in the file; the paper gives about 10 % for the fitting formula against it"
 
+
+["T-1361"]
+quantity = "the release of N⁵⁺ → N⁶⁺ on the axis of a vacuum pulse E = a₀·exp(−t²/36)·cos t at a₀ = 1.7 to 2.2 (0.8 µm), by each rate law, over the release by the MCTDHF rates of Lötstedt, Ciappina and Yamanouchi (tong_lin.toml, interpolated in ln W against 1/E, zero below 0.5 E_bs): the worst |P/P_ref − 1| of Tong and Lin's level (tong_lin), the least worst of the fit's tunnelling rate without the factor (fit_without_factor_min), and how far below the reference ADK with FBPIC's conventions is at a₀ = 1.9 (adk_low_at_1.9)"
+scale = "relative (rate laws against another method's rates, not a roundoff bound)"
+tong_lin = 0.07
+fit_without_factor_min = 0.3
+"adk_low_at_1.9" = 0.03
+measured = { tong_lin = 0.052, adk = 0.144, fit_without_factor = 0.652 }
+status = "proposed; measured by a first calculation of the same integral outside the suite (WP-101's PR), to be replaced by the suite's printed values"

@@ -31,7 +31,7 @@ plain(s::NamedTuple) = Dict{String,Any}(string(k) => v for (k, v) in pairs(s))
 
 "The base run stepped in pieces of `every` c/ω₀, with the summary after each, and the final state."
 function time_series(a0; ppl, every = RUN.series_every)
-    st, p, prob = born_start(a0; ppl)
+    st, p, prob = born_start(a0; ppl, gather = nothing)     # WP-064's runs read the grid's fields (the case's default is compensated since WP-101)
     dt = Float64(prob.dt)
     chunk = max(1, round(Int, every / dt))
     rows = Dict{String,Any}[]

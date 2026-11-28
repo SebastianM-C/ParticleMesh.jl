@@ -78,7 +78,7 @@ reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
 
 "The case's start at the four free parameters `θ` (their element type), on this script's backend."
 make_start(θ; ppl = PPL, ny = NY, extend = 0, energy = budget(A0E)) =
-    start_of(trapped_problem(trapped_point(θ)...; energy = F(energy), ppl, ny, float = F, extend);
+    start_of(trapped_problem(trapped_point(θ)...; energy = F(energy), ppl, ny, float = F, extend, law = "adk");     # WP-078 to WP-088's law
              ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
 "Duals of the four free parameters with `N` partials, θ_j's tangent the unit vector `j + offset`."
 dual_theta(θ, N, offset) = [ForwardDiff.Dual{TrapTag}(F(θ[j]), ntuple(i -> F(i == j + offset), N)...) for j in eachindex(θ)]

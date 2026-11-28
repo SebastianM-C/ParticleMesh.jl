@@ -190,16 +190,18 @@ One run of the case at the four free parameters `free` (the delay at the base po
 parameters (physical units) when `grad` (duals in the four free directions; J is the plain run's
 bit for bit, T-912), a₀, the run's seconds and [`trapped_summary`](@ref), with its dark current.
 `read` holds `fade` and `rise` for J and the summary; `objective` and `kappa` choose what J is
-([`objective_value`](@ref)); the other keywords go to the case's problem.
+([`objective_value`](@ref)); `law` is the dopant's rate law (the case's by default, Tong and
+Lin's since WP-101; the runs of WP-068 had `"adk"`); the other keywords go to the case's problem.
 """
 function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
-                   grad::Bool = true, energy = budget(), read = (;), objective::AbstractString = "any", kappa::Real = 0.05, kw...)
+                   grad::Bool = true, energy = budget(), read = (;), objective::AbstractString = "any", kappa::Real = 0.05,
+                   law::AbstractString = TRAPPED_CASE.dopant.law, kw...)
     F = float
     x = trapped_point(collect(Float64, free))
     n = length(TCASE.free)
     arg(i) = (k = findfirst(==(i), TCASE.free); grad && k !== nothing ? ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(j == k), n)) : F(x[i]))
     args = ntuple(arg, length(x))
-    t = @elapsed st = trapped_state(args...; energy = F(energy), ppl, ny, float = F, backend, gather, kw...)
+    t = @elapsed st = trapped_state(args...; energy = F(energy), ppl, ny, float = F, backend, gather, law, kw...)
     J = objective_value(trapped_parts(st; read...), objective, kappa)
     out = Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st; read...)))
     out["objective"] = objective
@@ -213,6 +215,7 @@ function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat}
     out["eltype"] = string(F)
     out["ppl"], out["ny"] = ppl, ny
     out["gather"] = gather === nothing ? "plain" : "compensated"
+    out["law"] = law
     out["cells"] = collect(ncells(st.grid))
     return out
 end
@@ -348,15 +351,16 @@ function parse_options(args, defaults)
 end
 
 const OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6, a0E = 1.9, starts = join(keys(STARTS), ","),
-                      cap = "none", duration_hi = 12.0, objective = "any", kappa = 0.05, from = "")
+                      cap = "none", duration_hi = 12.0, objective = "any", kappa = 0.05, from = "",
+                      law = TRAPPED_CASE.dopant.law)
 
 element_type(bits) = bits == 32 ? Float32 : bits == 64 ? Float64 : error("float is 32 or 64, got $bits")
 
 "The window's extension and the read-out keywords of a run from its options (or manifest parameters): [`window_extend`](@ref), [`run_read`](@ref)."
 run_geometry(o) = (k = window_extend(coords_of(o)); (; extend = k, read = run_read(k)))
 
-"What every run of a run directory is run with besides its numerics: [`run_geometry`](@ref) and the objective (`any` where the options predate the choice)."
-run_setup(o) = (; run_geometry(o)..., objective = string(get(o, "objective", "any")), kappa = Float64(get(o, "kappa", 0.05)))
+"What every run of a run directory is run with besides its numerics: [`run_geometry`](@ref), the objective (`any` where the options predate the choice) and the rate law (`adk` where they predate WP-101)."
+run_setup(o) = (; run_geometry(o)..., objective = string(get(o, "objective", "any")), kappa = Float64(get(o, "kappa", 0.05)), law = string(get(o, "law", "adk")))
 
 """
     start_points(o) -> NamedTuple of starts (free parameters)

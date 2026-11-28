@@ -5,4 +5,4 @@
 isdefined(@__MODULE__, :BCASE) || include(joinpath(@__DIR__, "born2d_case.jl"))
 using Wakefields: TCASE, pulse_energy, TRAPPED_BOX, trapped_point, budget, a0_for_energy, trapped_capacity,
                   trapped_problem, trapped_state, slot_trapped, species_trapped, check_rise, trapped_parts,
-                  trapped_energy, trapped_objective, trapped_summary
+                  trapped_energy, trapped_objective, trapped_summary, TRAPPED_CASE

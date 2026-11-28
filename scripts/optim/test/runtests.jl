@@ -352,13 +352,14 @@ include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
     @test [round(a0_for_energy(s[1], s[2]); digits = 2) for s in (STARTS.base, STARTS.long, STARTS.short, STARTS.narrow)] == [1.9, 1.5, 2.32, 2.1]
 end
 
-@testset "T-971 the gather keyword reaches the case's numerics and changes the run; gather = nothing is the default run [WP-067, WP-068]" begin
-    @test born_numerics(32, 2).gather === nothing
+@testset "T-971 the gather keyword reaches the case's numerics and changes the run; the case's compensated gather is the default run [WP-067, WP-068, WP-101]" begin
+    @test born_numerics(32, 2).gather isa CompensatedGather && born_numerics(32, 2; gather = nothing).gather === nothing
     @test born_numerics(32, 2; gather = CompensatedGather()).gather isa CompensatedGather
     @test born_numerics(32, 2; gather = CompensatedGather()).absorber.cells == born_numerics(32, 2).absorber.cells
     st, _, _ = born_start(; ppl = 8, t_end = 1.0, capacity = 10, gather = CompensatedGather())
     @test st.numerics.gather isa CompensatedGather
-    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10)[1].numerics.gather === nothing
+    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10)[1].numerics.gather isa CompensatedGather
+    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10, gather = nothing)[1].numerics.gather === nothing
     @test opt_gather("compensated") isa CompensatedGather && opt_gather("plain") === nothing
     @test_throws ErrorException opt_gather("sharp")
     sc = trapped_state(TCASE.x0...; ppl = 8, t_end = 190.0, capacity = 60_000, energy = budget(2.2), gather = CompensatedGather())

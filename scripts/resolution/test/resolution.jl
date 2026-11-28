@@ -41,19 +41,20 @@ end
 
 @testset "T-1280 at its defaults the study's problem is the trapped-beam case's, bit for bit [WP-094, WP-065]" begin
     # The study's driver builds the case itself so that it can change what the case fixes; at the case's own settings it must be
-    # the case. The run to t = 200 crosses the dopant's section (x from 108 to 132), so the ionization's births are in the bits compared.
+    # the case with WP-065's law and gather (the case's are Tong and Lin's and compensated since WP-101,
+    # the study's defaults stay those of its runs). The run to t = 200 crosses the dopant's section (x from 108 to 132), so the ionization's births are in the bits compared.
     G = GridPPC
     q = G.job_problem(Dict{String,Any}("ppl" => 8))
     cap = q.capacity
-    b = G.trapped_problem(G.TCASE.x0...; ppl = 8, capacity = cap)
-    @test same(q.prob, b) && same(q.numerics, G.born_numerics(8))
+    b = G.trapped_problem(G.TCASE.x0...; ppl = 8, capacity = cap, law = "adk")
+    @test same(q.prob, b) && same(q.numerics, G.born_numerics(8; gather = nothing))
     n = ceil(Int, 200 / b.dt)
-    ra, rb = short_run(q.prob, q.numerics, n), short_run(b, G.born_numerics(8), n)
+    ra, rb = short_run(q.prob, q.numerics, n), short_run(b, G.born_numerics(8; gather = nothing), n)
     @test sum(ra.wb) > 0                                   # electrons were born
     @test ra == rb
     # the transverse refinement: Δy, the rows, the dopant's rows and the PMLs scale with ny as the case's
     q2 = G.job_problem(Dict{String,Any}("ppl" => 16, "ny" => 2))
-    @test same(q2.prob, G.trapped_problem(G.TCASE.x0...; ppl = 16, ny = 2, capacity = q2.capacity)) && same(q2.numerics, G.born_numerics(16, 2))
+    @test same(q2.prob, G.trapped_problem(G.TCASE.x0...; ppl = 16, ny = 2, capacity = q2.capacity, law = "adk")) && same(q2.numerics, G.born_numerics(16, 2; gather = nothing))
     # every key a job may set reaches the problem or the numerics
     d = G.job_problem(Dict{String,Any}("ppl" => 16)).prob
     o = G.job_problem(Dict{String,Any}("ppl" => 16, "cfl" => 70, "ppc" => [3, 1], "ion_ppc" => [2, 1], "every" => 2, "law" => "tonglin",
