@@ -1,0 +1,105 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 8.239203862209203e-7,
+        "atomics 4 × 4 × 4, sorted particles": 8.239203862209203e-7,
+        "atomics 6 × 6 × 6, shuffled particles": 8.239203862209203e-7,
+        "atomics 6 × 6 × 6, sorted particles": 9.063124248430123e-7,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 5.767442703546442e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 5.767442703546442e-7,
+        "tiles S = 2": 5.767442703546442e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 43.836303,
+        "atomics 4 × 4 × 4, sorted particles": 34.467569000000005,
+        "atomics 6 × 6 × 6, shuffled particles": 208.629892,
+        "atomics 6 × 6 × 6, sorted particles": 163.5249,
+        "engine sort_by_cell!": 10.190126000000001,
+        "incremental sort, scatter form, copied back": 19.553621,
+        "incremental sort, scatter form, two buffers": 18.836859,
+        "patch in registers, 5 × 6 × 6 per component": 11.612988,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 6.632861,
+        "tiles S = 2": 56.114801,
+        "tiles S = 4": 72.80591799999999
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.3812040246717028e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.3812040246717028e-15,
+        "atomics 6 × 6 × 6, shuffled particles": 1.3812040246717028e-15,
+        "atomics 6 × 6 × 6, sorted particles": 1.3812040246717028e-15,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 1.3812040246717028e-15,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.07426979696688e-15,
+        "tiles S = 2": 1.07426979696688e-15,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 56.001449,
+        "atomics 4 × 4 × 4, sorted particles": 44.95237,
+        "atomics 6 × 6 × 6, shuffled particles": 271.880693,
+        "atomics 6 × 6 × 6, sorted particles": 238.193126,
+        "engine sort_by_cell!": 10.850906,
+        "incremental sort, scatter form, copied back": 22.851309999999998,
+        "incremental sort, scatter form, two buffers": 21.708934,
+        "patch in registers, 5 × 6 × 6 per component": 66.59976200000001,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 12.070515,
+        "tiles S = 2": 69.978724,
+        "tiles S = 4": 85.764736
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 5.816611061249828e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 5.816611061249828e-7,
+        "tiles S = 2": 5.816611061249828e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "engine sort_by_cell!": 12.318589,
+        "incremental sort, scatter form, copied back": 25.545592,
+        "incremental sort, scatter form, two buffers": 23.631493,
+        "patch in registers, 5 × 6 × 6 per component": 338.82491,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 174.736372,
+        "tiles S = 2": 112.65456,
+        "tiles S = 4": 117.352832
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

@@ -1,0 +1,29 @@
+{
+  "backend": "cuda",
+  "cpu": "Intel(R) Xeon(R) Gold 6133 CPU @ 2.50GHz",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56623104,
+      "capacity": 56623104,
+      "cells": [
+        192,
+        192,
+        192
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 42.5475,
+        "engine sort: keys, sort! (merge sort) and decode alone": 27.326104,
+        "engine sort: keys, sort! (radix sort) and decode alone": 22.252734,
+        "engine sort_by_cell!": 67.65586499999999
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

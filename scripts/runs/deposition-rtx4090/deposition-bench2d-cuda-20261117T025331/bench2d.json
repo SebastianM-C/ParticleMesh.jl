@@ -1,0 +1,83 @@
+{
+  "backend": "cuda",
+  "cpu": "Intel(R) Xeon(R) Gold 6133 CPU @ 2.50GHz",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.0911,
+        "engine sort: keys, sort! (merge sort) and decode alone": 0.07793599999999999,
+        "engine sort: keys, sort! (radix sort) and decode alone": 0.23307699999999998,
+        "engine sort_by_cell!": 0.192005
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Float32",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.32849700000000004,
+        "engine sort: keys, sort! (merge sort) and decode alone": 0.305376,
+        "engine sort: keys, sort! (radix sort) and decode alone": 0.36513799999999996,
+        "engine sort_by_cell!": 0.512547
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Float32",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.902681,
+        "engine sort: keys, sort! (merge sort) and decode alone": 1.26081,
+        "engine sort: keys, sort! (radix sort) and decode alone": 1.116083,
+        "engine sort_by_cell!": 4.0340180000000005
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    }
+  ],
+  "threads": 8
+}

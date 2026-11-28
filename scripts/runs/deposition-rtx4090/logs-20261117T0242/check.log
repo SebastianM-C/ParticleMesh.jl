@@ -1,0 +1,216 @@
+N = 2 Float32 incremental sort == sort_by_cell! (3250 alive)              ok      
+N = 2 Float32 incremental sort, scatter form == sort_by_cell!             ok      
+N = 2 Float32 incremental sort, permutation form == sort_by_cell!         ok      
+N = 2 Float32 sort! of the keys and decode == the engine's sortperm!      ok      
+N = 2 Float32 tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float32 tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float32 tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float32 tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float32 tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float32 coloured tiles S = 5: same bits for work-groups 3, default  ok      
+N = 2 Float32 coloured tiles S = 8: same bits for work-groups 3, default  ok      
+N = 2 Float32 engine Reference: continuity                                ok      5.959186e-7
+N = 2 Float32 patch with the engine's stencil == engine (bits)            ok      
+N = 2 Float32 atomics, cell frame: continuity                             ok      5.65973e-7
+N = 2 Float32 atomics, cell frame: against the engine                     ok      3.2404074e-7
+N = 2 Float32 atomics, minimal frame: continuity                          ok      5.8693496e-7
+N = 2 Float32 atomics, minimal frame: against the engine                  ok      3.2404074e-7
+N = 2 Float32 tiles S = 1, CellFrame: continuity                          ok      5.7795125e-7
+N = 2 Float32 tiles S = 1, CellFrame: against the engine                  ok      1.3501698e-7
+N = 2 Float32 tiles S = 1, MinFrame: continuity                           ok      5.959186e-7
+N = 2 Float32 tiles S = 1, MinFrame: against the engine                   ok      1.8902377e-7
+N = 2 Float32 tiles S = 2, MinFrame: continuity                           ok      5.7795125e-7
+N = 2 Float32 tiles S = 2, MinFrame: against the engine                   ok      1.8902377e-7
+N = 2 Float32 tiles S = 4, MinFrame: continuity                           ok      5.3902187e-7
+N = 2 Float32 tiles S = 4, MinFrame: against the engine                   ok      3.2404074e-7
+N = 2 Float32 tiles S = 8, MinFrame: continuity                           ok      5.8693496e-7
+N = 2 Float32 tiles S = 8, MinFrame: against the engine                   ok      3.2404074e-7
+N = 2 Float32 coloured tiles S = 5: continuity                            ok      5.495029e-7
+N = 2 Float32 coloured tiles S = 5: against the engine                    ok      3.2404074e-7
+N = 2 Float32 coloured tiles S = 8: continuity                            ok      5.8693496e-7
+N = 2 Float32 coloured tiles S = 8: against the engine                    ok      3.2404074e-7
+N = 2 Float32 patch, engine stencil: continuity                           ok      5.959186e-7
+N = 2 Float32 patch, engine stencil: against the engine                   ok      0.0
+N = 2 Float32 patch, factored stencil: continuity                         ok      5.7795125e-7
+N = 2 Float32 patch, factored stencil: against the engine                 ok      1.3501698e-7
+N = 2 Float32 patch, one component per launch: continuity                 ok      5.7795125e-7
+N = 2 Float32 patch, one component per launch: against the engine         ok      1.3501698e-7
+N = 3 Float32 incremental sort == sort_by_cell! (2902 alive)              ok      
+N = 3 Float32 incremental sort, scatter form == sort_by_cell!             ok      
+N = 3 Float32 incremental sort, permutation form == sort_by_cell!         ok      
+N = 3 Float32 sort! of the keys and decode == the engine's sortperm!      ok      
+N = 3 Float32 tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float32 tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float32 tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float32 tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float32 tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float32 coloured tiles S = 5: same bits for work-groups 3, default  ok      
+N = 3 Float32 coloured tiles S = 8: same bits for work-groups 3, default  ok      
+N = 3 Float32 patch in registers, nearest-node binning: continuity        ok      6.9669227e-7
+N = 3 Float32 patch in registers, nearest-node binning: against atomics, cell frame, foldedok      2.5548698e-7
+N = 3 Float32 patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch: same bitsok      
+N = 3 Float32 patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Float32 patch in registers, nearest-node binning, straight-line stencil, all planes per launch: same bitsok      
+N = 3 Float32 patch in registers, cell binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Float32 atomics, cell frame: continuity                             ok      6.6351646e-7
+N = 3 Float32 atomics, cell frame: against atomics, cell frame            ok      0.0
+N = 3 Float32 atomics, minimal frame: continuity                          ok      5.9716484e-7
+N = 3 Float32 atomics, minimal frame: against atomics, cell frame         ok      1.0144984e-7
+N = 3 Float32 tiles S = 1, CellFrame: continuity                          ok      6.6351646e-7
+N = 3 Float32 tiles S = 1, CellFrame: against atomics, cell frame         ok      2.705329e-7
+N = 3 Float32 tiles S = 1, MinFrame: continuity                           ok      6.6351646e-7
+N = 3 Float32 tiles S = 1, MinFrame: against atomics, cell frame          ok      2.705329e-7
+N = 3 Float32 tiles S = 2, MinFrame: continuity                           ok      6.6351646e-7
+N = 3 Float32 tiles S = 2, MinFrame: against atomics, cell frame          ok      2.2544408e-7
+N = 3 Float32 tiles S = 4, MinFrame: continuity                           ok      6.6351646e-7
+N = 3 Float32 tiles S = 4, MinFrame: against atomics, cell frame          ok      2.2544408e-7
+N = 3 Float32 tiles S = 8, MinFrame: continuity                           ok      6.6351646e-7
+N = 3 Float32 tiles S = 8, MinFrame: against atomics, cell frame          ok      1.8035527e-7
+N = 3 Float32 coloured tiles S = 5: continuity                            ok      7.0775087e-7
+N = 3 Float32 coloured tiles S = 5: against atomics, cell frame           ok      2.479885e-7
+N = 3 Float32 coloured tiles S = 8: continuity                            ok      6.1928205e-7
+N = 3 Float32 coloured tiles S = 8: against atomics, cell frame           ok      1.3526645e-7
+N = 3 Float32 patch in registers, cell binning: continuity                ok      6.8563367e-7
+N = 3 Float32 patch in registers, cell binning: against atomics, cell frameok      2.705329e-7
+N = 2 Float64 incremental sort == sort_by_cell! (3250 alive)              ok      
+N = 2 Float64 incremental sort, scatter form == sort_by_cell!             ok      
+N = 2 Float64 incremental sort, permutation form == sort_by_cell!         ok      
+N = 2 Float64 sort! of the keys and decode == the engine's sortperm!      ok      
+N = 2 Float64 tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float64 tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float64 tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float64 tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float64 tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Float64 coloured tiles S = 5: same bits for work-groups 3, default  ok      
+N = 2 Float64 coloured tiles S = 8: same bits for work-groups 3, default  ok      
+N = 2 Float64 engine Reference: continuity                                ok      1.1601848e-15
+N = 2 Float64 patch with the engine's stencil == engine (bits)            ok      
+N = 2 Float64 atomics, cell frame: continuity                             ok      1.2048073e-15
+N = 2 Float64 atomics, cell frame: against the engine                     ok      3.0178646e-16
+N = 2 Float64 atomics, minimal frame: continuity                          ok      1.1601848e-15
+N = 2 Float64 atomics, minimal frame: against the engine                  ok      3.0178646e-16
+N = 2 Float64 tiles S = 1, CellFrame: continuity                          ok      1.1601848e-15
+N = 2 Float64 tiles S = 1, CellFrame: against the engine                  ok      2.0119097e-16
+N = 2 Float64 tiles S = 1, MinFrame: continuity                           ok      1.1601848e-15
+N = 2 Float64 tiles S = 1, MinFrame: against the engine                   ok      2.0119097e-16
+N = 2 Float64 tiles S = 2, MinFrame: continuity                           ok      1.1601848e-15
+N = 2 Float64 tiles S = 2, MinFrame: against the engine                   ok      3.0178646e-16
+N = 2 Float64 tiles S = 4, MinFrame: continuity                           ok      1.0709399e-15
+N = 2 Float64 tiles S = 4, MinFrame: against the engine                   ok      4.0238194e-16
+N = 2 Float64 tiles S = 8, MinFrame: continuity                           ok      1.1155623e-15
+N = 2 Float64 tiles S = 8, MinFrame: against the engine                   ok      4.0238194e-16
+N = 2 Float64 coloured tiles S = 5: continuity                            ok      1.1601848e-15
+N = 2 Float64 coloured tiles S = 5: against the engine                    ok      4.0238194e-16
+N = 2 Float64 coloured tiles S = 8: continuity                            ok      1.1155623e-15
+N = 2 Float64 coloured tiles S = 8: against the engine                    ok      3.0178646e-16
+N = 2 Float64 patch, engine stencil: continuity                           ok      1.1601848e-15
+N = 2 Float64 patch, engine stencil: against the engine                   ok      0.0
+N = 2 Float64 patch, factored stencil: continuity                         ok      1.1601848e-15
+N = 2 Float64 patch, factored stencil: against the engine                 ok      2.0119097e-16
+N = 2 Float64 patch, one component per launch: continuity                 ok      1.1601848e-15
+N = 2 Float64 patch, one component per launch: against the engine         ok      2.0119097e-16
+N = 3 Float64 incremental sort == sort_by_cell! (2902 alive)              ok      
+N = 3 Float64 incremental sort, scatter form == sort_by_cell!             ok      
+N = 3 Float64 incremental sort, permutation form == sort_by_cell!         ok      
+N = 3 Float64 sort! of the keys and decode == the engine's sortperm!      ok      
+N = 3 Float64 tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float64 tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float64 tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float64 tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float64 tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Float64 coloured tiles S = 5: same bits for work-groups 3, default  ok      
+N = 3 Float64 coloured tiles S = 8: same bits for work-groups 3, default  ok      
+N = 3 Float64 patch in registers, nearest-node binning: continuity        ok      1.2925411e-15
+N = 3 Float64 patch in registers, nearest-node binning: against atomics, cell frame, foldedok      4.3622475e-16
+N = 3 Float64 patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch: same bitsok      
+N = 3 Float64 patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Float64 patch in registers, nearest-node binning, straight-line stencil, all planes per launch: same bitsok      
+N = 3 Float64 patch in registers, cell binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Float64 atomics, cell frame: continuity                             ok      1.5525943e-15
+N = 3 Float64 atomics, cell frame: against atomics, cell frame            ok      0.0
+N = 3 Float64 atomics, minimal frame: continuity                          ok      1.5525943e-15
+N = 3 Float64 atomics, minimal frame: against atomics, cell frame         ok      2.5195336e-16
+N = 3 Float64 tiles S = 1, CellFrame: continuity                          ok      1.4199929e-15
+N = 3 Float64 tiles S = 1, CellFrame: against atomics, cell frame         ok      3.3593782e-16
+N = 3 Float64 tiles S = 1, MinFrame: continuity                           ok      1.3273007e-15
+N = 3 Float64 tiles S = 1, MinFrame: against atomics, cell frame          ok      3.7793006e-16
+N = 3 Float64 tiles S = 2, MinFrame: continuity                           ok      1.3852333e-15
+N = 3 Float64 tiles S = 2, MinFrame: against atomics, cell frame          ok      4.1992227e-16
+N = 3 Float64 tiles S = 4, MinFrame: continuity                           ok      1.4199929e-15
+N = 3 Float64 tiles S = 4, MinFrame: against atomics, cell frame          ok      4.1992227e-16
+N = 3 Float64 tiles S = 8, MinFrame: continuity                           ok      1.5525943e-15
+N = 3 Float64 tiles S = 8, MinFrame: against atomics, cell frame          ok      3.3593782e-16
+N = 3 Float64 coloured tiles S = 5: continuity                            ok      1.6195386e-15
+N = 3 Float64 coloured tiles S = 5: against atomics, cell frame           ok      3.7793006e-16
+N = 3 Float64 coloured tiles S = 8: continuity                            ok      1.5525943e-15
+N = 3 Float64 coloured tiles S = 8: against atomics, cell frame           ok      3.3593782e-16
+N = 3 Float64 patch in registers, cell binning: continuity                ok      1.3375999e-15
+N = 3 Float64 patch in registers, cell binning: against atomics, cell frameok      3.3593782e-16
+N = 2 Dual{Float32,3} incremental sort == sort_by_cell! (3253 alive)      ok      
+N = 2 Dual{Float32,3} incremental sort, scatter form == sort_by_cell!     ok      
+N = 2 Dual{Float32,3} incremental sort, permutation form == sort_by_cell! ok      
+N = 2 Dual{Float32,3} sort! of the keys and decode == the engine's sortperm!ok      
+N = 2 Dual{Float32,3} tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Dual{Float32,3} tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Dual{Float32,3} tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Dual{Float32,3} tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Dual{Float32,3} tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 2 Dual{Float32,3} coloured tiles S = 5: same bits for work-groups 3, defaultok      
+N = 2 Dual{Float32,3} coloured tiles S = 8: same bits for work-groups 3, defaultok      
+N = 2 Dual{Float32,3} engine Reference: continuity                        ok      6.1021575e-7
+N = 2 Dual{Float32,3} patch with the engine's stencil == engine (bits)    ok      
+N = 2 Dual{Float32,3} tiles S = 1, CellFrame: continuity                  ok      5.6188185e-7
+N = 2 Dual{Float32,3} tiles S = 1, CellFrame: against the engine          ok      1.1375361e-7
+N = 2 Dual{Float32,3} tiles S = 1, MinFrame: continuity                   ok      6.2834096e-7
+N = 2 Dual{Float32,3} tiles S = 1, MinFrame: against the engine           ok      1.1375361e-7
+N = 2 Dual{Float32,3} tiles S = 2, MinFrame: continuity                   ok      5.6792356e-7
+N = 2 Dual{Float32,3} tiles S = 2, MinFrame: against the engine           ok      1.1375361e-7
+N = 2 Dual{Float32,3} tiles S = 4, MinFrame: continuity                   ok      5.8000705e-7
+N = 2 Dual{Float32,3} tiles S = 4, MinFrame: against the engine           ok      1.7063041e-7
+N = 2 Dual{Float32,3} tiles S = 8, MinFrame: continuity                   ok      5.6792356e-7
+N = 2 Dual{Float32,3} tiles S = 8, MinFrame: against the engine           ok      1.7063041e-7
+N = 2 Dual{Float32,3} coloured tiles S = 5: continuity                    ok      6.04174e-7
+N = 2 Dual{Float32,3} coloured tiles S = 5: against the engine            ok      1.9906881e-7
+N = 2 Dual{Float32,3} coloured tiles S = 8: continuity                    ok      6.7667486e-7
+N = 2 Dual{Float32,3} coloured tiles S = 8: against the engine            ok      1.7063041e-7
+N = 2 Dual{Float32,3} patch, engine stencil: continuity                   ok      6.1021575e-7
+N = 2 Dual{Float32,3} patch, engine stencil: against the engine           ok      0.0
+N = 2 Dual{Float32,3} patch, factored stencil: continuity                 ok      5.6188185e-7
+N = 2 Dual{Float32,3} patch, factored stencil: against the engine         ok      1.1375361e-7
+N = 2 Dual{Float32,3} patch, one component per launch: continuity         ok      5.6188185e-7
+N = 2 Dual{Float32,3} patch, one component per launch: against the engine ok      1.1375361e-7
+N = 3 Dual{Float32,3} incremental sort == sort_by_cell! (2885 alive)      ok      
+N = 3 Dual{Float32,3} incremental sort, scatter form == sort_by_cell!     ok      
+N = 3 Dual{Float32,3} incremental sort, permutation form == sort_by_cell! ok      
+N = 3 Dual{Float32,3} sort! of the keys and decode == the engine's sortperm!ok      
+N = 3 Dual{Float32,3} tiles S = 1 CellFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Dual{Float32,3} tiles S = 1 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Dual{Float32,3} tiles S = 2 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Dual{Float32,3} tiles S = 4 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Dual{Float32,3} tiles S = 8 MinFrame: same bits for work-groups 1, 7, defaultok      
+N = 3 Dual{Float32,3} coloured tiles S = 5: same bits for work-groups 3, defaultok      
+N = 3 Dual{Float32,3} coloured tiles S = 8: same bits for work-groups 3, defaultok      
+N = 3 Dual{Float32,3} patch in registers, nearest-node binning: continuityok      7.827506e-7
+N = 3 Dual{Float32,3} patch in registers, nearest-node binning: against tiles S = 1, CellFrame, foldedok      2.9638338e-7
+N = 3 Dual{Float32,3} patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch: same bitsok      
+N = 3 Dual{Float32,3} patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Dual{Float32,3} patch in registers, nearest-node binning, straight-line stencil, all planes per launch: same bitsok      
+N = 3 Dual{Float32,3} patch in registers, cell binning, straight-line stencil, 2 planes per launch: same bitsok      
+N = 3 Dual{Float32,3} tiles S = 1, CellFrame: continuity                  ok      8.805944e-7
+N = 3 Dual{Float32,3} tiles S = 1, CellFrame: against tiles S = 1, CellFrameok      0.0
+N = 3 Dual{Float32,3} tiles S = 1, MinFrame: continuity                   ok      8.4797983e-7
+N = 3 Dual{Float32,3} tiles S = 1, MinFrame: against tiles S = 1, CellFrameok      9.0346624e-8
+N = 3 Dual{Float32,3} tiles S = 2, MinFrame: continuity                   ok      8.044937e-7
+N = 3 Dual{Float32,3} tiles S = 2, MinFrame: against tiles S = 1, CellFrameok      2.7103988e-7
+N = 3 Dual{Float32,3} tiles S = 4, MinFrame: continuity                   ok      7.7187906e-7
+N = 3 Dual{Float32,3} tiles S = 4, MinFrame: against tiles S = 1, CellFrameok      2.7103988e-7
+N = 3 Dual{Float32,3} tiles S = 8, MinFrame: continuity                   ok      7.936221e-7
+N = 3 Dual{Float32,3} tiles S = 8, MinFrame: against tiles S = 1, CellFrameok      2.7103988e-7
+N = 3 Dual{Float32,3} coloured tiles S = 5: continuity                    ok      7.3926446e-7
+N = 3 Dual{Float32,3} coloured tiles S = 5: against tiles S = 1, CellFrameok      3.613865e-7
+N = 3 Dual{Float32,3} coloured tiles S = 8: continuity                    ok      7.338287e-7
+N = 3 Dual{Float32,3} coloured tiles S = 8: against tiles S = 1, CellFrameok      4.0655982e-7
+N = 3 Dual{Float32,3} patch in registers, cell binning: continuity        ok      8.1536524e-7
+N = 3 Dual{Float32,3} patch in registers, cell binning: against tiles S = 1, CellFrameok      9.0346624e-8
+all checks passed
+CHECK-EXIT 0

@@ -1,0 +1,137 @@
+{
+  "backend": "cuda",
+  "cpu": "Intel(R) Xeon(R) Gold 6133 CPU @ 2.50GHz",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false,
+        "patch in registers, 5 × 6 × 6 per component": 5.533275412235935e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 7.377700549647913e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 7.377700549647913e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 7.377700549647913e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 7.377700549647913e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 7.377700549647913e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch == the patch above (bits)": false,
+        "tiles S = 1": 5.533275412235935e-7,
+        "tiles S = 2": 6.455487980941924e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.650388,
+        "engine sort: keys, sort! (merge sort) and decode alone": 0.595076,
+        "engine sort: keys, sort! (radix sort) and decode alone": 0.6146510000000001,
+        "engine sort_by_cell!": 1.128354,
+        "patch in registers, 5 × 6 × 6 per component": 2.711122,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.695181,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 4.678027,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 3.1208329999999997,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 2.608685,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 1.720153,
+        "tiles S = 1": 21.341981,
+        "tiles S = 2": 14.488643000000001,
+        "tiles S = 4": 37.866431999999996
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false,
+        "patch in registers, 5 × 6 × 6 per component": 1.0306528354365201e-15,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.2024283080092734e-15,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 1.2024283080092734e-15,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 1.2024283080092734e-15,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 1.2024283080092734e-15,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch == the patch above (bits)": false,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 1.2024283080092734e-15,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch == the patch above (bits)": false,
+        "tiles S = 1": 1.0306528354365201e-15,
+        "tiles S = 2": 9.447650991501434e-16,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.663199,
+        "engine sort: keys, sort! (merge sort) and decode alone": 0.598251,
+        "engine sort: keys, sort! (radix sort) and decode alone": 0.626506,
+        "engine sort_by_cell!": 1.328642,
+        "patch in registers, 5 × 6 × 6 per component": 13.572394999999998,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 7.0104809999999995,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 15.988269999999998,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 11.167885,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 9.610161000000002,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 7.01727,
+        "tiles S = 1": 35.975502999999996,
+        "tiles S = 2": 29.614842,
+        "tiles S = 4": 48.439593
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "engine sort: keys, sort! (merge sort) and decode alone": false,
+        "engine sort: keys, sort! (radix sort) and decode alone": false,
+        "patch in registers, 5 × 6 × 6 per component": 4.6645422362426113e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 5.512640824650359e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 5.512640824650359e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch == the patch above (bits)": true,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 5.512640824650359e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch == the patch above (bits)": true,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 5.512640824650359e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch == the patch above (bits)": true,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 5.512640824650359e-7,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch == the patch above (bits)": true,
+        "tiles S = 1": 4.6645422362426113e-7,
+        "tiles S = 2": 5.088591530446484e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.673001,
+        "engine sort: keys, sort! (merge sort) and decode alone": 0.599707,
+        "engine sort: keys, sort! (radix sort) and decode alone": 0.632059,
+        "engine sort_by_cell!": 2.163469,
+        "patch in registers, 5 × 6 × 6 per component": 110.813428,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 37.674125000000004,
+        "patch in registers, nearest-node binning, straight-line stencil, 1 planes per launch": 11.233747000000001,
+        "patch in registers, nearest-node binning, straight-line stencil, 2 planes per launch": 9.872243,
+        "patch in registers, nearest-node binning, straight-line stencil, 3 planes per launch": 12.83768,
+        "patch in registers, nearest-node binning, straight-line stencil, all planes per launch": 28.729445,
+        "tiles S = 1": 60.007966,
+        "tiles S = 2": 47.548742,
+        "tiles S = 4": 30.852404
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

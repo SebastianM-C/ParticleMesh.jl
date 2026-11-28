@@ -1,0 +1,113 @@
+{
+  "backend": "cpu",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "gpu": null,
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "incremental sort": false,
+        "incremental sort, permutation form": false,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 4.5690069455302183e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 6.396609723742306e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 11.545441,
+        "engine sort_by_cell!": 26.548567,
+        "incremental sort, copied back": 22.865587,
+        "incremental sort, permutation form, copied back": 21.592620999999998,
+        "incremental sort, permutation form, the permutation alone": 11.490135,
+        "incremental sort, permutation form, two buffers": 15.659234000000001,
+        "incremental sort, scatter form, copied back": 27.009138,
+        "incremental sort, scatter form, two buffers": 20.356444,
+        "incremental sort, two buffers": 16.026255,
+        "patch in registers, 5 × 6 × 6 per component": 82.15585899999999,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 46.508011,
+        "tiles S = 4": 27.996724,
+        "tiles S = 4, work-groups of one": 27.528736000000002
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "incremental sort": false,
+        "incremental sort, permutation form": false,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 1.1063571122934541e-15,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 9.361483257867688e-16,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 12.147253000000001,
+        "engine sort_by_cell!": 30.059068,
+        "incremental sort, copied back": 31.137103999999997,
+        "incremental sort, permutation form, copied back": 31.340403000000002,
+        "incremental sort, permutation form, the permutation alone": 11.449394999999999,
+        "incremental sort, permutation form, two buffers": 16.712312999999998,
+        "incremental sort, scatter form, copied back": 36.317255,
+        "incremental sort, scatter form, two buffers": 24.545687,
+        "incremental sort, two buffers": 18.40669,
+        "patch in registers, 5 × 6 × 6 per component": 111.160729,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 57.735502000000004,
+        "tiles S = 4": 30.078711000000002,
+        "tiles S = 4, work-groups of one": 29.506785
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "incremental sort": false,
+        "incremental sort, permutation form": false,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 5.789364556865082e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 4.135260397760773e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 13.485853,
+        "engine sort_by_cell!": 47.761525,
+        "incremental sort, copied back": 51.686013,
+        "incremental sort, permutation form, copied back": 46.978381,
+        "incremental sort, permutation form, the permutation alone": 11.869138,
+        "incremental sort, permutation form, two buffers": 22.939864,
+        "incremental sort, scatter form, copied back": 55.564333,
+        "incremental sort, scatter form, two buffers": 32.321833,
+        "incremental sort, two buffers": 25.151639,
+        "patch in registers, 5 × 6 × 6 per component": 438.387255,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 254.891243,
+        "tiles S = 4": 97.563137,
+        "tiles S = 4, work-groups of one": 95.07500300000001
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 4
+}

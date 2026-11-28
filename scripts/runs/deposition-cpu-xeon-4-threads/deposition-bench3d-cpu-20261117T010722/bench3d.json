@@ -1,0 +1,129 @@
+{
+  "backend": "cpu",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gpu": null,
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 6.853510418295327e-7,
+        "atomics 4 × 4 × 4, sorted particles": 5.02590764008324e-7,
+        "atomics 6 × 6 × 6, shuffled particles": 6.396609723742306e-7,
+        "atomics 6 × 6 × 6, sorted particles": 5.02590764008324e-7,
+        "coloured tiles S = 5": 7.310411112848349e-7,
+        "coloured tiles S = 8": 5.02590764008324e-7,
+        "coloured tiles S = 8, work-groups of one": 5.02590764008324e-7,
+        "incremental sort": false,
+        "tiles S = 1": 4.5690069455302183e-7,
+        "tiles S = 2": 4.340556598253707e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0,
+        "tiles S = 8": 4.5690069455302183e-7
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 372.202775,
+        "atomics 4 × 4 × 4, sorted particles": 154.604599,
+        "atomics 6 × 6 × 6, shuffled particles": 1150.630358,
+        "atomics 6 × 6 × 6, sorted particles": 701.0791549999999,
+        "coloured tiles S = 5": 32.830014,
+        "coloured tiles S = 8": 90.006954,
+        "coloured tiles S = 8, work-groups of one": 22.736784,
+        "engine sort_by_cell!": 22.989169,
+        "incremental sort, copied back": 17.963126,
+        "incremental sort, two buffers": 16.011936000000002,
+        "tiles S = 1": 81.885312,
+        "tiles S = 2": 28.17789,
+        "tiles S = 4": 24.212049999999998,
+        "tiles S = 4, work-groups of one": 21.414142000000002,
+        "tiles S = 8": 23.411542999999998
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.1063571122934541e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.3616702920534819e-15,
+        "atomics 6 × 6 × 6, shuffled particles": 1.1914615055467967e-15,
+        "atomics 6 × 6 × 6, sorted particles": 1.3616702920534819e-15,
+        "coloured tiles S = 5": 1.5318790785601673e-15,
+        "coloured tiles S = 8": 1.3616702920534819e-15,
+        "coloured tiles S = 8, work-groups of one": 1.3616702920534819e-15,
+        "incremental sort": false,
+        "tiles S = 1": 1.1063571122934541e-15,
+        "tiles S = 2": 9.361483257867688e-16,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0,
+        "tiles S = 8": 1.3616702920534819e-15
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 350.263889,
+        "atomics 4 × 4 × 4, sorted particles": 152.41891199999998,
+        "atomics 6 × 6 × 6, shuffled particles": 1393.739574,
+        "atomics 6 × 6 × 6, sorted particles": 712.592615,
+        "coloured tiles S = 5": 35.703534000000005,
+        "coloured tiles S = 8": 95.995363,
+        "coloured tiles S = 8, work-groups of one": 24.617493,
+        "engine sort_by_cell!": 36.042614,
+        "incremental sort, copied back": 32.445349,
+        "incremental sort, two buffers": 22.315826,
+        "tiles S = 1": 100.710858,
+        "tiles S = 2": 35.34191,
+        "tiles S = 4": 26.465698999999997,
+        "tiles S = 4, work-groups of one": 25.553936,
+        "tiles S = 8": 25.1479
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 884736,
+      "capacity": 884736,
+      "cells": [
+        48,
+        48,
+        48
+      ],
+      "difference": {
+        "coloured tiles S = 5": 5.375838517089005e-7,
+        "coloured tiles S = 8": 5.375838517089005e-7,
+        "coloured tiles S = 8, work-groups of one": 5.375838517089005e-7,
+        "incremental sort": false,
+        "tiles S = 1": 5.789364556865082e-7,
+        "tiles S = 2": 4.135260397760773e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 4, work-groups of one": 0.0,
+        "tiles S = 8": 5.375838517089005e-7
+      },
+      "ms": {
+        "coloured tiles S = 5": 109.813395,
+        "coloured tiles S = 8": 298.284981,
+        "coloured tiles S = 8, work-groups of one": 74.65218399999999,
+        "engine sort_by_cell!": 48.374016999999995,
+        "incremental sort, copied back": 47.169774,
+        "incremental sort, two buffers": 24.912622,
+        "tiles S = 1": 194.57426999999998,
+        "tiles S = 2": 94.33453399999999,
+        "tiles S = 4": 80.67645599999999,
+        "tiles S = 4, work-groups of one": 77.60319799999999,
+        "tiles S = 8": 76.22699
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 4
+}

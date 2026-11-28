@@ -1,0 +1,66 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 134217728,
+      "capacity": 134217728,
+      "cells": [
+        256,
+        256,
+        256
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 9.210339281268105e-7,
+        "atomics 4 × 4 × 4, sorted particles": 8.8265751445486e-7,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 8.442811007829095e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 7.675282734390086e-7,
+        "tiles S = 2": 7.675282734390086e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 705.967375,
+        "atomics 4 × 4 × 4, sorted particles": 279.57575099999997,
+        "engine sort_by_cell!": 93.378873,
+        "incremental sort, scatter form, copied back": 156.837977,
+        "incremental sort, scatter form, two buffers": 151.854441,
+        "patch in registers, 5 × 6 × 6 per component": 94.598822,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 57.729956,
+        "tiles S = 2": 416.837228,
+        "tiles S = 4": 460.120972
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 134217728,
+      "capacity": 134217728,
+      "cells": [
+        256,
+        256,
+        256
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.5725963260893767e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.5725963260893767e-15,
+        "incremental sort, scatter form": false,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.1437064189740922e-15,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 740.279013,
+        "atomics 4 × 4 × 4, sorted particles": 361.08318299999996,
+        "engine sort_by_cell!": 109.942097,
+        "incremental sort, scatter form, copied back": 181.757919,
+        "incremental sort, scatter form, two buffers": 173.102427,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 110.993381,
+        "tiles S = 4": 568.191906
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

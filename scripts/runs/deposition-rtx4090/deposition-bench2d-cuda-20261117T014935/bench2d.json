@@ -1,0 +1,308 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 75F3 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.076421,
+        "engine sort_by_cell!": 0.134401,
+        "incremental sort, permutation form, copied back": 0.140581,
+        "incremental sort, permutation form, the permutation alone": 0.046551,
+        "incremental sort, permutation form, two buffers": 0.08128099999999999
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.07697100000000001,
+        "engine sort_by_cell!": 0.13536099999999998,
+        "incremental sort, permutation form, copied back": 0.13884999999999997,
+        "incremental sort, permutation form, the permutation alone": 0.04384,
+        "incremental sort, permutation form, two buffers": 0.074821
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.075081,
+        "engine sort_by_cell!": 0.125251,
+        "incremental sort, permutation form, copied back": 0.131721,
+        "incremental sort, permutation form, the permutation alone": 0.04493,
+        "incremental sort, permutation form, two buffers": 0.07326999999999999
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.07585,
+        "engine sort_by_cell!": 0.148231,
+        "incremental sort, permutation form, copied back": 0.142591,
+        "incremental sort, permutation form, the permutation alone": 0.04514,
+        "incremental sort, permutation form, two buffers": 0.075211
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Float32",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.333632,
+        "engine sort_by_cell!": 0.516443,
+        "incremental sort, permutation form, copied back": 0.380533,
+        "incremental sort, permutation form, the permutation alone": 0.105141,
+        "incremental sort, permutation form, two buffers": 0.234292
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Float64",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.340243,
+        "engine sort_by_cell!": 0.6090639999999999,
+        "incremental sort, permutation form, copied back": 0.5269240000000001,
+        "incremental sort, permutation form, the permutation alone": 0.105651,
+        "incremental sort, permutation form, two buffers": 0.323333
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.32676200000000005,
+        "engine sort_by_cell!": 0.686935,
+        "incremental sort, permutation form, copied back": 0.6960449999999999,
+        "incremental sort, permutation form, the permutation alone": 0.104921,
+        "incremental sort, permutation form, two buffers": 0.414903
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.336513,
+        "engine sort_by_cell!": 1.090577,
+        "incremental sort, permutation form, copied back": 1.177869,
+        "incremental sort, permutation form, the permutation alone": 0.105221,
+        "incremental sort, permutation form, two buffers": 0.638704
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Float32",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.83348,
+        "engine sort_by_cell!": 3.9783079999999997,
+        "incremental sort, permutation form, copied back": 1.38829,
+        "incremental sort, permutation form, the permutation alone": 0.402933,
+        "incremental sort, permutation form, two buffers": 0.884606
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Float64",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.83228,
+        "engine sort_by_cell!": 4.601112,
+        "incremental sort, permutation form, copied back": 2.159495,
+        "incremental sort, permutation form, the permutation alone": 0.404183,
+        "incremental sort, permutation form, two buffers": 1.32631
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.81371,
+        "engine sort_by_cell!": 5.358278,
+        "incremental sort, permutation form, copied back": 2.851499,
+        "incremental sort, permutation form, the permutation alone": 0.39975299999999997,
+        "incremental sort, permutation form, two buffers": 1.677202
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.8181399999999996,
+        "engine sort_by_cell!": 7.440622,
+        "incremental sort, permutation form, copied back": 4.814783,
+        "incremental sort, permutation form, the permutation alone": 0.437693,
+        "incremental sort, permutation form, two buffers": 2.686389
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    }
+  ],
+  "threads": 8
+}

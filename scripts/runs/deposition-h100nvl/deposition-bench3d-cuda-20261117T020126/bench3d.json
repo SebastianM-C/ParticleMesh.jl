@@ -1,0 +1,29 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 134217728,
+      "capacity": 134217728,
+      "cells": [
+        256,
+        256,
+        256
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 75.369884,
+        "engine sort_by_cell!": 93.26191899999999,
+        "incremental sort, permutation form, copied back": 70.901926,
+        "incremental sort, permutation form, the permutation alone": 51.930726,
+        "incremental sort, permutation form, two buffers": 65.93413
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

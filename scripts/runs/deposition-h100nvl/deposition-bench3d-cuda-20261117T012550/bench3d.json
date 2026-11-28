@@ -1,0 +1,72 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 134217728,
+      "capacity": 134217728,
+      "cells": [
+        256,
+        256,
+        256
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 9.210339281268105e-7,
+        "atomics 4 × 4 × 4, sorted particles": 8.442811007829095e-7,
+        "coloured tiles S = 5": 8.442811007829095e-7,
+        "coloured tiles S = 8": 7.675282734390086e-7,
+        "incremental sort": false,
+        "tiles S = 2": 7.675282734390086e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 8": 6.907754460951078e-7
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 705.463237,
+        "atomics 4 × 4 × 4, sorted particles": 278.556836,
+        "coloured tiles S = 5": 912.972746,
+        "coloured tiles S = 8": 3242.440649,
+        "engine sort_by_cell!": 93.037401,
+        "incremental sort, copied back": 154.61820400000002,
+        "incremental sort, two buffers": 149.014238,
+        "tiles S = 2": 416.60883,
+        "tiles S = 4": 459.088177,
+        "tiles S = 8": 603.048272
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 134217728,
+      "capacity": 134217728,
+      "cells": [
+        256,
+        256,
+        256
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.5725963260893767e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.4296330237176153e-15,
+        "coloured tiles S = 5": 2.144449535576423e-15,
+        "coloured tiles S = 8": 1.4296330237176153e-15,
+        "incremental sort": false,
+        "tiles S = 4": 0.0,
+        "tiles S = 8": 1.2866697213458538e-15
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 740.088255,
+        "atomics 4 × 4 × 4, sorted particles": 360.18778299999997,
+        "coloured tiles S = 5": 1069.754531,
+        "coloured tiles S = 8": 3773.41557,
+        "engine sort_by_cell!": 98.90118100000001,
+        "incremental sort, copied back": 169.122723,
+        "incremental sort, two buffers": 160.695395,
+        "tiles S = 4": 569.3753879999999,
+        "tiles S = 8": 743.999545
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

@@ -1,0 +1,548 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 75F3 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 3.6856617071174183e-7,
+        "atomics 4 × 4, sorted particles": 3.6856617071174183e-7,
+        "engine atomics, shuffled particles": 3.6856617071174183e-7,
+        "engine atomics, sorted particles": 3.6856617071174183e-7,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.3821231401690317e-7,
+        "patch, nearest-node binning (5 × 5)": 4.837430990591611e-7,
+        "patch, nearest-node binning, factored stencil": 4.837430990591611e-7,
+        "patch, nearest-node binning, one component per launch": 4.837430990591611e-7,
+        "patch, one component per launch": 1.3821231401690317e-7
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 0.057290999999999995,
+        "atomics 4 × 4, sorted particles": 0.0324,
+        "engine atomics, shuffled particles": 0.15197100000000002,
+        "engine atomics, sorted particles": 0.082111,
+        "engine sort: keys and sortperm! alone": 0.080201,
+        "engine sort_by_cell!": 0.132381,
+        "engine: patch + reduce": 0.054509999999999996,
+        "engine: patch kernel alone": 0.04781,
+        "incremental sort, copied back": 0.103781,
+        "incremental sort, scatter form, copied back": 0.096891,
+        "incremental sort, scatter form, two buffers": 0.060471,
+        "incremental sort, two buffers": 0.07603,
+        "patch, factored stencil": 0.03023,
+        "patch, nearest-node binning (5 × 5)": 0.040720000000000006,
+        "patch, nearest-node binning, factored stencil": 0.027941,
+        "patch, nearest-node binning, one component per launch": 0.052111000000000005,
+        "patch, one component per launch": 0.063691,
+        "push": 0.022
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 5.148819982037673e-16,
+        "atomics 4 × 4, sorted particles": 5.148819982037673e-16,
+        "engine atomics, shuffled particles": 3.432546654691782e-16,
+        "engine atomics, sorted particles": 6.865093309383564e-16,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.716273327345891e-16,
+        "patch, nearest-node binning (5 × 5)": 9.761304549279755e-16,
+        "patch, nearest-node binning, factored stencil": 9.761304549279755e-16,
+        "patch, nearest-node binning, one component per launch": 9.761304549279755e-16,
+        "patch, one component per launch": 1.716273327345891e-16
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 0.099161,
+        "atomics 4 × 4, sorted particles": 0.087811,
+        "engine atomics, shuffled particles": 0.35556200000000004,
+        "engine atomics, sorted particles": 0.327362,
+        "engine sort: keys and sortperm! alone": 0.082161,
+        "engine sort_by_cell!": 0.134991,
+        "engine: patch + reduce": 0.40791299999999997,
+        "engine: patch kernel alone": 0.399553,
+        "incremental sort, copied back": 0.113521,
+        "incremental sort, scatter form, copied back": 0.099491,
+        "incremental sort, scatter form, two buffers": 0.069551,
+        "incremental sort, two buffers": 0.08388100000000001,
+        "patch, factored stencil": 0.191261,
+        "patch, nearest-node binning (5 × 5)": 0.305462,
+        "patch, nearest-node binning, factored stencil": 0.15721100000000002,
+        "patch, nearest-node binning, one component per launch": 0.400623,
+        "patch, one component per launch": 0.429793,
+        "push": 0.065071
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.8428310233600024e-7,
+        "patch, nearest-node binning (5 × 5)": 4.952608375280007e-7,
+        "patch, nearest-node binning, factored stencil": 4.952608375280007e-7,
+        "patch, nearest-node binning, one component per launch": 4.952608375280007e-7,
+        "patch, one component per launch": 1.8428310233600024e-7
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.080581,
+        "engine sort_by_cell!": 0.13693,
+        "engine: patch + reduce": 0.20456200000000002,
+        "engine: patch kernel alone": 0.17897200000000002,
+        "incremental sort, copied back": 0.13159099999999999,
+        "incremental sort, scatter form, copied back": 0.126111,
+        "incremental sort, scatter form, two buffers": 0.096991,
+        "incremental sort, two buffers": 0.09733,
+        "patch, factored stencil": 0.134661,
+        "patch, nearest-node binning (5 × 5)": 0.131131,
+        "patch, nearest-node binning, factored stencil": 0.08574999999999999,
+        "patch, nearest-node binning, one component per launch": 0.09144000000000001,
+        "patch, one component per launch": 0.09749000000000001,
+        "push": 0.04374
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "cells": [
+        224,
+        64
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.7162733273458907e-16,
+        "patch, nearest-node binning (5 × 5)": 9.841754861499091e-16,
+        "patch, nearest-node binning, factored stencil": 9.841754861499091e-16,
+        "patch, nearest-node binning, one component per launch": 9.841754861499091e-16,
+        "patch, one component per launch": 1.7162733273458907e-16
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.08074100000000001,
+        "engine sort_by_cell!": 0.155901,
+        "engine: patch + reduce": 1.567641,
+        "engine: patch kernel alone": 1.5321609999999999,
+        "incremental sort, copied back": 0.168372,
+        "incremental sort, scatter form, copied back": 0.15845099999999998,
+        "incremental sort, scatter form, two buffers": 0.112151,
+        "incremental sort, two buffers": 0.121611,
+        "patch, factored stencil": 0.854666,
+        "patch, nearest-node binning (5 × 5)": 1.1448479999999999,
+        "patch, nearest-node binning, factored stencil": 0.674455,
+        "patch, nearest-node binning, one component per launch": 0.771675,
+        "patch, one component per launch": 1.004737,
+        "push": 0.175941
+      },
+      "ppc": [
+        2,
+        2
+      ],
+      "size": "S",
+      "steps": 512
+    },
+    {
+      "T": "Float32",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 4.529806534680788e-7,
+        "atomics 4 × 4, sorted particles": 5.435767841616945e-7,
+        "engine atomics, shuffled particles": 5.435767841616945e-7,
+        "engine atomics, sorted particles": 6.341729148553103e-7,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.811922613872315e-7,
+        "patch, nearest-node binning (5 × 5)": 3.509113134093838e-7,
+        "patch, nearest-node binning, factored stencil": 3.509113134093838e-7,
+        "patch, nearest-node binning, one component per launch": 3.509113134093838e-7,
+        "patch, one component per launch": 1.811922613872315e-7
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 0.638404,
+        "atomics 4 × 4, sorted particles": 0.6139640000000001,
+        "engine atomics, shuffled particles": 1.962854,
+        "engine atomics, sorted particles": 2.2026250000000003,
+        "engine sort: keys and sortperm! alone": 0.336353,
+        "engine sort_by_cell!": 0.524214,
+        "engine: patch + reduce": 0.253731,
+        "engine: patch kernel alone": 0.242382,
+        "incremental sort, copied back": 0.688665,
+        "incremental sort, scatter form, copied back": 0.911737,
+        "incremental sort, scatter form, two buffers": 0.769575,
+        "incremental sort, two buffers": 0.581624,
+        "patch, factored stencil": 0.132431,
+        "patch, nearest-node binning (5 × 5)": 0.146011,
+        "patch, nearest-node binning, factored stencil": 0.13173100000000001,
+        "patch, nearest-node binning, one component per launch": 0.282162,
+        "patch, one component per launch": 0.348912,
+        "push": 0.193721
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Float64",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 1.012490130847035e-15,
+        "atomics 4 × 4, sorted particles": 1.012490130847035e-15,
+        "engine atomics, shuffled particles": 1.012490130847035e-15,
+        "engine atomics, sorted particles": 8.437417757058625e-16,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 3.37496710282345e-16,
+        "patch, nearest-node binning (5 × 5)": 6.7499342056469e-16,
+        "patch, nearest-node binning, factored stencil": 6.7499342056469e-16,
+        "patch, nearest-node binning, one component per launch": 6.7499342056469e-16,
+        "patch, one component per launch": 3.37496710282345e-16
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 0.9488759999999999,
+        "atomics 4 × 4, sorted particles": 0.890866,
+        "engine atomics, shuffled particles": 3.7158960000000003,
+        "engine atomics, sorted particles": 3.618176,
+        "engine sort: keys and sortperm! alone": 0.324372,
+        "engine sort_by_cell!": 0.610345,
+        "engine: patch + reduce": 2.077485,
+        "engine: patch kernel alone": 2.026074,
+        "incremental sort, copied back": 1.760532,
+        "incremental sort, scatter form, copied back": 1.871813,
+        "incremental sort, scatter form, two buffers": 1.6893120000000001,
+        "incremental sort, two buffers": 1.560031,
+        "patch, factored stencil": 0.989936,
+        "patch, nearest-node binning (5 × 5)": 1.355749,
+        "patch, nearest-node binning, factored stencil": 0.7358450000000001,
+        "patch, nearest-node binning, one component per launch": 1.317909,
+        "patch, one component per launch": 1.700542,
+        "push": 0.480873
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.811922449719152e-7,
+        "patch, nearest-node binning (5 × 5)": 3.5091128161817947e-7,
+        "patch, nearest-node binning, factored stencil": 3.5091128161817947e-7,
+        "patch, nearest-node binning, one component per launch": 3.5091128161817947e-7,
+        "patch, one component per launch": 1.811922449719152e-7
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.344592,
+        "engine sort_by_cell!": 0.694305,
+        "engine: patch + reduce": 3.509295,
+        "engine: patch kernel alone": 3.446344,
+        "incremental sort, copied back": 2.2897260000000004,
+        "incremental sort, scatter form, copied back": 2.538448,
+        "incremental sort, scatter form, two buffers": 2.228215,
+        "incremental sort, two buffers": 1.9879939999999998,
+        "patch, factored stencil": 2.953701,
+        "patch, nearest-node binning (5 × 5)": 1.286129,
+        "patch, nearest-node binning, factored stencil": 0.807176,
+        "patch, nearest-node binning, one component per launch": 0.703775,
+        "patch, one component per launch": 0.800615,
+        "push": 1.058498
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 911383,
+      "capacity": 1146880,
+      "cells": [
+        448,
+        128
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 3.37496710282345e-16,
+        "patch, nearest-node binning (5 × 5)": 6.172333634582633e-16,
+        "patch, nearest-node binning, factored stencil": 6.169037768271282e-16,
+        "patch, nearest-node binning, one component per launch": 6.169037768271282e-16,
+        "patch, one component per launch": 3.37496710282345e-16
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 0.336073,
+        "engine sort_by_cell!": 1.108858,
+        "engine: patch + reduce": 12.273665,
+        "engine: patch kernel alone": 12.091844,
+        "incremental sort, copied back": 3.163362,
+        "incremental sort, scatter form, copied back": 3.475054,
+        "incremental sort, scatter form, two buffers": 2.92935,
+        "incremental sort, two buffers": 2.6380179999999998,
+        "patch, factored stencil": 10.807396,
+        "patch, nearest-node binning (5 × 5)": 7.469492000000001,
+        "patch, nearest-node binning, factored stencil": 6.376805,
+        "patch, nearest-node binning, one component per launch": 3.7307170000000003,
+        "patch, one component per launch": 4.958385,
+        "push": 2.353097
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "M",
+      "steps": 1024
+    },
+    {
+      "T": "Float32",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 6.30536731782195e-7,
+        "atomics 4 × 4, sorted particles": 7.2061340775108e-7,
+        "engine atomics, shuffled particles": 6.30536731782195e-7,
+        "engine atomics, sorted particles": 6.30536731782195e-7,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.8015335193777e-7,
+        "patch, nearest-node binning (5 × 5)": 2.7023002790665496e-7,
+        "patch, nearest-node binning, factored stencil": 2.7023002790665496e-7,
+        "patch, nearest-node binning, one component per launch": 2.7023002790665496e-7,
+        "patch, one component per launch": 1.8015335193777e-7
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 2.406547,
+        "atomics 4 × 4, sorted particles": 2.387696,
+        "engine atomics, shuffled particles": 7.795275,
+        "engine atomics, sorted particles": 9.089793,
+        "engine sort: keys and sortperm! alone": 2.8298300000000003,
+        "engine sort_by_cell!": 3.998467,
+        "engine: patch + reduce": 0.941407,
+        "engine: patch kernel alone": 0.809115,
+        "incremental sort, copied back": 5.049165,
+        "incremental sort, scatter form, copied back": 5.497868,
+        "incremental sort, scatter form, two buffers": 5.011435,
+        "incremental sort, two buffers": 4.5274019999999995,
+        "patch, factored stencil": 0.638384,
+        "patch, nearest-node binning (5 × 5)": 0.692534,
+        "patch, nearest-node binning, factored stencil": 0.573044,
+        "patch, nearest-node binning, one component per launch": 2.053344,
+        "patch, one component per launch": 1.37188,
+        "push": 0.760776
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Float64",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "atomics 4 × 4, shuffled particles": 1.17446262574072e-15,
+        "atomics 4 × 4, sorted particles": 1.6778037510581712e-15,
+        "engine atomics, shuffled particles": 1.17446262574072e-15,
+        "engine atomics, sorted particles": 1.17446262574072e-15,
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 3.3556075021163426e-16,
+        "patch, nearest-node binning (5 × 5)": 5.033411253174513e-16,
+        "patch, nearest-node binning, factored stencil": 5.033411253174513e-16,
+        "patch, nearest-node binning, one component per launch": 5.033411253174513e-16,
+        "patch, one component per launch": 3.3556075021163426e-16
+      },
+      "ms": {
+        "atomics 4 × 4, shuffled particles": 3.267932,
+        "atomics 4 × 4, sorted particles": 3.3397729999999997,
+        "engine atomics, shuffled particles": 14.725632000000001,
+        "engine atomics, sorted particles": 13.656346,
+        "engine sort: keys and sortperm! alone": 2.81675,
+        "engine sort_by_cell!": 4.587971,
+        "engine: patch + reduce": 7.515672,
+        "engine: patch kernel alone": 7.268281,
+        "incremental sort, copied back": 7.934045000000001,
+        "incremental sort, scatter form, copied back": 8.086097,
+        "incremental sort, scatter form, two buffers": 7.308521,
+        "incremental sort, two buffers": 7.11834,
+        "patch, factored stencil": 3.643476,
+        "patch, nearest-node binning (5 × 5)": 5.298957,
+        "patch, nearest-node binning, factored stencil": 2.87466,
+        "patch, nearest-node binning, one component per launch": 3.993338,
+        "patch, one component per launch": 4.874194,
+        "push": 1.699832
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 1.801529949309451e-7,
+        "patch, nearest-node binning (5 × 5)": 2.702294923964177e-7,
+        "patch, nearest-node binning, factored stencil": 2.702294923964177e-7,
+        "patch, nearest-node binning, one component per launch": 2.702294923964177e-7,
+        "patch, one component per launch": 1.801529949309451e-7
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.830559,
+        "engine sort_by_cell!": 5.381608000000001,
+        "engine: patch + reduce": 15.395028,
+        "engine: patch kernel alone": 15.044374,
+        "incremental sort, copied back": 10.307041,
+        "incremental sort, scatter form, copied back": 10.778875000000001,
+        "incremental sort, scatter form, two buffers": 9.650658,
+        "incremental sort, two buffers": 9.089974000000002,
+        "patch, factored stencil": 13.359983000000001,
+        "patch, nearest-node binning (5 × 5)": 5.388888,
+        "patch, nearest-node binning, factored stencil": 3.315633,
+        "patch, nearest-node binning, one component per launch": 2.88075,
+        "patch, one component per launch": 2.920191,
+        "push": 4.154209
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "difference": {
+        "engine: patch + reduce": 0.0,
+        "incremental sort": false,
+        "incremental sort, scatter form": false,
+        "patch, factored stencil": 3.3556075021163386e-16,
+        "patch, nearest-node binning (5 × 5)": 5.033411253174507e-16,
+        "patch, nearest-node binning, factored stencil": 5.033411253174507e-16,
+        "patch, nearest-node binning, one component per launch": 5.033411253174507e-16,
+        "patch, one component per launch": 3.3556075021163386e-16
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 2.826789,
+        "engine sort_by_cell!": 7.4654810000000005,
+        "engine: patch + reduce": 47.873933,
+        "engine: patch kernel alone": 47.38836,
+        "incremental sort, copied back": 13.635205,
+        "incremental sort, scatter form, copied back": 14.40941,
+        "incremental sort, scatter form, two buffers": 12.490355999999998,
+        "incremental sort, two buffers": 11.734341,
+        "patch, factored stencil": 44.028056,
+        "patch, nearest-node binning (5 × 5)": 29.936559000000003,
+        "patch, nearest-node binning, factored stencil": 26.328753,
+        "patch, nearest-node binning, one component per launch": 13.130212,
+        "patch, one component per launch": 18.222466999999998,
+        "push": 8.968573000000001
+      },
+      "ppc": [
+        4,
+        4
+      ],
+      "size": "L",
+      "steps": 1400
+    }
+  ],
+  "threads": 8
+}

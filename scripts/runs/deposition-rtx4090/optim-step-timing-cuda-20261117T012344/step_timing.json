@@ -1,0 +1,240 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 75F3 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "phases": [
+    "push",
+    "sort",
+    "deposit",
+    "window",
+    "fields",
+    "other"
+  ],
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 6.11e-5,
+            "patch_kernel": 5.4551e-5,
+            "reduce_kernel": 1.294e-5
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.000101381,
+            "patch_kernel": 7.823e-5,
+            "reduce_kernel": 3.02e-5
+          }
+        },
+        "by_workgroup": {
+          "1": 0.000300152,
+          "512": 0.000102301,
+          "64": 5.4981e-5,
+          "8": 5.902e-5,
+          "nothing": 5.149e-5
+        },
+        "deposit_flux": 5.6391e-5,
+        "patch_kernel": 5.1011e-5,
+        "patch_layout": [
+          14336,
+          108
+        ],
+        "reduce_kernel": 1.305e-5,
+        "sort_sorted": 0.000159831
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.03463265099999998,
+        "fields": 0.052371416000000004,
+        "other": 0.14929040100000016,
+        "push": 0.011147600999999993,
+        "sort": 0.086209698,
+        "window": 0.049931688
+      },
+      "run": 0.370276444,
+      "shifts": 196,
+      "steps": 512,
+      "total": 0.384731895
+    },
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "mode": "Fast",
+      "phases": {
+        "deposit": 0.06082781500000005,
+        "fields": 0.05720580199999997,
+        "other": 0.15065364900000008,
+        "push": 0.011497118000000002,
+        "sort": 0.0003538279999999989,
+        "window": 0.056517122000000024
+      },
+      "run": 0.347802378,
+      "shifts": 196,
+      "steps": 512,
+      "total": 0.33817927
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.000470433,
+            "patch_kernel": 0.000457583,
+            "reduce_kernel": 2.206e-5
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.000490023,
+            "patch_kernel": 0.000465543,
+            "reduce_kernel": 3.345e-5
+          }
+        },
+        "by_workgroup": {
+          "1": 0.003197002,
+          "512": 0.000848586,
+          "64": 0.000241012,
+          "8": 0.000511754,
+          "nothing": 0.000424393
+        },
+        "deposit_flux": 0.000437563,
+        "patch_kernel": 0.000422483,
+        "patch_layout": [
+          14336,
+          108
+        ],
+        "reduce_kernel": 2.117e-5,
+        "sort_sorted": 0.000161132
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.2216175749999999,
+        "fields": 0.052919331999999986,
+        "other": 0.367854281,
+        "push": 0.03450997400000006,
+        "sort": 0.08876034099999996,
+        "window": 0.051389215999999995
+      },
+      "run": 0.789785532,
+      "shifts": 196,
+      "steps": 512,
+      "total": 0.818376011
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "mode": "Fast",
+      "phases": {
+        "deposit": 0.1738175919999999,
+        "fields": 0.058007703999999986,
+        "other": 0.3707971150000002,
+        "push": 0.035068243000000006,
+        "sort": 0.00034514400000000003,
+        "window": 0.05523726100000001
+      },
+      "run": 0.70066227,
+      "shifts": 196,
+      "steps": 512,
+      "total": 0.694498928
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.000239571,
+            "patch_kernel": 0.000226152,
+            "reduce_kernel": 2.133e-5
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.000342693,
+            "patch_kernel": 0.000310492,
+            "reduce_kernel": 4.148e-5
+          }
+        },
+        "by_workgroup": {
+          "1": 0.008178547,
+          "512": 0.000418783,
+          "64": 0.000213941,
+          "8": 0.001160178,
+          "nothing": 0.000187172
+        },
+        "deposit_flux": 0.000215641,
+        "patch_kernel": 0.000217461,
+        "patch_layout": [
+          14336,
+          108
+        ],
+        "reduce_kernel": 1.961e-5,
+        "sort_sorted": 0.000157471
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.13284837799999988,
+        "fields": 0.05635642600000001,
+        "other": 0.27889871000000005,
+        "push": 0.027711325000000005,
+        "sort": 0.09649947100000003,
+        "window": 0.054849236
+      },
+      "run": 0.613375541,
+      "shifts": 196,
+      "steps": 512,
+      "total": 0.648471886
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.001793083,
+            "patch_kernel": 0.001753333,
+            "reduce_kernel": 5.11e-5
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.001790983,
+            "patch_kernel": 0.001765622,
+            "reduce_kernel": 5.312e-5
+          }
+        },
+        "by_workgroup": {
+          "1": 0.017502983,
+          "512": 0.003401953,
+          "64": 0.001087877,
+          "8": 0.002994391,
+          "nothing": 0.001620831
+        },
+        "deposit_flux": 0.001661381,
+        "patch_kernel": 0.001621371,
+        "patch_layout": [
+          14336,
+          108
+        ],
+        "reduce_kernel": 4.3821e-5,
+        "sort_sorted": 0.000177441
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.8246737539999996,
+        "fields": 0.09025876399999996,
+        "other": 1.0590502950000005,
+        "push": 0.09609202199999993,
+        "sort": 0.16308298800000012,
+        "window": 0.096444603
+      },
+      "run": 2.162526313,
+      "shifts": 196,
+      "steps": 512,
+      "total": 2.332418059
+    }
+  ],
+  "threads": 8
+}

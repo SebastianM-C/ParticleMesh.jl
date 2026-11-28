@@ -1,0 +1,22 @@
+cuda Float32 (32, 32, 32)
+first patch, a second call vs the first                    all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, all planes vs the first patch               all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 3 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 2 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 1 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 2 planes, a second call vs the first        all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+cuda Float64 (32, 32, 32)
+first patch, a second call vs the first                    all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, all planes vs the first patch               all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 3 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 2 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 1 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+straight-line, 2 planes, a second call vs the first        all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 164616
+cuda Dual{Nothing, Float32, 3} (32, 32, 32)
+first patch, a second call vs the first                    all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 658464
+straight-line, all planes vs the first patch               all bits equal: false  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 1.6416598e-7  words differing: 215021 of 658464
+straight-line, 3 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 658464
+straight-line, 2 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 658464
+straight-line, 1 planes vs all planes                      all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 658464
+straight-line, 2 planes, a second call vs the first        all bits equal: true  value bits equal: true  max dvalue/max: 0.0  max dpartial/max: 0.0  words differing: 0 of 658464
+EXIT 0

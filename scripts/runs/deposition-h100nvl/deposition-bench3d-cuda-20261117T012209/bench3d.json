@@ -1,0 +1,117 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 8.239203862209203e-7,
+        "atomics 4 × 4 × 4, sorted particles": 7.415283475988282e-7,
+        "atomics 6 × 6 × 6, shuffled particles": 8.239203862209203e-7,
+        "atomics 6 × 6 × 6, sorted particles": 7.415283475988282e-7,
+        "coloured tiles S = 5": 8.651164055319662e-7,
+        "coloured tiles S = 8": 7.415283475988282e-7,
+        "incremental sort": false,
+        "tiles S = 1": 5.767442703546442e-7,
+        "tiles S = 2": 5.767442703546442e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 8": 5.767442703546442e-7
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 43.813348000000005,
+        "atomics 4 × 4 × 4, sorted particles": 34.441354,
+        "atomics 6 × 6 × 6, shuffled particles": 208.72563,
+        "atomics 6 × 6 × 6, sorted particles": 163.150286,
+        "coloured tiles S = 5": 719.739452,
+        "coloured tiles S = 8": 2094.90284,
+        "engine sort_by_cell!": 10.163677,
+        "incremental sort, copied back": 19.432431,
+        "incremental sort, two buffers": 18.7406,
+        "tiles S = 1": 70.389739,
+        "tiles S = 2": 55.707282,
+        "tiles S = 4": 73.00417100000001,
+        "tiles S = 8": 443.85173
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.3812040246717028e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.3044704677454972e-15,
+        "atomics 6 × 6 × 6, shuffled particles": 1.3812040246717028e-15,
+        "atomics 6 × 6 × 6, sorted particles": 1.3812040246717028e-15,
+        "coloured tiles S = 5": 1.5346711385241144e-15,
+        "coloured tiles S = 8": 1.5346711385241144e-15,
+        "incremental sort": false,
+        "tiles S = 1": 1.3812040246717028e-15,
+        "tiles S = 2": 1.07426979696688e-15,
+        "tiles S = 4": 0.0,
+        "tiles S = 8": 1.3812040246717028e-15
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 55.898805,
+        "atomics 4 × 4 × 4, sorted particles": 44.874364,
+        "atomics 6 × 6 × 6, shuffled particles": 270.757301,
+        "atomics 6 × 6 × 6, sorted particles": 238.696705,
+        "coloured tiles S = 5": 835.987182,
+        "coloured tiles S = 8": 3754.941778,
+        "engine sort_by_cell!": 10.835098,
+        "incremental sort, copied back": 21.800337,
+        "incremental sort, two buffers": 20.690521,
+        "tiles S = 1": 97.123833,
+        "tiles S = 2": 69.95227299999999,
+        "tiles S = 4": 85.762567,
+        "tiles S = 8": 473.52406
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "coloured tiles S = 5": 7.478499935892637e-7,
+        "coloured tiles S = 8": 6.232083279910531e-7,
+        "incremental sort": false,
+        "tiles S = 1": 5.816611061249828e-7,
+        "tiles S = 2": 5.816611061249828e-7,
+        "tiles S = 4": 0.0,
+        "tiles S = 8": 5.816611061249828e-7
+      },
+      "ms": {
+        "coloured tiles S = 5": 779.436026,
+        "coloured tiles S = 8": 3446.801878,
+        "engine sort_by_cell!": 12.333971,
+        "incremental sort, copied back": 24.261065,
+        "incremental sort, two buffers": 22.415847,
+        "tiles S = 1": 134.701565,
+        "tiles S = 2": 112.20959699999999,
+        "tiles S = 4": 117.103183,
+        "tiles S = 8": 447.578368
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

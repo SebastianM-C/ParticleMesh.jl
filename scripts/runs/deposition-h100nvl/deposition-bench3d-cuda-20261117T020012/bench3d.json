@@ -1,0 +1,71 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 7.424404,
+        "engine sort_by_cell!": 10.168735999999999,
+        "incremental sort, permutation form, copied back": 8.982387999999998,
+        "incremental sort, permutation form, the permutation alone": 6.450089,
+        "incremental sort, permutation form, two buffers": 8.267327
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 7.421794,
+        "engine sort_by_cell!": 10.880417,
+        "incremental sort, permutation form, copied back": 9.631877000000001,
+        "incremental sort, permutation form, the permutation alone": 6.435088,
+        "incremental sort, permutation form, two buffers": 8.549221
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 7.424353,
+        "engine sort_by_cell!": 12.334789,
+        "incremental sort, permutation form, copied back": 11.112451,
+        "incremental sort, permutation form, the permutation alone": 6.448559,
+        "incremental sort, permutation form, two buffers": 9.219061
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

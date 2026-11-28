@@ -1,0 +1,105 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 75F3 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 9.222125687059891e-7,
+        "atomics 4 × 4 × 4, sorted particles": 7.377700549647913e-7,
+        "atomics 6 × 6 × 6, shuffled particles": 8.299913118353902e-7,
+        "atomics 6 × 6 × 6, sorted particles": 8.299913118353902e-7,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 5.533275412235935e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 7.377700549647913e-7,
+        "tiles S = 2": 6.455487980941924e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 4.898535,
+        "atomics 4 × 4 × 4, sorted particles": 4.2503400000000005,
+        "atomics 6 × 6 × 6, shuffled particles": 21.46907,
+        "atomics 6 × 6 × 6, sorted particles": 16.399154,
+        "engine sort_by_cell!": 1.1318570000000001,
+        "incremental sort, scatter form, copied back": 4.23869,
+        "incremental sort, scatter form, two buffers": 3.934178,
+        "patch in registers, 5 × 6 × 6 per component": 2.685958,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.645592,
+        "tiles S = 2": 14.311580000000001,
+        "tiles S = 4": 37.274680999999994
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "atomics 4 × 4 × 4, shuffled particles": 1.2024283080092734e-15,
+        "atomics 4 × 4 × 4, sorted particles": 1.7177547257275334e-15,
+        "atomics 6 × 6 × 6, shuffled particles": 1.2024283080092734e-15,
+        "atomics 6 × 6 × 6, sorted particles": 1.889530198300287e-15,
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 1.0306528354365201e-15,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 1.2024283080092734e-15,
+        "tiles S = 2": 9.447650991501434e-16,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "atomics 4 × 4 × 4, shuffled particles": 5.4842390000000005,
+        "atomics 4 × 4 × 4, sorted particles": 4.876844,
+        "atomics 6 × 6 × 6, shuffled particles": 21.897683,
+        "atomics 6 × 6 × 6, sorted particles": 22.388796999999997,
+        "engine sort_by_cell!": 1.3406500000000001,
+        "incremental sort, scatter form, copied back": 5.455407,
+        "incremental sort, scatter form, two buffers": 4.958804,
+        "patch in registers, 5 × 6 × 6 per component": 13.669485,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 7.015579,
+        "tiles S = 2": 29.336435,
+        "tiles S = 4": 47.623072
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Dual{Float32,3}",
+      "alive": 2097152,
+      "capacity": 2097152,
+      "cells": [
+        64,
+        64,
+        64
+      ],
+      "difference": {
+        "incremental sort, scatter form": false,
+        "patch in registers, 5 × 6 × 6 per component": 4.6645422362426113e-7,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 5.512640824650359e-7,
+        "tiles S = 2": 5.088591530446484e-7,
+        "tiles S = 4": 0.0
+      },
+      "ms": {
+        "engine sort_by_cell!": 2.154746,
+        "incremental sort, scatter form, copied back": 7.15784,
+        "incremental sort, scatter form, two buffers": 6.418175,
+        "patch in registers, 5 × 6 × 6 per component": 109.23823300000001,
+        "patch in registers, nearest-node binning, 4 × 5 × 5 per component": 34.672731999999996,
+        "tiles S = 2": 47.380990999999995,
+        "tiles S = 4": 30.326131
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

@@ -1,0 +1,240 @@
+{
+  "backend": "cpu",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gpu": null,
+  "phases": [
+    "push",
+    "sort",
+    "deposit",
+    "window",
+    "fields",
+    "other"
+  ],
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.002452938,
+            "patch_kernel": 0.001754694,
+            "reduce_kernel": 0.000435496
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.001394434,
+            "patch_kernel": 0.000958829,
+            "reduce_kernel": 0.000259135
+          }
+        },
+        "by_workgroup": {
+          "1": 0.001026702,
+          "512": 0.001336888,
+          "64": 0.001297131,
+          "8": 0.001351141,
+          "nothing": 0.001030517
+        },
+        "deposit_flux": 0.001058373,
+        "patch_kernel": 0.000772855,
+        "patch_layout": [
+          108,
+          14336
+        ],
+        "reduce_kernel": 0.0002024,
+        "sort_sorted": 0.000952485
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.6721946980000002,
+        "fields": 0.07439911799999997,
+        "other": 0.13841925999999977,
+        "push": 0.6629910610000002,
+        "sort": 1.2256015729999994,
+        "window": 0.510895358
+      },
+      "run": 3.324323551,
+      "shifts": 196,
+      "steps": 512,
+      "total": 3.289303682
+    },
+    {
+      "T": "Float32",
+      "alive": 56571,
+      "capacity": 71680,
+      "mode": "Fast",
+      "phases": {
+        "deposit": 5.09747028,
+        "fields": 0.10332514600000003,
+        "other": 0.1826118569999999,
+        "push": 0.6813586639999999,
+        "sort": 0.00014249599999999993,
+        "window": 0.5513253639999999
+      },
+      "run": 6.915319473,
+      "shifts": 196,
+      "steps": 512,
+      "total": 6.621899618
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.00378515,
+            "patch_kernel": 0.001986323,
+            "reduce_kernel": 0.000402998
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.001384775,
+            "patch_kernel": 0.000754479,
+            "reduce_kernel": 0.000391765
+          }
+        },
+        "by_workgroup": {
+          "1": 0.00072931,
+          "512": 0.001188727,
+          "64": 0.00115057,
+          "8": 0.001087805,
+          "nothing": 0.001072741
+        },
+        "deposit_flux": 0.001377123,
+        "patch_kernel": 0.000885126,
+        "patch_layout": [
+          108,
+          14336
+        ],
+        "reduce_kernel": 0.000392839,
+        "sort_sorted": 0.001368257
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 0.701320146,
+        "fields": 0.07436209599999996,
+        "other": 0.1184946569999999,
+        "push": 0.5776900689999999,
+        "sort": 1.1928275710000005,
+        "window": 0.448831236
+      },
+      "run": 3.189259132,
+      "shifts": 196,
+      "steps": 512,
+      "total": 3.117712722
+    },
+    {
+      "T": "Float64",
+      "alive": 56571,
+      "capacity": 71680,
+      "mode": "Fast",
+      "phases": {
+        "deposit": 4.855209571000008,
+        "fields": 0.095929252,
+        "other": 0.13214853200000012,
+        "push": 0.5833842509999996,
+        "sort": 0.00011704999999999997,
+        "window": 0.583383427
+      },
+      "run": 5.950138097,
+      "shifts": 196,
+      "steps": 512,
+      "total": 6.255269327
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.005935015,
+            "patch_kernel": 0.005548091,
+            "reduce_kernel": 0.000502428
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.005039184,
+            "patch_kernel": 0.004388694,
+            "reduce_kernel": 0.000516396
+          }
+        },
+        "by_workgroup": {
+          "1": 0.004742868,
+          "512": 0.0460781,
+          "64": 0.030194502,
+          "8": 0.021968319,
+          "nothing": 0.050200883
+        },
+        "deposit_flux": 0.006142319,
+        "patch_kernel": 0.005146618,
+        "patch_layout": [
+          108,
+          14336
+        ],
+        "reduce_kernel": 0.000688677,
+        "sort_sorted": 0.002091446
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 3.3980888970000005,
+        "fields": 0.10236556899999998,
+        "other": 0.38513546699999995,
+        "push": 2.6496266250000007,
+        "sort": 1.4180881589999998,
+        "window": 0.6167842599999999
+      },
+      "run": 9.62547939,
+      "shifts": 196,
+      "steps": 512,
+      "total": 8.576669887
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 56571,
+      "capacity": 71680,
+      "kernels": {
+        "by_layout": {
+          "CellMajor": {
+            "deposit_flux": 0.008662457,
+            "patch_kernel": 0.00802362,
+            "reduce_kernel": 0.000850111
+          },
+          "StencilMajor": {
+            "deposit_flux": 0.006290179,
+            "patch_kernel": 0.005477376,
+            "reduce_kernel": 0.000736725
+          }
+        },
+        "by_workgroup": {
+          "1": 0.005497428,
+          "512": 0.102797082,
+          "64": 0.029955938,
+          "8": 0.023414509,
+          "nothing": 0.051140442
+        },
+        "deposit_flux": 0.006745362,
+        "patch_kernel": 0.005467723,
+        "patch_layout": [
+          108,
+          14336
+        ],
+        "reduce_kernel": 0.000809092,
+        "sort_sorted": 0.002538257
+      },
+      "mode": "Reference",
+      "phases": {
+        "deposit": 4.5103842080000005,
+        "fields": 0.16276001799999987,
+        "other": 0.3782066920000006,
+        "push": 1.4318725060000006,
+        "sort": 2.7641070329999984,
+        "window": 1.2439751500000003
+      },
+      "run": 10.53909236,
+      "shifts": 196,
+      "steps": 512,
+      "total": 10.499734873
+    }
+  ],
+  "threads": 4
+}

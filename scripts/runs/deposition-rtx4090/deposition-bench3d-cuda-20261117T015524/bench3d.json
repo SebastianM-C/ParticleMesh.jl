@@ -1,0 +1,50 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 75F3 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 11.443750000000001,
+        "engine sort_by_cell!": 19.029153,
+        "incremental sort, permutation form, copied back": 13.564694000000001,
+        "incremental sort, permutation form, the permutation alone": 7.881495,
+        "incremental sort, permutation form, two buffers": 11.49554
+      },
+      "ppc": 8
+    },
+    {
+      "T": "Float64",
+      "alive": 16777216,
+      "capacity": 16777216,
+      "cells": [
+        128,
+        128,
+        128
+      ],
+      "difference": {
+        "incremental sort, permutation form": false
+      },
+      "ms": {
+        "engine sort: keys and sortperm! alone": 11.447610000000001,
+        "engine sort_by_cell!": 21.846801,
+        "incremental sort, permutation form, copied back": 16.507094,
+        "incremental sort, permutation form, the permutation alone": 7.883865,
+        "incremental sort, permutation form, two buffers": 12.948649
+      },
+      "ppc": 8
+    }
+  ],
+  "threads": 8
+}

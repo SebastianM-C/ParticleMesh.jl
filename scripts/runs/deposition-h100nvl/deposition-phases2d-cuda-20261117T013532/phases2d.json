@@ -1,0 +1,148 @@
+{
+  "backend": "cuda",
+  "cpu": "AMD EPYC 9374F 32-Core Processor",
+  "gpu": "NVIDIA H100 NVL",
+  "phases": [
+    "push",
+    "sort",
+    "deposit",
+    "window",
+    "fields",
+    "other"
+  ],
+  "rows": [
+    {
+      "T": "Float32",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Reference",
+      "phases": {
+        "deposit": 2.070727783999998,
+        "fields": 0.18306096499999988,
+        "other": 0.16894145399999935,
+        "push": 0.7753099560000003,
+        "sort": 3.578281476999998,
+        "window": 1.0409767640000005
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 7.82290164
+    },
+    {
+      "T": "Float32",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Fast",
+      "phases": {
+        "deposit": 13.331739170999985,
+        "fields": 0.2328873959999994,
+        "other": 0.25060365000000046,
+        "push": 0.7893460709999996,
+        "sort": 0.005144224999999999,
+        "window": 1.0661575980000007
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 15.685065832
+    },
+    {
+      "T": "Float64",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Reference",
+      "phases": {
+        "deposit": 5.550759371,
+        "fields": 0.19897128299999955,
+        "other": 0.19639384899999973,
+        "push": 1.0627247709999998,
+        "sort": 4.285128481000003,
+        "window": 1.2068323950000004
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 12.507729315
+    },
+    {
+      "T": "Float64",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Fast",
+      "phases": {
+        "deposit": 19.07439800699998,
+        "fields": 0.22946654200000027,
+        "other": 0.255149231,
+        "push": 0.9702221470000005,
+        "sort": 0.0049831019999999945,
+        "window": 1.1283309099999985
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 21.67252465
+    },
+    {
+      "T": "Dual{Float32,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Reference",
+      "phases": {
+        "deposit": 12.123712229000013,
+        "fields": 0.2683185199999999,
+        "other": 0.31364327300000044,
+        "push": 2.328166227999997,
+        "sort": 4.570304963000002,
+        "window": 1.3074964570000003
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 20.923671766
+    },
+    {
+      "T": "Dual{Float64,2}",
+      "alive": 3645492,
+      "capacity": 4587520,
+      "cells": [
+        448,
+        512
+      ],
+      "mode": "Reference",
+      "phases": {
+        "deposit": 25.945695804999996,
+        "fields": 0.37648272499999963,
+        "other": 0.320062416,
+        "push": 3.7951701509999936,
+        "sort": 5.539554411000001,
+        "window": 1.5906593199999992
+      },
+      "shifts": 390,
+      "size": "L",
+      "steps": 1400,
+      "total": 37.579566329
+    }
+  ],
+  "threads": 8
+}
