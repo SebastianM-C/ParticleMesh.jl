@@ -56,7 +56,7 @@ end
     @test_throws ErrorException G.study_numerics(16, 1; pusher = "leapfrog")
     @test_throws ErrorException G.study_numerics(16, 1; gather = "sharp")
     names = ("smoke", "smoke8", "grid", "ppc", "types", "numerics", "rough", "rough16", "fd", "comp", "cg", "v2", "v2-coarse", "v2-fine",
-             "pusher", "pusher-cg", "timing", "timing2", "frames")
+             "pusher", "pusher-cg", "linear", "timing", "timing2", "frames")
     for name in names
         jobs = G.campaign_jobs(name)
         ids = [j["id"] for j in jobs]
@@ -68,9 +68,9 @@ end
     @test_throws ErrorException G.campaign_jobs("nonesuch")
     # the pusher campaigns: the five pushers on the study's grids, plain and with duals, with the grid's fields as the recorded study
     # ran them and with the compensated gather, and ids that are those of the recorded runs
-    for (name, g) in (("pusher", "plain"), ("pusher-cg", "compensated"))
+    for (name, g, n) in (("pusher", "plain", 5 * 5 * 2), ("pusher-cg", "compensated", 5 * 7))
         jobs = G.campaign_jobs(name)
-        @test length(jobs) == 5 * 5 * 2 && all(j -> j["gather"] == g, jobs)
+        @test length(jobs) == n && all(j -> get(j, "gather", "plain") == g, jobs)
         @test Set(j["pusher"] for j in jobs) == Set(keys(G.PUSHERS))
     end
     @test "pusher-r32x2-vay-grad" in [j["id"] for j in G.campaign_jobs("pusher")]

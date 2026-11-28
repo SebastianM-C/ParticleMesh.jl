@@ -24,6 +24,7 @@
 
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 include(joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"))
+using Wakefields: adk_level, tong_lin_level
 using ParticleMeshElectromagnetic: window_charge!, window_shifts, ionization_state, ionization_electrons, ionization_lost, CompensatedGather,
                                    GalerkinGather, M4, Yee, Boris, Vay, HigueraCary, BorisExactRotation, QuadraticUnitary
 
@@ -623,12 +624,25 @@ function campaign_jobs(name)
         end
         plain!(jobs_c, "v2-r32x2-m4-compensated-f32"; ppl = 32, ny = 2, solver = "m4", gather = "compensated", T = "f32")
         append!(jobs, name == "v2-coarse" ? jobs_c : name == "v2-fine" ? jobs_f : vcat(jobs_c, jobs_f))
-    elseif name in ("pusher", "pusher-cg")
-        # the five pushers on the diagonal grids, each plain and with duals: `pusher` with the grid's fields, as the first pusher
-        # study ran it (at 1c51505), `pusher-cg` with the compensated gather of the baseline
-        g = name == "pusher" ? "plain" : "compensated"
+    elseif name == "pusher"
+        # the five pushers on the diagonal grids, each plain and with duals, with the grid's fields, as the first pusher study ran them
+        # (at 1c51505)
         for (ppl, ny) in ((16, 1), (24, 1), (32, 2), (48, 3), (64, 4)), pusher in ("boris", "hc", "vay", "exact", "qu")
-            pair!(jobs, jid(name, "r$(ppl)x$(ny)", pusher); ppl, ny, pusher, gather = g)
+            pair!(jobs, jid(name, "r$(ppl)x$(ny)", pusher); ppl, ny, pusher)
+        end
+    elseif name == "pusher-cg"
+        # the same with the baseline's compensated gather, sized for the CPU box: plain and with duals to λ₀/32, plain at λ₀/48
+        for pusher in ("boris", "hc", "vay", "exact", "qu")
+            for (ppl, ny) in ((16, 1), (24, 1), (32, 2))
+                pair!(jobs, jid(name, "r$(ppl)x$(ny)", pusher); ppl, ny, pusher, gather = "compensated", series = false)
+            end
+            plain!(jobs, jid(name, "r48x3", pusher); ppl = 48, ny = 3, pusher, gather = "compensated", series = false)
+        end
+    elseif name == "linear"
+        # the linear shape with the engine's gathers, against pusher-cg's Boris runs (the quadratic shape, compensated): the
+        # shape study's linear runs were made with the prototype of the compensated gather (at db58024)
+        for (ppl, ny) in ((16, 1), (24, 1), (32, 2), (48, 3)), gather in ("compensated", "plain")
+            plain!(jobs, jid(name, "r$(ppl)x$(ny)", gather); ppl, ny, shape = 1, gather, series = false)
         end
     elseif name == "timing"
         # wall times and device memory for the optimization's planning: the compensated gather in Float32 over the grids, plain and
@@ -670,7 +684,7 @@ function campaign_manifest(name, dir, jobs)
     run_dir("gridppc-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir,
             backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
             extra_inputs = [joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"), joinpath(@__DIR__, "..", "optim", "born2d_case.jl"),
-                            joinpath(@__DIR__, "..", "ionization", "atomic.jl")],
+                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl")],
             params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB_DEFAULTS))
     open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     return dir

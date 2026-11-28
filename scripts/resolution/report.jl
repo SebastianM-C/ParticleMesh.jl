@@ -39,8 +39,12 @@ it has run); the table then has no row for it.
 const SOURCES = [(; path = "gridppc-v2-5090/v2", inner = ""), (; path = "gridppc-v2-5090/g3", inner = ""),
                  (; path = "gridppc-gpu/results-cg.tar.gz", inner = "cg"), (; path = "pshape-gpu/results.tar.gz", inner = "pusher"),
                  (; path = "pshape-gpu/results.tar.gz", inner = "gather"), (; path = "pshape-gpu/results.tar.gz", inner = "shape"),
-                 (; path = "box-pshape1/gather", inner = ""), (; path = "wp094-cpu/pshape-cpu/pusher", inner = ""),
-                 (; path = "wp094-cpu/pshape-cpu/shape", inner = ""), (; path = "box-wp094-pusher-cg/pusher-cg", inner = "")]
+                 (; path = "box-pshape1/gather", inner = ""), (; path = "box-pshape1/shape", inner = ""),
+                 (; path = "wp094-cpu/pshape-cpu/pusher", inner = ""), (; path = "wp094-cpu/pshape-cpu/shape", inner = ""),
+                 (; path = "box-wp094-pusher-cg/pusher-cg", inner = "")]
+
+"The pusher campaign's λ₀/48 jobs on the CPU box, kept apart from the same jobs on the GPU to compare the two backends."
+const CPU48 = "box-pshape1/pusher48"
 
 "The born_orbits.jl output, relative to the runs directory."
 const BORN = "wp094-born/born_orbits.json"
@@ -90,6 +94,12 @@ function summarize(root)
         end
     end
     out = Dict{String,Any}("runs" => runs)
+    d = joinpath(root, CPU48)
+    if isdir(d)
+        out["cpu48"] = Dict{String,Any}(r["id"] => Dict{String,Any}(k => r[k] for k in ("J", "gradient") if haskey(r, k))
+                                        for r in (JSON.parsefile(joinpath(d, f)) for f in readdir(d) if endswith(f, ".json") && f != "jobs.json")
+                                        if r isa AbstractDict && haskey(r, "J"))
+    end
     b = joinpath(root, BORN)
     isfile(b) && (out["born"] = born_summary(JSON.parsefile(b)))
     return out
@@ -156,10 +166,16 @@ The table's rows. Each row's values are by cells per wavelength; `unit` is how t
 function rows(S)
     J∞ = limits(S).baseline
     out = Tuple{String,String,Dict{Int,Float64}}[]
-    row!(label, unit, f, ppls = COLUMNS) = (d = Dict{Int,Float64}(); for p in ppls
-        v = f(p)
-        v === nothing || (d[p] = v)
-    end; isempty(d) || push!(out, (label, unit, d)))
+    function row!(label::String, unit::String, f, ppls = COLUMNS)
+        d = Dict{Int,Float64}()
+        for p in ppls
+            v = f(p)
+            v === nothing || (d[p] = v)
+        end
+        isempty(d) || push!(out, (label, unit, d))
+        return out
+    end
+    row!(f::Function, label::String, unit::String, ppls = COLUMNS) = row!(label, unit, f, ppls)
     row!("J, Yee, compensated gather, Δy = 2Δx", "J", p -> getJ(S, v2id(p, DIAG[p], "yee", "compensated")))
     J∞ === nothing && return out
     for (solver, sname) in (("yee", "Yee"), ("m4", "M4")), (gather, gname) in (("compensated", "compensated gather"), ("plain", "grid's fields"),
@@ -186,7 +202,7 @@ function rows(S)
     end
     # the particles per cell at λ₀/32
     for (id, what) in (("p1x1", "plasma 1×1 per cell"), ("p4x4", "plasma 4×4 per cell"), ("p2x2-i2x2", "dopant 2×2 per cell"))
-        row!("$what against 2×2 and 1×1, Yee, compensated", "%", p -> rel(getJ(S, "cg-ppc-r32x2-$id"), getJ(S, cgref(32))), (32,))
+        row!("$what, against plasma 2×2 and dopant 1×1, Yee, compensated", "%", p -> rel(getJ(S, "cg-ppc-r32x2-$id"), getJ(S, cgref(32))), (32,))
     end
     # the gradient: elasticities of the baseline, and their change from Float64 to Float32
     names = ("duration", "waist", "focus", "density")
@@ -204,6 +220,12 @@ function rows(S)
     for (camp, gname) in (("pusher", "grid's fields"), ("pusher-cg", "compensated gather")), (pu, pname) in (("hc", "Higuera–Cary"), ("vay", "Vay"),
                                                                                                          ("exact", "exact rotation"), ("qu", "quadratic unitary"))
         row!("$pname against Boris, $gname", "%", p -> rel(getJ(S, "$camp-r$(p)x$(PDIAG[p])-$pu"), getJ(S, "$camp-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
+    end
+    if haskey(S, "cpu48")
+        row!("CPU (EPYC 9655) against GPU (RTX 5090), largest over the five pushers, grid's fields", "rel", (48,)) do p
+            v = [rel(c["J"], getJ(S, id)) for (id, c) in S["cpu48"] if !endswith(id, "-grad")]
+            (isempty(v) || any(isnothing, v)) ? nothing : v[argmax(abs.(v))]
+        end
     end
     # the shapes: the study's corrected gather (comp = 1, the engine's CompensatedGather to roundoff) and the grid's fields
     row!("linear against quadratic, both corrected", "%", p -> rel(getJ(S, "gather-r$(p)x$(PDIAG[p])-linear"), getJ(S, "gather-r$(p)x$(PDIAG[p])-quad")), keys(PDIAG))
