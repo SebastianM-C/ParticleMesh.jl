@@ -1,4 +1,5 @@
-# The WP-064 case, which lives in Wakefields (lib/Wakefields/src/cases2d.jl): a small 2D LWFA run
+# The WP-064 case, which lives in Wakefields (lib/Wakefields/cases/born-2d.toml, built by
+# lib/Wakefields/src/cases2d.jl): a small 2D LWFA run
 # whose pulse ionizes the K shell of a nitrogen dopant, with the energy the born electrons carry in
 # the first bucket as the objective. The scripts that include this file get the case's names and
 # the packages they use with it.
