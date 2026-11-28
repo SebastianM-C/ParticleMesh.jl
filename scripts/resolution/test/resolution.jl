@@ -218,6 +218,19 @@ end
     @test occursin("| J, Yee, compensated gather, Δy = 2Δx | J | – | – | $(R.cell("J", Jx(32))) |", t)
     @test occursin("| Vay against Boris, grid's fields | % | – | – | -2.00 | – |", t)
     @test !occursin("Galerkin", t)
+    # the elasticity column at λ₀/24 reads the diagonal grid (Δy = λ₀/16), not the pusher study's (Δy = λ₀/8)
+    g(e) = Dict("J" => 1.0, "x" => [1.0, 1.0, 1.0, 1.0, 1.0], "gradient" => [e, 0.0, 0.0, 0.0])
+    S2 = Dict{String,Any}("runs" => merge(runs, Dict("cg-grid-r24x2-grad" => g(-1.5), "cg-grid-r24x1-grad" => g(-9.0))))
+    @test occursin("| d ln J / d ln duration, Yee, compensated | ratio | – | -1.5 | –", R.table(S2))
+    # the rough scans' fit: exact on a quadratic, so on J = J₀(1 + e·u + 3u²) with u = ln(1 + s·2⁻¹⁰) its elasticity is e
+    u = collect(-0.02:0.005:0.02)
+    @test R.quadfit(u, 3.0 .- 2.0 .* u .+ 7.0 .* u .^ 2) ≈ [3.0, -2.0, 7.0] rtol = 1e-9
+    rough = Dict{String,Any}("cg-rough-r32x2-p2x2-density-$k" => (u = log1p(k / 1024); Dict("J" => 0.026 * (1 + 4.6u + 3u^2))) for k in R.ROUGH)
+    rough["cg-rough-r32x2-p2x2-density-0-grad"] = Dict("J" => 0.026, "x" => [1.0, 1.0, 1.0, 1.0, 0.5], "gradient" => [0.0, 0.0, 0.0, 0.0026])
+    f = R.roughfit(Dict{String,Any}("runs" => rough), "r32x2", "density")
+    @test f.elasticity ≈ 4.6 rtol = 1e-9
+    @test f.residual < 1e-12 && f.dual ≈ 0.05
+    @test R.roughfit(Dict{String,Any}("runs" => rough), "r24x1", "density") === nothing
     # the summary keeps each run once, and refuses an id met twice with different J
     mktempdir() do root
         w(dir, id, J) = (mkpath(joinpath(root, dir)); open(io -> R.JSON.print(io, Dict("id" => id, "J" => J)), joinpath(root, dir, id * ".json"), "w"))
@@ -227,6 +240,10 @@ end
         @test Set(keys(s["runs"])) == Set(("x-r16x1", "y-r16x1")) && s["runs"]["y-r16x1"]["J"] == 0.25 && !haskey(s, "born")
         w(a, "y-r16x1", 0.2500001)
         @test_throws ErrorException R.summarize(root)
+        # and with the same J but another gradient
+        w(a, "y-r16x1", 0.25)
+        open(io -> R.JSON.print(io, Dict("id" => "x-r16x1", "J" => 0.5, "gradient" => [1.0])), joinpath(root, a, "x-r16x1.json"), "w")
+        @test_throws ErrorException R.summarize(root)
     end
     # the report holds the table its tool prints from the summary committed beside it
     rep = joinpath(@__DIR__, "..", "..", "..", "reports")
@@ -234,7 +251,7 @@ end
     @test occursin(R.table(S), read(joinpath(rep, "wp-094-grid-particle-pusher.md"), String))
 end
 
-@testset "T-1285 the test particles' exact orbit in the plane wave, and Boris converging to it at second order [WP-094, WP-016]" begin
+@testset "T-1285 the test particles' exact orbit in the plane wave, and the five pushers converging to it at second order [WP-094, WP-016]" begin
     B = BornOrbits
     tab = B.exact_tables(1.9)
     # the pulse: a₀ at its peak, τ the case's duration, and A(∞) = −∫E dφ in closed form, −a₀·√π·τ·exp(−τ²/4)
@@ -253,16 +270,18 @@ end
     end
     # after the pulse the residual u_y is A(∞) − A(φ_b), whatever the time
     @test B.exact_state(tab, φb, 60.0).uy ≈ B.exact_state(tab, φb, 80.0).uy atol = 1e-9
-    # Boris's leapfrog from a birth at a step time: the errors of the residual u_y (at nend − 1/2) and of x (at nend) fall as Δt²,
-    # a ratio near 4 per halving
-    function err(dt)
+    # each pusher's leapfrog from a birth at a step time: the errors of the residual u_y (at nend − 1/2) and of x (at nend) fall as
+    # Δt², a ratio near 4 per halving (3.9 to 4.0 for all five)
+    function err(P, dt)
         nb, nend = round(Int, 1.0 / dt), round(Int, 30.0 / dt)
-        x, u = B.leapfrog(B.Boris(), 1.9, dt, nb, nend)
+        x, u = B.leapfrog(P, 1.9, dt, nb, nend)
         return abs(u[2] - B.exact_state(tab, nb * dt, (nend - 1 / 2) * dt).uy), abs(x - B.exact_state(tab, nb * dt, nend * dt).x)
     end
-    e1, e2, e3 = err(0.1), err(0.05), err(0.025)
-    @test 3 < e1[1] / e2[1] < 5 && 3 < e2[1] / e3[1] < 5
-    @test 3 < e1[2] / e2[2] < 5 && 3 < e2[2] / e3[2] < 5
+    for (name, P) in B.BORN_PUSHERS
+        e1, e2, e3 = err(P, 0.1), err(P, 0.05), err(P, 0.025)
+        @test 3.5 < e1[1] / e2[1] < 4.5 && 3.5 < e2[1] / e3[1] < 4.5
+        @test 3.5 < e1[2] / e2[2] < 4.5 && 3.5 < e2[2] / e3[2] < 4.5
+    end
     # the study's pushers and time steps are the PIC study's
     P = Dict(B.BORN_PUSHERS)
     @test P["boris"] isa B.Boris && P["hc"] isa B.HigueraCary && P["vay"] isa B.Vay && P["exact"] isa B.BorisExactRotation && P["qu"] isa B.QuadraticUnitary

@@ -10818,6 +10818,44 @@
     0.072
    ]
   },
+  "cg-types-r96x6-f32": {
+   "J": 0.02651543915271759,
+   "W": 0.6806930303573608,
+   "backend": "cpu",
+   "dt": 0.05561311915516853,
+   "dx": 0.06544984877109528,
+   "dy": 0.13089969754219055,
+   "eltype": "Float32",
+   "gather": "compensated",
+   "grad": false,
+   "id": "cg-types-r96x6-f32",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 5395,
+   "ny": 6,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 96,
+   "pusher": "boris",
+   "seconds": 1252.5468208789825,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
   "g3-r16-p1x1x1-yee": {
    "J": 0.0036149241495877504,
    "backend": "cuda",
@@ -13399,6 +13437,234 @@
     0.072
    ]
   },
+  "offdiag-r16x1-cfl48": {
+   "J": 0.026791531684427057,
+   "W": 0.733822829088911,
+   "backend": "cpu",
+   "dt": 0.16859555354497743,
+   "dx": 0.39269908169872414,
+   "dy": 0.7853981633974483,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r16x1-cfl48",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1780,
+   "ny": 1,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 16,
+   "pusher": "boris",
+   "seconds": 29.084844827651978,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "offdiag-r16x2": {
+   "J": 0.023143457892016685,
+   "W": 0.7248022248160929,
+   "backend": "cpu",
+   "dt": 0.263796174453153,
+   "dx": 0.39269908169872414,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r16x2",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1138,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 16,
+   "pusher": "boris",
+   "seconds": 16.686774015426636,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "offdiag-r16x3": {
+   "J": 0.025036268576933564,
+   "W": 0.7492896316429736,
+   "backend": "cpu",
+   "dt": 0.20693874479196206,
+   "dx": 0.39269908169872414,
+   "dy": 0.2617993877991494,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r16x3",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1450,
+   "ny": 3,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 16,
+   "pusher": "boris",
+   "seconds": 26.796645879745483,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "offdiag-r16x4": {
+   "J": 0.026632910355914495,
+   "W": 0.7518213854510877,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.39269908169872414,
+   "dy": 0.19634954084936207,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r16x4",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 4,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 16,
+   "pusher": "boris",
+   "seconds": 40.44501781463623,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "offdiag-r24x4": {
+   "J": 0.023890537579909985,
+   "W": 0.705014883127285,
+   "backend": "cpu",
+   "dt": 0.1492256510455152,
+   "dx": 0.2617993877991494,
+   "dy": 0.19634954084936207,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r24x4",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 2011,
+   "ny": 4,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 24,
+   "pusher": "boris",
+   "seconds": 69.12168884277344,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "offdiag-r32x4": {
+   "J": 0.025267080904091365,
+   "W": 0.7040820714442677,
+   "backend": "cpu",
+   "dt": 0.1318980872265765,
+   "dx": 0.19634954084936207,
+   "dy": 0.19634954084936207,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "offdiag-r32x4",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 2275,
+   "ny": 4,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "boris",
+   "seconds": 111.9408631324768,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-offdiag/offdiag",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
   "pusher-cg-r16x1-boris": {
    "J": 0.023377540306778688,
    "W": 0.7557168550008379,
@@ -14810,6 +15076,196 @@
    "shape": 2,
    "solver": "yee",
    "source": "box-wp094-cg2/pusher-cg",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "pusher-m4-r32x2-boris": {
+   "J": 0.027654879973611126,
+   "W": 0.7096508164515426,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.19634954084936207,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "pusher-m4-r32x2-boris",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "boris",
+   "seconds": 63.58429789543152,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "pusher-m4-r32x2-exact": {
+   "J": 0.027756201065488907,
+   "W": 0.7074675189093821,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.19634954084936207,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "pusher-m4-r32x2-exact",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "exact",
+   "seconds": 50.84781789779663,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "pusher-m4-r32x2-hc": {
+   "J": 0.027695148313219262,
+   "W": 0.70870249076353,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.19634954084936207,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "pusher-m4-r32x2-hc",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "hc",
+   "seconds": 49.32045006752014,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "pusher-m4-r32x2-qu": {
+   "J": 0.027994918502199376,
+   "W": 0.6932192598749368,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.19634954084936207,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "pusher-m4-r32x2-qu",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "qu",
+   "seconds": 48.55206084251404,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "pusher-m4-r32x2-vay": {
+   "J": 0.027215250627640356,
+   "W": 0.7119387691260266,
+   "backend": "cpu",
+   "dt": 0.16683934986221724,
+   "dx": 0.19634954084936207,
+   "dy": 0.39269908169872414,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "pusher-m4-r32x2-vay",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 1799,
+   "ny": 2,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 32,
+   "pusher": "vay",
+   "seconds": 49.79418706893921,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
    "threads": 16,
    "x": [
     6.0,
@@ -19782,6 +20238,82 @@
    "solver": "yee",
    "source": "gridppc-v2-5090/v2",
    "threads": 8,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "v2-r96x1-m4-compensated": {
+   "J": 0.025959018842668578,
+   "W": 0.6735124514307107,
+   "backend": "cpu",
+   "dt": 0.0619625789878078,
+   "dx": 0.06544984694978735,
+   "dy": 0.7853981633974483,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "v2-r96x1-m4-compensated",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 4842,
+   "ny": 1,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 96,
+   "pusher": "boris",
+   "seconds": 254.044939994812,
+   "shape": 2,
+   "solver": "m4",
+   "source": "box-wp094-review/review",
+   "threads": 16,
+   "x": [
+    6.0,
+    10.0,
+    80.0,
+    54.0,
+    0.072
+   ]
+  },
+  "v2-r96x1-yee-compensated": {
+   "J": 0.02653054323744857,
+   "W": 0.6737449752694912,
+   "backend": "cpu",
+   "dt": 0.0619625789878078,
+   "dx": 0.06544984694978735,
+   "dy": 0.7853981633974483,
+   "eltype": "Float64",
+   "gather": "compensated",
+   "grad": false,
+   "id": "v2-r96x1-yee-compensated",
+   "ion_ppc": [
+    1,
+    1
+   ],
+   "ionization_lost": 0,
+   "mode": "reference",
+   "nsteps": 4842,
+   "ny": 1,
+   "ppc": [
+    2,
+    2
+   ],
+   "ppl": 96,
+   "pusher": "boris",
+   "seconds": 255.98658919334412,
+   "shape": 2,
+   "solver": "yee",
+   "source": "box-wp094-review/review",
+   "threads": 16,
    "x": [
     6.0,
     10.0,

@@ -41,7 +41,8 @@ const SOURCES = [(; path = "gridppc-v2-5090/v2", inner = ""), (; path = "gridppc
                  (; path = "pshape-gpu/results.tar.gz", inner = "gather"), (; path = "pshape-gpu/results.tar.gz", inner = "shape"),
                  (; path = "box-pshape1/gather", inner = ""), (; path = "box-pshape1/shape", inner = ""),
                  (; path = "box-wp094-cg2/pusher-coarse", inner = ""), (; path = "wp094-cpu/pshape-cpu/shape", inner = ""),
-                 (; path = "box-wp094-cg2/pusher-cg", inner = ""), (; path = "box-wp094-cg2/linear", inner = "")]
+                 (; path = "box-wp094-cg2/pusher-cg", inner = ""), (; path = "box-wp094-cg2/linear", inner = ""),
+                 (; path = "box-wp094-offdiag/offdiag", inner = ""), (; path = "box-wp094-review/review", inner = "")]
 
 "The pusher campaign's λ₀/48 jobs on the CPU box, kept apart from the same jobs on the GPU to compare the two backends."
 const CPU48 = "box-pshape1/pusher48"
@@ -68,8 +69,8 @@ end
 """
     summarize(root) -> Dict
 
-Every run of `SOURCES` under `root` by its id (an id met twice must be the same run to the bit, as
-CPU reruns of a job on another machine are; otherwise an error), with the source it came from, and
+Every run of `SOURCES` under `root` by its id (an id met twice must be the same run to the bit, J and
+gradient, as CPU reruns of a job on another machine are; otherwise an error), with the source it came from, and
 the test-particle study's errors.
 """
 function summarize(root)
@@ -86,7 +87,8 @@ function summarize(root)
                 q["source"] = src.inner == "" ? src.path : src.path * ":" * src.inner
                 id = r["id"]
                 if haskey(runs, id)
-                    runs[id]["J"] == q["J"] || error("run $id twice with different J: $(runs[id]["source"]) and $(q["source"])")
+                    (runs[id]["J"] == q["J"] && get(runs[id], "gradient", nothing) == get(q, "gradient", nothing)) ||
+                        error("run $id twice with different J or gradient: $(runs[id]["source"]) and $(q["source"])")
                     continue
                 end
                 runs[id] = q
@@ -159,6 +161,38 @@ end
 
 rel(a, b) = (a === nothing || b === nothing) ? nothing : a / b - 1
 
+"The steps of the rough scans (cg campaign): run s scales one input by 1 + s·2⁻¹⁰."
+const ROUGH = -16:16
+
+"The least-squares coefficients (c₀, c₁, c₂) of c₀ + c₁u + c₂u² through the points (u, J), from the normal equations by Cramer's rule."
+function quadfit(u, J)
+    m = [sum(u .^ (i + j)) for i in 0:2, j in 0:2]
+    r = [sum(J .* u .^ i) for i in 0:2]
+    det3(a) = a[1, 1] * (a[2, 2] * a[3, 3] - a[2, 3] * a[3, 2]) - a[1, 2] * (a[2, 1] * a[3, 3] - a[2, 3] * a[3, 1]) +
+              a[1, 3] * (a[2, 1] * a[3, 2] - a[2, 2] * a[3, 1])
+    d = det3(m)
+    return [det3(hcat(m[:, 1:k-1], r, m[:, k+1:3])) / d for k in 1:3]
+end
+
+"""
+    roughfit(S, grid, input) -> (; elasticity, residual, dual) or nothing
+
+The quadratic least-squares fit of J against ln(1 + s·2⁻¹⁰) over a rough scan: d ln J / d ln x
+from the fit's slope over its value at s = 0, the rms residual about the fit over that value, and
+the dual's elasticity at the scan's centre (its `-0-grad` run).
+"""
+function roughfit(S, grid, input)
+    ids = ["cg-rough-$grid-p2x2-$input-$s" for s in ROUGH]
+    all(id -> haskey(S["runs"], id), ids) || return nothing
+    u = [log1p(s / 1024) for s in ROUGH]
+    J = [S["runs"][id]["J"] for id in ids]
+    c = quadfit(u, J)
+    res = J .- (c[1] .+ c[2] .* u .+ c[3] .* u .^ 2)
+    g = get(S["runs"], "cg-rough-$grid-p2x2-$input-0-grad", nothing)
+    dual = g === nothing ? nothing : elasticities(g)[input == "duration" ? 1 : 4]
+    return (; elasticity = c[2] / c[1], residual = sqrt(sum(abs2, res) / length(res)) / c[1], dual)
+end
+
 """
     rows(S) -> Vector of (label, unit, Dict(ppl => value))
 
@@ -188,9 +222,18 @@ function rows(S)
     for (solver, sname) in (("yee", "Yee"), ("m4", "M4"))
         row!("$sname, compensated gather, Δy = λ₀/8", "%", p -> rel(getJ(S, v2id(p, 1, solver, "compensated")), J∞))
     end
+    # off the diagonal (the offdiag campaign): Δy = λ₀/16 and λ₀/32 at every Δx, and the diagonal at half the time step
+    od(p, n) = (id = v2id(p, n, "yee", "compensated"); haskey(S["runs"], id) ? getJ(S, id) : getJ(S, "offdiag-r$(p)x$(n)"))
+    row!("Yee, compensated gather, Δy = λ₀/16", "%", p -> rel(od(p, 2), J∞))
+    row!("Yee, compensated gather, Δy = λ₀/32", "%", p -> rel(od(p, 4), J∞))
+    row!("Yee, compensated gather, Δy = 2Δx, Courant number 0.48 (λ₀/16) and 0.50 (λ₀/32)", "%",
+         p -> rel(getJ(S, p == 16 ? "offdiag-r16x1-cfl48" : "cg-num-r$(p)x$(DIAG[p])-cfl50"), J∞), (16, 32))
     # the number format and the deposition mode, against Float64 Reference on the same grid (the cg campaign)
     cgref(p) = "cg-grid-r$(p)x$(PDIAG[p])"
-    row!("Float32 against Float64, Yee, compensated", "rel", p -> rel(getJ(S, "cg-types-r$(p)x$(PDIAG[p])-f32"), getJ(S, cgref(p))), (16, 32, 48, 64))
+    row!("Float32 against Float64, Yee, compensated", "rel", (16, 32, 48, 64, 96)) do p
+        g = "r$(p)x$(p == 96 ? DIAG[p] : PDIAG[p])"
+        rel(getJ(S, "cg-types-$g-f32"), getJ(S, "cg-grid-$g"))
+    end
     row!("Float32 rerun against Float32", "rel", p -> rel(getJ(S, "cg-types-r$(p)x$(PDIAG[p])-f32-again"), getJ(S, "cg-types-r$(p)x$(PDIAG[p])-f32")),
          (16, 32, 48, 64))
     row!("Fast (atomics), Float32, largest of 2 runs against Reference", "rel", (16, 32, 48, 64)) do p
@@ -211,8 +254,23 @@ function rows(S)
     names = ("duration", "waist", "focus", "density")
     for (i, nm) in enumerate(names)
         row!("d ln J / d ln $nm, Yee, compensated", "e", (16, 24, 32, 48, 64, 96)) do p
-            r = get(S["runs"], "cg-grid-r$(p)x$(p == 24 ? 1 : DIAG[p])-grad", nothing)
+            r = get(S["runs"], "cg-grid-r$(p)x$(DIAG[p])-grad", nothing)
             r === nothing ? nothing : elasticities(r)[i]
+        end
+    end
+    # the dual's elasticities against a quadratic fit of the rough scans over ±1.6 % (λ₀/24 here at Δy = λ₀/8)
+    for input in ("duration", "density")
+        row!("rough scan of $input, ±1.6 %: d ln J / d ln $input of a quadratic fit", "e", p -> (f = roughfit(S, "r$(p)x$(PDIAG[p])", input);
+                                                                                             f === nothing ? nothing : f.elasticity), (24, 32))
+        row!("rough scan of $input: the dual's d ln J / d ln $input at its centre", "e", p -> (f = roughfit(S, "r$(p)x$(PDIAG[p])", input);
+                                                                                           f === nothing ? nothing : f.dual), (24, 32))
+        row!("rough scan of $input: rms residual about the fit over J", "rel", p -> (f = roughfit(S, "r$(p)x$(PDIAG[p])", input);
+                                                                                f === nothing ? nothing : f.residual), (24, 32))
+    end
+    for (id, what) in (("p1x1", "plasma 1×1 per cell"), ("p4x4", "plasma 4×4 per cell"), ("p2x2-i2x2", "dopant 2×2 per cell"))
+        row!("largest |Δ elasticity|, $what against plasma 2×2 and dopant 1×1", "e", (32,)) do p
+            a, b = get(S["runs"], "cg-ppc-r32x2-$id-grad", nothing), get(S["runs"], "cg-grid-r32x2-grad", nothing)
+            (a === nothing || b === nothing) ? nothing : maximum(abs.(elasticities(a) .- elasticities(b)))
         end
     end
     row!("largest |Δ elasticity|, Float32 against Float64", "e", (16, 32, 48, 64)) do p
@@ -224,6 +282,11 @@ function rows(S)
                                                                                                          ("exact", "exact rotation"), ("qu", "quadratic unitary"))
         row!("$pname against Boris, $gname", "%", p -> rel(getJ(S, "$camp-r$(p)x$(PDIAG[p])-$pu"), getJ(S, "$camp-r$(p)x$(PDIAG[p])-boris")), keys(PDIAG))
     end
+    # the pushers with M4 (the review campaign), where the field solver's error has the other sign
+    for (pu, pname) in (("hc", "Higuera–Cary"), ("vay", "Vay"), ("exact", "exact rotation"), ("qu", "quadratic unitary"))
+        row!("$pname against Boris, M4, compensated gather", "%", p -> rel(getJ(S, "pusher-m4-r$(p)x2-$pu"), getJ(S, "pusher-m4-r$(p)x2-boris")), (32,))
+    end
+    row!("Boris, M4, compensated gather, against J∞", "%", p -> rel(getJ(S, "pusher-m4-r$(p)x2-boris"), J∞), (32,))
     if haskey(S, "cpu48")
         row!("CPU (EPYC 9655) against GPU (RTX 5090), largest over the five pushers, grid's fields", "rel", (48,)) do p
             v = [rel(c["J"], getJ(S, id)) for (id, c) in S["cpu48"] if !endswith(id, "-grad")]
@@ -251,7 +314,7 @@ function rows(S)
                 isempty(b) ? nothing : only(b)["x_err"][pu] / (2π / p)
             end
         end
-        for (pu, pname) in (("boris", "Boris"), ("vay", "Vay"))
+        for (pu, pname) in (("boris", "Boris"), ("hc", "Higuera–Cary"), ("vay", "Vay"), ("exact", "exact rotation"), ("qu", "quadratic unitary"))
             row!("test particles, $pname: rms error of residual u_y over its rms", "e", keys(PDIAG)) do p
                 b = filter(q -> q["ppl"] == p && q["ny"] == PDIAG[p], S["born"])
                 isempty(b) ? nothing : only(b)["uy_err"][pu] / only(b)["uy_rms"]
