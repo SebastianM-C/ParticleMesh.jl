@@ -96,13 +96,13 @@ function ka_rule_options!(args = ARGS; env = ENV)
 end
 
 """
-    install_ka_reverse_rule!(; overwritten = :all, kaconst = :plain)
+    install_ka_reverse_rule!(; overwritten = :all, kaconst = :plain, versions = ka_rule_versions())
 
 Replace KernelAbstractions' reverse rule for kernels in this process (see the file's header). It
-refuses unchecked versions (`ka_rule_refusal`), and a second call with other options: the rule
+refuses unchecked `versions` (`ka_rule_refusal`), and a second call with other options: the rule
 and the `@Const` change apply to every kernel of the process, so one process has one setting.
 """
-function install_ka_reverse_rule!(; overwritten::Symbol = :all, kaconst::Symbol = :plain)
+function install_ka_reverse_rule!(; overwritten::Symbol = :all, kaconst::Symbol = :plain, versions = ka_rule_versions())
     overwritten in (:all, :enzyme) || throw(ArgumentError("overwritten = $overwritten: use :all or :enzyme"))
     kaconst in (:plain, :ka) || throw(ArgumentError("kaconst = $kaconst: use :plain or :ka"))
     cur = KA_RULE_STATE[]
@@ -110,7 +110,7 @@ function install_ka_reverse_rule!(; overwritten::Symbol = :all, kaconst::Symbol 
         cur == (; overwritten, kaconst) && return cur
         error("the KernelAbstractions reverse rule is installed with $cur already; one process has one setting")
     end
-    msg = ka_rule_refusal()
+    msg = ka_rule_refusal(versions)
     msg === nothing || error(msg)
     KAExt = Base.get_extension(KernelAbstractions, :EnzymeExt)
     KAExt === nothing && error("KernelAbstractions' Enzyme extension is not loaded")
@@ -140,17 +140,20 @@ function install_ka_reverse_rule!(; overwritten::Symbol = :all, kaconst::Symbol 
         end
         _adjoint_buffer(be, a, n) = nothing
 
-        # the sum of the adjoints: float fields added, any other field the first thread's
-        _radd(a::T, b::T) where {T<:AbstractFloat} = a + b
+        # the sum of the adjoints: real and complex float fields added; an integer or Bool field has
+        # no adjoint (zero, the reduction's start); any other number is refused rather than reduced wrongly
+        _radd(a::T, b::T) where {T<:Union{AbstractFloat,Complex{<:AbstractFloat}}} = a + b
+        _radd(a::T, b::T) where {T<:Union{Integer,Complex{<:Integer}}} = a
         _radd(a::T, b::T) where {T<:Tuple} = map(_radd, a, b)
         @generated function _radd(a::T, b::T) where {T}
-            (T <: Number || fieldcount(T) == 0) && return :(a)
+            T <: Number && return :(throw(ArgumentError(string("ka_reverse_rule.jl: no adjoint sum for a field of type ", $T))))
+            fieldcount(T) == 0 && return :(a)
             return Expr(:new, T, [:(_radd(getfield(a, $i), getfield(b, $i))) for i in 1:fieldcount(T)]...)
         end
         _reduce_adjoint(::Nothing, a) = nothing
-        _reduce_adjoint(b, a::EnzymeCore.Active{T}) where {T<:AbstractFloat} = sum(b)::T
-        # the rule's return type must be inferred: assert it
-        _reduce_adjoint(b, a::EnzymeCore.Active{T}) where {T} = foldl(_radd, Array(b))::T
+        _reduce_adjoint(b, a::EnzymeCore.Active{T}) where {T<:Union{AbstractFloat,Complex{<:AbstractFloat}}} = (isempty(b) ? zero(T) : sum(b))::T
+        # the rule's return type must be inferred: assert it; `init` for an empty launch
+        _reduce_adjoint(b, a::EnzymeCore.Active{T}) where {T} = foldl(_radd, Array(b); init = EnzymeCore.make_zero(a.val))::T
 
         @inline _store_adjoints!(::Tuple{}, ::Tuple{}, I) = nothing
         @inline function _store_adjoints!(bufs::Tuple, d::Tuple, I)

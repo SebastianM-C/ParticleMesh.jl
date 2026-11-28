@@ -4,7 +4,10 @@
 # parent testset (lib/ParticleMeshElectromagnetic/test/ka_reverse_rule.jl) to check. Its own process,
 # since the patch replaces the rule for every kernel of the process it is installed in.
 #
-#     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/test/ka_reverse_rule_worker.jl cpu|cuda
+#     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/test/ka_reverse_rule_worker.jl cpu|cuda [quick] [overwritten=... kaconst=...]
+#
+# It loads the patch as the drivers do, through scripts/enzyme/common.jl, which takes the switches
+# out of ARGS. `quick`: only the installation, the switches as installed and the manifest.
 #
 # The cases: #546's two examples (an Active scalar and an Active isbits struct, a struct of an
 # array and a scalar as MixedDuplicated), a reduction over 1000 threads with a struct that holds an
@@ -14,6 +17,7 @@
 # out: Enzyme does not differentiate the CPU backend's math builtins (#509).
 const WHERE = get(ARGS, 1, "cpu")
 WHERE in ("cpu", "cuda") || error("the worker's argument is cpu or cuda, not $WHERE")
+const QUICK = "quick" in ARGS
 using KernelAbstractions, Enzyme, Printf
 if WHERE == "cuda"
     using CUDA, CUDACore
@@ -69,17 +73,30 @@ catch e
 end
 out("unpatched_refuses", occursin("Active kernel arguments not supported", msg))
 
-# 2. the patch, through the drivers' loader (common.jl's include and install), with its defaults
-include(joinpath(@__DIR__, "..", "ka_reverse_rule.jl"))
-opts = ka_rule_options!(String[])
-st = install_ka_reverse_rule!(; opts...)
-out("installed", st == (; overwritten = :all, kaconst = :plain))
-out("same_options_again", install_ka_reverse_rule!(; overwritten = :all, kaconst = :plain) == st)
+# 2. the patch, through the drivers' loader: common.jl includes it and installs it with the switches
+# it takes out of ARGS
+ENV["PM_BACKEND"] = WHERE
+include(joinpath(@__DIR__, "..", "common.jl"))
+st = KA_RULE_STATE[]
+out("installed", st === nothing ? "nothing" : "$(st.overwritten);$(st.kaconst)")
+out("args_left", join(ARGS, " "))
+out("same_options_again", install_ka_reverse_rule!(; st...) == st)
 out("other_options_refused", try
-    install_ka_reverse_rule!(; overwritten = :enzyme); false
+    install_ka_reverse_rule!(; overwritten = st.overwritten === :all ? :enzyme : :all); false
 catch e
     occursin("one process has one setting", sprint(showerror, e))
 end)
+# the switches as installed: what the rule takes as overwritten for a kernel with a Const and an
+# Active argument when Enzyme marks nothing overwritten, and where `@Const`'s constify comes from
+let KAExt = Base.get_extension(KernelAbstractions, :EnzymeExt)
+    config = Enzyme.EnzymeRules.RevConfig{false, false, 1, (false, false, false), false, false}()
+    out("modified_between", repr(KAExt._modified_between(config, (Const(1.0), Active(2.0)), Val(2))))
+end
+out("constify_from", basename(string(which(KernelAbstractions.constify, Tuple{Any}).file)))
+m = ka_rule_manifest()
+out("manifest", join((m["installed"], m["overwritten"], m["kaconst"], m["versions"]["KernelAbstractions"], m["versions"]["Enzyme"],
+                      m["versions"]["EnzymeCore"], m["sha256"] == bytes2hex(open(sha256, joinpath(@__DIR__, "..", "ka_reverse_rule.jl")))), ";"))
+QUICK && (out("done", true); exit(0))
 
 # 3. #546's first example: da = Σx = 10, ds.b = Σx² = 30, exactly in Float32
 da, dsb = mwe1()
@@ -95,9 +112,27 @@ da, ds = r[1][3], r[1][4]
 out("toy_da_rel", abs(Float64(da) - sum(Float64, xh)) / abs(sum(Float64, xh)))
 out("toy_dsb_rel", abs(Float64(ds.b) - sum(Float64.(xh) .^ 2)) / sum(Float64.(xh) .^ 2))
 out("toy_dsc", repr(ds.c))           # Σ s.n·ȳ = 3n
-out("toy_dsn", repr(ds.n))           # an integer field: the first thread's value, no adjoint
+out("toy_dsn", repr(ds.n))           # an integer field has no adjoint: zero
 
-# 5. #546's second example: the array's adjoint c·ȳ is kept, the scalar c's dropped and recorded
+# 5. a complex field and an empty launch (ndrange 0): the adjoints Σ x·ȳ (real part) and zero
+struct Z
+    z::ComplexF32
+    n::Int32
+end
+@kernel function kz!(y, @Const(x), s)
+    i = @index(Global)
+    @inbounds y[i] = real(s.z) * x[i] + imag(s.z) * x[i]^2 + s.n
+end
+kz_f!(y, x, s, n) = (kz!(get_backend(y))(y, x, s; ndrange = n); nothing)
+x = dev(Float32[1, 2, 3, 4]); y = similar(x); dy = dev(ones(Float32, 4))
+r = Enzyme.autodiff(Reverse, kz_f!, Const, Duplicated(y, dy), Const(x), Active(Z(ComplexF32(0.5, 0.25), Int32(2))), Const(4))
+KernelAbstractions.synchronize(BE)
+out("complex_dz", repr(r[1][3].z))   # (Σx, Σx²) = (10, 30)
+r = Enzyme.autodiff(Reverse, toy_f!, Const, Duplicated(similar(x, 0), similar(x, 0)), Const(similar(x, 0)), Active(0.5f0),
+                    Active(Coeffs(0.25f0, 2.0f0, Int32(3))))
+out("empty_launch", repr((r[1][3], r[1][4].b, r[1][4].c)))
+
+# 6. #546's second example: the array's adjoint c·ȳ is kept, the scalar c's dropped and recorded
 x = dev(Float32[1, 2, 3, 4]); y = similar(x); dy = dev(ones(Float32, 4))
 dv = dev(zeros(Float32, 4))
 r = Enzyme.autodiff(Reverse, gm2!, Const, Duplicated(y, dy), Duplicated(x, dv), Active(0.5f0))
@@ -105,27 +140,12 @@ KernelAbstractions.synchronize(BE)
 out("mwe2_dv", repr(Array(dv)))
 out("mwe2_dc", repr(r[1][3]))
 out("dropped", join(ka_rule_manifest()["scalar_adjoints_dropped"], ";"))
-m = ka_rule_manifest()
-out("manifest", join((m["installed"], m["overwritten"], m["kaconst"], m["versions"]["KernelAbstractions"]), ";"))
 
-# 6. on CUDA: one engine step through the patch against a forward-mode dual
+# 7. on CUDA: one engine step through the patch against a forward-mode dual
 if WHERE == "cuda"
-    using ParticleMeshCore, ParticleMeshElectromagnetic, ForwardDiff
-    using ParticleMeshCore: Reference
     include(joinpath(@__DIR__, "..", "contract.jl"))       # scalar_dot
-    @kernel function energy_density_kernel!(E2, @Const(Ex), @Const(Ey), @Const(Ez), @Const(Bx), @Const(By), @Const(Bz))
-        i = @index(Global, Linear)
-        @inbounds E2[i] = Ex[i] * Ex[i] + Ey[i] * Ey[i] + Ez[i] * Ez[i] + Bx[i] * Bx[i] + By[i] * By[i] + Bz[i] * Bz[i]
-    end
-    "`k` steps from the start, then the field energy density per node into E2 (its adjoint seeded with ones: J = ΣE2)."
-    function steps_density!(E2, st, p, k)
-        for i in 1:k
-            step!(st, p, i; observer = ())
-        end
-        f = st.fields
-        energy_density_kernel!(get_backend(E2))(E2, f.Ex, f.Ey, f.Ez, f.Bx, f.By, f.Bz; ndrange = length(E2))
-        return nothing
-    end
+    # common.jl's steps_density!: `k` steps from the start, then the field energy density per node into E2
+    # (its adjoint seeded with ones: J = ΣE2)
     # a 2D vacuum box with one antenna, the pulse's envelope at its peak at t = 0 (delay 0), so that the
     # first steps already radiate; every laser parameter may be a dual (A3)
     # (the problem's element type is a₀'s, so the dual run's state holds duals)
@@ -137,7 +157,7 @@ if WHERE == "cuda"
         return EMProblem("antenna", L, n, dt, 4, (), 1, (1, 0); lasers = (laser,))
     end
     function state(prob)
-        st = EMState(prob, EMNumerics(; mode = Reference(), current = Esirkepov()); backend = BE)
+        st = EMState(prob, EMNumerics(; mode = Reference(), current = Esirkepov()); backend = backend())
         initialize!(st, prob)
         return st
     end
