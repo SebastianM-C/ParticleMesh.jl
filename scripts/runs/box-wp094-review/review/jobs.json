@@ -1,0 +1,71 @@
+[
+ {
+  "gather": "compensated",
+  "id": "pusher-m4-r32x2-boris",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "boris",
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-m4-r32x2-hc",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "hc",
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-m4-r32x2-vay",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "vay",
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-m4-r32x2-exact",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "exact",
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-m4-r32x2-qu",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "qu",
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "gather": "compensated",
+  "id": "v2-r96x1-yee-compensated",
+  "ny": 1,
+  "ppl": 96,
+  "series": false,
+  "solver": "yee"
+ },
+ {
+  "gather": "compensated",
+  "id": "v2-r96x1-m4-compensated",
+  "ny": 1,
+  "ppl": 96,
+  "series": false,
+  "solver": "m4"
+ },
+ {
+  "T": "f32",
+  "gather": "compensated",
+  "id": "cg-types-r96x6-f32",
+  "ny": 6,
+  "ppl": 96,
+  "series": false
+ }
+]
