@@ -1,0 +1,12 @@
+timeout = 7200
+category = "validation"
+outputs = ["scripts/runs/optim-snapshots-sens-main", "scripts/runs/optim-snapshots-backend-cpu-main", "scripts/runs/optim-snapshots-wake-main"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/snapshots.jl", "wake", "32", "2", "wake-main", "8.219217151454469"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/snapshots.jl", "backend", "cpu", "backend-cpu-main"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/snapshots.jl", "sensitivity", "sens-main"]
