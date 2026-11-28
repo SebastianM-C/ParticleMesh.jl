@@ -1,7 +1,8 @@
 # WP-088 (#566), on any backend without Enzyme: the step of trapped_pieces.jl's state piece by piece
 # in Float32 and in Dual, with a random tangent on every non-scratch float array but the births' kinks
 # (as the dot-product check sets it; PM_CHECK_KINKS=1 keeps them), and after each piece the species' counts
-# and the arrays whose values differ between the two runs.
+# and the arrays whose values differ between the two runs. PM_CHECK_ONLY=<text> puts the tangent only on
+# the arrays whose path contains <text> (e.g. `pending`).
 #     JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib julia +1.13 --project=lib/ParticleMeshElectromagnetic/test \
 #       scripts/enzyme/probes/dual_primal.jl [tmid] [ppl]
 tm = get(ARGS, 1, "180"); pp = get(ARGS, 2, "8")
@@ -33,17 +34,19 @@ born = [al[i] && c00 + i <= cap && PEM.ionization_frame(s).electrons.status[c00 
 kink = al .& .!born
 kinkarrs = Set(objectid.((fr.atoms.extras.pending, fr.atoms.w, PEM.bound_populations(fr.atoms.extras, Val(length(p.ionization.levels)))...)))
 nokinks = get(ENV, "PM_CHECK_KINKS", "0") == "1"
+only = get(ENV, "PM_CHECK_ONLY", "")
 for k in intersect(keys(A), keys(Ad))
     size(A[k]) == size(Ad[k]) || continue
     if eltype(Ad[k]) <: ForwardDiff.Dual && haskey(L, k)
-        v = randn(rng, F, size(A[k])); scratch(k) && fill!(v, 0)
+        v = randn(rng, F, size(A[k])); (scratch(k) || !occursin(only, k)) && fill!(v, 0)
         !nokinks && objectid(A[k]) in kinkarrs && (v[kink] .= 0)
         Ad[k] .= ForwardDiff.Dual{PTag}.(A[k], v)
     elseif eltype(Ad[k]) == eltype(A[k])
         copyto!(Ad[k], A[k])
     end
 end
-println("kinks excluded: ", !nokinks, " (", count(kink), " atoms, ", count(born), " births)")
+println("kinks excluded: ", !nokinks, " (", count(kink), " atoms, ", count(born), " births)", isempty(only) ? "" : "; tangent only on arrays matching $only")
+count(born) == 0 && @warn "no births at this step: the kink mask covers every alive atom"
 function compare(tag)
     Lp, Ld = allarr!(Dict{String,Any}(), "st", st), allarr!(Dict{String,Any}(), "st", std)
     rows = []

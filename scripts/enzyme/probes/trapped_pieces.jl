@@ -256,6 +256,7 @@ else
                 Ad[k] .= ForwardDiff.Dual{PTag}.(A[k], V[k])
             end
             println("kinks: no tangent on the $(count(kink)) alive atoms without a birth ($(count(born)) births)")
+            count(born) == 0 && @warn "no births at a birth step: the kink mask covers every alive atom, so the check tests none of their directions"
         end
     end
     # Dual arrays not set from the Float32 state (no float leaf there by that path) keep the Dual

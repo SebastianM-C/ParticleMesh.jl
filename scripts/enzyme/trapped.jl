@@ -569,7 +569,7 @@ end
 # to roundoff unless a value that one call through several steps reads in its reverse sweep has
 # changed since its forward sweep (#548). Per n: the relative difference per array of the
 # adjoints of the start state, and of the parameters' adjoint.
-#     trapped.jl segcheck s0=<first step> ns=1,2,5,10,20,30,40 [ckpt=host|device] [seed=11]
+#     trapped.jl segcheck s0=<first step> ns=1,2,5,10,20,30,40 [ckpt=host|device] [seed=7]
 scratch_path(k) = occursin(".ws.", k) || occursin("_ws.", k) || occursin("flux_patch", k) || occursin(".scratch", k) || k == "st.ρ"
 function seed_random!(dst, rng)
     for (k, a) in leaves(dst)
