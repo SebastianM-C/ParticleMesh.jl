@@ -128,12 +128,12 @@ if WHERE == "cuda"
     end
     # a 2D vacuum box with one antenna, the pulse's envelope at its peak at t = 0 (delay 0), so that the
     # first steps already radiate; every laser parameter may be a dual (A3)
+    # (the problem's element type is a₀'s, so the dual run's state holds duals)
     function antenna_box(a0::R) where {R}
-        T = Float64
-        n = (64, 32); L = (T(n[1] * 2π / 16), T(n[2] * 2π / 8))
-        dt = T(95 // 100) / sqrt(1 / (L[1] / n[1])^2 + 1 / (L[2] / n[2])^2)
+        n = (64, 32); L = (R(n[1] * 2π / 16), R(n[2] * 2π / 8))
+        dt = R(95 // 100) / sqrt(1 / (L[1] / n[1])^2 + 1 / (L[2] / n[2])^2)
         laser = GaussianLaser(; a0, waist = R(6), duration = R(8), delay = R(0), focus = R(10), position = 10.0,
-                              center = Float64(L[2]) / 2, chirp = R(0), polarization = R(0), phase = R(0))
+                              center = n[2] * 2π / 8 / 2, chirp = R(0), polarization = R(0), phase = R(0))
         return EMProblem("antenna", L, n, dt, 4, (), 1, (1, 0); lasers = (laser,))
     end
     function state(prob)
@@ -162,6 +162,7 @@ if WHERE == "cuda"
         out("step$(k)_J_gap", abs(J - ForwardDiff.value(Jd)) / abs(J))
         out("step$(k)_rel", abs(rev - fwd) / abs(fwd))
         out("step$(k)_fwd", fwd)
+        out("step$(k)_quadratic", abs(fwd - 2J) / abs(2J))    # in vacuum J ∝ a₀², so dJ/da₀ = 2J at a₀ = 1
     end
     foreach(engine_step_check, (1, 3))
 end

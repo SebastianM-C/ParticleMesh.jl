@@ -103,5 +103,6 @@ function body_T1332(be)
         @test parse(Float64, v["step$(k)_J_gap"]) == 0                   # the dual's value is the plain run's
         @test abs(parse(Float64, v["step$(k)_fwd"])) > 0                 # the antenna radiates: a₀ reaches J
         @test record!("T-1332 k=$k", Float64, parse(Float64, v["step$(k)_rel"]) / eps(Float64)) <= C
+        @test record!("T-1332 quadratic k=$k", Float64, parse(Float64, v["step$(k)_quadratic"]) / eps(Float64)) <= C   # J ∝ a₀² in vacuum
     end
 end
