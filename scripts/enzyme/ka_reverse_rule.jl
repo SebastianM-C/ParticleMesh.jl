@@ -6,8 +6,9 @@
 # per-thread buffer, and the rule returns the buffer's sum: on the device for a float, on the host,
 # field by field, for an isbits struct (small launches). A MixedDuplicated argument (a struct holding
 # arrays and scalars, such as a species) passes as Duplicated with its shadow struct: the adjoints of
-# its arrays are kept and those of its scalar fields (charge, mass) are dropped, and the kernels it
-# reaches are listed in the run manifest (`ka_rule_manifest`).
+# its arrays are kept and those of its scalar fields (charge, mass) are dropped, which A3 allows
+# (charge and mass are never differentiated); the kernels it reaches are listed in the run manifest
+# (`ka_rule_manifest`).
 #
 # Delete this file once a release of KernelAbstractions carries JuliaGPU/KernelAbstractions.jl#979
 # and one of Enzyme carries EnzymeAD/Enzyme.jl#3704 (MixedDuplicatedPtr), which #979 needs.
