@@ -65,6 +65,19 @@ end
     R = [cos(0.4) -sin(0.4); sin(0.4) cos(0.4)]
     @test subspace_distance(W, [W[:, 1:2] * R W[:, 3:end]], 2) < 1e-14
     @test subspace_distance(W, W[:, [3, 4, 1, 2, 5]], 2) ≈ 1 rtol = 1e-12
+    # the resamples: M draws with replacement from all M rows, each row drawn about once per resample
+    M = 40
+    draws = reduce(vcat, (bootstrap_indices(M, b) for b in 1:500))
+    @test length(bootstrap_indices(M, 7)) == M && extrema(draws) == (1, M)
+    counts = [count(==(i), draws) for i in 1:M] ./ 500
+    @test all(0.8 .< counts .< 1.2) && bootstrap_indices(M, 3) != bootstrap_indices(M, 4)
+    # on samples with a spread, the intervals have a width and the distances are the medians of the resamples' own
+    Gn = reduce(vcat, ([2 * uniform01(5, j, i) - 1 for i in 1:5] .* [3.0, 2.0, 1.0, 0.5, 0.25])' for j in 1:M)
+    bn = bootstrap_subspace(Gn; B = 300)
+    @test all(bn.lo .< bn.λ .< bn.hi)
+    @test bn.λs[1, :] == active_subspace(Gn[bootstrap_indices(M, 1), :]).λ
+    @test bn.ds[2, 1] ≈ subspace_distance(active_subspace(Gn).W, active_subspace(Gn[bootstrap_indices(M, 2), :]).W, 1) rtol = 1e-14
+    @test bn.dist == [quantile(bn.ds[:, k], 0.5) for k in 1:4] && all(0 .< bn.dist .< bn.dist_hi)
 end
 
 @testset "T-1342 the vacuum peak of a pupil beam: defocus and tilt move it by their exact amounts, the implicit derivatives match differences, and P₄ at WP-087's optima puts it past the focus [WP-087, WP-099]" begin
@@ -79,6 +92,12 @@ end
         @test abs(p.y) < 1e-9  # defocus: U(ξ, y) = U₀(ξ − 6πa₂/na², y), PupilBeam's docstring
         @test p.dξ[2] ≈ 6π / na^2 rtol = 1e-7
         @test abs(p.dy[2]) < 1e-7 * 6π / na^2
+    end
+    # far from the focus, where Newton's method from (0, 0) does not reach: the grid's sample finds the peak
+    for (a1, a2) in ((-0.4, 0.3), (0.4, -0.3))
+        ξp, yp = beam_peak(with_aberrations(b0, (a1, a2)))
+        @test ξp ≈ 6π * a2 / na^2 rtol = 1e-9
+        @test yp ≈ 2π * a1 / na rtol = 1e-9
     end
     pt = peak_derivatives(with_aberrations(b0, (0.03, 0.0)))
     @test pt.y ≈ 2π * 0.03 / na rtol = 1e-9
@@ -97,11 +116,15 @@ end
     q = peak_gradient(x)
     @test q.gradient[1] == 1 && q.gradient[4:5] == [0.0, 0.0] && q.gradient[2:3] == [p.dξ[3], p.dξ[4]]
     @test q.xpeak ≈ 110 + p.ξ rtol = 1e-14
+    @test q.ypeak == p.y
     @test peak_gradient([100.0; x[2:end]]).xpeak ≈ q.xpeak - 10 rtol = 1e-12
     @test q.gradient[3] < 0                                                 # negative P₄ moves the peak further along x
     # a J that depends on the modes only through the peak: the share predicts its derivatives exactly
     g = 0.7 .* q.gradient .+ [0.0, 0.0, 0.0, 0.2, -0.1]
     @test focus_share(g, q.gradient; mode = 3).predicted ≈ g[3] rtol = 1e-14
+    f = focus_share([0.5, 0.2, -0.3, 0.1, 0.0], [1.0, 2.0, -150.0, 0.0, 0.0]; mode = 3)
+    @test f.actual == -0.3 && f.predicted == -75.0
+    @test focus_share([0.5, 0.2, -0.3, 0.1, 0.0], [1.0, 2.0, -150.0, 0.0, 0.0]; mode = 2) == (; actual = 0.2, predicted = 1.0)
 end
 
 @testset "T-1343 the carrier phase as a sixth dual: dJ/dφ matches central differences, the five gradients do not change, and at P₃ = 0 J repeats with period π [A3, A7, WP-099]" begin
@@ -131,6 +154,25 @@ end
     @test phase_grid(8)[1] == 0
     jobs = phase_jobs(["reference" => collect(PCASE.x0), "r1" => x], 8)
     @test length(jobs) == 16 && jobs[1] == ("reference-phase0", collect(PCASE.x0), 0.0) && jobs[16][1] == "r1-phase7" && jobs[16][2] == x
+    # the entry points hand each point and phase to the run with duals, at the run's numerics
+    calls = []
+    stub(y; kw...) = (push!(calls, (y, Dict(kw))); Dict{String,Any}("J" => 1.0, "seconds" => 0.0, "dphase" => 0.0))
+    o = merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(SCREEN_DEFAULTS)), Dict{String,Any}("n" => 4, "backend" => "cpu", "ppl" => 8, "ny" => 1))
+    d = main_sobol(mktempdir(), o; run = stub)
+    @test [c[1] for c in calls] == sobol_points(4) && all(c -> c[2][:grad] && c[2][:ppl] == 8 && c[2][:ny] == 1, calls)
+    @test TOML.parsefile(joinpath(d, "manifest.toml"))["parameters"]["n"] == 4 && length(readdir(joinpath(d, "points"))) == 4
+    main_sobol(d, o; run = stub)
+    @test length(calls) == 4                                                 # the store's records are not run again
+    empty!(calls)
+    opt = mktempdir()
+    for (k, n) in enumerate(("r1", "r2"))
+        mkpath(joinpath(opt, n))
+        open(io -> JSON.print(io, Dict("free" => random_start(k))), joinpath(opt, n, "result.json"), "w")
+    end
+    d = main_phase(mktempdir(), merge(o, Dict{String,Any}("phases" => 4, "from" => opt)); run = stub)
+    @test [(c[1], c[2][:phase]) for c in calls] == [(y, φk) for (_, y, φk) in phase_jobs(phase_points(opt), 4)]
+    @test all(c -> c[2][:grad], calls) && length(readdir(joinpath(d, "phase"))) == 12
+    @test JSON.parsefile(joinpath(d, "phase", "r2-phase3.json"))["id"] == "r2-phase3"
 end
 
 @testset "T-1344 the screening report's tables and figures from records, with the trigonometric interpolant exact on low harmonics [WP-099]" begin
@@ -141,8 +183,14 @@ end
     ψ = [0.1, 1.3, 4.0]
     @test trig_interp(J, ψ) ≈ 1 .+ 0.3 .* cos.(ψ) .+ 0.1 .* sin.(2 .* ψ) .- 0.05 .* cos.(3 .* ψ) rtol = 1e-12
     @test trig_interp(J, φ) ≈ J rtol = 1e-13
+    Jn = J .+ 0.02 .* cos.(4 .* φ)                                             # the Nyquist harmonic: weight 1/n, no slope at the nodes
+    @test trig_interp(Jn, ψ) ≈ trig_interp(J, ψ) .+ 0.02 .* cos.(4 .* ψ) rtol = 1e-12
+    @test trig_derivative(Jn) ≈ trig_derivative(J) rtol = 1e-12
     @test projected_gradient(PULSE_BOX.hi, [1.0, 0.0, 0.0, 0.0, 0.0]) == 0                       # pushing out of the box at a bound
     @test projected_gradient(PULSE_BOX.hi, [-1.0, 0.0, 0.0, 0.0, 0.0]) == PULSE_BOX.scale[1]
+    @test projected_gradient(PULSE_BOX.lo, [-1.0, 0.0, 0.0, 0.0, 0.0]) == 0
+    @test projected_gradient(PULSE_BOX.lo, [1.0, 0.0, 0.0, 0.0, 0.0]) == PULSE_BOX.scale[1]
+    @test projected_gradient(collect(PCASE.x0), [0.001, 1.0, 0.5, 0.0, 0.0]) == 0.25        # the largest component in z, not their sum
     # fake runs: a ridge objective over the box, WP-087's store and two starts, and the phase runs
     a = [1.0, 0.2, -0.5, 0.1, 0.0]
     Jr(x) = 1 + 0.1 * sin(dot(a, unit_coords(x)))
@@ -168,8 +216,9 @@ end
     @test first.(pts) == ["reference", "r1", "r2"]
     for (id, x, φk) in phase_jobs(pts, 8)
         r = fake(x)
-        r["J"] *= 1 + 0.2 * cos(2φk)                                         # at P₃ = 0, period π
-        r["dphase"] = -0.4 * Jr(x) * sin(2φk)
+        m = id == "reference-phase$(round(Int, φk / (π / 4)))" ? 2 : 1       # the reference has the period π, the starts 2π
+        r["J"] *= 1 + 0.2 * cos(m * φk)
+        r["dphase"] = -0.2m * Jr(x) * sin(m * φk)
         r["phase"], r["id"] = φk, id
         open(io -> JSON.print(io, r), joinpath(ph, "phase", id * ".json"), "w")
     end
@@ -184,10 +233,24 @@ end
     mm = match(r"largest \|J\(φ_k \+ π\) − J\(φ_k\)\|/J\(φ_k\) over k = ([^ ]+)\.\n", t)
     @test mm !== nothing && parse(Float64, mm[1]) < 1e-14                   # the fake reference repeats with period π
     @test occursin("| reference | P₄ | ", t)                                  # the focus share at the named points
+    @test occursin("Active subspace of J, both ($(16 + length(readdir(joinpath(opt, "points")))) samples)", t)
+    @test occursin(r"\| Sobol design \| P₄ \| 16 \| -1\d\d", t)              # P₄ moves the peak by about −180 per wave, P₃ not
+    # the phase table: mean, minimum, maximum over the phases and the gains against the reference's mean and maximum
+    row = split(only(filter(l -> startswith(l, "| r1 | ") && !occursin("P₄", l) && !occursin("P₃", l), split(t, "\n"))), " | ")
+    J1, J0 = Jr(pts[2][2]), Jr(collect(PCASE.x0))
+    @test parse(Float64, row[5]) ≈ J1 rtol = 1e-3
+    @test parse(Float64, row[6]) ≈ 0.8J1 rtol = 1e-3
+    @test parse(Float64, row[7]) ≈ 1.2J1 rtol = 1e-3
+    @test parse(Float64, row[8]) ≈ J1 / J0 rtol = 5e-3
+    @test parse(Float64, row[9]) ≈ 0.8J1 / (1.2J0) rtol = 5e-3
     side = JSON.parsefile(joinpath(out, "screen_subspace.json"))
     λ = side["sets"]["Sobol design"]["J"]["lambda"]
     @test all(λ[2:end] .< 1e-14 * λ[1])                                      # the ridge's one direction
     @test side["sets"]["Sobol design"]["J"]["W"][1] ≈ a ./ norm(a) rtol = 1e-10
+    Us = unit_coords.(sobol_points(16))
+    @test side["sets"]["Sobol design"]["lnJ"]["lambda"][1] ≈ mean((0.1 * cos(dot(a, u)) / (1 + 0.1 * sin(dot(a, u))))^2 for u in Us) * sum(abs2, a) rtol = 1e-10
+    @test side["summary1"]["Sobol design"]["t"] ≈ [dot(a ./ norm(a), u) for u in Us] rtol = 1e-10
     p2 = JSON.parsefile(joinpath(out, "screen_phase.json"))
-    @test p2["points"]["r1"]["dinterp"] ≈ p2["points"]["r1"]["dJdphi"] rtol = 1e-10   # a 2nd harmonic, exact for 8 phases
+    @test p2["points"]["r1"]["dinterp"] ≈ p2["points"]["r1"]["dJdphi"] rtol = 1e-10   # a low harmonic, exact for 8 phases
+    @test p2["points"]["reference"]["dinterp"] ≈ p2["points"]["reference"]["dJdphi"] rtol = 1e-10
 end

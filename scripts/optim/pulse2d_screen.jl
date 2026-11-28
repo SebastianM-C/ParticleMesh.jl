@@ -80,13 +80,14 @@ end
 subspace_distance(W1, W2, k) = opnorm(W1[:, 1:k] * W1[:, 1:k]' - W2[:, 1:k] * W2[:, 1:k]')
 
 """
-    bootstrap_subspace(G; B = 2000, seed = 99, level = 0.9) -> (; λ, lo, hi, dist)
+    bootstrap_subspace(G; B = 2000, seed = 99, level = 0.9) -> (; λ, lo, hi, dist, dist_hi, λs, ds)
 
 Bootstrap of [`active_subspace`](@ref) over the rows of `G`: `B` resamples with replacement,
 drawn by the counter-based [`uniform01`](@ref) (the same on every machine), the eigenvalues'
 central `level` interval (`lo`, `hi`), and for each k the median and upper end of the interval of
 the distance of the resample's first k directions from the full sample's ([`subspace_distance`](@ref)).
-A small distance for k says that the first k directions are resolved by the samples.
+A small distance for k says that the first k directions are resolved by the samples. `λs` and
+`ds` hold every resample's eigenvalues and distances (one resample per row).
 """
 function bootstrap_subspace(G::AbstractMatrix; B::Integer = 2000, seed::Integer = 99, level::Real = 0.9)
     M, m = size(G)
@@ -94,8 +95,7 @@ function bootstrap_subspace(G::AbstractMatrix; B::Integer = 2000, seed::Integer 
     λs = zeros(B, m)
     ds = zeros(B, m - 1)
     for b in 1:B
-        idx = [1 + min(M - 1, floor(Int, uniform01(seed, b, i) * M)) for i in 1:M]
-        a = active_subspace(G[idx, :])
+        a = active_subspace(G[bootstrap_indices(M, b; seed), :])
         λs[b, :] = a.λ
         for k in 1:(m - 1)
             ds[b, k] = subspace_distance(base.W, a.W, k)
@@ -103,8 +103,11 @@ function bootstrap_subspace(G::AbstractMatrix; B::Integer = 2000, seed::Integer 
     end
     q = ((1 - level) / 2, (1 + level) / 2)
     return (; λ = base.λ, lo = [quantile(λs[:, j], q[1]) for j in 1:m], hi = [quantile(λs[:, j], q[2]) for j in 1:m],
-            dist = [quantile(ds[:, k], 0.5) for k in 1:(m - 1)], dist_hi = [quantile(ds[:, k], q[2]) for k in 1:(m - 1)])
+            dist = [quantile(ds[:, k], 0.5) for k in 1:(m - 1)], dist_hi = [quantile(ds[:, k], q[2]) for k in 1:(m - 1)], λs, ds)
 end
+
+"The rows of the `b`-th bootstrap resample of `M` samples: `M` draws with replacement from 1:M by the counter-based [`uniform01`](@ref)."
+bootstrap_indices(M::Integer, b::Integer; seed::Integer = 99) = [1 + min(M - 1, floor(Int, uniform01(seed, b, i) * M)) for i in 1:M]
 
 # ---------------------------------------------------------------------------------------------
 # where the wavefront puts the vacuum focus
@@ -214,11 +217,11 @@ function screen_manifest(name, dir, o; params = Dict{String,Any}())
                                   [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
 end
 
-"The Sobol design's runs: every point of [`sobol_points`](@ref)`(o[\"n\"])` not yet in the store, with duals in the five directions."
-function main_sobol(dir, o)
+"The Sobol design's runs: every point of [`sobol_points`](@ref)`(o[\"n\"])` not yet in the store, with duals in the five directions; `run` makes a point's record ([`pulse_run_point`](@ref); the tests pass a stub)."
+function main_sobol(dir, o; run = pulse_run_point)
     cfg = pulse_config(o)
     d = screen_manifest("pulse2d-sobol", dir, o)
-    store = PointStore(joinpath(d, "points"); run = x -> pulse_run_point(x; cfg..., grad = true))
+    store = PointStore(joinpath(d, "points"); run = x -> run(x; cfg..., grad = true))
     for (k, x) in enumerate(sobol_points(o["n"]))
         r = record!(store, x)
         println("sobol $k: J = $(r["J"]) at $x, $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
@@ -227,8 +230,8 @@ function main_sobol(dir, o)
     return d
 end
 
-"The phase runs: every job of [`phase_jobs`](@ref) without a record, with duals in the five parameters and the phase."
-function main_phase(dir, o)
+"The phase runs: every job of [`phase_jobs`](@ref) without a record, with duals in the five parameters and the phase; `run` as [`main_sobol`](@ref)'s."
+function main_phase(dir, o; run = pulse_run_point)
     isempty(o["from"]) && error("phase needs from=<WP-087 run directory>")
     cfg = pulse_config(o)
     points = phase_points(o["from"])
@@ -238,7 +241,7 @@ function main_phase(dir, o)
     for (id, x, φ) in phase_jobs(points, o["phases"])
         f = joinpath(pdir, id * ".json")
         isfile(f) && continue
-        r = pulse_run_point(x; cfg..., grad = true, phase = φ)
+        r = run(x; cfg..., grad = true, phase = φ)
         r["id"] = id
         open(io -> JSON.print(io, r, 2), f * ".tmp", "w")
         mv(f * ".tmp", f; force = true)
