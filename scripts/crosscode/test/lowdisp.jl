@@ -132,10 +132,16 @@ end
     report = read(REPORT * ".md", String)
     t = tables(res)
     @test occursin(t, report)
-    # the converged J and the λ₀/32 rows hold the numbers the summary quotes
-    @test LD.reference_J(res) ≈ (mean_J(res, "Yee-yee", "r96x4") + mean_J(res, "M4-yee", "r96x4")) / 2
+    # the numbers the summary and the results' preamble quote: the converged J, the solver's share
+    # of J at λ₀/32 and λ₀/16 in Smilei, ParticleMesh's J over its λ₀/128 run with the compensated gather
+    mean_J(c, g) = sum(r["J"] for r in LD.plasma_rows(res, c, g)) / length(LD.plasma_rows(res, c, g))
+    R = LD.reference_J(res)
+    @test R ≈ (mean_J("Yee-yee", "r96x4") + mean_J("M4-yee", "r96x4")) / 2
+    @test round(100R; digits = 3) == 5.833
+    @test round((mean_J("M4-yee", "r32x2") - mean_J("Yee-yee", "r32x2")) / R; digits = 3) == 0.025
+    @test round((mean_J("M4-yee", "r16x1") - mean_J("Yee-yee", "r16x1")) / R; digits = 2) == 0.12
+    pm(d) = res["pm_solver"][d]["J"] / res["pm"]["plain-r128x4"]["J"]
+    @test round.((pm("lowdisp-pm-r32x2-Yee"), pm("lowdisp-pm-r32x2-M4"), pm("lowdisp-pm-r16x1-M4")); digits = 3) == (0.984, 1.046, 1.155)
 end
-
-mean_J(res, c, g) = sum(r["J"] for r in LD.plasma_rows(res, c, g)) / length(LD.plasma_rows(res, c, g))
 
 end # module

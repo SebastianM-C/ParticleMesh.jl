@@ -521,6 +521,34 @@ function calibration(run)
     return U / (π * CASE.a0^2 * CASE.waist * CASE.duration / 8)
 end
 
+"""
+    stability_run(run) -> Dict
+
+A vacuum run checked for growth: Δt/Δx, the field energy Uelm from scalars.txt at the output
+nearest t = 100 and at the last, and where |E_y| peaks in the t = 100 field dump (the x column and
+the y row, counted from 0, and the value).
+"""
+function stability_run(run)
+    meta = JSON.parsefile(joinpath(run, "meta.json"))
+    names, rows = String[], Vector{Float64}[]
+    last = ""
+    for l in eachline(joinpath(run, "scalars.txt"))
+        isempty(strip(l)) && continue
+        startswith(l, "#") && (last = l; continue)
+        isempty(names) && (names = split(strip(last[2:end])))
+        push!(rows, parse.(Float64, split(l)))
+    end
+    i = findfirst(==("Uelm"), names)
+    t = [r[1] for r in rows]
+    U = [r[i] for r in rows]
+    k = argmin(abs.(t .- 100))
+    file = isfile(joinpath(run, "Fields0-f32.h5")) ? joinpath(run, "Fields0-f32.h5") : joinpath(run, "Fields0.h5")
+    Ey = h5open(f -> Float64.(read(f["data"][first(keys(f["data"]))]["Ey"])), file)   # (y, x) in Julia's order
+    j = argmax(abs.(Ey))
+    return Dict{String,Any}("dt_over_dx" => meta["dt"] / meta["dx"], "U100" => U[k], "U_end" => U[end], "t_end" => t[end],
+                            "peak_x_column" => j[2] - 1, "peak_y_row" => j[1] - 1, "peak_Ey" => abs(Ey[j]), "x_columns" => size(Ey, 2))
+end
+
 "The wall time in seconds that run.sh wrote to container.txt."
 seconds(run) = parse(Int, split(split(read(joinpath(run, "container.txt"), String), ",")[2])[1])
 
@@ -580,6 +608,8 @@ function collect_results(runs, gridppc)
         res["pm_solver"][d] = Dict{String,Any}("solver" => p["solver"], "gather" => p["gather"], "grid" => gridname(p["ppl"], p["ny"]), "J" => p["J"],
                                                "dt_over_dx" => p["dt"] / (2π / p["ppl"]), "seconds" => p["seconds"], "float" => p["float"])
     end
+    res["lehe_reruns"] = Dict{String,Any}(d => stability_run(joinpath(runs, d))
+                                          for d in filter(d -> startswith(d, "lowdisp-vac-") && endswith(d, "-rerun"), readdir(runs)))
     dirs = sort(filter(d -> startswith(d, "lowdisp-") && !startswith(d, "lowdisp-pm-") && !endswith(d, "-rerun"), readdir(runs)))
     for d in dirs
         s = summarize(joinpath(runs, d))
@@ -720,6 +750,14 @@ function tables(res)
                 (p["solver"], p["gather"], p["grid"]) == (sv, gather, g) || continue
                 println(io, "| $sv | $gather | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(p["dt_over_dx"])) | $(fmt(100 * p["J"])) | $(fmt(p["J"] / pmref["J"])) |")
             end
+        end
+        println(io)
+    end
+    if !isempty(get(res, "lehe_reruns", Dict()))
+        println(io, "| Smilei Lehe in vacuum, λ₀/32 | Δt/Δx | field energy at t = 100 | at the end | largest abs E_y at t = 100 | its x column of $(first(values(res["lehe_reruns"]))["x_columns"]) |")
+        println(io, "|---|---|---|---|---|---|")
+        for (_, v) in sort(collect(res["lehe_reruns"]); by = x -> x[2]["dt_over_dx"])
+            println(io, "| rerun | $(fmt(v["dt_over_dx"])) | $(@sprintf("%.4g", v["U100"])) | $(@sprintf("%.4g", v["U_end"])) | $(@sprintf("%.3g", v["peak_Ey"])) | $(v["peak_x_column"]) |")
         end
         println(io)
     end
