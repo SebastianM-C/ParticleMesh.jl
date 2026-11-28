@@ -1,5 +1,5 @@
 {
- "caption": "Laser group-velocity error on the axis: lines from each stencil's dispersion relation at k = ω₀ (against c), points the vacuum runs' centroid slopes over t = 150-290 against the λ₀/64 M4 run's (absolute values); the dotted line is the measured slopes' spread, about 6e-5",
+ "caption": "Laser group-velocity error on the axis: lines from each stencil's dispersion relation at k = ω₀ (against c), points the vacuum runs' centroid slopes over t = 150-290 against the λ₀/64 M4 run's (absolute values), bars the spread of that difference over the window's two halves",
  "data": {
   "measured-Lehe-0.92": {
    "abs_vref_minus_v": [
@@ -13,6 +13,12 @@
     32,
     48,
     64
+   ],
+   "spread": [
+    0.000270006357956154,
+    6.796602722181078e-5,
+    3.2119936506536106e-5,
+    4.147907674090234e-5
    ]
   },
   "measured-Lehe-yee": {
@@ -27,6 +33,12 @@
     32,
     48,
     64
+   ],
+   "spread": [
+    0.0003473074483018035,
+    9.525593353054695e-5,
+    4.382904132937959e-5,
+    2.3065295215785042e-5
    ]
   },
   "measured-M4-yee": {
@@ -41,6 +53,12 @@
     32,
     48,
     96
+   ],
+   "spread": [
+    6.932474451115667e-5,
+    3.6137308747630215e-6,
+    5.243465753212995e-5,
+    4.3061780113040626e-5
    ]
   },
   "measured-Yee-yee": {
@@ -57,6 +75,13 @@
     48,
     64,
     96
+   ],
+   "spread": [
+    0.0002178316873017172,
+    4.3262740425986657e-5,
+    7.298005751521508e-5,
+    1.3864265170582257e-5,
+    5.072151082319287e-5
    ]
   },
   "theory-Lehe-0.92": {

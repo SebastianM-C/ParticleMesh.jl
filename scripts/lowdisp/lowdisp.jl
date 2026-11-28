@@ -633,6 +633,7 @@ function collect_results(runs, gridppc)
     ref = res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]
     for (_, v) in res["vacuum"]
         v["slip280"] = interp(v["t"], v["centroid"], 280.0) - interp(ref["t"], ref["centroid"], 280.0)
+        v["dv"], v["dv_spread"] = slope_difference(v, ref)
     end
     for (label, dir, prefix) in (("plain", joinpath(gridppc, "plain", "grid"), "grid-"), ("compensated", joinpath(gridppc, "cg", "cg"), "cg-grid-"))
         isdir(dir) || continue
@@ -666,6 +667,25 @@ function collect_results(runs, gridppc)
                                  for p in 12:4:160]
     end
     return res
+end
+
+"""
+    slope_difference(v, ref; window = (150, 290)) -> (dv, spread)
+
+The reference's centroid velocity less the run's, fitted over `window` (`dv`), and how far the
+same difference fitted over either half of the window lies from it (`spread`): the measurement's
+own uncertainty, since the centroids' velocities drift over time (the focused beam's offset decays).
+"""
+function slope_difference(v, ref; window = (150.0, 290.0))
+    function d(lo, hi)
+        kv = lo .<= v["t"] .<= hi
+        kr = lo .<= ref["t"] .<= hi
+        return line_fit(ref["t"][kr], ref["centroid"][kr])[1] - line_fit(v["t"][kv], v["centroid"][kv])[1]
+    end
+    lo, hi = window
+    mid = (lo + hi) / 2
+    full = d(lo, hi)
+    return full, max(abs(d(lo, mid) - full), abs(d(mid, hi) - full))
 end
 
 "Linear interpolation of (x, y) at `x0`, clamped to the ends (numpy's interp)."
@@ -718,13 +738,13 @@ function tables(res)
     end
     println(io)
     ref = res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]
-    println(io, "| vacuum run | grid | Δt/Δx | v_ref − v measured (10⁻⁴) | theory at k = ω₀ (10⁻⁴) | theory over the pulse's spectrum (10⁻⁴) | slip at t = 280 (c/ω₀) | U(t = 100) / target |")
-    println(io, "|---|---|---|---|---|---|---|---|")
+    println(io, "| vacuum run | grid | Δt/Δx | v_ref − v measured (10⁻⁴) | its spread over the window's halves (10⁻⁴) | theory at k = ω₀ (10⁻⁴) | theory over the pulse's spectrum (10⁻⁴) | slip at t = 280 (c/ω₀) | U(t = 100) / target |")
+    println(io, "|---|---|---|---|---|---|---|---|---|")
     for (c, name) in CONFIGS, g in GRIDS
         k = "lowdisp-vac-$g-$c"
         haskey(res["vacuum"], k) || continue
         v = res["vacuum"][k]
-        println(io, "| $name | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(v["dt_over_dx"])) | $(fmt(1e4 * (ref["v"] - v["v"]); d = 2)) | ",
+        println(io, "| $name | λ₀/$(split(g[2:end], 'x')[1]) | $(fmt(v["dt_over_dx"])) | $(fmt(1e4 * v["dv"]; d = 2)) | $(fmt(1e4 * v["dv_spread"]; d = 2)) | ",
                 "$(fmt(1e4 * (ref["vg_theory"] - v["vg_theory"]); d = 2)) | $(fmt(1e4 * (ref["vg_spectral"] - v["vg_spectral"]); d = 2)) | ",
                 "$(fmt(v["slip280"]; d = 3)) | $(fmt(v["calibration"]; d = 4)) |")
     end

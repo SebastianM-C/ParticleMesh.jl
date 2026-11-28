@@ -50,17 +50,17 @@ function figures(res, dir)
         y = [abs(p["one_minus_vg"]) for p in pts]
         CM.lines!(ax, x, max.(y, 1e-9); color = col, label = "$s, Δt $(lab == "yee" ? "as Yee" : "= 0.92Δx")")
         side["theory-$s-$lab"] = Dict("ppl" => x, "abs_one_minus_vg" => y)
-        meas = sort([(parse(Int, split(v["grid"][2:end], 'x')[1]), abs(ref["v"] - v["v"])) for (k, v) in res["vacuum"]
+        meas = sort([(parse(Int, split(v["grid"][2:end], 'x')[1]), abs(v["dv"]), v["dv_spread"]) for (k, v) in res["vacuum"]
                      if v["config"] == "$s-$lab" && k != "lowdisp-vac-r64x4-M4-yee"])
         if !isempty(meas)
-            CM.scatter!(ax, first.(meas), last.(meas); color = col, marker = :circle)
-            side["measured-$s-$lab"] = Dict("ppl" => first.(meas), "abs_vref_minus_v" => last.(meas))
+            x, y, e = getindex.(meas, 1), getindex.(meas, 2), getindex.(meas, 3)
+            CM.rangebars!(ax, x, max.(y .- e, 1e-8), y .+ e; color = col, whiskerwidth = 6)
+            CM.scatter!(ax, x, max.(y, 1e-8); color = col, marker = :circle)
+            side["measured-$s-$lab"] = Dict("ppl" => x, "abs_vref_minus_v" => y, "spread" => e)
         end
     end
-    CM.hlines!(ax, [6e-5]; color = :gray50, linestyle = :dot)
-    CM.text!(ax, 100, 6e-5; text = "spread of the slopes", fontsize = 10, align = (:left, :bottom))
     CM.Legend(fig[2, 1], ax; orientation = :horizontal, nbanks = 2, framevisible = false)
-    save_fig(CM, fig, dir, "dispersion", side, "Laser group-velocity error on the axis: lines from each stencil's dispersion relation at k = ω₀ (against c), points the vacuum runs' centroid slopes over t = 150-290 against the λ₀/64 M4 run's (absolute values); the dotted line is the measured slopes' spread, about 6e-5")
+    save_fig(CM, fig, dir, "dispersion", side, "Laser group-velocity error on the axis: lines from each stencil's dispersion relation at k = ω₀ (against c), points the vacuum runs' centroid slopes over t = 150-290 against the λ₀/64 M4 run's (absolute values), bars the spread of that difference over the window's two halves")
     # 3. J convergence
     fig = CM.Figure(size = (680, 520))
     ax = CM.Axis(fig[1, 1]; xscale = log10, xlabel = "cells per λ₀", ylabel = "J / converged", xticks = [16, 32, 64, 96, 128])

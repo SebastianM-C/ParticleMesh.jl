@@ -40,6 +40,11 @@ const REPORT = joinpath(dirname(dirname(dirname(@__DIR__))), "reports", "wp-095-
     @test stability("Yee", dx, dy, 1.001yee_limit * dx) > 1
     @test stability_limit("Yee", dx, dy; n = 101) ≈ yee_limit atol = 2e-5
     @test stability_limit("M4", dx, dy; n = 101) ≈ yee_limit atol = 2e-5
+    # Lehe's transverse coefficients put the corner mode at the x-Nyquist value (Lehe et al. 2013);
+    # β_xy and β_yx swapped would not
+    for r in (0.85, 0.92, 1.0)
+        @test rhs("Lehe", dx, dy, r * dx, π / dx, π / dy) * (r * dx)^2 / 4 ≈ sin(π * r / 2)^2 rtol = 1e-12
+    end
     for r in (0.85, 0.92, 0.95, 1.0, 1.05, 1.2)
         @test rhs("Lehe", dx, dy, r * dx, π / dx, 0.0) * (r * dx)^2 / 4 ≈ sin(π * r / 2)^2 rtol = 1e-12
         @test stability("Lehe", dx, dy, r * dx; n = 101) ≤ 1 + 1e-12
@@ -142,6 +147,24 @@ end
     @test round((mean_J("M4-yee", "r16x1") - mean_J("Yee-yee", "r16x1")) / R; digits = 2) == 0.12
     pm(d) = res["pm_solver"][d]["J"] / res["pm"]["plain-r128x4"]["J"]
     @test round.((pm("lowdisp-pm-r32x2-Yee"), pm("lowdisp-pm-r32x2-M4"), pm("lowdisp-pm-r16x1-M4")); digits = 3) == (0.984, 1.046, 1.155)
+end
+
+@testset "T-1294 the vacuum runs move as the stencils' relations say, within the slopes' spread [A7, WP-095]" begin
+    res = JSON.parsefile(joinpath(REPORT, "results.json"))
+    ref = res["vacuum"]["lowdisp-vac-r64x4-M4-yee"]
+    n = 0
+    for (k, v) in res["vacuum"]
+        k == "lowdisp-vac-r64x4-M4-yee" && continue
+        dv, spread = LD.slope_difference(v, ref)
+        @test dv ≈ v["dv"] && spread ≈ v["dv_spread"]
+        # the relation averaged over the pulse's spectrum, within 1.5 times the spread
+        @test abs(dv - (ref["vg_spectral"] - v["vg_spectral"])) ≤ 1.5spread
+        n += 1
+    end
+    @test n == 17
+    # the relation at k = ω₀ alone misses Yee's coarsest run by more than twice its spread
+    v = res["vacuum"]["lowdisp-vac-r16x1-Yee-yee"]
+    @test abs(v["dv"] - (ref["vg_theory"] - v["vg_theory"])) > 2v["dv_spread"]
 end
 
 end # module
