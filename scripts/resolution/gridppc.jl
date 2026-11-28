@@ -651,6 +651,13 @@ function campaign_jobs(name)
             end
             plain!(jobs, jid(name, "r48x3", pusher); ppl = 48, ny = 3, pusher, gather = "compensated", series = false)
         end
+    elseif name == "offdiag"
+        # off the diagonal Δy = 2Δx, with the compensated gather: Δy refined at fixed Δx (to λ₀/32 at λ₀/16, /24 and /32), and λ₀/16
+        # at half the time step with Δy = λ₀/8 (the time step that Δy = λ₀/32 brings)
+        for (ppl, ny) in ((16, 2), (16, 3), (16, 4), (24, 4), (32, 4))
+            plain!(jobs, jid(name, "r$(ppl)x$(ny)"); ppl, ny, gather = "compensated", series = false)
+        end
+        plain!(jobs, jid(name, "r16x1", "cfl48"); ppl = 16, ny = 1, cfl = 48, gather = "compensated", series = false)
     elseif name == "linear"
         # the linear shape with the engine's gathers, against pusher-cg's Boris runs (the quadratic shape, compensated): the
         # shape study's linear runs were made with the prototype of the compensated gather (at db58024)
@@ -697,7 +704,8 @@ function campaign_manifest(name, dir, jobs)
     run_dir("gridppc-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir,
             backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
             extra_inputs = [joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"), joinpath(@__DIR__, "..", "optim", "born2d_case.jl"),
-                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl")],
+                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl"),
+                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl")],
             params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB_DEFAULTS))
     open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     return dir

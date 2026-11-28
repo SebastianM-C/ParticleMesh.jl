@@ -394,7 +394,8 @@ function run_campaign3(name, dir)
         run_dir("gridppc3d-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir,
                 backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
                 extra_inputs = [joinpath(@__DIR__, "gridppc.jl"), joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"),
-                                joinpath(@__DIR__, "..", "optim", "born2d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl")],
+                                joinpath(@__DIR__, "..", "optim", "born2d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl"),
+                                joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl")],
                 params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB3_DEFAULTS))
         open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     end
