@@ -1,0 +1,6 @@
+timeout = 14400
+category = "validation"
+outputs = ["scripts/runs/box-wp094-review"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/resolution/gridppc.jl", "campaign", "review", "scripts/runs/box-wp094-review/review", "cpu"]
