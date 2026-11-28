@@ -1,6 +1,6 @@
 +++
 id = "WP-096"
-status = "active"
+status = "done"
 goals = ["A0", "A2", "A4", "A8"]
 depends_on = ["WP-041", "WP-045", "WP-052", "WP-076"]
 +++

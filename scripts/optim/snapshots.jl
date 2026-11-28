@@ -552,29 +552,32 @@ end
 const RECORDED = joinpath(REPO, "reports")
 reldiff(a, b) = abs(a - b) / max(abs(b), floatmin(Float64))
 
-"The numbers of a run's JSON as path => value, without its timings (keys with \"seconds\")."
-function leaves(x, path = "", out = Dict{String,Float64}())
+"The results a rerun is compared on: objective values, gradients, finite differences, lineouts. Inputs (sizes, steps, times, parameters) and timings are left out."
+const RERUN_RESULTS = ("J", "J_slab", "J_window", "J0", "J_case", "grad", "grad_z", "fd", "ad", "Ex", "Ey", "a", "ne")
+
+"The results of a run's JSON (`RERUN_RESULTS`) as path => value; an array's entries carry the key that holds the array."
+function leaves(x, path = "", key = "", out = Dict{String,Float64}())
     if x isa AbstractDict
-        foreach(((k, v),) -> occursin("seconds", k) || leaves(v, "$path/$k", out), x)
+        foreach(((k, v),) -> leaves(v, "$path/$k", k, out), x)
     elseif x isa AbstractVector
-        foreach(((i, v),) -> leaves(v, "$path[$i]", out), enumerate(x))
-    elseif x isa Real && !(x isa Bool)
+        foreach(((i, v),) -> leaves(v, "$path[$i]", key, out), enumerate(x))
+    elseif x isa Real && !(x isa Bool) && key in RERUN_RESULTS
         out[path] = Float64(x)
     end
     return out
 end
 
 """
-A rerun against an earlier run of the same mode: how many of the numbers both hold have the same
-bits, and their largest difference relative to the largest magnitude of its array (the entries
-of a path that differ only in their indices: a lineout, a gradient), so that a value near zero in
-a lineout counts by the lineout's scale.
+A rerun against an earlier run of the same mode: how many of the results both hold have the same
+bits, and their largest difference relative to the largest magnitude of its array (a lineout, one
+run's gradient; a scalar by its own magnitude), so that a value near zero in a lineout counts by
+the lineout's scale.
 """
 function rerun_difference(a, b)
     la, lb = leaves(a), leaves(b)
     common = collect(intersect(keys(la), keys(lb)))
-    isempty(common) && error("table: the two runs hold no number in common")
-    array(k) = replace(k, r"\[\d+\]" => "[]")
+    isempty(common) && error("table: the two runs hold no result in common")
+    array(k) = replace(k, r"\[\d+\]$" => "[]")                          # the innermost index only: one array of one run
     scale = Dict{String,Float64}()
     foreach(k -> scale[array(k)] = max(get(scale, array(k), 0.0), abs(la[k])), common)
     rel(k) = isequal(la[k], lb[k]) ? 0.0 : abs(la[k] - lb[k]) / max(scale[array(k)], floatmin(Float64))
@@ -585,6 +588,9 @@ backend_key(r) = (r["ppl"], r["dy_cells"], r["type"], r["kind"], r["mode"])
 run_time(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["updated"]
 run_commit(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["commit"]
 run_cpu(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["cpu"]
+run_threads(d) = TOML.parsefile(joinpath(d, "manifest.toml"))["threads"]
+"A run's parameters, without the device it ran on (which the rerun rows name)."
+run_parameters(d) = filter(((k, _),) -> k != "device", get(TOML.parsefile(joinpath(d, "manifest.toml")), "parameters", Dict{String,Any}()))
 g3(x; n = 3) = x === nothing ? "" : x isa Bool ? string(x) : x isa Integer ? string(x) : string(round(Float64(x); sigdigits = n))
 g6(x) = g3(x; n = 6)
 
@@ -617,8 +623,8 @@ function table_mode(dirs)
         row("WP-045's two BFGS paths, J at their $(length(Jo)) points", d, "$(count(in(opt), Jo)) bitwise equal", "wake2d.json optimizer",
             g3(maximum(j -> minimum(o -> reldiff(j, o), opt), Jo)))
     end
-    rd = get(runs, "readout", String[])
-    for d in rd
+    rd = sort(get(runs, "readout", String[]); by = run_time)
+    for d in filter(d -> run_commit(d) == run_commit(rd[1]), rd)          # the page's runs; the later ones are reruns (below)
         r = JSON.parsefile(joinpath(d, "readout.json"))
         i = argmin(abs.(r["t"] .- BOX_TIME))
         row("J read at t = $(round(r["t"][i]; digits = 2)), WP-045's read-out, at its optimum", d, g6(r["J"][i]), "WP-045's J, 0.2586461504406337",
@@ -626,11 +632,6 @@ function table_mode(dirs)
         k = argmax(r["J"])
         row("largest J over the read-out times $(round(first(r["t"]); digits = 1)) to $(round(last(r["t"]); digits = 1)), and its time", d,
             "$(g6(r["J"][k])) at t = $(round(r["t"][k]; digits = 1))", "J at t = 185.3", g3(reldiff(r["J"][k], r["J"][i])))
-    end
-    if length(rd) >= 2
-        a, b = (JSON.parsefile(joinpath(d, "readout.json"))["J"] for d in rd[1:2])
-        row("the read-out series on two machines: values that differ", rd[2], "$(count(a .!= b)) of $(length(a))", basename(normpath(rd[1])),
-            g3(maximum(reldiff.(b, a))))
     end
     wakes = Dict{Tuple{Int,Int},Vector{Any}}()
     for d in get(runs, "wake", String[])
@@ -696,10 +697,9 @@ function table_mode(dirs)
                 g6(c["J"]), g3(reldiff(r["J"], c["J"])))
         end
     end
-    # reruns: a later run of a mode against its earliest run at another commit, on the numbers both hold
-    for (m, ds) in sort(collect(runs); by = first), d in sort(ds; by = run_time)[2:end]
-        d0 = first(sort(ds; by = run_time))
-        run_commit(d) == run_commit(d0) && continue
+    # reruns: a run of a mode against the earliest run of that mode (and grid) at another commit or on another CPU,
+    # then runs at one commit on one CPU against each other by thread count; on the results both hold
+    function compare(d0, d, m)
         file = only(filter(f -> endswith(f, ".json"), readdir(d)))
         a, b = JSON.parsefile(joinpath(d0, file)), JSON.parsefile(joinpath(d, file))
         if m == "wake"                                                   # the durations both runs hold
@@ -709,9 +709,28 @@ function table_mode(dirs)
             ks = sort(collect(intersect(keys(A), keys(B))); by = string)
             a, b = [A[k] for k in ks], [B[k] for k in ks]
         end
-        same, n, rel = rerun_difference(a, b)
-        row("rerun of $m at $(run_commit(d)[1:7]) on an $(run_cpu(d)), against $(run_commit(d0)[1:7]) on an $(run_cpu(d0)): numbers with the same bits",
-            d, "$same of $n", basename(normpath(d0)), g3(rel))
+        return rerun_difference(a, b)
+    end
+    grid_of(m, d) = m == "wake" ? (w = JSON.parsefile(joinpath(d, "wake.json")); (w["ppl"], w["dy_cells"])) : nothing
+    where_(d) = "$(run_commit(d)[1:7]) on an $(run_cpu(d))"
+    for (m, ds) in sort(collect(runs); by = first), grid in unique(grid_of(m, d) for d in ds)
+        sel = sort(filter(d -> grid_of(m, d) == grid, ds); by = run_time)
+        for d in sel[2:end]
+            (run_commit(d), run_cpu(d)) == (run_commit(sel[1]), run_cpu(sel[1])) && continue
+            m == "wake" || run_parameters(d) == run_parameters(sel[1]) || continue   # wake: the durations both hold (compare)
+            same, n, rel = compare(sel[1], d, m)
+            row("rerun of $m at $(where_(d)), against $(where_(sel[1])): results with the same bits", d, "$same of $n", basename(normpath(sel[1])), g3(rel))
+        end
+        for g in unique((run_commit(d), run_cpu(d)) for d in sel)
+            at = sort(filter(d -> (run_commit(d), run_cpu(d)) == g, sel); by = run_threads)
+            for d in at[2:end]
+                run_threads(d) == run_threads(at[1]) && continue
+                run_parameters(d) == run_parameters(at[1]) || continue
+                same, n, rel = compare(at[1], d, m)
+                row("$m at $(where_(d)), $(run_threads(d)) threads against $(run_threads(at[1])): results with the same bits", d, "$same of $n",
+                    basename(normpath(at[1])), g3(rel))
+            end
+        end
     end
     io = IOBuffer()
     println(io, "| Check | Run | Value | Against | Relative difference |")

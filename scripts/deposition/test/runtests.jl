@@ -69,6 +69,7 @@ include(joinpath(@__DIR__, "..", "summary.jl"))
         @test only(r.ratio for r in t2 if r.T == "Float32") == 1.5 / 2.0          # the least of the tiles over the engine
         @test only(r.ratio for r in t2 if r.T == "Dual{Float32,2}") == 8.0 / 4.0
         @test only(r.ratio for r in rs if r.id == "C2") == 4.0 / 1.0
+        @test only(r.ratio for r in rs if r.id == "T2b" && r.T == "Dual{Float32,2}") == 8.0 / 1.0     # the least patch, the prototype's
         @test isempty(filter(r -> r.id in ("C2e", "R", "K", "A3"), rs))
         table = compact(rs)
         @test occursin("| T2 | 2026-11-17 | a CPU, 4 threads | floats | 0.75 |", table)

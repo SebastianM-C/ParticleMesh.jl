@@ -2,22 +2,22 @@
 
 **Summary.**
 - The page's simulation figures come from 16 runs of `scripts/optim/snapshots.jl` (14 and 15 November). Where they repeat a recorded result they repeat it: J at WP-045's 49 scan points and 13 optimizer points to 2.5·10⁻¹⁶ (52 of 62 bit for bit), the slab J at WP-051's optimum to 1.8·10⁻¹², the witness gain at WP-052's optimum bit for bit.
-- The slab J of ten durations at λ₀/32 × λ₀/16 is largest at WP-051's τ = 8.219, as the page says.
-- The read-out series is not bit for bit the same on the two machines, as the page says: 23 of its 180 values differ, by at most 3.3·10⁻¹⁶. Its byte pictures are identical.
-- The sensitivity run rebuilds WP-052's case with every parameter free and gives its J bit for bit (and T-1307 holds that on `main`). Its 12 ForwardDiff derivatives agree with central differences at h = 10⁻³ to 3.6·10⁻⁴ of the largest; the error falls about 100-fold from h = 10⁻² for 8 of them, as second order predicts. At the optimum the density and centre derivatives are zero to 4·10⁻⁶ of the largest.
-- GPU against CPU (RTX 4090 against AMD EPYC 4565P): J agrees to 8.6·10⁻¹⁶ in Float64 and 2.7·10⁻⁷ in Float32, the gradient to 9.9·10⁻¹² and 1.9·10⁻³ of its largest component. The Float32 J of every backend run is one of four adjacent Float32 numbers.
-- Rerun on `main` on the CPU box (AMD EPYC 9655): the wake, sensitivity and CPU backend runs repeat the November numbers to roundoff, relative to the largest of each array: 3.9·10⁻¹⁵ (wake), 3.3·10⁻¹³ (sensitivity) and 3.7·10⁻⁶ (backend, set by its Float32 gradients), but not bit for bit.
+- Of ten durations at λ₀/32 × λ₀/16 that include WP-051's τ = 8.219, that one gives the largest slab J, as the page says.
+- The read-out series is not bit for bit the same on the two machines of November, as the page says: 23 of its 180 values differ, by at most 3.2·10⁻¹⁶; its byte pictures are identical. Rerun on one CPU at 1, 2 and 4 threads it keeps all 180 bits.
+- The sensitivity run rebuilds WP-052's case with every parameter free and gives its J bit for bit (T-1307 holds that on `main`). Its 12 ForwardDiff derivatives agree with central differences at h = 10⁻³ to 3.6·10⁻⁴ of the largest; for 8 of them the error falls about 100-fold from h = 10⁻², as second order predicts. At the optimum the density and centre derivatives are zero to 4·10⁻⁶ of the largest.
+- GPU against CPU (RTX 4090 against AMD EPYC 4565P): J agrees to 8.6·10⁻¹⁶ in Float64 and 2.7·10⁻⁷ in Float32, the gradient to 9.9·10⁻¹² of its largest component in Float64; in Float32 the λ₀/16 gradient differs by 1.9·10⁻³, less than the 0.6 % by which it differs from the Float64 one.
+- Rerun on `main` on the CPU box (AMD EPYC 9655), the wake, sensitivity and CPU backend runs repeat the November results to 1.6·10⁻¹⁴ (wake), 3.3·10⁻⁷ (sensitivity, a finite difference of two J of 14) and 3.2·10⁻³ (backend, its λ₀/16 Float32 gradient) of the largest of each array, with another CPU and commit, not bit for bit.
 
 | | |
 |---|---|
 | Work package | WP-096 (`trace/wp/WP-096-study-reviews-deposition-snapshots.md`); goals A0, A2, A4, A8; the objectives of WP-045, WP-051, WP-052 |
-| Commits | the page's runs: `273d30f`, `dc36bb6`, `c76d5ed` and `0a464cf` on `claude/project-thread-qz6f0q` (each run's `manifest.toml`), kept by the run branch; the reruns: `8adb434`, the CPU box's request commit on this PR's branch at `692613a` (`main` at `218e633` with the driver) |
-| Runs | 16 directories `optim-snapshots-*` on `runs/optim-snapshots-1115`, records under `wp-096-objective-snapshots/runs-1115/`; the reruns `optim-snapshots-wake-main`, `optim-snapshots-sens-main` and `optim-snapshots-backend-cpu-main` on `runs/wp096-snapshots-main`, records under `runs-1128/` |
+| Commits | the page's runs: `273d30f`, `dc36bb6`, `c76d5ed` and `0a464cf` on `claude/project-thread-qz6f0q` (each run's `manifest.toml`), kept by the run branch; the reruns: `8adb434`, the CPU box's request commit on this PR's branch at `692613a` (`main` at `218e633` with the driver), and `5fbe850` on this PR's branch for the read-out at 1, 2 and 4 threads |
+| Runs | 16 directories `optim-snapshots-*` on `runs/optim-snapshots-1115`, records under `wp-096-objective-snapshots/runs-1115/`; the reruns `optim-snapshots-wake-main`, `optim-snapshots-sens-main` and `optim-snapshots-backend-cpu-main` on `runs/wp096-snapshots-main` and `optim-snapshots-readout-t1`, `-t2`, `-t4` on `runs/wp096-readout-threads`, records under `runs-1128/` |
 | Input hashes | SHA-256 of every input in each run's `manifest.toml` (`runs-1115/<run>/`, `runs-1128/<run>/`) |
-| Environment | Julia 1.13.4 (1.13.3 for the reruns); KernelAbstractions CPU on AMD EPYC 4565P (4 to 32 threads), AMD EPYC 9575F (8 threads), an Intel Xeon at 2.10 GHz (2 threads, a cloud VM) and AMD EPYC 9655 (16 threads, the reruns); KernelAbstractions CUDA on an RTX 4090 (CUDACore 6.5) |
+| Environment | Julia 1.13.4 (1.13.3 for the CPU box's reruns); KernelAbstractions CPU on AMD EPYC 4565P (4 to 32 threads), AMD EPYC 9575F (8 threads), an Intel Xeon at 2.10 GHz (2 threads, a cloud VM), AMD EPYC 9655 (16 threads, the reruns) and an Intel Xeon at 2.30 GHz (1, 2 and 4 threads, a cloud container, the read-out reruns); KernelAbstractions CUDA on an RTX 4090 (CUDACore 6.5) |
 | Figures | none here: the page's figures are on the page; the numbers below are the runs' JSON |
-| Status | REVIEW-STATUS |
-| Review | REVIEW-ROW |
+| Status | reviewed once; the findings are applied, with one rerun (the read-out at 1, 2 and 4 threads) |
+| Review | numerics-reviewer (`.claude/agents/numerics-reviewer.md`), fresh subagent, claude-opus-5-5, 2026-11-28, on `5fbe850`; findings `wp-096-objective-snapshots/review.md` (four blocking, two minor), each answered there |
 
 ## Setup
 
@@ -25,7 +25,7 @@
 
 ## Results
 
-`julia +1.13 --project=scripts scripts/optim/snapshots.jl table scripts/runs/optim-snapshots-*` after fetching the runs (Data). A gradient's difference is relative to its largest component; the GPU rows give the CPU's time over the GPU's. In the sensitivity rows "Against" is the central difference at h = 10⁻³ and, in brackets, how much smaller its error is than at h = 10⁻². A rerun row compares every number both runs hold, timings left out, and gives the largest difference relative to the largest magnitude of its array (a lineout, a gradient); a duration that a rerun repeats is not counted again among the durations.
+`julia +1.13 --project=scripts scripts/optim/snapshots.jl table scripts/runs/optim-snapshots-*` after fetching the runs (Data). A gradient's difference is relative to its largest component; the GPU rows give the CPU's time over the GPU's, from one timing each. In the sensitivity rows "Against" is the central difference at h = 10⁻³ and, in brackets, how much smaller its error is than at h = 10⁻². A rerun row compares the results both runs hold (`RERUN_RESULTS` in `snapshots.jl`: J, gradients, finite differences, lineouts; inputs and timings left out), counts those with the same bits, and gives the largest difference relative to the largest magnitude of its own array (one lineout, one gradient; a single number against itself); a duration that a rerun repeats is not counted again among the durations. Rows of one commit and one CPU compare thread counts.
 
 | Check | Run | Value | Against | Relative difference |
 |---|---|---|---|---|
@@ -35,7 +35,6 @@
 | largest J over the read-out times 150.2 to 215.0, and its time | optim-snapshots-readout | 0.259029 at t = 189.3 | J at t = 185.3 | 0.00148 |
 | J read at t = 185.31, WP-045's read-out, at its optimum | optim-snapshots-readout-pod | 0.258646 | WP-045's J, 0.2586461504406337 | 2.15e-16 |
 | largest J over the read-out times 150.2 to 215.0, and its time | optim-snapshots-readout-pod | 0.259029 at t = 189.3 | J at t = 185.3 | 0.00148 |
-| the read-out series on two machines: values that differ | optim-snapshots-readout-pod | 23 of 180 | optim-snapshots-readout | 3.34e-16 |
 | slab J over 10 durations τ at λ₀/16, Δy = 4Δx: the largest | optim-snapshots-wake-base | 0.340333 at τ = 7.894 | WP-051's optimum τ = 7.894 | 0.0 |
 | slab J over 10 durations τ at λ₀/32, Δy = 2Δx: the largest | optim-snapshots-wake-fine-1, optim-snapshots-wake-fine-2, optim-snapshots-wake-fine-3 | 0.3786 at τ = 8.219 | WP-051's optimum τ = 8.219 | 0.0 |
 | slab J at WP-051's optimum, λ₀/32 × λ₀/16 | optim-snapshots-wake-fine-1, optim-snapshots-wake-fine-2, optim-snapshots-wake-fine-3 | 0.3786 | WP-051's 0.3786 at (8.2192, 118.0394) | 1.8e-12 |
@@ -70,20 +69,28 @@
 | WP-045's J at λ₀/32, Δy = 2Δx, Float32, value, Fast: GPU against CPU | optim-snapshots-backend-cuda | 0.26025, 9.25× faster | 0.26025 | 2.72e-7 |
 | WP-045's J at λ₀/32, Δy = 2Δx, Float32, gradient, Reference: GPU against CPU (gradient: 2.75e-6) | optim-snapshots-backend-cuda | 0.26025, 10.3× faster | 0.26025 | 9.05e-8 |
 | WP-045's J at λ₀/32, Δy = 2Δx, Float32, gradient, Fast: GPU against CPU (gradient: 2.75e-6) | optim-snapshots-backend-cuda | 0.26025, 10.1× faster | 0.26025 | 9.05e-8 |
-| rerun of backend-cpu at 8adb434 on an AMD EPYC 9655 96-Core Processor, against dc36bb6 on an AMD EPYC 4565P 16-Core Processor: numbers with the same bits | optim-snapshots-backend-cpu-main | 82 of 112 | optim-snapshots-backend-cpu | 3.73e-6 |
-| rerun of sensitivity at 8adb434 on an AMD EPYC 9655 96-Core Processor, against dc36bb6 on an AMD EPYC 4565P 16-Core Processor: numbers with the same bits | optim-snapshots-sens-main | 41 of 98 | optim-snapshots-sensitivity | 3.32e-13 |
-| rerun of wake at 8adb434 on an AMD EPYC 9655 96-Core Processor, against 273d30f on an AMD EPYC 4565P 16-Core Processor: numbers with the same bits | optim-snapshots-wake-main | 5940 of 6111 | optim-snapshots-wake-fine-1 | 3.85e-15 |
+| rerun of backend-cpu at 8adb434 on an AMD EPYC 9655 96-Core Processor, against dc36bb6 on an AMD EPYC 4565P 16-Core Processor: results with the same bits | optim-snapshots-backend-cpu-main | 2 of 32 | optim-snapshots-backend-cpu | 0.00322 |
+| rerun of readout at 0a464cf on an AMD EPYC 9575F 64-Core Processor, against 0a464cf on an Intel(R) Xeon(R) Processor @ 2.10GHz: results with the same bits | optim-snapshots-readout-pod | 157 of 180 | optim-snapshots-readout | 3.21e-16 |
+| rerun of readout at 5fbe850 on an Intel(R) Xeon(R) Processor @ 2.30GHz, against 0a464cf on an Intel(R) Xeon(R) Processor @ 2.10GHz: results with the same bits | optim-snapshots-readout-t1 | 29 of 180 | optim-snapshots-readout | 1.07e-15 |
+| rerun of readout at 5fbe850 on an Intel(R) Xeon(R) Processor @ 2.30GHz, against 0a464cf on an Intel(R) Xeon(R) Processor @ 2.10GHz: results with the same bits | optim-snapshots-readout-t2 | 29 of 180 | optim-snapshots-readout | 1.07e-15 |
+| rerun of readout at 5fbe850 on an Intel(R) Xeon(R) Processor @ 2.30GHz, against 0a464cf on an Intel(R) Xeon(R) Processor @ 2.10GHz: results with the same bits | optim-snapshots-readout-t4 | 29 of 180 | optim-snapshots-readout | 1.07e-15 |
+| readout at 5fbe850 on an Intel(R) Xeon(R) Processor @ 2.30GHz, 2 threads against 1: results with the same bits | optim-snapshots-readout-t2 | 180 of 180 | optim-snapshots-readout-t1 | 0.0 |
+| readout at 5fbe850 on an Intel(R) Xeon(R) Processor @ 2.30GHz, 4 threads against 1: results with the same bits | optim-snapshots-readout-t4 | 180 of 180 | optim-snapshots-readout-t1 | 0.0 |
+| rerun of sensitivity at 8adb434 on an AMD EPYC 9655 96-Core Processor, against dc36bb6 on an AMD EPYC 4565P 16-Core Processor: results with the same bits | optim-snapshots-sens-main | 5 of 62 | optim-snapshots-sensitivity | 3.26e-7 |
+| rerun of wake at 8adb434 on an AMD EPYC 9655 96-Core Processor, against 273d30f on an AMD EPYC 4565P 16-Core Processor: results with the same bits | optim-snapshots-wake-main | 5879 of 6050 | optim-snapshots-wake-fine-1 | 1.63e-14 |
 
 ## What the runs support, and what not
 
-- **Supported:** every page number that repeats a report (above); the slab optimum's τ against the ten durations; the sensitivity bars as derivatives of the case's J (FD agreement); the CPU against GPU agreement and speed-ups of the reference table.
-- **Corrected on the page:** "the read-out series was repeated on a pod and came out bit for bit the same" becomes "its pictures came out the same and its J to 3·10⁻¹⁶". The two machines differ (Intel Xeon, 2 threads; AMD EPYC 9575F, 8 threads), and A4's bitwise reproducibility is per backend and element type on one machine, so this is not a defect.
-- **Not a finding:** the page's note that a `Dual{Float32,2}` run's J on the GPU equals the Float32 Fast run's and not the Reference run's. Every Float32 J of the backend runs, on both machines and at both commits, is one of four adjacent Float32 numbers (0.25864677 to 0.25864684), so two runs agree or not by one unit in the last place, and the plain and the dual run are different element types, whose bits A4 does not tie together. The page drops the note.
-- **Reruns:** the reruns on `main` repeat the November numbers to roundoff, not bit for bit: 5940 of 6111 (wake), 41 of 98 (sensitivity) and 82 of 112 (CPU backend) numbers keep their bits. They ran at another commit, on another CPU, with another thread count; T-1307 checks the rebuilt witness case bit for bit on `main` itself.
-- **Not shown by these runs:** that the WP-045 optimum moves with the read-out time is WP-051's gradient (recorded); the page's own read-out series shows J changing by 0.15 % between t = 185.3 and its largest value at t = 189.3. The frames and the explorer pictures are 8-bit maps and are checked only by eye.
+- **Supported:** every page number that repeats a report (above); that WP-051's τ gives the largest slab J of the ten durations (the "0.0" in that row holds by construction, since the durations include it); the sensitivity bars as derivatives of the case's J (FD agreement); the CPU against GPU agreement of J, and of the Float64 gradient.
+- **Corrected on the page:** "the read-out series was repeated on a pod and came out bit for bit the same" becomes "its pictures came out the same and its J to 3·10⁻¹⁶". The two November runs differ in CPU (Intel Xeon at 2 threads, AMD EPYC 9575F at 8 threads). A4 promises the same bits across reruns, thread counts and launch shapes, and on one CPU the series keeps them at 1, 2 and 4 threads (the threads rows), so this is not a defect.
+- **Not a finding:** that a `Dual{Float32,2}` run's J on the GPU equals the Float32 Fast run's and not the Reference run's. That holds at λ₀/16; at λ₀/32 the dual run's J equals the Reference run's. The Float32 runs' J takes four values at λ₀/16 (0.25864677 to 0.25864684) and five at λ₀/32 (0.26024963 to 0.26024975), 2.4·10⁻⁸ apart, so two runs agree or not by one such step, and the plain and the dual run are different element types, whose bits A4 does not tie together.
+- **Reruns:** the reruns on `main` repeat the November results to roundoff, not bit for bit: 5879 of 6050 (wake; its laser-amplitude and density lineouts keep every bit), 5 of 62 (sensitivity) and 2 of 32 (CPU backend) results keep their bits. They ran at another commit, on another CPU, with another thread count; T-1307 checks the rebuilt witness case bit for bit on `main` itself. The read-out at `5fbe850` keeps the bits of the November run in 29 of its 180 values (another commit and CPU) and differs from it by at most 1.1·10⁻¹⁵.
+- **Not shown by these runs:** that the WP-045 optimum moves with the read-out time is WP-051's gradient (recorded); the page's own read-out series shows J changing by 0.15 % between t = 185.3 and its largest value at t = 189.3. The Float32 GPU gradient at λ₀/16 is checked only against the CPU's, to 1.9·10⁻³, within Float32's own error there. The speed-ups are one timing each. The frames and the explorer pictures are 8-bit maps and are checked only by eye.
 
 ## Data
 
-Each run directory's `published.toml` names its branch (`runs/optim-snapshots-1115` under `runs-1115/`, `runs/wp096-snapshots-main` under `runs-1128/`) and the SHA-256 of every file; `scripts/rundata/run-data.sh fetch reports/wp-096-objective-snapshots/<runs-1115 or runs-1128>/<run>/published.toml` brings a run back into `scripts/runs/`. The page's own build (frames packed into the HTML) is outside the repository, with the page.
+Each run directory's `published.toml` names its branch (`runs/optim-snapshots-1115` under `runs-1115/`; `runs/wp096-snapshots-main` and `runs/wp096-readout-threads` under `runs-1128/`) and the SHA-256 of every file; `scripts/rundata/run-data.sh fetch reports/wp-096-objective-snapshots/<runs-1115 or runs-1128>/<run>/published.toml` brings a run back into `scripts/runs/`. The page's own build (frames packed into the HTML) is outside the repository, with the page.
 
-REVIEW-SECTION
+## Review
+
+One independent pass (the Review row); its findings and what changed for each are in `wp-096-objective-snapshots/review.md`.

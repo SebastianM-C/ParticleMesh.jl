@@ -5,12 +5,12 @@
 #
 # A claim is a ratio a/b of two rows of one run: the time of row `a` over the time of row `b`, on
 # the same state, element type and device, so a ratio above 1 means b is faster. A row name that
-# starts with "min:" is the least of the rows of that run whose names start with the rest. Only
-# rows of the same run are divided, never rows of two runs. The compact table lists the claims,
-# then gives per claim, day of the runs (from the run directory's name), device and kind of element
-# type (floats or duals) the range of the ratio over the runs' cases (sizes, grids, element
-# types); `--detail` prints every ratio with its run and case instead, and `--detail=R,K` those of
-# claims R and K.
+# starts with "min:" is the least of the rows of that run whose names start with the rest (or with
+# one of its parts between "|"). Only rows of the same run are divided, never rows of two runs.
+# The compact table lists the claims, then gives per claim, day of the runs (from the run
+# directory's name), device and kind of element type (floats or duals) the range of the ratio over
+# the runs' cases (sizes, grids, element types); `--detail` prints every ratio with its run and
+# case instead, and `--detail=R,K` those of claims R and K.
 using JSON
 
 """
@@ -20,6 +20,8 @@ dimension, and the rows `a` and `b` whose ratio a/b measures it.
 const CLAIMS = [
     (id = "T2", what = "2D tiles against the engine's patch (above 1: the patch is faster)", types = nothing, dim = 2,
      a = "min:tiles S = ", b = "engine: patch + reduce"),
+    (id = "T2b", what = "2D: the least of the tiles, coloured or not, against the least of the patches, the engine's and the prototypes'", types = nothing, dim = 2,
+     a = "min:tiles S = |coloured tiles", b = "min:patch|engine: patch + reduce"),
     (id = "C2", what = "2D duals: the engine's patch against one component per launch", types = ("Dual{Float32,2}", "Dual{Float64,2}"), dim = 2,
      a = "engine: patch + reduce", b = "patch, one component per launch"),
     (id = "C2b", what = "2D duals, nearest-node bins: factored stencil, all components, against one component per launch",
@@ -58,7 +60,8 @@ const CLAIMS = [
 
 function row_time(ms, name)
     if startswith(name, "min:")
-        ts = [v for (k, v) in ms if startswith(k, name[5:end])]
+        prefixes = split(name[5:end], '|')
+        ts = [v for (k, v) in ms if any(p -> startswith(k, p), prefixes)]
         return isempty(ts) ? nothing : minimum(ts)
     end
     return get(ms, name, nothing)
@@ -95,8 +98,8 @@ end
 
 fmt(x) = x >= 100 ? string(round(Int, x)) : x >= 10 ? string(round(x; digits = 1)) : string(round(x; digits = 2))
 
-"The day a run directory was made, from its name (`...-20261128T164306`), or \"\" if the name has none."
-run_date(run) = (m = match(r"(\d{4})(\d{2})(\d{2})T\d{6}", run); m === nothing ? "" : join(m.captures, "-"))
+"The day a run directory was made, from its name (`...-20261128T164306`), or \"undated\" if the name has none."
+run_date(run) = (m = match(r"(\d{4})(\d{2})(\d{2})T\d{6}", run); m === nothing ? "undated" : join(m.captures, "-"))
 
 function compact(rs)
     io = IOBuffer()
