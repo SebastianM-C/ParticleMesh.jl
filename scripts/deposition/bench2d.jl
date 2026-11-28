@@ -118,10 +118,12 @@ function measure(size, label, x)
     restore!(s, V)
     variant!(a -> engine_flux!(Reference(), a, s, shape, stg, grid, ws, dt, qz), "engine: patch + reduce")
     M = PMC.flux_widths(shape, stg)
-    frame = has_bins() ? (PMC.CellFrame(),) : ()                  # the patch kernel takes the bins' frame where the engine has bins
+    frame = PMC.CellFrame()
+    ranges = ntuple(C -> (C, (C - 1) * prod(M), 0, prod(M)), 3)   # all of the three components in one launch: (component, offset, first value, values)
     timed!("engine: patch kernel alone") do
-        PMC.item_launcher(PMC.flux_patch_2d_kernel!, BE, nothing)(ws.flux_patch, s, seg..., shape, stg, frame..., n, sx, qz, ws.flux_layout,
-                                                                  Val(prod(M)), Val((1, 2, 3)); ndrange = prod(n))
+        PMC.item_launcher(PMC.flux_patch_kernel!, BE, nothing)(ws.flux_patch, s, seg..., shape, stg, frame, n, sx,
+                                                               (PMC.NoQuantity(), PMC.NoQuantity(), qz), ws.flux_layout,
+                                                               PMC.closing(frame, Val(2)), Val(ranges); ndrange = prod(n))
     end
     # the engine's patch with fewer components per launch (WP-041's `components`; one per launch is the study's choice for duals)
     for c in (1, 2)

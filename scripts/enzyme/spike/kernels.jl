@@ -44,7 +44,7 @@ end
 @kernel function k_stencil!(out, s, shape, st, n, sx, qz)
     i = @index(Global, Linear)
     @inbounds if s.status[i] == 0x01
-        f, _, (jx, jy, jz) = PMC.flux_stencil(s, i, shape, st, n, sx, qz, PMC.ParticleFrame())
+        f, _, (jx, jy, jz) = PMC.flux_stencil(s, i, shape, st, n, sx, (PMC.NoQuantity(), PMC.NoQuantity(), qz), PMC.ParticleFrame())
         out[i] = sum(jx) + sum(jy) + sum(jz)
     end
 end
@@ -53,14 +53,14 @@ end
     @inbounds if s.status[i] == 0x01
         w = s.w[i]
         v = ntuple(k -> w * k, Val(16))
-        PMC.atomic_add_block!(J, v, 3, 3, Val(4))
+        PMC.atomic_add_block!(J, v, (3, 3), Val((4, 4)))
     end
 end
 @kernel function k_shape!(out, s, shape, st, n)
     i = @index(Global, Linear)
     @inbounds if s.status[i] == 0x01
         c = PMC.particle_cell(s, i, Val(2)); δ = PMC.particle_offset(s, i, Val(2))
-        c0 = PMC.old_cell_2d(s, i); δ0 = PMC.old_offset_2d(s, i)
+        c0, δ0 = PMC.old_position(s, i)
         lo1, Wo1, Wn1 = PMC.axis_frame(PMC.ParticleFrame(), shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1], 1)
         out[i] = sum(Wo1) + sum(Wn1)
     end

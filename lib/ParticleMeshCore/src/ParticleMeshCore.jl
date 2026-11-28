@@ -42,7 +42,7 @@ export Workspace, sort_by_cell!, resort_by_cell!, forget_order!, deposit!, gathe
 export cumsum_periodic!
 export GaussianVelocity, GaussianMomentum, MaxwellJuttner, draws_momentum
 export SpectralWorkspace, inverse_laplacian_periodic!, gradient_periodic!
-export deposit_flux!, gather_flux!, flux_guard_width, flux_extras
+export deposit_flux!, gather_flux!, flux_guard_width, flux_extras, old_cells, old_offsets, store_old_position!
 export pullback_quantity!, deposit_pullback!, gather_pullback!, flux_pullback!, sort_pullback!
 export philox4x32, uniform_open, box_muller
 export load_quiet!, quiet_particle, quiet_particle_2d
@@ -63,8 +63,7 @@ include("transfers.jl")
 include("mesh_ops.jl")
 include("spectral.jl")
 include("flux.jl")
-include("flux2d.jl")
-include("flux3d.jl")
+include("flux_reference.jl")
 include("pullbacks.jl")
 include("flux_gather.jl")
 

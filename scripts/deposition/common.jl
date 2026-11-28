@@ -24,7 +24,7 @@ mag(x::Dual) = max(abs(ForwardDiff.value(x)), maximum(abs, ForwardDiff.partials(
 maxmag(a) = maximum(mag, a; init = 0.0)
 
 old_keys(N) = (ntuple(d -> Symbol(:old_cell_, d), N), ntuple(d -> Symbol(:old_offset_, d), N))
-flux_extras_nd(::Type{T}, N) where {T} = N == 2 ? PMC.flux_extras(T, 2) : flux_extras_3d(T)
+flux_extras_nd(::Type{T}, N) where {T} = PMC.flux_extras(T, N)
 
 """
 A species of `ppc` slots per cell in cell order (so it is sorted by cell), a fraction `fill` of

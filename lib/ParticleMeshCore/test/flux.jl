@@ -21,8 +21,8 @@ end
     body_T110(CPU())
     # The displacements do cross cell faces and the periodic seam.
     s = moved_species(Float64, PeriodicGrid(10, 0.5, 3), 400; seed = 3)
-    crossed = count(i -> s.cell[1][i] != s.extras.old_cell[i], 1:400)
-    seam = count(i -> abs(s.cell[1][i] - s.extras.old_cell[i]) > 1, 1:400)
+    crossed = count(i -> s.cell[1][i] != s.extras.old_cell_1[i], 1:400)
+    seam = count(i -> abs(s.cell[1][i] - s.extras.old_cell_1[i]) > 1, 1:400)
     @test crossed > 100 && seam > 10
     # Too few guards and missing extras are argument errors, checked before any launch.
     grid = PeriodicGrid(10, 0.5, 2)
@@ -56,7 +56,7 @@ end
         worst = Dict{Int,Float64}()
         for N in (20, 200)
             s = moved_species(T, grid, 300; seed = 5)
-            ws = Workspace(s, grid)
+            ws = Workspace(s, grid; flux = (shape, stagger))
             v = [seeded(T, 0.9 * sin(1.3i)) for i in 1:capacity(s)]    # in cells per step
             sort_by_cell!(s, grid, ws)
             ρold = deposit!(mode, field(backend, T, grid), s, shape, stagger, grid, ws)
@@ -103,8 +103,8 @@ function body_T112(be)
         end
         n = ncells(grid)
         disp(i) = begin
-            e = mod(s.extras.old_cell[i] - s.cell[1][i] + 1, n) - 1        # old cell relative to new
-            s.offset[1][i] - (e + s.extras.old_offset[i])                  # displacement in cells
+            e = mod(s.extras.old_cell_1[i] - s.cell[1][i] + 1, n) - 1        # old cell relative to new
+            s.offset[1][i] - (e + s.extras.old_offset_1[i])                  # displacement in cells
         end
         sx = cellsize(grid) / dt
         expect = sum(s.q * s.w[i] * disp(i) * sx for i in alive)
@@ -115,14 +115,14 @@ function body_T112(be)
     for T in TYPES, shape in SHAPES, stagger in STAGGERS
         grid = PeriodicGrid(10, basetype(T)(1 // 2), flux_guard_width(shape, stagger))
         s = moved_species(T, grid, 400; seed = 9, maxstep = 0)
-        ws = Workspace(s, grid)
+        ws = Workspace(s, grid; flux = (shape, stagger))
         on(be, sort_by_cell!, s, grid, ws)
         Jx, Jy, Jz = field(backend, T, grid), field(backend, T, grid), field(backend, T, grid)
         on(be, deposit_flux!, Reference(), Jx, Jy, Jz, s, shape, stagger, grid, ws; dt = T(1 // 4), quantity_y = ChargeUy(),
            quantity_z = ChargeUz())
         ρy = on(be, deposit!, Reference(), field(backend, T, grid), s, shape, stagger, grid, ws; quantity = ChargeUy())
         ratio = record!("T-112 zero displacement", T, maximum(absdiff.(Jy, ρy)) / (base_eps(T) * maximum(absmax, ρy)), be)
-        @test ratio <= (be isa CPU ? 2 : tolC("T-190 T-112 zero displacement"))
+        @test ratio <= tolC(be isa CPU ? "T-112 zero displacement" : "T-190 T-112 zero displacement")
     end
 end
 
@@ -133,9 +133,11 @@ end
 "The per-face Reference–Fast agreement of T-113 on `be` (T-194 on CUDA)."
 function body_T113_faces(be)
     C = tolC("T-113")
-    for T in (Float32, Float64), shape in SHAPES, stagger in STAGGERS
-        cR = continuity_case(T, Reference(), shape, stagger; np = 4000, be)
-        cF = continuity_case(T, Fast(), shape, stagger; np = 4000, be)
+    # moves of up to 9/10 of a cell, and of at most 10⁻⁶ cells: there Reference's roundoff tail past a particle's frame is far
+    # larger than the particle's own values (it is roundoff of q·w·Δx/Δt, which `flux_abs` counts it with)
+    for T in (Float32, Float64), shape in SHAPES, stagger in STAGGERS, maxstep in (9 / 10, 1e-6)
+        cR = continuity_case(T, Reference(), shape, stagger; np = 4000, be, maxstep)
+        cF = continuity_case(T, Fast(), shape, stagger; np = 4000, be, maxstep)
         A = flux_abs(cR, shape, stagger)
         worst = 0.0
         for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)
@@ -167,17 +169,17 @@ function body_T114(be)
     for shape in SHAPES, stagger in STAGGERS
         grid = PeriodicGrid(10, 0.5f0, flux_guard_width(shape, stagger))
         s32 = moved_species(Float32, grid, 400; seed = 4)
-        sD = Species(backend, D3, capacity(s32); q = -1, m = 1, extras = old_extras(D3))
+        sD = Species(backend, D3, capacity(s32); q = -1, m = 1, extras = flux_extras(D3, 1))
         for i in 1:capacity(s32)
-            sD.cell[1][i], sD.extras.old_cell[i] = s32.cell[1][i], s32.extras.old_cell[i]
-            sD.offset[1][i], sD.extras.old_offset[i] = D3(s32.offset[1][i]), D3(s32.extras.old_offset[i])
+            sD.cell[1][i], sD.extras.old_cell_1[i] = s32.cell[1][i], s32.extras.old_cell_1[i]
+            sD.offset[1][i], sD.extras.old_offset_1[i] = D3(s32.offset[1][i]), D3(s32.extras.old_offset_1[i])
             sD.u[2][i], sD.u[3][i] = D3(s32.u[2][i]), D3(s32.u[3][i])
             sD.w[i] = mkdual(s32.w[i], cos(0.3i), s32.w[i]^2, 0)
             sD.status[i] = s32.status[i]
         end
         fill!(sD.count, alive_count(s32))
         flux(s, g, dt) = begin
-            ws = Workspace(s, g)
+            ws = Workspace(s, g; flux = (shape, stagger))
             on(be, sort_by_cell!, s, g, ws)
             J = ntuple(_ -> field(backend, eltype(s), g), 3)
             on(be, deposit_flux!, Reference(), J..., s, shape, stagger, g, ws; dt, quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -186,10 +188,10 @@ function body_T114(be)
         JD = flux(sD, grid, D3(1 // 4))
         g64 = PeriodicGrid(10, 0.5, flux_guard_width(shape, stagger))
         for dir in 1:3
-            s64 = Species(backend, Float64, capacity(sD); q = -1, m = 1, extras = old_extras(Float64))
+            s64 = Species(backend, Float64, capacity(sD); q = -1, m = 1, extras = flux_extras(Float64, 1))
             for i in 1:capacity(sD)
-                s64.cell[1][i], s64.extras.old_cell[i] = sD.cell[1][i], sD.extras.old_cell[i]
-                s64.offset[1][i], s64.extras.old_offset[i] = value(sD.offset[1][i]), value(sD.extras.old_offset[i])
+                s64.cell[1][i], s64.extras.old_cell_1[i] = sD.cell[1][i], sD.extras.old_cell_1[i]
+                s64.offset[1][i], s64.extras.old_offset_1[i] = value(sD.offset[1][i]), value(sD.extras.old_offset_1[i])
                 s64.u[2][i], s64.u[3][i] = value(sD.u[2][i]), value(sD.u[3][i])
                 s64.w[i] = partials(sD.w[i])[dir]
                 s64.status[i] = sD.status[i]
@@ -217,7 +219,7 @@ function body_T115(be)
     for T in TYPES, shape in SHAPES, stagger in STAGGERS, mode in MODES
         grid = PeriodicGrid(10, basetype(T)(1 // 2), flux_guard_width(shape, stagger))
         s = moved_species(T, grid, 400; seed = 2, maxstep = 0)
-        ws = Workspace(s, grid)
+        ws = Workspace(s, grid; flux = (shape, stagger))
         effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws)
         Jx, Jy, Jz = field(backend, T, grid), field(backend, T, grid), field(backend, T, grid)
         on(be, deposit_flux!, mode, Jx, Jy, Jz, s, shape, stagger, grid, ws; dt = T(1 // 4), quantity_y = ChargeUy(),
@@ -260,7 +262,7 @@ end
         for (n, np) in ((16, 500), (16, 8000), (64, 500))
             grid = PeriodicGrid(n, T(1 // 2), flux_guard_width(Quadratic, Center()))
             s = moved_species(T, grid, np; seed = 3)
-            ws = Workspace(s, grid)
+            ws = Workspace(s, grid; flux = (Quadratic, Center()))
             sort_by_cell!(s, grid, ws)
             J = ntuple(_ -> field(backend, T, grid), 3)
             run() = deposit_flux!(mode, J..., s, Quadratic, Center(), grid, ws; dt = T(1 // 4), quantity_y = ChargeUy(),
