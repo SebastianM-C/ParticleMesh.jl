@@ -1,0 +1,66 @@
+[
+ {
+  "gather": "compensated",
+  "id": "linear-r16x1-compensated",
+  "ny": 1,
+  "ppl": 16,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "plain",
+  "id": "linear-r16x1-plain",
+  "ny": 1,
+  "ppl": 16,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "compensated",
+  "id": "linear-r24x1-compensated",
+  "ny": 1,
+  "ppl": 24,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "plain",
+  "id": "linear-r24x1-plain",
+  "ny": 1,
+  "ppl": 24,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "compensated",
+  "id": "linear-r32x2-compensated",
+  "ny": 2,
+  "ppl": 32,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "plain",
+  "id": "linear-r32x2-plain",
+  "ny": 2,
+  "ppl": 32,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "compensated",
+  "id": "linear-r48x3-compensated",
+  "ny": 3,
+  "ppl": 48,
+  "series": false,
+  "shape": 1
+ },
+ {
+  "gather": "plain",
+  "id": "linear-r48x3-plain",
+  "ny": 3,
+  "ppl": 48,
+  "series": false,
+  "shape": 1
+ }
+]

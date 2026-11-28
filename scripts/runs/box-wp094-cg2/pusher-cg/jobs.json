@@ -1,0 +1,297 @@
+[
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r16x1-boris",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r16x1-hc",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r16x1-vay",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r16x1-exact",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r16x1-qu",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r24x1-boris",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r24x1-hc",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r24x1-vay",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r24x1-exact",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r24x1-qu",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r16x1-boris-grad",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r16x1-hc-grad",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r16x1-vay-grad",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r16x1-exact-grad",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r16x1-qu-grad",
+  "ny": 1,
+  "ppl": 16,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r32x2-boris",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r32x2-hc",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r32x2-vay",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r32x2-exact",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r32x2-qu",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r24x1-boris-grad",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r24x1-hc-grad",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r24x1-vay-grad",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r24x1-exact-grad",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r24x1-qu-grad",
+  "ny": 1,
+  "ppl": 24,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r48x3-boris",
+  "ny": 3,
+  "ppl": 48,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r48x3-hc",
+  "ny": 3,
+  "ppl": 48,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r48x3-vay",
+  "ny": 3,
+  "ppl": 48,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r48x3-exact",
+  "ny": 3,
+  "ppl": 48,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "id": "pusher-cg-r48x3-qu",
+  "ny": 3,
+  "ppl": 48,
+  "pusher": "qu",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r32x2-boris-grad",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "boris",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r32x2-hc-grad",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "hc",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r32x2-vay-grad",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "vay",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r32x2-exact-grad",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "exact",
+  "series": false
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "pusher-cg-r32x2-qu-grad",
+  "ny": 2,
+  "ppl": 32,
+  "pusher": "qu",
+  "series": false
+ }
+]
