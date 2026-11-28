@@ -1,0 +1,11 @@
+args = ["scripts/runs/lowdisp-pm-r32x2-Yee", "32", "2", "Yee", "Float64", "compensated"]
+commit = "4e94c28ceffa07920aaf46c2f484e48f15744e0a"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+dirty = false
+driver = "scripts/lowdisp/pm_solver.jl"
+julia = "1.13.4"
+run_seconds = 243.0298569202423
+threads = 3
+updated = "2026-11-28T16:51:15.353Z"
+
+[inputs]

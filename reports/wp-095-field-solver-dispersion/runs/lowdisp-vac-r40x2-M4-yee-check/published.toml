@@ -1,0 +1,62 @@
+branch = "runs/lowdisp-wp095-reruns"
+commit = "29b99bcde343044c6fd1ec9630c37664b03551e4"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/Fields0-f32.h5"
+bytes = 1256445
+sha256 = "f7565b8130356818fd6ff99c5a34123d4f3962d9d7c369bbf496bedf7ac16650"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/Probes0-f32.h5"
+bytes = 2990286
+sha256 = "7a660c49e074539116203d2d0dcddc167d78cde35d14baf476f7314556d433c7"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/container.txt"
+bytes = 19
+sha256 = "4454f24efabe65fd8ea6d25a74ba30a740ef2382b8a1614157cee8fc85e68921"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/manifest.toml"
+bytes = 1115
+sha256 = "c80e5e46f6171d734f7e785923aa747040807828306ec717ee2de60867cecab1"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/meta.json"
+bytes = 590
+sha256 = "858f9b995c3df47fc7ec78e5e3dee4c0bd5e8be4d23f43a42979414b46ced069"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/namelist.py"
+bytes = 1408
+sha256 = "5e4be720aef2b40daea1d27766d4f5d619935cb4bd14abdc7f4c608fb8dd6810"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/patch_load.txt"
+bytes = 34
+sha256 = "37e71af0b3b6dd8b99e8b9e71f503c5d06c00bcc01c712c6e30ce61c83adf55a"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/profil.txt"
+bytes = 3277
+sha256 = "3ca339f231ae9b0bd570e2bc27af0a19dd1dc80c12ac66b68a862f798e305c9e"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/run.sh"
+bytes = 305
+sha256 = "cc44f395c727216a0277db8bd2cfeda7f94c0147b957a99b08dfdd2c45c6cb73"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/scalars.txt"
+bytes = 188961
+sha256 = "8d014020ed0509da0f44aa39e9d16095d66f9529df22a4bde87160857cd13506"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/smilei.log"
+bytes = 7696
+sha256 = "d8689a364a283b517b9a577fc28a09cae91fd282c3bd5c761bedfbcdf5d05e32"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r40x2-M4-yee-check/smilei.py"
+bytes = 66524
+sha256 = "4376103390cf5394eb2942207cfc625112019720321a9797a9430c43f6daa978"
