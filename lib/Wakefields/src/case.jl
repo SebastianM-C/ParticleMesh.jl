@@ -30,12 +30,23 @@ file's tables (arrays become tuples, inline tables named tuples):
 - `optimization`, or `nothing`: the `parameters` an optimizer sees, their `scale`, the `free`
   ones with their box `lo` and `hi`, and the study's `budgets` (a₀ at the base pulse).
 
-`name` and `description` are the file's. A study changes a case with Accessors' `@set`
+`name`, `description` and `schema` are the file's. The cross-code cases of A5 and WP-081
+(`scripts/lwfa/cases/`, schemas `"lwfa-proposal-1"` and `"lwfa-ionization-1"`) read into the
+same type as their files lay them out: a `grid` of the given `dx`, `dy` (and `dz`), `cells`
+and `antenna_cells`, with `origin` `"injection_plane"` (A5: x = 0 on the antenna plane, which
+sits `antenna_cells` columns into the box) or `"box"` (x = 0 at the box's back edge), the
+PMLs' `pml_cells` and `back_pml_cells` and the Smilei and PIConGPU keys beside them; a `time`
+of `courant` with `steps` or with `t_end` and `outputs`; a laser `polarization` and
+`envelope`; the dopant's `section` as `(; start, stop, ramp)`; and their `diagnostics` and
+`comparison` tables as they are (`nothing` in a `"wakefields-1"` case). The laser's
+`wavelength` is the file's `lambda0_um` in m.
+
+A study changes a case with Accessors' `@set`
 (`@set case.grid.cells_per_wavelength = 16`), and a dual set into the laser or the densities
 carries through to the problem (A3). [`EMProblem`](@ref) and [`EMNumerics`](@ref) of a case build
 its run.
 """
-struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z}
+struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C}
     dimensions::Val{N}
     name::String
     description::String
@@ -48,6 +59,9 @@ struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z}
     objective::O
     numerics::M
     optimization::Z
+    schema::String
+    diagnostics::X
+    comparison::C
 end
 
 const CASE_SCHEMA = "wakefields-1"
@@ -94,14 +108,26 @@ end
 """
     read_case(path) -> LWFACase
 
-The case in the TOML file at `path`, of the schema `"wakefields-1"` ([`LWFACase`](@ref) lists
-its tables and keys). A missing key, a key the schema does not know, or both or neither of a
-pair such as `a0` and `energy` is an error that names the file and the table.
+The case in the TOML file at `path`: of the schema `"wakefields-1"` ([`LWFACase`](@ref) lists
+its tables and keys), or one of the cross-code schemas `"lwfa-proposal-1"` (A5) and
+`"lwfa-ionization-1"` (WP-081), read as their files lay them out. In a `"wakefields-1"` file a
+missing key, a key the schema does not know, or both or neither of a pair such as `a0` and
+`energy` is an error that names the file and the table.
 """
-function read_case(path)
-    d = TOML.parsefile(path)
-    get(d, "schema", nothing) == CASE_SCHEMA ||
-        throw(ArgumentError("$path: schema = $(repr(get(d, "schema", nothing))), this reader reads \"$CASE_SCHEMA\""))
+read_case(path) = parse_case(TOML.parsefile(path); source = path)
+
+"""
+    parse_case(d; source = "case") -> LWFACase
+
+The case of a parsed TOML dictionary `d`, as [`read_case`](@ref) reads it from a file; `source`
+names it in the errors.
+"""
+function parse_case(d::AbstractDict; source = "case")
+    schema = get(d, "schema", nothing)
+    schema in LEGACY_SCHEMAS && return legacy_case(source, d)
+    schema == CASE_SCHEMA ||
+        throw(ArgumentError("$source: schema = $(repr(schema)), this reader reads $(join(repr.((CASE_SCHEMA, LEGACY_SCHEMAS...)), ", "))"))
+    path = source
     top = ("schema", "name", "description", "dimensions", String.(keys(CASE_TABLES))...)
     extra = setdiff(keys(d), top)
     isempty(extra) || throw(ArgumentError("$path: no top-level key or table $(join(sort!(collect(extra)), ", ")); a case has $(join(top, ", "))"))
@@ -112,7 +138,31 @@ function read_case(path)
     N in (2, 3) || throw(ArgumentError("$path: dimensions = $N, a case has 2 or 3"))
     table(name) = haskey(d, String(name)) ? case_table(path, name, d[String(name)]) :
                   name in OPTIONAL_TABLES ? nothing : throw(ArgumentError("$path: the case needs the table [$name]"))
-    return LWFACase(Val(N), String(d["name"]), String(d["description"]), map(table, keys(CASE_TABLES))...)
+    return LWFACase(Val(N), String(d["name"]), String(d["description"]), map(table, keys(CASE_TABLES))..., CASE_SCHEMA, nothing, nothing)
+end
+
+const LEGACY_SCHEMAS = ("lwfa-proposal-1", "lwfa-ionization-1")
+
+# A cross-code case as its file lays it out (see `LWFACase`).
+function legacy_case(source, d)
+    for k in ("name", "description", "lambda0_um", "grid", "time", "laser", "window", "plasma")
+        haskey(d, k) || throw(ArgumentError("$source: the case needs `$k`"))
+    end
+    g = case_value(d["grid"])
+    N = length(g.cells)
+    N in (2, 3) || throw(ArgumentError("$source: a case is 2D or 3D, got $(length(g.cells)) cell counts"))
+    grid = merge(g, (; origin = d["schema"] == "lwfa-proposal-1" ? "injection_plane" : "box"))
+    laser = merge(case_value(d["laser"]), (; wavelength = Float64(d["lambda0_um"]) * 1e-6))
+    dopant = nothing
+    if haskey(d, "dopant")
+        D = case_value(d["dopant"])
+        s = D.section
+        dopant = merge(D, (; section = (start = s[1], stop = s[2], ramp = s[3])))
+    end
+    numerics = merge((; mode = "reference"), NamedTuple(k => getfield(g, k) for k in (:pml_cells, :back_pml_cells) if haskey(g, k)))
+    table(k) = haskey(d, k) ? case_value(d[k]) : nothing
+    return LWFACase(Val(N), String(d["name"]), String(d["description"]), grid, case_value(d["time"]), laser, case_value(d["window"]),
+                    case_value(d["plasma"]), dopant, nothing, numerics, nothing, String(d["schema"]), table("diagnostics"), table("comparison"))
 end
 
 const CASES_DIR = joinpath(dirname(@__DIR__), "cases")
@@ -161,9 +211,9 @@ function case_dopant_density(D, P)
 end
 
 """
-    EMProblem(case::LWFACase{2}; float = Float64, shape = nothing) -> EMProblem{2}
+    EMProblem(case::LWFACase; float = Float64, shape = nothing, plasma = true, dopant = true, levels = nothing, envelope = nothing) -> EMProblem
 
-The problem of a 2D case: a window `cells_per_wavelength` cells per λ₀ along x and the rows of
+The problem of a case. Of a 2D case at a resolution (a `grid` of `cells_per_wavelength`): a window `cells_per_wavelength` cells per λ₀ along x and the rows of
 Δy = λ₀/`y_cells_per_wavelength` divided by `y_refine` along y, its laser, the plasma's
 electrons behind their density ramp, and the dopant's field ionization when the case has one.
 The element type is `float`, with every plain float of the laser and the densities taken in it,
@@ -172,9 +222,12 @@ or that number's own type when it is a dual (a dual of `float` keeps the run in 
 laser is a [`ShapedLaser`](@ref) of that profile and envelope at the case's a₀, delay and focus
 in place of the Gaussian (`waist` and `duration` then unused, WP-087).
 """
-function ParticleMeshElectromagnetic.EMProblem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
+function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
     G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
     ppl, ycpl, ny, extend = G.cells_per_wavelength, G.y_cells_per_wavelength, G.y_refine, G.extend_wavelengths
+    for (k, v) in pairs((; ppl, ny, extend, rows = G.rows))
+        v isa Integer || throw(ArgumentError("$k must be an integer, got $(repr(v))"))
+    end
     ppl % ycpl == 0 || throw(ArgumentError("ppl must be a multiple of $ycpl to keep Δy = λ₀/$ycpl, got $ppl"))
     ny >= 1 || throw(ArgumentError("ny must be at least 1, got $ny"))
     extend >= 0 || throw(ArgumentError("extend must be at least 0, got $extend"))
@@ -212,19 +265,127 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase{2}; float::Type{<:
                      profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion)
 end
 
+function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:AbstractFloat} = Float64, shape = nothing,
+                                               plasma::Bool = true, dopant::Bool = true, levels = nothing, envelope = nothing)
+    if haskey(case.grid, :cells_per_wavelength)
+        case isa LWFACase{2} || throw(ArgumentError("the case $(case.name): a case at a resolution is 2D"))
+        plasma && dopant && levels === nothing && envelope === nothing ||
+            throw(ArgumentError("the case $(case.name): `plasma`, `dopant`, `levels` and `envelope` are for a case on a given grid"))
+        return resolution_problem(case; float, shape)
+    end
+    shape === nothing || throw(ArgumentError("the case $(case.name): `shape` is for a case at a resolution"))
+    origin = case.grid.origin
+    origin == "box" && return box_problem(case, float; plasma, dopant, levels, envelope)
+    origin == "injection_plane" && return injection_problem(case, float; plasma, envelope)
+    throw(ArgumentError("the case $(case.name): grid origin $(repr(origin)), \"box\" or \"injection_plane\""))
+end
+
+# The laser's polarization angle in the simulation plane, and its envelope's time (A5's
+# `polarization` and `envelope`: "wavefront", the pulse of all three codes, or "axis",
+# ParticleMesh's default when the key is absent).
+case_polarization(L) = L.polarization == "y" ? 0.0 : throw(ArgumentError("polarization $(L.polarization): only \"y\" is matched"))
+function case_envelope(L)
+    e = get(L, :envelope, "axis")
+    return e == "wavefront" ? WavefrontTime() : e == "axis" ? AxisTime() : throw(ArgumentError("laser.envelope = $e: \"wavefront\" or \"axis\""))
+end
+
+"""
+The dopant's ionization levels of a case on a given grid: each made in Float64 from the
+element's ionization energy at the laser's wavelength and taken in `T` (`level_as`).
+"""
+case_adk_levels(::Type{T}, case) where {T} =
+    Tuple(map(z -> level_as(T, adk_level(Float64, Symbol(case.dopant.element), Int(z);
+                                                                     wavelength = case.laser.wavelength, cutoff = Float64(case.dopant.cutoff))),
+              case.dopant.levels))
+
+# A case on a given grid with x = 0 at the box's back edge (the ionization cases of WP-081 and
+# WP-082, 2D or 3D): the run's steps reach `t_end` in `outputs` equal parts, the antenna sits
+# `antenna_cells` columns into the box, the dopant on `half_rows` around the axis. `plasma =
+# false` leaves the electrons and the dopant out, `dopant = false` the dopant; `levels` replaces
+# the dopant's levels (another code's rate convention), `envelope` the laser's.
+function box_problem(case, ::Type{T}; plasma, dopant, levels, envelope) where {T}
+    g, L, P, D = case.grid, case.laser, case.plasma, case.dopant
+    cells = Tuple(Int.(g.cells))
+    N = length(cells)
+    dx, dy = Float64(g.dx), Float64(g.dy)
+    dz = N == 3 ? Float64(get(g, :dz, dy)) : dy
+    h = N == 2 ? (dx, dy) : (dx, dy, dz)
+    dt = Float64(case.time.courant) / sqrt(sum(1 ./ h .^ 2))
+    nout = Int(case.time.outputs)
+    steps = round(Int, ceil(Int, Float64(case.time.t_end) / dt) / nout) * nout
+    all(iseven, cells[2:end]) || throw(ArgumentError("the axis must be a node row: an even number of transverse cells, got $cells"))
+    na = Int(g.antenna_cells)
+    yc, zc = cells[2] * dy / 2, N == 3 ? cells[3] * dz / 2 : 0.0
+    z3 = (zero(T), zero(T), zero(T))
+    center = N == 2 ? T(yc) : (T(yc), T(zc))
+    pulse = GaussianLaser(; a0 = T(L.a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay),
+                          focus = T(L.focus), position = na * (T(2) * T(π) / T(round(Int, 2π / dx))), center,
+                          polarization = T(case_polarization(L)), envelope = envelope === nothing ? case_envelope(L) : envelope)
+    ppc = Tuple(Int.(P.particles_per_cell))
+    length(ppc) == N || throw(ArgumentError("plasma.particles_per_cell needs $N entries, got $ppc"))
+    kmode = ntuple(i -> i == 1 ? 1 : 0, N)
+    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P.density), zero(T), kmode, ppc, z3, z3, 1)
+    ion = nothing
+    if plasma && dopant && D !== nothing
+        r = Int(D.half_rows) * dy
+        rows = (yc - r, yc + r)
+        rz = N == 3 ? Int(D.half_rows) * dz : 0.0
+        s = D.section
+        ion = FieldIonization(; density = T(D.density), levels = levels === nothing ? case_adk_levels(T, case) : levels,
+                              capacity = Int(get(D, :capacity, 400_000)), every = 1, ppc = Tuple(Int.(D.particles_per_cell)),
+                              rows = N == 2 ? rows : (rows, (zc - rz, zc + rz)),
+                              section = DopantSection(; start = T(Float64(s.start)), stop = T(Float64(s.stop)), ramp = T(Float64(s.ramp))))
+    end
+    hT = T.(h)
+    box = ntuple(i -> cells[i] * hT[i], N)
+    boundaries = (:window, ntuple(_ -> Symbol(g.transverse), N - 1)...)
+    return EMProblem(case.name, box, cells, T(dt), steps, plasma ? (e,) : (), Int(P.seed), kmode;
+                     lasers = (pulse,), boundaries, window = MovingWindow(; start = T(case.window.start)),
+                     profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion)
+end
+
+# A 2D case on a given grid with x = 0 on the laser's injection plane (A5's case): the box
+# holds `antenna_cells` columns behind that plane, the run takes the file's `steps`.
+function injection_problem(case, ::Type{T}; plasma, envelope) where {T}
+    case isa LWFACase{2} || throw(ArgumentError("the case $(case.name): a case with x = 0 on the injection plane is 2D"))
+    g, L, P = case.grid, case.laser, case.plasma
+    dx, dy = Float64(g.dx), Float64(g.dy)
+    nx, ny = Int.(g.cells)
+    na = Int(g.antenna_cells)
+    dt = Float64(case.time.courant) / sqrt(1 / dx^2 + 1 / dy^2)
+    iseven(ny) || throw(ArgumentError("the axis must be a node row: an even number of transverse cells, got $ny"))
+    xa, yc = na * dx, ny * dy / 2
+    laser = GaussianLaser(; a0 = T(L.a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay),
+                          focus = T(L.focus + xa), position = T(xa), center = T(yc),
+                          polarization = T(case_polarization(L)), envelope = envelope === nothing ? case_envelope(L) : envelope)
+    z = (zero(T), zero(T), zero(T))
+    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P.density), zero(T), (1, 0), Tuple(Int.(P.particles_per_cell)), z, z, 1)
+    n = (nx + na, ny)
+    return EMProblem(case.name, (T(n[1] * dx), T(n[2] * dy)), n, T(dt), Int(case.time.steps), plasma ? (e,) : (),
+                     Int(P.seed), (1, 0); lasers = (laser,), boundaries = (:window, Symbol(g.transverse)),
+                     window = MovingWindow(; start = T(case.window.start)),
+                     profile = DensityRamp(; vacuum = T(P.vacuum + xa), ramp = T(P.ramp)))
+end
+
 const CASE_MODES = (reference = Reference(),)
 
 """
-    EMNumerics(case::LWFACase; gather = nothing) -> EMNumerics
+    EMNumerics(case::LWFACase; gather = nothing, mode = nothing) -> EMNumerics
 
-The numerics of a case: its mode, PMLs of `pml_cells` (times `y_refine`) at the y edges and of
-`back_pml_wavelengths` (at least `back_pml_min_cells` cells) at the window's back, and the
-particles' `gather`: the grid's fields (`nothing`) or a `CompensatedGather` (WP-067).
+The numerics of a case: its mode (`mode` replaces it), and its PMLs. A case at a resolution
+has PMLs of `pml_cells` (times `y_refine`) at the y edges and of `back_pml_wavelengths` (at
+least `back_pml_min_cells` cells) at the window's back; a case on a given grid has those of
+`pml_cells` and `back_pml_cells` where its file names them. `gather` is the particles' gather:
+the grid's fields (`nothing`) or a `CompensatedGather` (WP-067).
 """
-function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = nothing)
+function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = nothing, mode = nothing)
     n, G = case.numerics, case.grid
-    mode = Symbol(n.mode)
-    haskey(CASE_MODES, mode) || throw(ArgumentError("numerics mode $(repr(n.mode)): a case runs in $(join(map(repr ∘ String, keys(CASE_MODES)), ", "))"))
-    return EMNumerics(; mode = CASE_MODES[mode], absorber = PML(; cells = n.pml_cells * G.y_refine),
-                      back_absorber = PML(; cells = max(n.back_pml_min_cells, round(Int, n.back_pml_wavelengths * G.cells_per_wavelength))), gather)
+    name = Symbol(n.mode)
+    haskey(CASE_MODES, name) || throw(ArgumentError("numerics mode $(repr(n.mode)): a case runs in $(join(map(repr ∘ String, keys(CASE_MODES)), ", "))"))
+    mode = mode === nothing ? CASE_MODES[name] : mode
+    haskey(G, :cells_per_wavelength) &&
+        return EMNumerics(; mode, absorber = PML(; cells = n.pml_cells * G.y_refine),
+                          back_absorber = PML(; cells = max(n.back_pml_min_cells, round(Int, n.back_pml_wavelengths * G.cells_per_wavelength))), gather)
+    return EMNumerics(; mode, absorber = haskey(n, :pml_cells) ? PML(; cells = Int(n.pml_cells)) : nothing,
+                      back_absorber = haskey(n, :back_pml_cells) ? PML(; cells = Int(n.back_pml_cells)) : nothing, gather)
 end

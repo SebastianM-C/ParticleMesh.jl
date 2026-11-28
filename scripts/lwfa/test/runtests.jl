@@ -1858,3 +1858,4 @@ end
 
 # the ionization case (WP-081)
 include(joinpath(@__DIR__, "ionization.jl"))
+include(joinpath(@__DIR__, "case_reader.jl"))

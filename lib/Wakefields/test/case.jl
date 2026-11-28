@@ -85,7 +85,7 @@ end
 
 @testset "T-1244 a case file reads into one value, every key checked, and holds the cases' constants to the bit [A5, WP-092]" begin
     c = read_case(case_file("born-2d"))
-    @test c isa LWFACase{2} && same(c, BORN_CASE)
+    @test c isa LWFACase{2} && same(c, BORN_CASE) && c.schema == "wakefields-1" && c.diagnostics === nothing
     @test c.name == "born2d" && c.laser.a0 === 1.9 && c.grid.cells_per_wavelength === 32
     @test c.dopant.section === (ramp = 4.0, start = 108.0, stop = 132.0) && c.plasma.particles_per_cell === (2, 2)
     @test c.optimization === nothing && !haskey(c.objective, :rise)
@@ -171,5 +171,8 @@ end
         @test same_but_name(trapped_problem(x...; kw...), old_trapped_problem(x...; kw...))
     end
     @test_throws ArgumentError born_problem(; ppl = 12)
+    for kw in ((; ppl = 16.0), (; ny = 1.5), (; rows = 64.0), (; extend = 1.0))
+        @test_throws ArgumentError born_problem(; kw...)
+    end
     @test_throws ArgumentError trapped_problem(x0...; a0 = 2.0)
 end
