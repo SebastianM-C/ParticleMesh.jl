@@ -10,7 +10,8 @@
 #     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/ionize_probe.jl [variants] [tmid] [ppl] [ny]
 #
-# variants: comma-separated pieces of trapped_pieces.jl (ionize_k, ionize_v1, ionize_v2), default all three
+# variants: comma-separated pieces of trapped_pieces.jl (ionize, ionize_k, ionize_v1, ionize_v2), default the last three;
+# the random seeds and the scan run for ionize and ionize_k (ionize: the kernel, then the count advanced)
 variants = Symbol.(split(get(ARGS, 1, "ionize_k,ionize_v1,ionize_v2"), ","))
 let a = copy(ARGS)
     empty!(ARGS)
@@ -96,7 +97,7 @@ for P in variants
         end
         flush(stdout)
     end
-    P === :ionize_k || continue
+    P in (:ionize_k, :ionize) || continue
     # random seeds on pending, emitted and the electrons' w at once (a wrong atom or slot shows
     # here, not with seeds of ones): adj pending = r_emit + a.w r_ew(slot) on a birth, r_pend elsewhere
     let s = deepcopy(st0), ds = Enzyme.make_zero(s), rng = Xoshiro(5)
