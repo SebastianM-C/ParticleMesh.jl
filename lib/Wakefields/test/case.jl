@@ -4,7 +4,7 @@ using Accessors: @set
 using ForwardDiff: ForwardDiff
 using ParticleMeshCore
 using ParticleMeshElectromagnetic
-using Wakefields: BORN_CASE, TRAPPED_CASE, BCASE, TCASE, TRAPPED_BOX, budget, case_with
+using Wakefields: BORN_CASE, TRAPPED_CASE, BCASE, TCASE, TRAPPED_BOX, budget, case_with, parse_case
 
 # The constants and the builders as they were before the case files (main at e9ca586, verbatim
 # but for their names), against which the case files' problems are compared field for field.
@@ -175,4 +175,17 @@ end
         @test_throws ArgumentError born_problem(; kw...)
     end
     @test_throws ArgumentError trapped_problem(x0...; a0 = 2.0)
+    # a cross-code case keeps its PMLs in its grid, where a study's @set reaches them, and a case
+    # with x = 0 on the injection plane refuses a dopant its builder would leave out
+    legacy(schema; kw...) = Dict{String,Any}("schema" => schema, "name" => "x", "description" => "x", "lambda0_um" => 0.8,
+                                             "grid" => Dict{String,Any}("dx" => 0.2, "dy" => 0.8, "cells" => [64, 32], "antenna_cells" => 12,
+                                                                        "transverse" => "open", "pml_cells" => 12, "back_pml_cells" => 8),
+                                             "time" => Dict{String,Any}(), "laser" => Dict{String,Any}(), "window" => Dict{String,Any}(),
+                                             "plasma" => Dict{String,Any}(), (String(k) => v for (k, v) in kw)...)
+    c = parse_case(legacy("lwfa-ionization-1"))
+    @test EMNumerics(c).absorber.cells == 12 && EMNumerics(c).back_absorber.cells == 8
+    @test EMNumerics(@set c.grid.pml_cells = 40).absorber.cells == 40 && EMNumerics(@set c.grid.back_pml_cells = 3).back_absorber.cells == 3
+    a5 = legacy("lwfa-proposal-1"; dopant = Dict{String,Any}("element" => "N", "section" => [1.0, 2.0, 0.5]))
+    @test_throws ArgumentError EMProblem(parse_case(a5))
+    @test_throws ArgumentError EMProblem(parse_case(legacy("lwfa-proposal-1")); levels = ())
 end

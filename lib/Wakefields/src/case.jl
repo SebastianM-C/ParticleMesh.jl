@@ -159,7 +159,7 @@ function legacy_case(source, d)
         s = D.section
         dopant = merge(D, (; section = (start = s[1], stop = s[2], ramp = s[3])))
     end
-    numerics = merge((; mode = "reference"), NamedTuple(k => getfield(g, k) for k in (:pml_cells, :back_pml_cells) if haskey(g, k)))
+    numerics = (; mode = "reference")
     table(k) = haskey(d, k) ? case_value(d[k]) : nothing
     return LWFACase(Val(N), String(d["name"]), String(d["description"]), grid, case_value(d["time"]), laser, case_value(d["window"]),
                     case_value(d["plasma"]), dopant, nothing, numerics, nothing, String(d["schema"]), table("diagnostics"), table("comparison"))
@@ -276,7 +276,11 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
     shape === nothing || throw(ArgumentError("the case $(case.name): `shape` is for a case at a resolution"))
     origin = case.grid.origin
     origin == "box" && return box_problem(case, float; plasma, dopant, levels, envelope)
-    origin == "injection_plane" && return injection_problem(case, float; plasma, envelope)
+    if origin == "injection_plane"
+        case.dopant === nothing && levels === nothing ||
+            throw(ArgumentError("the case $(case.name): a case with x = 0 on the injection plane has no dopant"))
+        return injection_problem(case, float; plasma, envelope)
+    end
     throw(ArgumentError("the case $(case.name): grid origin $(repr(origin)), \"box\" or \"injection_plane\""))
 end
 
@@ -386,6 +390,6 @@ function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = nothing
     haskey(G, :cells_per_wavelength) &&
         return EMNumerics(; mode, absorber = PML(; cells = n.pml_cells * G.y_refine),
                           back_absorber = PML(; cells = max(n.back_pml_min_cells, round(Int, n.back_pml_wavelengths * G.cells_per_wavelength))), gather)
-    return EMNumerics(; mode, absorber = haskey(n, :pml_cells) ? PML(; cells = Int(n.pml_cells)) : nothing,
-                      back_absorber = haskey(n, :back_pml_cells) ? PML(; cells = Int(n.back_pml_cells)) : nothing, gather)
+    return EMNumerics(; mode, absorber = haskey(G, :pml_cells) ? PML(; cells = Int(G.pml_cells)) : nothing,
+                      back_absorber = haskey(G, :back_pml_cells) ? PML(; cells = Int(G.back_pml_cells)) : nothing, gather)
 end
