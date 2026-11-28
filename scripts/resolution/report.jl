@@ -40,8 +40,8 @@ const SOURCES = [(; path = "gridppc-v2-5090/v2", inner = ""), (; path = "gridppc
                  (; path = "gridppc-gpu/results-cg.tar.gz", inner = "cg"), (; path = "pshape-gpu/results.tar.gz", inner = "pusher"),
                  (; path = "pshape-gpu/results.tar.gz", inner = "gather"), (; path = "pshape-gpu/results.tar.gz", inner = "shape"),
                  (; path = "box-pshape1/gather", inner = ""), (; path = "box-pshape1/shape", inner = ""),
-                 (; path = "wp094-cpu/pshape-cpu/pusher", inner = ""), (; path = "wp094-cpu/pshape-cpu/shape", inner = ""),
-                 (; path = "box-wp094-cg/pusher-cg", inner = ""), (; path = "box-wp094-cg/linear", inner = "")]
+                 (; path = "box-wp094-cg2/pusher-coarse", inner = ""), (; path = "wp094-cpu/pshape-cpu/shape", inner = ""),
+                 (; path = "box-wp094-cg2/pusher-cg", inner = ""), (; path = "box-wp094-cg2/linear", inner = "")]
 
 "The pusher campaign's λ₀/48 jobs on the CPU box, kept apart from the same jobs on the GPU to compare the two backends."
 const CPU48 = "box-pshape1/pusher48"

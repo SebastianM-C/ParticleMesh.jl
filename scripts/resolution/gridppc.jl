@@ -624,11 +624,12 @@ function campaign_jobs(name)
         end
         plain!(jobs_c, "v2-r32x2-m4-compensated-f32"; ppl = 32, ny = 2, solver = "m4", gather = "compensated", T = "f32")
         append!(jobs, name == "v2-coarse" ? jobs_c : name == "v2-fine" ? jobs_f : vcat(jobs_c, jobs_f))
-    elseif name == "pusher"
+    elseif name in ("pusher", "pusher-coarse")
         # the five pushers on the diagonal grids, each plain and with duals, with the grid's fields, as the first pusher study ran them
-        # (at 1c51505)
-        for (ppl, ny) in ((16, 1), (24, 1), (32, 2), (48, 3), (64, 4)), pusher in ("boris", "hc", "vay", "exact", "qu")
-            pair!(jobs, jid(name, "r$(ppl)x$(ny)", pusher); ppl, ny, pusher)
+        # (at 1c51505); pusher-coarse is its jobs to λ₀/32, with the same ids, for the CPU box
+        grids = ((16, 1), (24, 1), (32, 2), (48, 3), (64, 4))
+        for (ppl, ny) in (name == "pusher" ? grids : grids[1:3]), pusher in ("boris", "hc", "vay", "exact", "qu")
+            pair!(jobs, jid("pusher", "r$(ppl)x$(ny)", pusher); ppl, ny, pusher)
         end
     elseif name == "pusher-cg"
         # the same with the baseline's compensated gather, sized for the CPU box: plain and with duals to λ₀/32, plain at λ₀/48
