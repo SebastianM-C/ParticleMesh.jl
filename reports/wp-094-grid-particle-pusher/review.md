@@ -1,6 +1,8 @@
 # Review of WP-094's report
 
-A numerics-reviewer session (model claude-opus-5-5, 2026-11-28) reviewed `reports/wp-094-grid-particle-pusher.md` at `facc018`. Its findings are below as it wrote them, then the answer to each; the line numbers in the findings are those of `facc018`. Its scratch files under `/tmp/numrev/` were in its own session and are not kept.
+Two numerics-reviewer sessions (model claude-opus-5-5, 2026-11-28) reviewed `reports/wp-094-grid-particle-pusher.md`: the first at `facc018`, the second, fresh, at `1ce655b` after the first one's findings were answered. Each pass's findings are below as the reviewer wrote them, then the answer to each; line numbers are those of the commit reviewed. Their scratch files (`/tmp/numrev/`, `<scratch>/`) were in the sessions and are not kept.
+
+# First pass, at facc018
 
 ## Findings
 
@@ -157,7 +159,7 @@ Scope: branch `claude/project-thread-65l8rm` at facc018. While I was reviewing, 
 - /tmp/numrev/test_facc.log: the clean test run.
 - /tmp/numrev/summary_facc.json: the rebuilt summary.
 
-## Answers
+## Answers to the first pass
 
 - **B1.** Corrected. The summary no longer ranks the pushers by J: it says that their shifts add to the field solver's error, and ranks them by the test particles, which exclude Vay by its position error; the Corrections paragraph and the Open bullet on quadratic unitary say the same, and "Vay doubles Boris's error" is gone. The review's check ran on the CPU box (campaign `review`, `runs/wp094-review`): with M4 at λ₀/32 the five pushers give +3.83 (Boris), +3.98 (Higuera–Cary), +2.18 (Vay), +4.21 (exact rotation) and +5.11 % (quadratic unitary) against J∞, against the predicted +3.83, +3.94, +2.10, +4.18 and +5.03 %, so the order turns over as predicted. The table now prints these rows and the test particles' velocity errors for all five pushers.
 - **B2.** Corrected. The summary bullet on M4 and the first Open bullet now say that at Δy = λ₀/8 M4 converges in Δx to a limit of its own, and that what is open is why that limit is about 9 times Yee's (about −3.1 % against −0.3 %, the second-order limits from λ₀/64 and /96) and of the other sign to M4's error in Δx. The run the review asked for, v2-r96x1-m4-compensated, gives −2.54 % (predicted about −2.6 %); with it, v2-r96x1-yee-compensated gives −0.39 %. The 3D reference's own non-convergence is in the Open bullet.
@@ -170,3 +172,110 @@ Scope: branch `claude/project-thread-65l8rm` at facc018. While I was reviewing, 
 - **m2.** The summary's first bullet gives the uncertainty (about ±0.05 % on J∞ and ±0.3 on each order).
 - **m3.** The Results text says the position error is read at t = 48, after the pulse, and that only its ranking is used.
 - **The tests.** T-1285 now checks all five pushers' second-order convergence on the test particles (ratios 3.9 to 4.0 per halving).
+
+# Second pass, at 1ce655b
+
+## Findings
+
+**Numerics review of the WP-094 report at 1ce655b: changes requested (6 blocking, 4 minor)**
+
+The table, the summary and the run records all check out. Each of the review's answers fixes its finding, except three: the answers to B1, B3/B4 and m2 each brought in a new sentence that the data does not support. There is also one crash in the driver. Nothing in the checkout was edited. All my work is under <scratch>/ (a clean `git archive` tree, the recompute scripts, the rebuilt summary and two reruns).
+
+## Blocking
+
+**1. `gridppc.jl` crashes on every job with `series = true`, which is the default.**
+- Where: `scripts/resolution/gridppc.jl:317`. `sample()` calls `plasma_arrays`, and the main merge (efa3fbf) moved that function into `lib/Wakefields/src/cases2d.jl:198`.
+- Effect: `run_job` on the v2 job `{"id":"v2-r16x1-yee-compensated","ppl":16,"ny":1,"solver":"yee","gather":"compensated"}` dies with `UndefVarError: plasma_arrays` at the first sample step. I reproduced this at 1ce655b.
+- What it touches: the offdiag and review runs set `series = false`, so the report's data is not affected. But the v2 and cg campaigns cannot be rerun with the driver that the Code row names, and no test runs a series job.
+- Settle: import or qualify `plasma_arrays` from Wakefields, and add a short `series = true` job to T-1281.
+
+**2. Summary bullet 3, "They are not converged for the gradient", is not supported (this came in with the B4 answer, and it repeats what B3 removed elsewhere).**
+- The bullet's own evidence is smaller than the spread the report states in bullet 7 ("below about 0.3 are within that spread"):
+  - 2×2 dopant moves the density elasticity by 0.126.
+  - 4×4 plasma moves it by 0.048.
+- In duration, only 1×1 plasma's 0.064 is larger than the spread (the dual against the fit is 0.03 to 0.04 at λ₀/32). That shows 1×1 plasma is not enough. It does not show that 2×2 plasma and 1×1 dopant are not converged: 4×4 moves the duration elasticity by 0.008.
+- Settle: change the sentence to say that the changes are within the rough-scan spread, except 1×1 plasma in duration. Or run rough scans at the other particle counts.
+
+**3. Summary bullet 1, "±0.3 on each order" (the m2 answer), is about half the size it should be for the fine triple.**
+- I used the bullet's own σ = 2.5·10⁻⁴ per run in a Monte Carlo:
+  - Order from λ₀/48, /64, /96: standard deviation 0.50 (16–84 % range 1.62 to 2.62).
+  - Order from λ₀/32, /48, /64: 0.27.
+  - J∞: ±4.9·10⁻⁴, so the ±0.05 % is right.
+- Settle: change it to ±0.3 and ±0.5. Second order still holds.
+
+**4. Summary bullet 2, "Off it, J at λ₀/24 and /32 is 5 to 10 % below J∞", is contradicted by the table.**
+- The off-diagonal runs with Δy = λ₀/8 at those grids are −3.12 % and −1.25 % (the Δy = λ₀/8 row and Open bullet 2).
+- The 5 to 10 % holds only for a finer Δy or a shorter time step. The sentence should say that.
+
+**5. "About 9 times Yee's" (bullet 4 and Open bullet 1) is more precise than the data allows.**
+- Yee at Δy = λ₀/8 is −0.446, −0.463 and −0.392 % at λ₀/48, /64 and /96. That sequence is not monotone.
+- Its second-order limit is −0.49 % from λ₀/48 and /64, and −0.34 % from λ₀/64 and /96. The two differ by about 3σ of the roughness.
+- M4's limit is −3.30 % from λ₀/48 and /64, and −3.13 % from λ₀/64 and /96. The ratio is therefore 6 to 9.
+- Settle: give Yee's limit as −0.3 to −0.5 % and the ratio as 6 to 9 times.
+
+**6. In the Corrections paragraph, "Its recommendation to keep Boris and avoid Vay holds" adds a qualifier instead of making the correction (reports/README.md; this is the B1 answer).**
+- The same sentence goes on to say that quadratic unitary beats Boris from λ₀/32 on, at the same cost, and λ₀/32 is where the baseline grids start.
+- I recomputed the position errors at t = 300 instead of t = 48. The ranking does not change: at λ₀/32 quadratic unitary is 1.66 Δx, Boris 1.87 and Vay 6.22.
+- So the evidence supports "avoid Vay", and "keep Boris" is open, as the Open bullet already says. The sentence should say exactly that.
+
+## Minor
+
+- **m1.** The rough scans already contain duals at s = ±16. Against the fit they give −0.27, 0.00 and −0.10 at λ₀/32, but +0.39, −0.37 and −0.34 at λ₀/24. So the spread is about 0.4 at λ₀/24. The bullet is scoped to λ₀/32, and the table uses only the centre dual.
+- **m2.** For Yee, the comparison of runs across commits (offdiag and review at efa3fbf/d136123 against v2/cg at b950bbd/56ac57f) has only the M4 Boris run as a bridge in the record. I closed it with a run that has no record: v2-r16x1-yee-compensated on the CPU at 1ce655b matches the GPU v2 run to 3.8·10⁻¹⁵.
+  - The Float32 cross-backend gap that the B5 answer left unmeasured is also small: cg-types-r16x1-f32 on the CPU against the GPU differs by −3.2·10⁻⁷, inside the Fast spread of ±1.4·10⁻⁶.
+  - A recorded rerun would put both of these into the report.
+- **m3.** The new T-1284 check for B6 covers one elasticity row at λ₀/24. The earlier review asked for every row's ids. I checked all rows against the raw data myself.
+- **m4.** Open, "The waist's elasticity has not settled by λ₀/96" (0.160 to 0.139): the waist has no rough scan, so it cannot be judged against a spread. The bullet does say there is no scan.
+
+## Answers to the questions
+
+**1. Do the answers in review.md resolve their findings?**
+- Resolved: B2 (apart from blocking 5), B5, B6, B7, m1 and m3.
+- B1: partly. The summary is fixed, but the Corrections paragraph is not (blocking 6).
+- B3: resolved where it applied, but bullet 3 brings back a comparison below the spread (blocking 2).
+- B4: the "for J" restriction is right, but the answer added an unsupported conclusion about the gradient (blocking 2).
+- m2: the number it adds is half the true size for one order (blocking 3).
+
+**2. Do the numbers match the raw JSON?** Yes, except the issues above. I recomputed these from the raw files:
+- **M4 pushers at λ₀/32:** +3.830, +3.981, +2.179, +4.210 and +5.106 %. Adding Yee's compensated shifts gives +3.94, +2.16, +4.17 and +4.99, within 0.12 points.
+- **λ₀/96 with Δy = λ₀/8:** Yee −0.392 % and M4 −2.537 %. The limits from λ₀/64 and /96 are −0.335 and −3.128.
+- **Float32 at λ₀/96 against cg-grid-r96x6:** −2.049·10⁻³, against a grid error of 2.440·10⁻³.
+- **Rough fits:** density 4.856 and 5.006, duration −1.451 and −1.454; residuals 2.48·10⁻⁴, 3.10·10⁻⁴, 1.13·10⁻⁴ and 1.02·10⁻⁴. The duals are 4.585, 4.639, −1.424 and −1.383. A numpy quadratic fit gives the same values.
+- **Particles per cell:** the largest elasticity changes are 0.0639, 0.0481 and 0.1255.
+- **Test-particle rankings** and the Vay/Boris ratio of 3.70.
+- **Offdiag runs:** all of them, including offdiag-r16x3 at −6.00 %, which is not in the table.
+- **Elasticities at λ₀/24 from r24x2:** −1.440, 0.400, 6.371 and 4.633.
+
+**3. Unsupported conclusions or omissions:** blocking 2 to 6. The time-step dependence shows that the baseline's 2.35 % at λ₀/32 is a cancellation of errors of 5 to 8 points. The report does say this (bullet 2 and Open bullet 3), so nothing is left out that changes a conclusion.
+
+**4. Summary and table:** both hold.
+- `report.jl summary scripts/runs` rebuilds `summary.json` byte for byte (537 runs).
+- `report.jl table` output appears verbatim in the report.
+- The series in `grid.json` and `pushers.json` equal the plotted rows.
+
+## What I verified
+
+- **Tests:** T-1280 to T-1285 pass on a clean export of 1ce655b, 236 of 236 (20, 120, 6, 42, 24 and 24).
+- **Published runs:** every file named in the 9 `published.toml` files hashes correctly (276 files).
+- **New manifests:** the offdiag and review manifests are byte-identical to the ones in their run directories, `dirty = false`, at 7c65d23 and 55baba1.
+- **Code at head:** lib, the driver and the case code are unchanged from d136123 to 1ce655b.
+- **Cross-campaign runs:** cg-grid equals v2 to the bit at λ₀/16, /32, /48, /64 and /96. The review's M4 Boris run differs from v2 by 2.0·10⁻¹⁵.
+
+## What I could not verify
+
+- The "pages" cited in the Corrections paragraph are not in the repository.
+- I did not redraw the PNGs; I checked only their JSON sidecars.
+- My two reruns (in `<scratch>/rerun/`) have no manifest.
+
+## Answers to the second pass
+
+- **1.** Fixed: `gridppc.jl` imports `plasma_arrays` from Wakefields, a check that every function of `cases2d.jl` the driver calls is defined found no other, and T-1281 now takes a time-series sample on a state of the study's problem.
+- **2.** Corrected: 4×4 plasma and 2×2 dopant particles change the duration and density elasticities by less than their spread, and waist and focus (no measured spread) by at most 0.04; only 1×1 plasma moves the duration elasticity by twice its spread. The summary's elasticity bullet now gives the duration's spread (−1.45 by the fit, −1.42 by the dual) that this sentence refers to.
+- **3.** Corrected to ±0.3 and ±0.5.
+- **4.** Corrected: the bullet gives the Δy = λ₀/8 values (−3.12 % and −1.25 %) next to the finer-Δy and shorter-step ones.
+- **5.** Corrected to −0.3 to −0.5 % for Yee, −3.1 to −3.3 % for M4, and 6 to 9 times, in the summary and the Open bullet.
+- **6.** Corrected: the Corrections paragraph says the test particles support avoiding Vay and leave keeping Boris open.
+- **m1.** Not changed: the summary's spread is given at λ₀/32, where the baseline is; the table shows the λ₀/24 scan's centre dual and fit.
+- **m2.** The two unrecorded reruns are not used; the report's cross-commit comparison stays on the recorded M4 Boris run, and the B5 answer above already states the Float32 cross-backend difference as unmeasured.
+- **m3.** Not changed: the other rows' ids were checked by hand by both passes; a check per row would restate the table's code.
+- **m4.** Corrected: the Open bullet now says the waist's last change cannot be judged against a spread.

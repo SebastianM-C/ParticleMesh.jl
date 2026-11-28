@@ -90,6 +90,14 @@ end
         @test G.study_numerics(16, 1; pusher = k).pusher isa P
     end
     @test length(G.PUSHERS) == 5
+    # a time-series sample (the default series = true of a job) runs on a state of the study's problem and keeps every reading
+    q = G.job_problem(Dict{String,Any}("ppl" => 8))
+    st = G.EMState(q.prob, q.numerics; backend = G.CPU(), record = ())
+    p = G.params(q.prob)
+    G.initialize!(st, p)
+    G.run!(st, p, 40)
+    smp = G.sample(st, 40, q.prob.dt, 8)
+    @test smp["step"] == 40 && smp["t"] ≈ 40 * q.prob.dt && all(k -> haskey(smp, k), ("J", "born_alive", "ahead_energy", "x_centroid"))
     @test G.study_numerics(16, 1).pusher isa G.Boris              # the case's pusher by default
     @test G.study_numerics(16, 1).shape == G.Quadratic && G.study_numerics(16, 1; shape = 1).shape == G.Linear
     @test G.study_numerics(16, 1).mode isa G.Reference && G.study_numerics(16, 1; mode = "fast").mode isa G.Fast

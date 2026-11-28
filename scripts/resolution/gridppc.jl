@@ -24,7 +24,7 @@
 
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 include(joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"))
-using Wakefields: adk_level, tong_lin_level
+using Wakefields: adk_level, tong_lin_level, plasma_arrays
 using ParticleMeshElectromagnetic: window_charge!, window_shifts, ionization_state, ionization_electrons, ionization_lost, CompensatedGather,
                                    GalerkinGather, M4, Yee, Boris, Vay, HigueraCary, BorisExactRotation, QuadraticUnitary
 
