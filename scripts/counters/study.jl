@@ -77,12 +77,15 @@ function collect_cell(dir, cell; kinds = ("time", "detail"), timeout_s = nothing
 end
 
 # The raw counters of a group: the duration-weighted mean of every numeric counter over the group's dispatches.
+# Unweighted when any dispatch lacks a duration. Extensive counters (bytes, instructions) come out as
+# a weighted mean per dispatch, not a total: a total is a rate (`*.per_second`) times the summed duration.
 function raw_means(hcs)
     sums, weights = Dict{String,Float64}(), Dict{String,Float64}()
+    timed = all(d -> !ismissing(d.duration_s), (d for h in hcs for d in h.dispatches))
     for h in hcs, (j, c) in enumerate(h.counters), (i, d) in enumerate(h.dispatches)
         v = h.values[i, j]
         (ismissing(v) || !isfinite(v)) && continue
-        w = ismissing(d.duration_s) ? 1.0 : d.duration_s
+        w = timed ? d.duration_s : 1.0
         sums[c] = get(sums, c, 0.0) + w * v
         weights[c] = get(weights, c, 0.0) + w
     end
@@ -140,7 +143,8 @@ function write_run_manifest(dir, cells, what)
     run_dir("counters", @__FILE__; dir, prefix = "counters", work_package = "WP-091", backend = "KernelAbstractions CUDA",
             params = Dict{String,Any}("command" => what, "cells" => [Dict("name" => n, "case" => c, "eltype" => e, "keys" => k) for (n, (c, e, k)) in cells]),
             extra_inputs = [WORKLOAD, joinpath(@__DIR__, "probe_kernel.jl"), joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"),
-                            joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"), joinpath(REPO, "scripts", "optim", "born2d_case.jl")],
+                            joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"), joinpath(REPO, "scripts", "optim", "born2d_case.jl"),
+                            (joinpath(REPO, "lib", "Wakefields", d, f) for d in ("src", "cases") for f in readdir(joinpath(REPO, "lib", "Wakefields", d)))...],
             extra = merge(Dict{String,Any}("gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
 end
 
@@ -160,6 +164,7 @@ function known(dir)
         dfma = hc["smsp__sass_thread_inst_executed_op_dfma_pred_on.sum"]
         println("study.jl known: DFMA per launch ", dfma, " (expected 131072 each): ", all(==(131072), dfma) ? "ok" : "WRONG")
         open(io -> TOML.print(io, Dict("dfma_per_launch" => collect(dfma), "expected" => 131072, "ok" => all(==(131072), dfma))), joinpath(kdir, "known.toml"), "w")
+        ok = all(==(131072), dfma)
     end
     return ok
 end
@@ -185,7 +190,7 @@ function main(args)
         cells = [c for c in CELLS if first(c) in names]
         length(cells) == length(names) || error("study.jl: unknown cell in $names (cells: $(first.(CELLS)))")
         mkpath(dir)
-        known(dir)
+        known(dir) || error("study.jl: the known-count check failed, so no collection (see $(joinpath(dir, "known")))")
         write_run_manifest(dir, cells, "collect")
         for c in cells
             collect_cell(dir, c) && print_cell(reduce_cell(joinpath(dir, first(c))))

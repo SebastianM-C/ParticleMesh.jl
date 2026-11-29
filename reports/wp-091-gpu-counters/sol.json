@@ -864,6 +864,6 @@
     ]
   },
   "runs": {
-    "5090": "/home/user/ParticleMesh.jl/scripts/runs/counters-5090"
+    "5090": "scripts/runs/counters-5090"
   }
 }
