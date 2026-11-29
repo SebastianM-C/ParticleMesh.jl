@@ -414,48 +414,49 @@ scale (#487).
 const LASER_EDGE_WARN = 1 / 100
 
 """
-    check_laser_fit(plane::AntennaPlane, laser; periodic = true) -> nothing
+    check_laser_fit(plane::AntennaPlane, laser; periodic) -> nothing
 
 The host checks of a laser against the plane a state builds for it (WP-100), once, when the
 state is built, each a warning: a `position` off the primal node the plane takes (the plane is the
 nearest node, so the laser runs there and the position's remainder is dropped: #425; once per
 session, since a round position is common and the shift is at most half a cell); a
 transverse amplitude at the box's transverse edge above [`LASER_EDGE_WARN`](@ref) of its peak on
-the plane ([`edge_ratio`](@ref); #487), where the transverse axes are `periodic` (an open
-axis's absorber takes the field at its edge); and for a [`PupilBeam`](@ref) a numerical aperture above
+the plane ([`edge_ratio`](@ref); #487), over the transverse axes that are `periodic` (a tuple
+of one `Bool` per transverse axis, all `true` by default: an open axis's absorber takes the field
+at its edge); and for a [`PupilBeam`](@ref) a numerical aperture above
 [`NA_WARN`](@ref), where the paraxial model and the antenna's B to order k_y² lose accuracy
 (#487).
 """
-function check_laser_fit(a::AntennaPlane{T}, l; periodic::Bool = true) where {T}
+function check_laser_fit(a::AntennaPlane{T,N}, l; periodic::NTuple{M,Bool} = ntuple(_ -> true, Val(N - 1))) where {T,N,M}
     c = l.position / a.dx[1]
     off = c - (a.ia - 1)
     abs(off) <= 8 * eps(T) * max(one(T), abs(c)) ||
         @warn "laser position $(l.position) is not on a primal node: the antenna runs on the nearest one, x = $(a.xa) (column $(a.ia)), $(off) cells from the position (said once per session)" maxlog = 1
-    r = periodic ? edge_ratio(a, l) : nothing
+    r = any(periodic) ? edge_ratio(a, l, periodic) : nothing
     r === nothing || r <= LASER_EDGE_WARN ||
         @warn "the laser's transverse amplitude at the box's transverse edge is $(r) of its peak on the antenna plane (more than $(LASER_EDGE_WARN)): " *
-              "the driven field jumps across the periodic seam there; widen the box or narrow the beam"
+              "the beam overlaps its periodic images there, so the box drives a field the laser does not have; widen the box or narrow the beam"
     check_aperture(l)
     return nothing
 end
 
 """
-    edge_ratio(plane::AntennaPlane, laser) -> ratio or nothing
+    edge_ratio(plane::AntennaPlane, laser, periodic = all true) -> ratio or nothing
 
 The largest transverse amplitude of `laser` on the antenna plane at the box's transverse edges,
 `center ± len/2`, over its peak on the plane: for a [`GaussianLaser`](@ref)
-`exp(−(ℓ/2)²/w(ξ)²)` with ℓ the shortest transverse box length and `w(ξ) = waist·√(1 + (ξ/z_R)²)`
+`exp(−(ℓ/2)²/w(ξ)²)` with ℓ the shortest box length of the `periodic` transverse axes and `w(ξ) = waist·√(1 + (ξ/z_R)²)`
 its width at the plane (ξ = position − focus); for a [`ShapedLaser`](@ref) across the 2D box its
 profile `|U(ξ, ±ℓ/2)|` over the largest `|U|` on the plane's rows; `nothing` (not checked) for a
 round 3D shaped beam, whose table [`launched_energy`](@ref) measures what the box holds.
 """
-function edge_ratio(a::AntennaPlane, l::GaussianLaser)
+function edge_ratio(a::AntennaPlane{T,N}, l::GaussianLaser, periodic = ntuple(_ -> true, Val(N - 1))) where {T,N}
     ξ = l.position - l.focus
     zR = l.waist^2 / 2
-    half = minimum(Base.tail(a.len)) / 2
+    half = minimum(map((len, p) -> p ? len : oftype(len, Inf), Base.tail(a.len), periodic)) / 2
     return exp(-half^2 / (l.waist^2 * (1 + (ξ / zR)^2)))
 end
-edge_ratio(::AntennaPlane, l) = nothing
+edge_ratio(::AntennaPlane, l, periodic = ()) = nothing
 
 """
     NA_WARN

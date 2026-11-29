@@ -12,7 +12,8 @@ The preconditions the engine's kernels flag, in the order of a workspace's flags
    [`sort_by_cell!`](@ref) or [`resort_by_cell!`](@ref).
 2. `:short_move`: [`deposit_flux!`](@ref) (either mode) or [`gather_flux!`](@ref) found a particle
    whose cell is more than one cell from the old position's cell on an axis, which the flux stencil
-   does not reach.
+   does not reach. It tests the cells, not the distance: a move of one to two cells that ends in
+   the next cell is not flagged.
 3. `:resort`: [`resort_by_cell!`](@ref) found a particle more than one bin from its bin at the last
    sort on an axis, or more particles behind the sorted count than the workspace's `append`.
 

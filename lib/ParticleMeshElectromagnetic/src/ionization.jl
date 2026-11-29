@@ -600,7 +600,9 @@ The ratio `field/E` at which the rate of an [`IonizationLevel`](@ref) is largest
 For an [`ADKLevel`](@ref) the maximum of `r^power·exp(−r/3)`, `r = 3·power`; for a
 [`TongLinLevel`](@ref) that of `r^power·exp(−r/3 − suppression/r)`, the root of
 `r² − 3·power·r − 3·suppression = 0`, `r = (3·power + √(9·power² + 12·suppression))/2`. The
-smooth cutoff of weak fields does not reach either. `nothing` for a level of another type (one
+smooth cutoff of weak fields does not reach either. A ratio of zero or less (an ADK level of
+`power ≤ 0`, whose rate rises with the field everywhere) has no maximum, nor has `nothing`, for a
+level of another type (one
 whose rate has no maximum, or one defined outside the module that does not say), which the
 check of [`check_preconditions`](@ref) then leaves out.
 """
@@ -619,7 +621,7 @@ check of [`check_preconditions`](@ref) then leaves out.
     return nothing
 end
 @inline past_peak_at(::Nothing, l, E2, b) = false
-@inline past_peak_at(r, l, E2, b) = (E2 * r * r > l.field * l.field) & (100 * b > one(b))
+@inline past_peak_at(r, l, E2, b) = (r > zero(r)) & (E2 * r * r > l.field * l.field) & (100 * b > one(b))
 
 "Whether `step!` sorts the species `s` in every step (the charge-conserving current in a mode that sorts), so that its count is the alive count at the start of a step."
 sorted_every_step(st::EMState, s) = st.numerics.current isa Esirkepov && sorts(st, s)

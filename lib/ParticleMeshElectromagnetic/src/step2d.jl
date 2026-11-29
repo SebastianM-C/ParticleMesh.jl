@@ -81,7 +81,8 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     back = numerics.back_absorber === nothing ? nothing : BackPMLFields(numerics.back_absorber, grid, problem.dt; backend, workgroupsize = wgs,
                                                                         solver = numerics.solver)
     planes = map(l -> AntennaPlane(l.position, grid, problem.dt, numerics.solver), problem.lasers)
-    foreach((a, l) -> check_laser_fit(a, l; periodic = all(d -> problem.boundaries[d] === :periodic, 2:N)), planes, problem.lasers)
+    periodic = ntuple(d -> problem.boundaries[d + 1] === :periodic, Val(N - 1))
+    foreach((a, l) -> check_laser_fit(a, l; periodic), planes, problem.lasers)
     window === nothing || check_window_antennas(window, back, map(Antenna, params(problem).lasers, planes))
     witness = problem.witness === nothing ? nothing : WitnessFrame(problem, grid, backend)
     ionization = problem.ionization === nothing ? nothing : IonizationFrame(problem, grid, backend, numerics, window)

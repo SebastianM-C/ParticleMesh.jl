@@ -134,7 +134,7 @@ end
 end
 
 # The edge of a profile across the 2D box against its largest value on the plane's rows (`edge_ratio`).
-function edge_ratio(a::AntennaPlane{<:Any,2}, l::ShapedLaser)
+function edge_ratio(a::AntennaPlane{<:Any,2}, l::ShapedLaser, periodic = (true,))
     ξ = l.position - l.focus
     ly, hy = a.len[2], a.dx[2]
     peak = maximum(j -> abs(first(profile(l.profile, ξ, (j - 1) * hy - ly / 2))), 1:Int(a.n[2]))

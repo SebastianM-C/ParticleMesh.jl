@@ -304,13 +304,15 @@ along its staggered axes, the transpose of the current deposition, optionally wi
 (WP-070); the mesh solve, the current and the diagnostics read the grid's.
 `checks` is when the state's precondition flags are read (WP-100, [`check_preconditions`](@ref)):
 kernels that already read the data flag a broken precondition of the engine or the module (an
-unsorted segment, a move of more than one cell, a broken `resort` precondition, a dopant level
-past its rate maximum while still bound) at no measurable cost, and the host reads the flags
-(a device sync) and throws a `PreconditionError` that names them. `:run` (the default) reads them
+unsorted segment, a particle more than one cell from its old cell, a broken `resort`
+precondition, a dopant level past its rate maximum while still bound), and the host reads the
+flags (a device sync) and throws a `PreconditionError` that names the engine's (the dopant's
+warns). `:run` (the default) reads them
 once, at the end of [`run!`](@ref); a loop over [`step!`](@ref) calls `check_preconditions(state)`
 itself. `:step` reads them after every step, so the run stops at the step that broke one, and
 also checks the sort from the last order against the full sort (`resort_by_cell!`'s `check`,
-which allocates and costs more than the sort it saves). `:off` builds the kernels without the
+which allocates, costs more than the sort it saves, and throws its own `ArgumentError` within
+the step, before the flags are read). `:off` builds the kernels without the
 flags. The checks change no bits.
 """
 struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}

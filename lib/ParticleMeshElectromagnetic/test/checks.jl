@@ -94,6 +94,15 @@ function body_T1356(be)
         initialize!(st, params(prob))
         @test rate_peak_ratio(NoPeakLevel(one(T))) === nothing
         @test_logs (:warn, r"rate maximum") run!(st, params(prob), 2)
+        # an ADK level of negative power (Ar¹⁺ of adk_level with l = m = 1: power −0.14) has a rate that rises
+        # with the field everywhere: its ratio is negative, and a field far above field/(3|power|) is not flagged
+        neg = ADKLevel(T(1) / 10^4, T(3195) / 10^4, -T(1417) / 10^4)
+        Es = T.((1 // 2, 1, 2, 4))
+        @test rate_peak_ratio(neg) < 0 && issorted(map(E -> ionization_rate(neg, E), Es))
+        prob = ion_in_E(T; E0 = (T(2), zero(T), zero(T)), levels = (neg,), nsteps = 4)
+        st = EMState(prob, EMNumerics(; current = NoCurrent()); backend = be)
+        initialize!(st, params(prob))
+        @test (@test_logs run!(st, params(prob), 4)) === st
         st, p = ionrun(11 * Ep / 10, :off)
         @test run!(st, p, 4) === st && ParticleMeshElectromagnetic.ionization_frame(st).past_peak === nothing
     end
@@ -136,6 +145,14 @@ end
     @test edge_ratio(a, sl) ≈ edge_ratio(a, gl(; focus = 12.0)) rtol = 1e-12
     @test_logs (:warn, r"transverse edge") check_laser_fit(a, gl(; waist = 6.0))
     @test_logs check_laser_fit(a, gl(; waist = 2.0))
+    @test_logs check_laser_fit(a, gl(; waist = 6.0); periodic = (false,))      # an open axis: its absorber takes the edge
+    # 3D, one transverse axis periodic: the edge is that axis's (16 wide), not the shorter open one's (8)
+    g3 = PeriodicGrid((16, 32, 16), (0.5, 0.5, 0.5), 3)
+    a3 = AntennaPlane(4.0, g3, 0.2)
+    l3 = GaussianLaser(; a0 = 1.0, waist = 3.0, duration = 3.0, delay = 18.0, focus = 4.0, position = 4.0, center = (8.0, 4.0))
+    @test edge_ratio(a3, l3, (true, false)) ≈ exp(-8.0^2 / 3.0^2) && edge_ratio(a3, l3) ≈ exp(-4.0^2 / 3.0^2)
+    @test_logs check_laser_fit(a3, l3; periodic = (true, false))
+    @test_logs (:warn, r"transverse edge") check_laser_fit(a3, l3)
     # off the node: the plane is the nearest node, and the laser's position is dropped with a warning (#425)
     @test_logs (:warn, r"not on a primal node") check_laser_fit(AntennaPlane(8.2, grid, 0.2), gl(; position = 8.2, waist = 2.0))
     @test_logs check_laser_fit(AntennaPlane(8.5, grid, 0.2), gl(; position = 8.5, waist = 2.0))
