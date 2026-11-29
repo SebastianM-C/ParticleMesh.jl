@@ -1,0 +1,129 @@
+# The reverse-mode workload of the hardware-counter study: Enzyme's reverse pass of a few steps of
+# the trapped-beam case on CUDA, inside GPUDiagnostics' profiling window, the forward study's
+# companion (`workload.jl`). The state is the forward study's Float32 state at the window's step;
+# the differentiated function is the steps from there, then J's summands per particle slot of both
+# electron species (seeded with ones), as in `scripts/enzyme/trapped.jl`'s `steps_J!`, with the
+# state `Duplicated` and the parameters in a `Ref`, as the optimization's checkpointed gradient
+# differentiates each step (`StepBody`). Inside the window run both the augmented forward kernels and
+# the reverse kernels of those steps.
+#
+#   PM_BACKEND=cuda PM_COUNTERS_BACKEND=cuda \
+#     JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:<repo>/scripts:@stdlib \
+#     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/counters/reverse.jl <case> <out.toml> [key=value ...]
+#
+# The electromagnetic test environment carries Enzyme and CUDA; the root project, lib/Wakefields
+# and scripts/ (for GPUDiagnostics) are stacked behind it. `common.jl` of scripts/enzyme installs the
+# KernelAbstractions reverse rule (`ka_reverse_rule.jl`) and takes its switches `overwritten=` and
+# `kaconst=` out of the arguments; PM_CUDA_HEAP sets the device malloc heap that Enzyme's dynamic
+# tapes use.
+#
+# <case>  2d or 3d, as in `workload.jl` (Float32 only).
+# keys    workload.jl's `at`, `ppl`, `ny`, `nt`, `point`; `steps` = steps differentiated inside the
+#         window (default 1); `reps` = timed reverse passes before the window (default 2), each
+#         from a copy of the window's state, after one that compiles; `shadow=shared|full` (default
+#         shared: the shadow shares the deposition workspaces with the state, as trapped3d.jl).
+#
+# <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
+# timed), the device memory around them, the KA rule's switches and the device's name.
+include(joinpath(@__DIR__, "..", "enzyme", "common.jl"))
+include(joinpath(@__DIR__, "..", "enzyme", "contract.jl"))
+include(joinpath(@__DIR__, "workload.jl"))
+using ParticleMeshCore: cellsize
+using ParticleMeshElectromagnetic: ionization_electrons
+using Statistics: median
+
+"The steps `first:first+k-1` of `step!(st, pr[], i)`, then J's summands of the plasma's electrons into `Je` and of the born electrons into `Jb`."
+function window_J!(Je, Jb, st, pr, first, k, fade, rise)
+    for i in first:(first + k - 1)
+        step!(st, pr[], i; observer = ())
+    end
+    h1 = cellsize(st.grid)[1]
+    summands!(Je, st.species[1], h1, fade, rise)
+    summands!(Jb, ionization_electrons(st), h1, fade, rise)
+    return nothing
+end
+
+"The state's shadow: `make_zero`, or with `shared` one whose deposition workspaces are the state's own (scratch, no adjoint; see trapped3d.jl's `shadow_of`)."
+function shadow_of(st, shared)
+    seen = IdDict{Any,Any}()
+    if shared
+        for ws in ParticleMeshElectromagnetic.deposited_workspaces(st), a in values(all_arrays(ws))
+            seen[a] = a
+        end
+    end
+    return Enzyme.make_zero(Core.Typeof(st), seen, st)
+end
+
+"Enzyme's reverse pass of `window_J!` from `st` (overwritten), with the summands' adjoints at one."
+function reverse_window!(st, p, first, k; shared, fade = TCASE.fade, rise = TCASE.rise)
+    Je, Jb = similar(st.species[1].w), similar(ionization_electrons(st).w)
+    fill!(Je, 0); fill!(Jb, 0)
+    dJe, dJb = similar(Je), similar(Jb)
+    fill!(dJe, 1); fill!(dJb, 1)
+    dst = shadow_of(st, shared)
+    pr, dpr = Ref(p), Ref(Enzyme.make_zero(p))
+    Enzyme.autodiff(set_runtime_activity(Enzyme.Reverse), window_J!, Const, Duplicated(Je, dJe), Duplicated(Jb, dJb), Duplicated(st, dst),
+                    Duplicated(pr, dpr), Const(first), Const(k), Const(fade), Const(rise))
+    sync()
+    return dst, dpr[]
+end
+
+pool_gib() = ON_GPU ? CUDACore.MemoryInfo().pool_used_bytes / 2^30 : 0.0
+reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
+
+function reverse_main(args)
+    length(args) >= 2 || error("usage: reverse.jl <case> <out.toml> [key=value ...]")
+    case, out = args[1], args[2]
+    keys = parse_keys(args[3:end])
+    shared = get(keys, "shadow", "shared") == "shared"
+    st, p, prob = case_start(case, "f32", keys)
+    at = parse(Float64, get(keys, "at", "0.6"))
+    k = parse(Int, get(keys, "steps", "1"))
+    reps = parse(Int, get(keys, "reps", "2"))
+    kw = max(1, round(Int, at * prob.nsteps))
+    kw + k - 1 <= prob.nsteps || error("reverse.jl: the window ends after the run's $(prob.nsteps) steps")
+    run!(st, p, kw - 1)
+    sync()
+    # the plain steps, for the reverse's ratio
+    t_plain = median(map(1:3) do _
+        s = deepcopy(st); sync()
+        @elapsed (run!(s, p, k; first = kw); sync())
+    end)
+    reclaim()
+    t_compile = @elapsed reverse_window!(deepcopy(st), p, kw, k; shared)
+    println("reverse.jl: ", case, ": first reverse pass (compiles) ", round(t_compile; digits = 1), " s"); flush(stdout)
+    ts = Float64[]
+    peak = 0.0
+    for _ in 1:reps
+        reclaim()
+        s = deepcopy(st); sync()
+        base = pool_gib()
+        t = @elapsed (r = reverse_window!(s, p, kw, k; shared))
+        peak = max(peak, pool_gib() - base)
+        push!(ts, t)
+        r = nothing; s = nothing
+    end
+    reclaim()
+    s = deepcopy(st); sync()
+    if ON_GPU
+        hw_counter_window(BE) do
+            reverse_window!(s, p, kw, k; shared)
+        end
+    else
+        reverse_window!(s, p, kw, k; shared)
+    end
+    alive = sum(sp -> count(==(ALIVE), Array(sp.status)), (st.species..., ionization_electrons(st)))
+    info = Dict{String,Any}("case" => case, "eltype" => "f32", "mode" => "reverse", "nsteps" => prob.nsteps, "window_first_step" => kw, "window_steps" => k,
+                            "plain_seconds_per_step" => t_plain / k, "reverse_compile_seconds" => t_compile, "reverse_seconds" => ts,
+                            "reverse_seconds_per_step" => median(ts) / k, "pool_after_reverse_gib" => peak, "shadow" => shared ? "shared" : "full",
+                            "ka_reverse_rule" => ka_rule_manifest(), "heap_bytes" => get(ENV, "PM_CUDA_HEAP", "default"),
+                            "cells" => collect(st.grid.n), "particles_alive" => alive, "gpu" => ON_GPU ? CUDA.name(CUDA.device()) : "none",
+                            "keys" => keys)
+    mkpath(dirname(abspath(out)))
+    open(io -> TOML.print(io, info), out, "w")
+    println("reverse.jl: ", case, ": plain ", round(1e3 * t_plain / k; digits = 2), " ms per step, reverse ", round(1e3 * median(ts) / k; digits = 2),
+            " ms per step at step ", kw, " of ", prob.nsteps)
+    return info
+end
+
+abspath(PROGRAM_FILE) == (@__FILE__) && reverse_main(ARGS)

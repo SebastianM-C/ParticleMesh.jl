@@ -6,6 +6,7 @@
 #   julia +1.13 --project=scripts scripts/counters/study.jl known <out dir>
 #   julia +1.13 --project=scripts scripts/counters/study.jl collect <out dir> [cell ...]
 #   julia +1.13 --project=scripts scripts/counters/study.jl reduce <out dir>
+#   julia +1.13 --project=scripts scripts/counters/study.jl source <out dir> <cell> <kernel regex>
 #
 # `probe` checks that counters can be collected at all: the tool, the driver's profiling setting,
 # GPUDiagnostics' known-count kernel (131072 DFMA thread instructions per launch, `probe_kernel.jl`)
@@ -25,7 +26,10 @@
 # (`kernel_name_stem`), with the `time` share, the `detail` collection's `hw_counter_by_kernel`
 # columns and limiter, and the duration-weighted mean of every raw counter of the detail export.
 # `report.jl` makes the figures and tables from those files. The run's manifest (F3) is written by
-# `collect` into the out dir.
+# `collect` into the out dir. `collect` without cell names runs the four forward cells; the
+# reverse cells (`rev`: Enzyme's reverse pass of one step, `reverse.jl`) run when named. `source`
+# collects one cell's per-instruction source counters for the kernels matching a regex and exports
+# them (`export_source`), to attribute local-memory instructions to source lines.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 using GPUDiagnostics
 using GPUDiagnostics: NsightCompute
@@ -36,12 +40,26 @@ const CELLS = [
     "2d-dual4" => ("2d", "dual4", ["steps=2"]),
     "3d-f32" => ("3d", "f32", ["steps=1", "tsteps=10"]),
     "3d-dual4" => ("3d", "dual4", ["steps=1", "tsteps=5"]),
+    "2d-rev" => ("2d", "rev", ["steps=1"]),
+    "3d-rev" => ("3d", "rev", ["steps=1"]),
 ]
 "The probe's small cell: the 2D case at λ₀/16, one step in the window."
 const PROBE_CELL = "2d-small" => ("2d", "f32", ["ppl=16", "ny=1", "tsteps=2", "steps=1"])
 
 const WORKLOAD = joinpath(@__DIR__, "workload.jl")
 julia_cmd(script, args...) = `$(Base.julia_cmd()) --startup-file=no --project=$(joinpath(REPO, "scripts")) $script $args`
+const REVERSE = joinpath(@__DIR__, "reverse.jl")
+"""
+The reverse workload's command: the electromagnetic test environment (Enzyme, CUDA) with the root
+project, lib/Wakefields and scripts/ (GPUDiagnostics) stacked behind it, on CUDA, with a device
+malloc heap of PM_CUDA_HEAP bytes (default 1 GiB) for Enzyme's dynamic tapes.
+"""
+reverse_cmd(case, info, keys) =
+    addenv(`$(Base.julia_cmd()) --startup-file=no --project=$(joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "test")) $REVERSE $case $info $keys`,
+           "JULIA_LOAD_PATH" => join(["@", REPO, joinpath(REPO, "lib", "Wakefields"), joinpath(REPO, "scripts"), "@stdlib"], ":"),
+           "PM_BACKEND" => "cuda", "PM_COUNTERS_BACKEND" => "cuda", "PM_CUDA_HEAP" => get(ENV, "PM_CUDA_HEAP", string(2^30)))
+"The workload command of a cell: `workload.jl` for f32 and dual4, `reverse.jl` for rev."
+cell_cmd(case, eltype, info, keys) = eltype == "rev" ? reverse_cmd(case, info, keys) : julia_cmd(WORKLOAD, case, eltype, info, keys...)
 
 "What the machine says about its profiler: ncu's version and path, the driver, the legacy profiling flag."
 function tool_info()
@@ -57,16 +75,21 @@ function tool_info()
     return out
 end
 
-"Run the two collections of one cell into `<dir>/<name>/`; their logs go to `<name>/<kind>.log`."
-function collect_cell(dir, cell; kinds = ("time", "detail"), timeout_s = nothing)
+"""
+Run the collections `kinds` of one cell into `<dir>/<name>/`; their logs go to `<name>/<kind>.log`.
+The kind `source` collects ncu's SourceCounters section (per-instruction counts and stall samples,
+for each SASS instruction with its source line) for the kernels matching `source_regex`.
+"""
+function collect_cell(dir, cell; kinds = ("time", "detail"), timeout_s = nothing, source_regex = nothing)
     name, (case, eltype, keys) = cell
-    timeout_s = something(timeout_s, case == "3d" ? 10_800 : 3_600)
+    timeout_s = something(timeout_s, eltype == "rev" ? 14_400 : case == "3d" ? 10_800 : 3_600)
     cdir = mkpath(joinpath(dir, name))
     for kind in kinds
         info = joinpath(cdir, "workload-$kind.toml")
-        work = julia_cmd(WORKLOAD, case, eltype, info, keys...)
+        work = cell_cmd(case, eltype, info, keys)
         opts = kind == "time" ? (; metrics = ["gpu__time_duration.sum"], cache_control = :none) :
-               (; section_set = :detailed, sections = ["WarpStateStats", "SchedulerStats"])
+               kind == "detail" ? (; section_set = :detailed, sections = ["WarpStateStats", "SchedulerStats"]) :
+               (; sections = ["SourceCounters"], kernel = source_regex)
         cmd = hw_counter_command(NsightCompute(), work; dir = cdir, name = kind, profile_from_start = false, clock_control = :none, timeout_s, opts...)
         println("study.jl: $name $kind: ", cmd)
         t = @elapsed ok = success(pipeline(cmd; stdout = joinpath(cdir, "$kind.log"), stderr = joinpath(cdir, "$kind.log"), append = true))
@@ -142,7 +165,8 @@ function write_run_manifest(dir, cells, what)
     gpu = strip(read(ignorestatus(`nvidia-smi --query-gpu=name --format=csv,noheader`), String))
     run_dir("counters", @__FILE__; dir, prefix = "counters", work_package = "WP-091", backend = "KernelAbstractions CUDA",
             params = Dict{String,Any}("command" => what, "cells" => [Dict("name" => n, "case" => c, "eltype" => e, "keys" => k) for (n, (c, e, k)) in cells]),
-            extra_inputs = [WORKLOAD, joinpath(@__DIR__, "probe_kernel.jl"), joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"),
+            extra_inputs = [WORKLOAD, REVERSE, joinpath(REPO, "scripts", "enzyme", "common.jl"), joinpath(REPO, "scripts", "enzyme", "contract.jl"),
+                            joinpath(REPO, "scripts", "enzyme", "ka_reverse_rule.jl"), joinpath(@__DIR__, "probe_kernel.jl"), joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"),
                             joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"), joinpath(REPO, "scripts", "optim", "born2d_case.jl"),
                             (joinpath(REPO, "lib", "Wakefields", d, f) for d in ("src", "cases") for f in readdir(joinpath(REPO, "lib", "Wakefields", d)))...],
             extra = merge(Dict{String,Any}("gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
@@ -169,6 +193,23 @@ function known(dir)
     return ok
 end
 
+"""
+Export the source collection's per-instruction page: `source_sass.csv` (each SASS instruction with
+its counters) and `source_cuda_sass.csv` (with the source lines interleaved), from `source.ncu-rep`.
+The exports hold the machine's file paths, so they stay with the raw collection; `source_lines.jl`
+reduces them to repository-relative lines.
+"""
+function export_source(cdir)
+    exe = hw_counter_status(NsightCompute()).executable
+    rep = joinpath(cdir, "source.ncu-rep")
+    isfile(rep) || (rep = joinpath(cdir, "source.ncu-repz"))
+    for (name, view) in (("source_sass", "sass"), ("source_cuda_sass", "cuda,sass"))
+        cmd = `$exe --import $rep --page source --csv --print-source $view`
+        ok = success(pipeline(ignorestatus(cmd); stdout = joinpath(cdir, name * ".csv"), stderr = joinpath(cdir, name * ".log")))
+        println("study.jl source: ", name, ": ", ok ? "written" : "FAILED (see $(name).log)")
+    end
+end
+
 function probe(dir)
     mkpath(dir)
     known(dir)
@@ -186,7 +227,7 @@ function main(args)
         mkpath(dir)
         known(dir)
     elseif cmd == "collect"
-        names = length(args) > 2 ? args[3:end] : first.(CELLS)
+        names = length(args) > 2 ? args[3:end] : [n for (n, (_, e, _)) in CELLS if e != "rev"]
         cells = [c for c in CELLS if first(c) in names]
         length(cells) == length(names) || error("study.jl: unknown cell in $names (cells: $(first.(CELLS)))")
         mkpath(dir)
@@ -195,6 +236,13 @@ function main(args)
         for c in cells
             collect_cell(dir, c) && print_cell(reduce_cell(joinpath(dir, first(c))))
         end
+    elseif cmd == "source"
+        length(args) == 4 || error("usage: study.jl source <out dir> <cell> <kernel regex>")
+        cell = only(c for c in CELLS if first(c) == args[3])
+        mkpath(dir)
+        write_run_manifest(dir, [cell], "source $(args[4])")
+        collect_cell(dir, cell; kinds = ("source",), source_regex = args[4]) || error("study.jl source: the collection FAILED")
+        export_source(joinpath(dir, first(cell)))
     elseif cmd == "reduce"
         for c in sort(readdir(dir)), f in (joinpath(dir, c, "detail_ncu.csv"),)
             isfile(f) && print_cell(reduce_cell(joinpath(dir, c)))
