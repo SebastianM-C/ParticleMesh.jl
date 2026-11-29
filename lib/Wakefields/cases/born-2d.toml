@@ -55,9 +55,9 @@ particles_per_cell = [2, 2]
 # Nitrogen at 1 % of the plasma density on the 36 rows around the axis, in the section x = 108
 # to 132 (ramps of 4), which starts 4 c/ω₀ behind the ramp's end, with the two K-shell levels
 # N⁵⁺ → N⁶⁺ → N⁷⁺. The L shell is left out: the pulse's foot ionizes it completely, far ahead of
-# the wake, and its electrons are part of the plasma's density. ADK rates with no
-# barrier-suppression correction and no ionization current (WP-059), so the charge injected is
-# not a physical prediction.
+# the wake, and its electrons are part of the plasma's density. ADK rates with FBPIC's
+# conventions, no barrier-suppression correction and no ionization current (WP-059): `law` is
+# the case reader's default, "adk", and the trapped case takes "tong-lin" (WP-101).
 element = "N"
 levels = [6, 7]
 density = 0.00072
@@ -83,3 +83,5 @@ mode = "reference"
 pml_cells = 12                  # at the y edges, times y_refine
 back_pml_wavelengths = 0.25     # at the window's back,
 back_pml_min_cells = 4          # and at least this many cells
+# The particles' gather is the reader's default, "compensated" (WP-067, WP-101); WP-064's and
+# WP-065's runs read the grid's fields, `gather = nothing` in the scripts that rerun them.

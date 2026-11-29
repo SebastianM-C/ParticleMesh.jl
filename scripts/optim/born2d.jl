@@ -31,7 +31,7 @@ plain(s::NamedTuple) = Dict{String,Any}(string(k) => v for (k, v) in pairs(s))
 
 "The base run stepped in pieces of `every` c/ω₀, with the summary after each, and the final state."
 function time_series(a0; ppl, every = RUN.series_every)
-    st, p, prob = born_start(a0; ppl)
+    st, p, prob = born_start(a0; ppl, gather = nothing)     # WP-064's runs read the grid's fields (the case's default is compensated since WP-101)
     dt = Float64(prob.dt)
     chunk = max(1, round(Int, every / dt))
     rows = Dict{String,Any}[]
@@ -94,7 +94,7 @@ function main(ppl)
     check(name, ok, detail) = (push!(checks, Dict("check" => name, "pass" => ok, "detail" => detail)); println(ok ? "PASS " : "FAIL ", name, ": ", detail); flush(stdout))
     save() = open(io -> JSON.print(io, out, 2), joinpath(dir, "results.json"), "w")
     t0 = time()
-    J(a0) = born_objective(a0; ppl)
+    J(a0) = born_objective(a0; ppl, gather = nothing)                     # WP-064's gather, as in time_series
 
     # 1. The base run in time.
     rows, st = time_series(RUN.a0; ppl)
@@ -116,7 +116,7 @@ function main(ppl)
     a0s = collect(range(BORN_BOX.lo[1], BORN_BOX.hi[1]; length = RUN.scan))
     scan = Dict{String,Any}[]
     for (i, a) in enumerate(a0s)
-        stp = born_state(a; ppl)
+        stp = born_state(a; ppl, gather = nothing)
         row = merge(plain(born_summary(stp)), Dict{String,Any}("a0" => a))
         if isodd(i)
             v, g = value_gradient(prob, [a / BORN_BOX.scale[1]])

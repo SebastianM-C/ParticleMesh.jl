@@ -93,11 +93,13 @@ end
     # the constants the scripts read are the case files', to the bit and in the same order
     @test same(BCASE, OLD_BCASE) && same(TCASE, OLD_TCASE) && same(TRAPPED_BOX, OLD_TRAPPED_BOX)
     # the trapped case is the born case but for what its file names: the energy in place of a₀,
-    # the dopant's fraction in place of its density, the trapping weight, the optimization
+    # the dopant's fraction in place of its density and its rate law (WP-101), the trapping
+    # weight, the optimization
     t = TRAPPED_CASE
     @test t.laser.energy === budget() === pulse_energy(1.9, 6.0, 10.0) && !haskey(t.laser, :a0)
     @test same(Base.structdiff(t.laser, (; energy = 0)), Base.structdiff(c.laser, (; a0 = 0)))
-    @test same(Base.structdiff(t.dopant, (; fraction = 0)), Base.structdiff(c.dopant, (; density = 0)))
+    @test same(Base.structdiff(t.dopant, (; fraction = 0, law = 0)), Base.structdiff(c.dopant, (; density = 0, law = 0)))
+    @test c.dopant.law == "adk" && t.dopant.law == "tong-lin" && c.numerics.gather == "compensated"
     @test t.dopant.fraction * t.plasma.density ≈ c.dopant.density rtol = 4eps()
     @test same(Base.structdiff(t.objective, (; rise = 0)), c.objective) && t.objective.rise === (3.0, 5.0)
     for part in (:grid, :time, :window, :plasma, :numerics)
@@ -164,12 +166,13 @@ end
     end
     # the trapped case: the five parameters, a budget, a resolution, and Float32 duals of the free ones
     x0 = TCASE.x0
-    @test same_but_name(EMProblem(TRAPPED_CASE), old_trapped_problem(x0...)) && EMProblem(TRAPPED_CASE).name == "trapped2d"
+    # with the born case's rate law (WP-101 gave the trapped case Tong and Lin's) it is the earlier builder's
+    @test same_but_name(EMProblem(@set TRAPPED_CASE.dopant.law = "adk"), old_trapped_problem(x0...)) && EMProblem(TRAPPED_CASE).name == "trapped2d"
     d(v, i) = ForwardDiff.Dual{Nothing}(Float32(v), ntuple(j -> Float32(i == j), 4)...)
     duals = (d(x0[1], 1), d(x0[2], 2), d(x0[3], 3), Float32(x0[4]), d(x0[5], 4))
     for (x, kw) in ((x0, (;)), ((7.0, 9.0, 90.0, 54.0, 0.08), (; energy = budget(2.4))), (x0, (; ppl = 64, ny = 2, t_end = 50.0)),
                     (duals, (; float = Float32)), (x0, (; float = Float32, extend = 4)))
-        @test same_but_name(trapped_problem(x...; kw...), old_trapped_problem(x...; kw...))
+        @test same_but_name(trapped_problem(x...; law = "adk", kw...), old_trapped_problem(x...; kw...))
     end
     @test_throws ArgumentError born_problem(; ppl = 12)
     for kw in ((; ppl = 16.0), (; ny = 1.5), (; rows = 64.0), (; extend = 1.0))

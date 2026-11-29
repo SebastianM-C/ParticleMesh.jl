@@ -19,7 +19,7 @@ ppl = parse(Int, get(ARGS, 3, "32"))
 ny = parse(Int, get(ARGS, 4, "2"))
 F = Float32
 θ = [TCASE.x0[i] for i in TCASE.free]
-st, p, prob = start_of(trapped_problem(trapped_point(F.(θ))...; energy = F(budget(1.9)), ppl, ny, float = F);
+st, p, prob = start_of(trapped_problem(trapped_point(F.(θ))...; energy = F(budget(1.9)), ppl, ny, float = F, law = "adk");
                        ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
 kmid = round(Int, tmid / Float64(st.dt))
 run!(st, p, kmid; observer = ())
@@ -204,7 +204,7 @@ else
     env_scratch = get(ENV, "PM_CHECK_SCRATCH", "1") == "1"
     only_v = Regex(get(ENV, "PM_CHECK_V", ""))      # v only on the arrays whose path matches
     struct PTag end
-    std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F);
+    std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F, law = "adk");
                           ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
     run!(std, pd, kmid; observer = ())
     allarr!(out, path, x::AbstractArray) = (any(y -> y === x, values(out)) || (out[path] = x); out)
