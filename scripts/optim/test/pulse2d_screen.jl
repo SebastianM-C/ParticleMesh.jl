@@ -234,7 +234,8 @@ end
     @test mm !== nothing && parse(Float64, mm[1]) < 1e-14                   # the fake reference repeats with period π
     @test occursin("| reference | P₄ | ", t)                                  # the focus share at the named points
     @test occursin("Active subspace of J, both ($(16 + length(readdir(joinpath(opt, "points")))) samples)", t)
-    @test occursin(r"\| Sobol design \| P₄ \| 16 \| -1\d\d", t)              # P₄ moves the peak by about −180 per wave, P₃ not
+    @test occursin(r"\| Sobol design \| all \| P₄ \| 16 \| 1\d\d", t)        # P₄ moves the peak by about 180 per wave
+    @test occursin("| optimizer points with J ≥ 0.15 | ln J |", t)
     # the phase table: mean, minimum, maximum over the phases and the gains against the reference's mean and maximum
     row = split(only(filter(l -> startswith(l, "| r1 | ") && !occursin("P₄", l) && !occursin("P₃", l), split(t, "\n"))), " | ")
     J1, J0 = Jr(pts[2][2]), Jr(collect(PCASE.x0))

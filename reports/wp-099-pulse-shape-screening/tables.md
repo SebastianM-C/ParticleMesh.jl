@@ -74,21 +74,31 @@ Per parameter, the mean square of the derivative in u (the diagonal of C, a deri
 
 The wavefront as focus: J's derivative in P_n against (dx_peak/dP_n)·∂J/∂focus, which it would equal if the mode acted only through the vacuum peak's position x_peak.
 
-| points | mode | samples | median dx_peak/dP_n | Σ(actual − predicted)²/Σ actual² | correlation | median actual/predicted (J > 0) |
-|---|---|---|---|---|---|---|
-| Sobol design | P₄ | 32 | -189.0 | 0.788 | 0.517 | 1.23 |
-| Sobol design | P₃ | 32 | 2.66e-14 | 0.833 | 0.555 | 0.236 |
-| optimizer points | P₄ | 260 | -178.0 | 3.06 | 0.246 | -0.0305 |
-| optimizer points | P₃ | 260 | 2.28 | 0.988 | 0.342 | -18.3 |
+| points | J | mode | samples | median abs(dx_peak/dP_n) | Σ(actual − predicted)²/Σ actual² | correlation | median actual/predicted |
+|---|---|---|---|---|---|---|---|
+| Sobol design | all | P₄ | 32 | 188.0 | 0.788 | 0.517 | 1.23 |
+| Sobol design | < 0.05 | P₄ | 19 | 187.0 | 0.0292 | 0.995 | 1.24 |
+| Sobol design | ≥ 0.15 | P₄ | 4 | 183.0 | 1.28 | 0.532 | -3.12 |
+| Sobol design | all | P₃ | 32 | 11.5 | 0.833 | 0.555 | 0.236 |
+| Sobol design | < 0.05 | P₃ | 19 | 10.7 | 1.14 | -0.311 | 0.724 |
+| Sobol design | ≥ 0.15 | P₃ | 4 | 4.19 | 1.03 | -0.484 | -43.0 |
+| optimizer points | all | P₄ | 260 | 178.0 | 3.06 | 0.246 | -0.0305 |
+| optimizer points | < 0.05 | P₄ | 17 | 182.0 | 0.0309 | 0.999 | 1.23 |
+| optimizer points | ≥ 0.15 | P₄ | 228 | 178.0 | 6.77 | 0.0512 | -0.0569 |
+| optimizer points | all | P₃ | 260 | 2.34 | 0.988 | 0.342 | -18.3 |
+| optimizer points | < 0.05 | P₃ | 17 | 4.13 | 0.945 | 0.232 | 1.39 |
+| optimizer points | ≥ 0.15 | P₃ | 228 | 2.31 | 0.984 | 0.427 | -20.2 |
 
 The angle between the first active direction W₁ and the direction ∇ᵤx_peak that moves the vacuum peak (degrees; the median over the samples' ∇ᵤx_peak, and at the unaberrated pulse):
 
-| points | of | median angle | at the unaberrated pulse |
-|---|---|---|---|
-| Sobol design | J | 16.8 | 17.2 |
-| Sobol design | ln J | 9.31 | 9.41 |
-| optimizer points | J | 82.4 | 82.4 |
-| optimizer points | ln J | 7.36 | 7.7 |
+| points | of | samples | median angle | at the unaberrated pulse |
+|---|---|---|---|---|
+| Sobol design | J | 32 | 16.8 | 17.2 |
+| Sobol design | ln J | 30 | 9.31 | 9.41 |
+| optimizer points | J | 260 | 82.4 | 82.4 |
+| optimizer points | ln J | 260 | 7.36 | 7.7 |
+| optimizer points with J ≥ 0.15 | J | 228 | 87.8 | 87.7 |
+| optimizer points with J ≥ 0.15 | ln J | 228 | 88.0 | 87.9 |
 
 At the named points (WP-087's records), the vacuum peak and J's derivatives in the modes against the peak's prediction (per wave):
 
@@ -109,14 +119,14 @@ At the named points (WP-087's records), the vacuum peak and J's derivatives in t
 
 Carrier phase, 8 phases 2πk/8, Float32 at ppl 32, ny 2, cuda:
 
-| point | x | J(φ = 0) | WP-087's J | mean_φ J | min_φ J | max_φ J | mean / reference mean | min / reference max | max |dJ/dφ dual − interpolant| / max |dJ/dφ| | largest projected gradient over φ (z) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| reference | 80.0, 0.0, 0.0, 0.0, 0.0 | 0.02501 | 0.02501 | 0.03021 | 0.02501 | 0.03537 | 1.0 | 0.707 | 0.41 | 0.184 |
-| r1 | 110.0, -0.005805, -0.1185, 10.48, -30.0 | 0.2263 | 0.2263 | 0.2152 | 0.2041 | 0.2263 | 7.12 | 5.77 | 1.0 | 0.162 |
-| r2 | 110.0, 0.05972, -0.1169, 10.29, -27.4 | 0.2199 | 0.2199 | 0.2104 | 0.199 | 0.2214 | 6.97 | 5.63 | 0.94 | 0.139 |
-| r3 | 110.0, 0.04774, -0.1354, 6.537, -1.337 | 0.1973 | 0.1973 | 0.204 | 0.1873 | 0.2202 | 6.75 | 5.29 | 0.99 | 0.823 |
-| r4 | 110.0, 0.01263, -0.1178, 9.753, -28.78 | 0.2252 | 0.2252 | 0.2144 | 0.2031 | 0.2256 | 7.1 | 5.74 | 0.84 | 0.036 |
-| r5 | 110.0, 0.0299, -0.1168, 9.376, -22.19 | 0.2214 | 0.2214 | 0.213 | 0.2011 | 0.2253 | 7.05 | 5.68 | 0.95 | 0.173 |
+| point | x | J(φ = 0) | WP-087's J | mean_φ J | min_φ J | max_φ J | mean / reference mean | min / reference max | dark-current weight over φ |
+|---|---|---|---|---|---|---|---|---|---|
+| reference | 80.0, 0.0, 0.0, 0.0, 0.0 | 0.02501 | 0.02501 | 0.03021 | 0.02501 | 0.03537 | 1.0 | 0.707 | 0.0 to 0.0 |
+| r1 | 110.0, -0.005805, -0.1185, 10.48, -30.0 | 0.2263 | 0.2263 | 0.2152 | 0.2041 | 0.2263 | 7.12 | 5.77 | 0.17 to 0.66 |
+| r2 | 110.0, 0.05972, -0.1169, 10.29, -27.4 | 0.2199 | 0.2199 | 0.2104 | 0.199 | 0.2214 | 6.97 | 5.63 | 0.16 to 0.68 |
+| r3 | 110.0, 0.04774, -0.1354, 6.537, -1.337 | 0.1973 | 0.1973 | 0.204 | 0.1873 | 0.2202 | 6.75 | 5.29 | 0.022 to 0.54 |
+| r4 | 110.0, 0.01263, -0.1178, 9.753, -28.78 | 0.2252 | 0.2252 | 0.2144 | 0.2031 | 0.2256 | 7.1 | 5.74 | 0.16 to 0.66 |
+| r5 | 110.0, 0.0299, -0.1168, 9.376, -22.19 | 0.2214 | 0.2214 | 0.213 | 0.2011 | 0.2253 | 7.05 | 5.68 | 0.16 to 0.59 |
 
 Mirror check at the reference (P₃ = 0, so J(φ + π) = J(φ)): largest |J(φ_k + π) − J(φ_k)|/J(φ_k) over k = 2.1e-5.
 

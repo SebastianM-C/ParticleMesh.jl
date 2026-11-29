@@ -137,8 +137,8 @@ function screen_report(out, optdir, sobdir, phdir)
     axf = Axis(fig[2, 3]; xlabel = "(dx_peak/dP₄)·∂J/∂focus", ylabel = "∂J/∂P₄", title = "P₄ through the vacuum peak alone (line: y = x)")
     side["focus"] = Dict{String,Any}()
     println(io, "The wavefront as focus: J's derivative in P_n against (dx_peak/dP_n)·∂J/∂focus, which it would equal if the mode acted only through the vacuum peak's position x_peak.\n")
-    println(io, "| points | mode | samples | median dx_peak/dP_n | Σ(actual − predicted)²/Σ actual² | correlation | median actual/predicted (J > 0) |")
-    println(io, "|---|---|---|---|---|---|---|")
+    println(io, "| points | J | mode | samples | median abs(dx_peak/dP_n) | Σ(actual − predicted)²/Σ actual² | correlation | median actual/predicted |")
+    println(io, "|---|---|---|---|---|---|---|---|")
     for (s, (label, recs)) in enumerate(sets[1:2])
         pg = [peak_gradient(r["free"]) for r in recs]
         side["focus"][label] = Dict{String,Any}("xpeak" => [q.xpeak for q in pg], "ypeak" => [q.ypeak for q in pg], "dpeak" => [q.gradient for q in pg])
@@ -147,22 +147,30 @@ function screen_report(out, optdir, sobdir, phdir)
             a, pr = [v.actual for v in sh], [v.predicted for v in sh]
             mode == 3 && scatter!(axf, pr, a; color = (colors[s], 0.7), markersize = 7, label)
             side["focus"][label][mname] = Dict("actual" => a, "predicted" => pr)
-            r2 = sum(abs2, a .- pr) / sum(abs2, a)
-            cr = sum((a .- mean(a)) .* (pr .- mean(pr))) / sqrt(sum(abs2, a .- mean(a)) * sum(abs2, pr .- mean(pr)))
-            ratios = sort([v.actual / v.predicted for (v, r) in zip(sh, recs) if r["J"] > 0 && v.predicted != 0])
-            println(io, "| $label | $mname | $(length(a)) | $(pfmt(sort([q.gradient[mode] for q in pg])[cld(length(pg), 2)]; d = 3)) | $(pfmt(r2; d = 3)) | $(pfmt(cr; d = 3)) | ",
-                    "$(isempty(ratios) ? "–" : pfmt(ratios[cld(length(ratios), 2)]; d = 3)) |")
+            # the samples split by J: where little is trapped and near the optima the mode acts differently
+            for (jl, keep) in (("all", J -> true), ("< 0.05", J -> 0 < J < 0.05), ("≥ 0.15", J -> J >= 0.15))
+                sel = [keep(r["J"]) for r in recs]
+                count(sel) < 2 && continue
+                as, ps = a[sel], pr[sel]
+                r2 = sum(abs2, as .- ps) / sum(abs2, as)
+                cr = sum((as .- mean(as)) .* (ps .- mean(ps))) / sqrt(sum(abs2, as .- mean(as)) * sum(abs2, ps .- mean(ps)))
+                ratios = sort([x / y for (x, y) in zip(as, ps) if y != 0])
+                dp = sort([abs(q.gradient[mode]) for (q, k) in zip(pg, sel) if k])
+                println(io, "| $label | $jl | $mname | $(count(sel)) | $(pfmt(dp[cld(length(dp), 2)]; d = 3)) | $(pfmt(r2; d = 3)) | $(pfmt(cr; d = 3)) | ",
+                        "$(isempty(ratios) ? "–" : pfmt(ratios[cld(length(ratios), 2)]; d = 3)) |")
+            end
         end
     end
     # the first active direction of ln J against the direction in u that moves the vacuum peak
     println(io, "\nThe angle between the first active direction W₁ and the direction ∇ᵤx_peak that moves the vacuum peak (degrees; the median over the samples' ∇ᵤx_peak, and at the unaberrated pulse):\n")
-    println(io, "| points | of | median angle | at the unaberrated pulse |")
-    println(io, "|---|---|---|---|")
+    println(io, "| points | of | samples | median angle | at the unaberrated pulse |")
+    println(io, "|---|---|---|---|---|")
     peak_angle(w, x) = (d = unit_gradient(peak_gradient(x).gradient); acosd(min(1.0, abs(dot(w, d)) / norm(d))))
-    for (label, recs) in sets[1:2], lg in (false, true)
-        w = active_subspace(gradient_matrix(recs; log = lg)[1]).W[:, 1]
+    for (label, recs) in [sets[1:2]; ("optimizer points with J ≥ 0.15", filter(r -> r["J"] >= 0.15, paths))], lg in (false, true)
+        G = gradient_matrix(recs; log = lg)[1]
+        w = active_subspace(G).W[:, 1]
         an = sort([peak_angle(w, r["free"]) for r in recs])
-        println(io, "| $label | $(lg ? "ln J" : "J") | $(pfmt(an[cld(length(an), 2)]; d = 3)) | $(pfmt(peak_angle(w, collect(PCASE.x0)); d = 3)) |")
+        println(io, "| $label | $(lg ? "ln J" : "J") | $(size(G, 1)) | $(pfmt(an[cld(length(an), 2)]; d = 3)) | $(pfmt(peak_angle(w, collect(PCASE.x0)); d = 3)) |")
     end
     lim = maximum(abs, vcat((side["focus"][l]["P₄"]["actual"] for l in keys(side["focus"]))...))
     lines!(axf, [-lim, lim], [-lim, lim]; color = :black, linestyle = :dot)
@@ -197,12 +205,12 @@ function screen_report(out, optdir, sobdir, phdir)
     fig2 = Figure(; size = (1500, 460))
     ax1 = Axis(fig2[1, 1]; xlabel = "carrier phase φ (rad)", ylabel = "J", title = "J over the carrier phase (curves: trigonometric interpolant)")
     ax2 = Axis(fig2[1, 2]; xlabel = "carrier phase φ (rad)", ylabel = "J / mean_φ J(reference)", title = "gain over the unaberrated pulse's phase mean")
-    ax3 = Axis(fig2[1, 3]; xlabel = "carrier phase φ (rad)", ylabel = "largest projected gradient in z", yscale = log10, title = "is the optimum still one? (dotted: WP-087's pgtol)")
+    ax3 = Axis(fig2[1, 3]; xlabel = "carrier phase φ (rad)", ylabel = "dark-current weight", title = "dark current over the carrier phase (not in J)")
     ψ = range(0, 2π; length = 241)
     side2 = Dict{String,Any}("phases" => phase_grid(nphase), "points" => Dict{String,Any}())
     println(io, "Carrier phase, $nphase phases 2πk/$nphase, Float$(pm["float"]) at ppl $(pm["ppl"]), ny $(pm["ny"]), $(pm["backend"]):\n")
-    println(io, "| point | x | J(φ = 0) | WP-087's J | mean_φ J | min_φ J | max_φ J | mean / reference mean | min / reference max | max |dJ/dφ dual − interpolant| / max |dJ/dφ| | largest projected gradient over φ (z) |")
-    println(io, "|---|---|---|---|---|---|---|---|---|---|---|")
+    println(io, "| point | x | J(φ = 0) | WP-087's J | mean_φ J | min_φ J | max_φ J | mean / reference mean | min / reference max | dark-current weight over φ |")
+    println(io, "|---|---|---|---|---|---|---|---|---|---|")
     for (k, n) in enumerate(pnames)
         s = sums[n]
         x = n == "reference" ? collect(PCASE.x0) : collect(Float64, results[n]["free"])
@@ -211,16 +219,13 @@ function screen_report(out, optdir, sobdir, phdir)
         lines!(ax1, collect(ψ), trig_interp(s.J, ψ); color = c)
         scatter!(ax2, s.φ, s.J ./ ref.mean; color = c)
         pg = [projected_gradient(x, g) for g in s.gradient]
-        scatterlines!(ax3, s.φ, max.(pg, 1e-12); color = c)
+        scatterlines!(ax3, s.φ, s.dark; color = c)
         side2["points"][n] = Dict{String,Any}("x" => x, "J" => s.J, "dJdphi" => s.dJ, "dinterp" => s.dinterp, "gradient" => s.gradient, "projected" => pg, "dark_weight" => s.dark)
         st = get(stored, point_key(x), nothing)
         println(io, "| $n | $(fmtv(x; d = 4)) | $(pfmt(s.J[1])) | $(st === nothing ? "–" : pfmt(st["J"])) | $(pfmt(s.mean)) | $(pfmt(s.min)) | $(pfmt(s.max)) | ",
-                "$(pfmt(s.mean / ref.mean; d = 3)) | $(pfmt(s.min / ref.max; d = 3)) | $(pfmt(maximum(abs, s.dJ .- s.dinterp) / maximum(abs, s.dJ); d = 2)) | $(pfmt(maximum(pg); d = 3)) |")
+                "$(pfmt(s.mean / ref.mean; d = 3)) | $(pfmt(s.min / ref.max; d = 3)) | $(pfmt(minimum(s.dark); d = 2)) to $(pfmt(maximum(s.dark); d = 2)) |")
     end
     axislegend(ax1; position = :lt)
-    # the pgtol of WP-087's run, 2⁻⁶ of the reference's largest gradient component in z
-    rp = stored[point_key(collect(PCASE.x0))]
-    hlines!(ax3, [2.0^-6 * maximum(abs, rp["gradient"] .* PULSE_BOX.scale)]; color = :gray, linestyle = :dot)
     save_plot(out, "screen_phase", fig2, side2)
     # the mirror: at P₃ = 0 J has the period π in φ
     if iseven(nphase)
