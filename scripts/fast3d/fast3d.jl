@@ -3,6 +3,7 @@
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl run <cpu|cuda> <tag> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl check                      # CPU, the variants against the module's step!
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl plot <run dir>              # figures with their sidecars
+#   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl summary <summary.json> <out>  # the sizes figure of a summary
 #
 # The case is WP-090's `uniform` plasma (scripts/bench3d/cases/gpu-3d.toml): electrons on a quiet
 # lattice in a periodic cube of λ₀/32 cells, 0.072 n_c, v_th = 0.05 c per component, Δt at 0.95 of
@@ -41,6 +42,7 @@ const CMD = isempty(ARGS) ? "check" : ARGS[1]
 if CMD == "run" && length(ARGS) >= 2 && ARGS[2] == "cuda"
     @eval using CUDACore: CUDACore, CUDABackend
 end
+CMD in ("plot", "summary") && @eval using CairoMakie   # at top level, so the plots below see its names
 
 # --- the case -------------------------------------------------------------------------------------
 
@@ -339,28 +341,59 @@ end
 # --- plot -----------------------------------------------------------------------------------------
 
 function plot_run(dir)
-    @eval using CairoMakie
     R = JSON.parsefile(joinpath(dir, "results.json"))
     res = R["results"]
     sizes = unique(r["cells"][1] for r in res)
     variants = unique(r["variant"] for r in res)
-    fig = Base.invokelatest(Figure; size = (420 * length(sizes), 360))
+    fig = Figure(; size = (420 * length(sizes), 360))
     side = Dict{String,Any}("meta" => R["meta"], "series" => Any[])
     for (j, c) in enumerate(sizes)
-        ax = Base.invokelatest(Axis, fig[1, j]; title = "$(c)³, $(join(R["meta"]["ppc"], '×')) per cell", xlabel = "step",
+        ax = Axis(fig[1, j]; title = "$(c)³, $(join(R["meta"]["ppc"], '×')) per cell", xlabel = "step",
                                ylabel = j == 1 ? "ns per particle-step" : "")
         for v in variants
             r = only(filter(r -> r["cells"][1] == c && r["variant"] == v, res))
             ks = [m[1] for m in r["marks"][2:end]]
             y = 1e6 .* r["ms_per_step_blocks"] ./ r["particles"]
-            Base.invokelatest(lines!, ax, ks, y; label = v)
+            lines!(ax, ks, y; label = v)
             push!(side["series"], Dict("cells" => c, "variant" => v, "step" => ks, "ns_per_particle_step" => y))
         end
-        j == length(sizes) && Base.invokelatest(axislegend, ax; position = :lt, labelsize = 10)
+        j == length(sizes) && axislegend(ax; position = :lt, labelsize = 10)
     end
-    Base.invokelatest(save, joinpath(dir, "trajectory.png"), fig)
+    save(joinpath(dir, "trajectory.png"), fig)
     open(io -> JSON.print(io, side, 2), joinpath(dir, "trajectory.json"), "w")
     println("wrote $(joinpath(dir, "trajectory.png"))")
+end
+
+"""
+    plot_summary(json, out)
+
+The figure of a summary file (ms per step of the first and last block per size and variant, as
+/mnt/project-files/fast3d/summary-5090.json holds them): ns per particle-step against the cells per
+side, one panel per lattice, as `out`.png with `out`.json.
+"""
+function plot_summary(file, out)
+    S = JSON.parsefile(file)
+    keys_ = filter(k -> k != "source", collect(keys(S)))
+    sort!(keys_; by = k -> -parse(Int, k[2:end]))
+    fig = Figure(; size = (1000, 380))
+    side = Dict{String,Any}("source" => S["source"], "panels" => Any[])
+    for (j, k) in enumerate(keys_)
+        P = S[k]
+        ax = Axis(fig[1, j]; title = "$(k[2:end]) particle$(k == "p1" ? "" : "s") per cell, last block", xlabel = "cells per side",
+                  ylabel = j == 1 ? "ns per particle-step" : "", xticks = P["cells"])
+        panel = Dict{String,Any}("ppc" => k, "cells" => P["cells"], "series" => Dict{String,Any}())
+        for v in ("reference", "fast", "fast-nz", "fast-sort50", "fast-sort10", "fast-nz-sort10")
+            y = 1e6 .* Float64.(P["last"][v]) ./ P["particles"]
+            scatterlines!(ax, P["cells"], y; label = v, linestyle = v == "reference" ? :dash : :solid)
+            panel["series"][v] = y
+        end
+        ylims!(ax, 0, nothing)
+        push!(side["panels"], panel)
+    end
+    Legend(fig[1, length(keys_) + 1], content(fig[1, 1]); labelsize = 11)
+    save(out * ".png", fig)
+    open(io -> JSON.print(io, side, 2), out * ".json", "w")
+    println("wrote $out.png")
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
@@ -370,6 +403,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
         run_sweep(ARGS[2], ARGS[3], parse_kv(ARGS[4:end]))
     elseif CMD == "plot"
         plot_run(ARGS[2])
+    elseif CMD == "summary"
+        plot_summary(ARGS[2], ARGS[3])
     else
         error("fast3d.jl: run, check or plot")
     end
