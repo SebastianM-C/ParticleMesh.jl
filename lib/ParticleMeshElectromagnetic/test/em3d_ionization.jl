@@ -1,5 +1,5 @@
 # WP-075: the field ionization of the 3D step, T-1040 to T-1048 (T-1049 is their rerun on CUDA, in
-# gpu.jl); the charge diagnostics between steps, T-1371 (#534; its CUDA rerun T-1372). The dopant
+# gpu.jl); the charge diagnostics between steps, T-1401 (#534; its CUDA rerun T-1402). The dopant
 # of WP-059 and WP-063 is one method over N: the atoms are the lattice of
 # `ppc` points per cell across the transverse cells of its `rows`, in the engine's sorted order, the
 # rates are each level's law in the field gathered at the atom, the births write into the slots
@@ -517,7 +517,7 @@ end
     end
 end
 
-# --- T-1371 ---------------------------------------------------------------------------------
+# --- T-1401 ---------------------------------------------------------------------------------
 
 # A diagnostic between two steps leaves the run's bits alone (A4, #534). The charge diagnostics sort
 # the particles for their Reference deposit; the step's own sort comes before the open faces retire
@@ -565,7 +565,7 @@ function sort_and_leave!(st)
     return nothing
 end
 
-function body_T1371(be)
+function body_T1401(be)
     for T in TYPES
         ref = diagnosed_window_3d(T; be)
         lost = ionization_lost(ref)
@@ -581,8 +581,8 @@ function body_T1371(be)
     end
 end
 
-@testset "T-1371 window_charge! and ionization_charge! between steps leave the run's bits alone: the 3D window open along y and z with a dopant whose births fill the electrons' buffer keeps every evolved bit, the histories and the lost births with the diagnostics after every step and every 7th [A4]" begin
-    body_T1371(CPU())
+@testset "T-1401 window_charge! and ionization_charge! between steps leave the run's bits alone: the 3D window open along y and z with a dopant whose births fill the electrons' buffer keeps every evolved bit, the histories and the lost births with the diagnostics after every step and every 7th [A4]" begin
+    body_T1401(CPU())
 end
 
 # --- T-1046 ---------------------------------------------------------------------------------

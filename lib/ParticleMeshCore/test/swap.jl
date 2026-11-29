@@ -1,6 +1,6 @@
 # WP-041, the sort's gather into the workspace's spare arrays, swapped with the species' own
 # (`Workspace(; swap = true)`, the default): T-920 to T-924; a sort taken back
-# (`with_sorted_by_cell`, #534): T-1370. Uses resort.jl's helpers.
+# (`with_sorted_by_cell`, #534): T-1400. Uses resort.jl's helpers.
 
 "A species over the arrays of `s` that it does not own (the copy-back form), as a state view builds one."
 borrowed(s::Species) = Species(s.cell, s.offset, s.u, s.w, s.status, s.count, s.q, s.m, s.extras)
@@ -209,7 +209,7 @@ end
 same_state(x, y) = all(map(same_bits, x.arrays, y.arrays)) && x.count == y.count && x.start == y.start && x.stop == y.stop &&
                    (x.note === y.note || (x.note[1] == y.note[1] && x.note[2] == y.note[2] && x.note[3] === y.note[3]))
 
-@testset "T-1370 with_sorted_by_cell gives f the sorted species and puts every array, the count, the segments and the order of the last sort back (or that there is none), so the next sort has the bits of a run without it, owned, borrowed, with and without the spare set and append, at N = 1, 2, 3 [A4]" begin
+@testset "T-1400 with_sorted_by_cell gives f the sorted species and puts every array, the count, the segments and the order of the last sort back (or that there is none), so the next sort has the bits of a run without it, owned, borrowed, with and without the spare set and append, at N = 1, 2, 3 [A4]" begin
     for T in TYPES, n in ((7,), (16, 12), (5, 4, 4)), swap in (true, false), append in (nothing, 23), own in (true, false),
         forget in (append === nothing ? (false,) : (false, true))
         N = length(n)
