@@ -71,7 +71,7 @@ param_number(text, key) = parse(Float64, match(Regex("\\b$key = ([-0-9.e]+)"), t
         @test "pm-c128-p8-fast" in names && "picongpu-c256-p4" in names && "pm-lwfa-plasma-reference" in names && "picongpu-lwfa-plasma" in names
         # the two-rank entry is PIConGPU's alone, two ranks on the one GPU split along y
         @test "picongpu-c128-p8-r2" in names && !any(n -> startswith(n, "pm-c128-p8-r2"), names)
-        @test occursin("mpiexec -n 2 setup/bin/picongpu -d 1 2 1 -g 128 128 128", read(joinpath(root, "picongpu-c128-p8-r2", "run.sh"), String))
+        @test occursin("mpiexec -n 2 setup/bin/picongpu -d 1 2 1 -r 2 -g 128 128 128", read(joinpath(root, "picongpu-c128-p8-r2", "run.sh"), String))
         lw = read(joinpath(root, "picongpu-lwfa-plasma", "arguments.txt"), String)
         @test occursin("--e_macroParticlesCount.period 85", lw) && occursin("--eb_macroParticlesCount.period 85", lw)
         @test !occursin("eb_macroParticlesCount", read(joinpath(root, "picongpu-lwfa-plasma-nodopant", "arguments.txt"), String))
@@ -116,6 +116,8 @@ end
     @test count("--fields_energy.period", b) == 1 && !occursin("macroParticlesCount", b)
     bc = picongpu_bench_lwfa_arguments(a, d.steps; count_every = 85, species = ("e", "eb"))
     @test bc == b * " --e_macroParticlesCount.period 85 --eb_macroParticlesCount.period 85"
+    be = picongpu_bench_lwfa_arguments(a, d.steps; energy_every = 5)
+    @test occursin("--fields_energy.period 5", be) && count("--fields_energy.period", be) == 1 && replace(be, "period 5" => "period $(d.steps)") == b
     for keep in ("-d 1 2 1", "-r 2", "-g 128 1104 128", "-s $(d.steps)", "--periodic 0 0 0", "-m", "--windowMovePoint", "--fieldAbsorber pml",
                  "--currentInterpolation none", "--autoAdjustGrid 0")
         @test occursin(keep, b)
@@ -281,5 +283,12 @@ ParticleMeshElectromagnetic.step!(st::CountingState, p, k::Integer) = (push!(st.
         @test r["steady"]["ns_per_cell_step"] ≈ 1e9 * (40 / 935) / (1104 * 128 * 128)
         @test r["check"]["energy_end"]["WE"] ≈ 9 && r["check"]["energy_end"]["WB"] ≈ 1
         @test r["ranks"] == 2 && r["init_seconds"] == 3.0 && r["loop_seconds"] == 71.0 && r["entry"] == "plasma"
+        @test r["check"]["first_nonfinite_step"] === nothing && r["check"]["fields_energy"] == [[0, 0.0], [1704, 10.0]]
+        # fields that blew up: PIConGPU prints nan, the reader keeps the timing and says from which energy row
+        write(joinpath(dir, "fields_energy.dat"), "#step total Bx By Bz Ex Ey Ez\n0 0 0 0 0 0 0 0\n850 $(10J) $(J) 0 0 $(2J) $(7J) 0\n1700 nan nan nan nan nan nan nan\n")
+        r = read_picongpu_bench(dir)
+        @test r["check"]["first_nonfinite_step"] == 1700 && r["check"]["fields_energy"][3] == [1700, nothing] && r["check"]["energy_end"] === nothing
+        t = JSON.parsefile(joinpath(dir, "timing.json"))
+        @test t["steady"]["seconds_per_step"] ≈ 40 / 935 && t["check"]["fields_energy"][2][2] ≈ 10 && t["check"]["fields_energy"][3][2] === nothing
     end
 end

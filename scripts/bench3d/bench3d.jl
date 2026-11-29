@@ -493,8 +493,8 @@ function picongpu_uniform_param_files(u)
     return f
 end
 
-"The command line of a `uniform` entry: `ranks` devices along y (on the one GPU), the grid, periodic on all sides, no current filter, the energies at step 0 and the last."
-picongpu_uniform_arguments(u) = join(["-d 1 $(u.ranks) 1", "-g $(u.cells[1]) $(u.cells[2]) $(u.cells[3])", "-s $(u.steps)", "--periodic 1 1 1",
+"The command line of a `uniform` entry: `ranks` devices along y on the one GPU (`-r`, so each rank takes its share of the card's memory), the grid, periodic on all sides, no current filter, the energies at step 0 and the last."
+picongpu_uniform_arguments(u) = join(["-d 1 $(u.ranks) 1", "-r $(u.ranks)", "-g $(u.cells[1]) $(u.cells[2]) $(u.cells[3])", "-s $(u.steps)", "--periodic 1 1 1",
                                       "--currentInterpolation none", "--fields_energy.period $(u.steps)",
                                       "--e_energy.period $(u.steps)", "--e_energy.filter all"], " ")
 
@@ -502,10 +502,10 @@ picongpu_uniform_arguments(u) = join(["-d 1 $(u.ranks) 1", "-g $(u.cells[1]) $(u
     picongpu_bench_lwfa_arguments(args, steps) -> String
 
 WP-082's PIConGPU command line without its outputs: the openPMD dumps and the energy histogram
-dropped, the field energies at step 0 and the last, with `count_every` the macro-particle counters
+dropped, the field energies at step 0 and the last (every `energy_every` steps, a diagnostic run's choice), with `count_every` the macro-particle counters
 of `species` at that period; the rest (the grid, the ranks, the window, the absorber) unchanged.
 """
-function picongpu_bench_lwfa_arguments(args, steps; count_every = nothing, species = (PIC_SPECIES,))
+function picongpu_bench_lwfa_arguments(args, steps; count_every = nothing, species = (PIC_SPECIES,), energy_every = steps)
     w = split(args)
     out, i = String[], 1
     while i <= length(w)
@@ -515,7 +515,7 @@ function picongpu_bench_lwfa_arguments(args, steps; count_every = nothing, speci
             push!(out, w[i]); i += 1
         end
     end
-    push!(out, "--fields_energy.period", string(steps))
+    push!(out, "--fields_energy.period", string(energy_every))
     count_every === nothing || foreach(sp -> push!(out, "--$(sp)_macroParticlesCount.period", string(count_every)), species)
     return join(out, " ")
 end
@@ -615,6 +615,9 @@ function picongpu_counts(dir)
     return sort([(k, c + get(b, k, 0)) for (k, c) in e])
 end
 
+"x, or nothing where PIConGPU printed `nan` or `inf` (JSON has no NaN; a run whose fields blew up keeps its timing, and `check` says where)."
+finite_or_nothing(x) = isfinite(x) ? x : nothing
+
 "The compile seconds from container.txt's compile stamps, or nothing."
 function container_seconds(dir, a, b)
     f = joinpath(dir, "container.txt")
@@ -644,7 +647,7 @@ function read_picongpu_bench(dir)
         F, K = read_pic_dat(joinpath(dir, "fields_energy.dat")), read_pic_dat(joinpath(dir, "e_energy_all.dat"))
         energy(k) = (i = findfirst(r -> Int(r[1]) == k, F); j = findfirst(r -> Int(r[1]) == k, K);
                      i === nothing || j === nothing ? nothing :
-                     Dict{String,Any}("WE" => sum(F[i][6:8]) / J, "WB" => sum(F[i][3:5]) / J,
+                     Dict{String,Any}("WE" => finite_or_nothing(sum(F[i][6:8]) / J), "WB" => finite_or_nothing(sum(F[i][3:5]) / J),
                                       # E_Joule is the exact Σ γmc² (Ekin_Joule is p²/2m below γ = 1.005, scripts/crosscode/read.jl)
                                       "K" => K[j][3] / J - rest))
         merge!(out, Dict{String,Any}("entry" => u.name, "cells" => collect(u.cells), "ppc" => collect(u.ppc), "particles" => u.particles,
@@ -667,7 +670,9 @@ function read_picongpu_bench(dir)
             "steady" => Dict("seconds_per_step" => s.seconds, "from" => s.from, "to" => s.to, "ns_per_cell_step" => 1e9 * s.seconds / ncell,
                              "mean_particles" => np, "ns_per_particle_step" => np === nothing ? nothing : 1e9 * s.seconds / np),
             "check" => Dict{String,Any}("energy_end" => (i = findfirst(r -> Int(r[1]) == d.steps, F);
-                                         i === nothing ? nothing : Dict("WE" => sum(F[i][6:8]) / J, "WB" => sum(F[i][3:5]) / J)))))
+                                         i === nothing ? nothing : Dict("WE" => finite_or_nothing(sum(F[i][6:8]) / J), "WB" => finite_or_nothing(sum(F[i][3:5]) / J))),
+                                        "fields_energy" => [[Int(r[1]), finite_or_nothing(r[2] / J)] for r in F],
+                                        "first_nonfinite_step" => (i = findfirst(r -> !all(isfinite, r[2:end]), F); i === nothing ? nothing : Int(F[i][1])))))
     end
     vf = joinpath(dir, "versions.toml")
     isfile(vf) && (out["versions"] = TOML.parsefile(vf))
@@ -720,7 +725,7 @@ function prepare_bench(case_path, tag)
                                                 "generator" => "scripts/bench3d/bench3d.jl"))
         push!(names, name)
     end
-    for e in case["uniform"]
+    for e in get(case, "uniform", [])
         u = uniform_entry(case, e)
         base = Dict{String,Any}(k => v for (k, v) in e)
         base["kind"] = "uniform"
@@ -744,8 +749,9 @@ function prepare_bench(case_path, tag)
             lab = picongpu_ion_lab(lcase)
             p = picongpu_parameters(lab; plasma = kind != "vacuum", precision = Lw["float"])
             files = picongpu_ion_param_files(lcase; kind, seed = 1, precision = Lw["float"])
-            args = picongpu_bench_lwfa_arguments(picongpu_ion_arguments(lcase, p), d.steps; count_every = Int(Lw["block"]),
-                                                 species = kind == "plasma" ? (PIC_SPECIES, PIC_BORN) : (PIC_SPECIES,))
+            args = picongpu_bench_lwfa_arguments(picongpu_ion_arguments(lcase, p), d.steps; count_every = kind == "vacuum" ? nothing : Int(Lw["block"]),
+                                                 species = kind == "plasma" ? (PIC_SPECIES, PIC_BORN) : (PIC_SPECIES,),
+                                                 energy_every = Int(get(Lw, "energy_every", d.steps)))
             # no particle dump, so WP-082's shadowed WriteSpecies.hpp (picongpu.jl) is not needed
             make("picongpu-lwfa-$kind", "PIConGPU 0.8.0", merge(common, Dict{String,Any}("ranks" => p.layout.devices)); kind, case_file = lcase_path,
                  pic = (; files, build = picongpu_build_script(), run = picongpu_bench_run_script(args; ranks = p.layout.devices), args))
