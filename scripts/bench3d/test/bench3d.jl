@@ -76,7 +76,7 @@ param_number(text, key) = parse(Float64, match(Regex("\\b$key = ([-0-9.e]+)"), t
         @test occursin("--e_macroParticlesCount.period 85", lw) && occursin("--eb_macroParticlesCount.period 85", lw)
         @test !occursin("eb_macroParticlesCount", read(joinpath(root, "picongpu-lwfa-plasma-nodopant", "arguments.txt"), String))
         run_sh = read(joinpath(root, "picongpu-c128-p1", "run.sh"), String)
-        @test occursin("mpiexec -n 1 setup/bin/picongpu -d 1 1 1 -g 128 128 128", run_sh) && occursin("PIC_SEED=1", run_sh)
+        @test occursin("mpiexec -n 1 setup/bin/picongpu -d 1 1 1 -r 1 -g 128 128 128", run_sh) && occursin("PIC_SEED=1", run_sh)
         @test occursin("pic-build", read(joinpath(root, "picongpu-c128-p1", "build.sh"), String)) && !occursin("pic-build", run_sh)
         @test TOML.parsefile(joinpath(root, "pm-c128-p8-f64-reference", "entry.toml"))["float"] == "Float64"
         lroot = joinpath(root, "picongpu-lwfa-plasma")
