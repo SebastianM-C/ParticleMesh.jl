@@ -1,0 +1,14 @@
+window_first_step = 1099
+particles_alive = 553901
+cells = [448, 256]
+nsteps = 1799
+eltype = "f32"
+seconds_per_step = 0.00492676915
+gpu = "NVIDIA GeForce RTX 5090"
+window_steps = 2
+first_timed_step = 1079
+timed_steps = 20
+case = "2d"
+
+[keys]
+steps = "2"
