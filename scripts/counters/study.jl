@@ -58,7 +58,9 @@ function tool_info()
 end
 
 "Run the two collections of one cell into `<dir>/<name>/`; their logs go to `<name>/<kind>.log`."
-function collect_cell(dir, (name, (case, eltype, keys)); kinds = ("time", "detail"), timeout_s = case == "3d" ? 10_800 : 3_600)
+function collect_cell(dir, cell; kinds = ("time", "detail"), timeout_s = nothing)
+    name, (case, eltype, keys) = cell
+    timeout_s = something(timeout_s, case == "3d" ? 10_800 : 3_600)
     cdir = mkpath(joinpath(dir, name))
     for kind in kinds
         info = joinpath(cdir, "workload-$kind.toml")
