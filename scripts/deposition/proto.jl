@@ -83,20 +83,12 @@ end
 
 # --- one particle's flux, scattered into a sink --------------------------------------------------
 
-@inline old_cell_3d(s, i) = @inbounds (s.extras.old_cell_1[i], s.extras.old_cell_2[i], s.extras.old_cell_3[i])
-@inline old_offset_3d(s, i) = @inbounds (s.extras.old_offset_1[i], s.extras.old_offset_2[i], s.extras.old_offset_3[i])
-
-"The extras a 3D flux deposition reads the old position from (the engine's `flux_extras` stops at N = 2)."
-flux_extras_3d(::Type{T}) where {T} = (old_cell_1 = Int32, old_cell_2 = Int32, old_cell_3 = Int32,
-                                       old_offset_1 = T, old_offset_2 = T, old_offset_3 = T)
-
-# N = 2: the engine's stencil (flux2d.jl) with each axis scaled once: Jx = p₁ ⊗ A₂,
+# N = 2: the engine's stencil (`flux_stencil`) with each axis scaled once: Jx = p₁ ⊗ A₂,
 # Jy = A₁ ⊗ p₂, Jz = (qz·A₁) ⊗ A₂ + (qz·ΔS₁/12) ⊗ ΔS₂, with p_d = -(q·w·sx_d)·prefix(ΔS_d).
 @inline function scatter!(sink, frame, s, i, shape, st::NTuple{2,PMC.Stagger}, n::NTuple{2,Int32}, sx, quantity_z)
     c = PMC.particle_cell(s, i, Val(2))
     δ = PMC.particle_offset(s, i, Val(2))
-    c0 = PMC.old_cell_2d(s, i)
-    δ0 = PMC.old_offset_2d(s, i)
+    c0, δ0 = PMC.old_position(s, i)
     f1, Wo1, Wn1 = axis_frame(frame, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     f2, Wo2, Wn2 = axis_frame(frame, shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     D1, D2 = map(-, Wn1, Wo1), map(-, Wn2, Wo2)
@@ -133,8 +125,7 @@ end
 @inline function scatter!(sink, frame, s, i, shape, st::NTuple{3,PMC.Stagger}, n::NTuple{3,Int32}, sx, ::Nothing)
     c = PMC.particle_cell(s, i, Val(3))
     δ = PMC.particle_offset(s, i, Val(3))
-    c0 = old_cell_3d(s, i)
-    δ0 = old_offset_3d(s, i)
+    c0, δ0 = PMC.old_position(s, i)
     f1, Wo1, Wn1 = axis_frame(frame, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     f2, Wo2, Wn2 = axis_frame(frame, shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     f3, Wo3, Wn3 = axis_frame(frame, shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3])
@@ -346,12 +337,20 @@ end
 
 # --- variants of the engine's per-cell patch (N = 2) ---------------------------------------------
 
+"The column-major outer product `f(a[k1], b[k2])` of two tuples, axis 1 fastest, with its length static."
+@inline outer(f::F, a::NTuple{M1,Any}, b::NTuple{M2,Any}) where {F,M1,M2} =
+    ntuple(k -> (@inline; @inline f(a[(k - 1) % M1 + 1], b[(k - 1) ÷ M1 + 1])), Val(M1 * M2))
+
+"`outer` over two pairs of tuples of equal length per axis: `f((a[1][k1], a[2][k1]), (b[1][k2], b[2][k2]))`."
+@inline outer2(f::F, a::NTuple{2,NTuple{M1,Any}}, b::NTuple{2,NTuple{M2,Any}}) where {F,M1,M2} =
+    ntuple(k -> (@inline; @inline f((a[1][(k - 1) % M1 + 1], a[2][(k - 1) % M1 + 1]),
+                                    (b[1][(k - 1) ÷ M1 + 1], b[2][(k - 1) ÷ M1 + 1]))), Val(M1 * M2))
+
 "The engine's stencil with each axis scaled once and no division by `T(12)` (issue 454)."
 @inline function factored_stencil(s, i, shape, st::NTuple{2,PMC.Stagger}, n::NTuple{2,Int32}, sx, quantity_z)
     c = PMC.particle_cell(s, i, Val(2))
     δ = PMC.particle_offset(s, i, Val(2))
-    c0 = PMC.old_cell_2d(s, i)
-    δ0 = PMC.old_offset_2d(s, i)
+    c0, δ0 = PMC.old_position(s, i)
     _, Wo1, Wn1 = PMC.flux_axis_weights(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     _, Wo2, Wn2 = PMC.flux_axis_weights(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     D1, D2 = map(-, Wn1, Wo1), map(-, Wn2, Wo2)
@@ -363,15 +362,16 @@ end
     qz = quantity_z(s, i)
     a1 = map(x -> qz * x, A1)
     d1 = map(x -> qz * x / 12, D1)
-    jx = PMC.outer((p, a) -> p * a, p1, A2)
-    jy = PMC.outer((a, p) -> a * p, A1, p2)
-    jz = PMC.outer2(((a, d), (b, e)) -> a * b + d * e, (a1, d1), (A2, D2))
+    jx = outer((p, a) -> p * a, p1, A2)
+    jy = outer((a, p) -> a * p, A1, p2)
+    jz = outer2(((a, d), (b, e)) -> a * b + d * e, (a1, d1), (A2, D2))
     return (jx, jy, jz)
 end
 
-@inline engine_stencil(s, i, shape, st, n, sx, quantity_z) = PMC.flux_stencil(s, i, shape, st, n, sx, quantity_z)[3]
+@inline engine_stencil(s, i, shape, st, n, sx, quantity_z) =
+    PMC.flux_stencil(s, i, shape, st, n, sx, (PMC.NoQuantity(), PMC.NoQuantity(), quantity_z))[3]
 
-# The engine's patch kernel (flux2d.jl) with the stencil as an argument.
+# A per-cell patch kernel in the engine's patch layout (all three components of a cell together), with the stencil as an argument.
 @kernel function patch_kernel!(patch, s, @Const(seg_start), @Const(seg_stop), stencil, shape, st, n::NTuple{2,Int32}, sx, quantity_z,
                                layout, ::Val{K}) where {K}
     L = Int32(@index(Global, Linear))
@@ -412,7 +412,7 @@ function deposit_patch!(J, s, stencil, shape, st, grid, ws, sx, quantity_z; work
     n = Int32.(grid.n)
     M = PMC.flux_widths(shape, st)
     r = map(x -> PMC.flux_reach(shape, x), st)
-    lo, hi = (r[1][1], r[2][1]), (r[1][2], r[2][2])
+    lo = (r[1][1], r[2][1])
     if stencil === :split
         for C in 1:3
             PMC.item_launcher(patch_component_kernel!, backend, workgroupsize)(ws.flux_patch, s, ws.seg_start, ws.seg_stop, Val(C), shape, st, n,
@@ -422,8 +422,10 @@ function deposit_patch!(J, s, stencil, shape, st, grid, ws, sx, quantity_z; work
         PMC.item_launcher(patch_kernel!, backend, workgroupsize)(ws.flux_patch, s, ws.seg_start, ws.seg_stop, stencil, shape, st, n, sx,
                                                                 quantity_z, ws.flux_layout, Val(prod(M)); ndrange = prod(n))
     end
-    PMC.launcher(PMC.flux_reduce_2d_kernel!, backend, workgroupsize)(J..., ws.flux_patch, ws.flux_layout, n, Int32(grid.g), lo, hi, Int32.(M);
-                                                                    ndrange = size(J[1]))
+    # the engine's reduction: the three components of the cell's frame, `prod(M)` values each
+    DS = ntuple(C -> (M, (C - 1) * prod(M)), 3)
+    PMC.launcher(PMC.flux_reduce_kernel!, backend, workgroupsize)(Tuple(J), ws.flux_patch, ws.flux_layout, n, Int32(grid.g), lo, Val(DS);
+                                                                 ndrange = size(J[1]))
     return J
 end
 
@@ -777,8 +779,7 @@ end
 @inline function axis_parts(s, i, shape, st::NTuple{3,PMC.Stagger}, n::NTuple{3,Int32})
     c = PMC.particle_cell(s, i, Val(3))
     δ = PMC.particle_offset(s, i, Val(3))
-    c0 = old_cell_3d(s, i)
-    δ0 = old_offset_3d(s, i)
+    c0, δ0 = PMC.old_position(s, i)
     _, Wo1, Wn1 = PMC.flux_axis_weights(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     _, Wo2, Wn2 = PMC.flux_axis_weights(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     _, Wo3, Wn3 = PMC.flux_axis_weights(shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3])

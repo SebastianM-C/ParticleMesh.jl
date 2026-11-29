@@ -157,11 +157,11 @@ end
         @test all(iszero, Jz3[1]) && all(iszero, Jz3[2])
         fold_guards!(Jz3[3], grid)
         g1 = PeriodicGrid(n[3], cellsize(grid)[3], g)
-        s1 = Species(backend, T, capacity(sz); q = sz.q, m = 1, extras = old_extras(T))
+        s1 = Species(backend, T, capacity(sz); q = sz.q, m = 1, extras = flux_extras(T, 1))
         copyto!(s1.cell[1], sz.cell[3]); copyto!(s1.offset[1], sz.offset[3])
-        copyto!(s1.extras.old_cell, sz.extras.old_cell_3); copyto!(s1.extras.old_offset, sz.extras.old_offset_3)
+        copyto!(s1.extras.old_cell_1, sz.extras.old_cell_3); copyto!(s1.extras.old_offset_1, sz.extras.old_offset_3)
         copyto!(s1.w, sz.w); copyto!(s1.status, sz.status); copyto!(s1.count, sz.count)
-        ws1 = Workspace(s1, g1)
+        ws1 = Workspace(s1, g1; flux = (shape, st[3]))
         effective_mode(mode, T) isa Reference && sort_by_cell!(s1, g1, ws1)
         J1 = (field(backend, T, g1), field(backend, T, g1), field(backend, T, g1))
         deposit_flux!(mode, J1..., s1, shape, st[3], g1, ws1; dt = T(1 // 4), quantity_y = ChargeWeight(), quantity_z = ChargeWeight())
@@ -238,6 +238,21 @@ function body_T944(be)
         end
         @test zeros_ok
         @test record!("T-944", T, worst, be) <= C
+    end
+    # moves of at most 10⁻⁶ cells, where Reference's roundoff tail past a particle's frame is far larger than the particle's
+    # own values (`tail_scale`)
+    for T in (Float32, Float64)
+        cR = continuity_case_3d(T, Reference(), Quadratic, NODES3; np = prod(N3F) * 8, seed = 11, be, maxstep = 1e-6)
+        cF = continuity_case_3d(T, Fast(), Quadratic, NODES3; np = prod(N3F) * 8, seed = 11, be, maxstep = 1e-6)
+        A = flux_abs_3d(cR.s, Quadratic, NODES3, cR.grid, cR.dt, CellBins())
+        foreach(a -> fold_guards!(a, cR.grid), (cR.Jx, cR.Jy, cR.Jz, cF.Jx, cF.Jy, cF.Jz, A...))
+        worst, zeros_ok = 0.0, true
+        for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)
+            A[d][a] == 0 && (zeros_ok &= JR[a] == 0 && JF[a] == 0; continue)
+            worst = max(worst, abs(JR[a] - JF[a]) / (eps(T) * A[d][a]))
+        end
+        @test zeros_ok
+        @test record!("T-944 small moves", T, worst, be) <= C
     end
 end
 

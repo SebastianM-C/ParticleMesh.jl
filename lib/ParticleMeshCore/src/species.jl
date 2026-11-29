@@ -103,7 +103,7 @@ end
     Species(backend, T, capacity; q, m, N = 1, extras = NamedTuple())
 
 An empty species (every slot free) of the given capacity. `extras` names the module's
-per-particle arrays and their element types, `(old_cell = Int32, old_offset = T)`; each is
+per-particle arrays and their element types, such as `flux_extras(T, N)`; each is
 allocated zeroed at capacity on `backend`. The species owns its arrays: a workspace built with
 `swap` (the default) sorts it into its spare arrays and swaps the two sets, so an array read
 from the species (`s.u[1]`) is the species' until its next sort, and is the workspace's scratch

@@ -75,15 +75,11 @@ function body_T991()
                 s.offset[k][1] = k == d ? x[k] + Δ : x[k]
             end
             old = ntuple(k -> k == d ? x[k] - Δ : x[k], N)
-            if N == 1
-                s.extras.old_cell[1], s.extras.old_offset[1] = c[1], old[1]
-            else
-                for k in 1:N
-                    getproperty(s.extras, Symbol("old_cell_$k"))[1] = c[k]
-                    getproperty(s.extras, Symbol("old_offset_$k"))[1] = old[k]
-                end
+            for k in 1:N
+                old_cells(s)[k][1] = c[k]
+                old_offsets(s)[k][1] = old[k]
             end
-            ws = N == 1 ? Workspace(s, grid) : Workspace(s, grid; flux = (shape, stρ))
+            ws = Workspace(s, grid; flux = (shape, stρ))
             J = ntuple(_ -> field(CPU(), T, grid), 3)
             kw = N == 1 ? (; quantity_y = NoTransverse(), quantity_z = NoTransverse()) : N == 2 ? (; quantity_z = NoTransverse()) : (;)
             deposit_flux!(Fast(), J..., s, shape, stρ, grid, ws; dt = T(1) / 4, kw...)
