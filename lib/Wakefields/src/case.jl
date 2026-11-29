@@ -232,8 +232,8 @@ The rate laws a case's dopant may name (WP-101), each building one level per ent
   hydrogen-like and helium-like ions (nitrogen's K shell, levels 6 and 7), and any other level
   is an `ArgumentError` when the problem is built.
 
-For N⁵⁺ in a vacuum pulse of a₀ = 1.7 to 2.2 at 0.8 µm, `"tong-lin"` releases within 5 % of what
-the MCTDHF rates of Lötstedt et al. release, `"adk"` 14 % to 2 % less (T-1361).
+For N⁵⁺ in a vacuum pulse of a₀ = 1.7 to 2.2 at 0.8 µm, `"tong-lin"` releases within 5.3 % of what
+the MCTDHF rates of Lötstedt et al. release, `"adk"` from 14 % less to 2 % more (T-1361).
 """
 const CASE_LAWS = ("adk", "tong-lin")
 

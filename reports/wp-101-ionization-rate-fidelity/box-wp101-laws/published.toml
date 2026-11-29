@@ -1,0 +1,137 @@
+branch = "runs/wp101-laws"
+commit = "3ec283def4a24d68a043ce5038dc0d2f415c74de"
+
+[[files]]
+path = "scripts/runs/wp101-laws/.keep"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/wp101-laws/jobs.json"
+bytes = 3030
+sha256 = "8bbd4b48586e324339998d39f2fd594822a3447767183e0739bc28f666529c1d"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-adk-compensated-grad.json"
+bytes = 2576
+sha256 = "2cf4bafb7a43e009c5839d9f58ca1e2395d071460aee54b0b224fb0dece0c9a6"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-adk-compensated.json"
+bytes = 72754
+sha256 = "e28853a22be0cb72d44e260aefab607d309838f531b33d5af800813833532362"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-adk_tl-compensated-grad.json"
+bytes = 2578
+sha256 = "474e3e7fcb1d49d73310ef467ddcece9bb6075e6364d61d9c94383498078e28f"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-adk_tl-compensated.json"
+bytes = 72757
+sha256 = "995758acdcaa247633e0008454478dd79af1beff422f0fdb0653da8454deb14b"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-tonglin-compensated-grad.json"
+bytes = 2584
+sha256 = "a96ba8415023406c60405c3516e731fb1adbd61c3258e10c39727f3097ef2905"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r16x1-tonglin-compensated.json"
+bytes = 72774
+sha256 = "d1e937d401a7f61933b818451a35bdc8f0c00b587c786513ca6c7ac1aaca26a4"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-adk-compensated-grad.json"
+bytes = 2598
+sha256 = "83b1a19299367eeb8dd486dcf054dda6e19cbb25a4d69f751bf1b2c8d7c9301b"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-adk-compensated.json"
+bytes = 80412
+sha256 = "83cd392ab785af4e58ab9cb712e697a55b735431cf2b3b5848e87bea68e3db08"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-adk_tl-compensated-grad.json"
+bytes = 2604
+sha256 = "ad13e911776dcb1c4f2de98e6f885f96e3ce61339ac4c6c3aa82fd0f8664c053"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-adk_tl-compensated.json"
+bytes = 80372
+sha256 = "267235e8acc4aaad9c390eff2b6504d0379efa1b685c30b51f5e7987bf92b3ee"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-tonglin-compensated-grad.json"
+bytes = 2600
+sha256 = "de9bbac787b9a637f544b59da0222a98ed01628e17afcdfb4919b87f492afccb"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r32x2-tonglin-compensated.json"
+bytes = 80431
+sha256 = "daa902a7c68c20383074a5927c2dddee554ed76e9a5d4d5a6663f412fac40f62"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-adk-compensated-grad.json"
+bytes = 2615
+sha256 = "4de145c0bb44ff94e218ed296fa78a99f8adda3a8903ca26a76a838046ca91e4"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-adk-compensated.json"
+bytes = 88723
+sha256 = "77e40976c7d56d28b399738274812520be571bd17c4a9666f0e8957d98162084"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-adk_tl-compensated-grad.json"
+bytes = 2606
+sha256 = "b0b12b8939a94631ec9b6df90dca8a180392fd296723cff185047688a32c6455"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-adk_tl-compensated.json"
+bytes = 88714
+sha256 = "d0266056a7e02d676a2e6dbc0e07870e0147aab277c97e97818fde1f11031acf"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-tonglin-compensated-grad.json"
+bytes = 2616
+sha256 = "3c54b8c6037cc7c982d1589f2b509ba851e1c9f803b02411b863dc2984a7675f"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r48x3-tonglin-compensated.json"
+bytes = 88760
+sha256 = "68d8a26b7a1c4659bf6bb427e739a76603718345ac6b9ee33c6384f899c21e7a"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-adk-compensated-grad.json"
+bytes = 2609
+sha256 = "6b4935c68fec30eb35dd846740574f6b58b6cfb1fff1dffde7817a2eb94d5408"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-adk-compensated.json"
+bytes = 95553
+sha256 = "9b07b3ea899d9903cf10532be9622b42f6aa0f83e3f394be33bd3bbaab9a0d77"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-adk_tl-compensated-grad.json"
+bytes = 2615
+sha256 = "84df9c261f004bd766285d7712e92cc5dd436ca00a9f8b40f496c8280e194683"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-adk_tl-compensated.json"
+bytes = 95541
+sha256 = "a306aea0ab2de6a93dd355e69d2a6a49175c6930a71397875d364daa1ebee136"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-tonglin-compensated-grad.json"
+bytes = 2624
+sha256 = "3e64c6f4e1f41b41347a3790ad644c25151e4637ceecc0187fb2f9d1899a54a6"
+
+[[files]]
+path = "scripts/runs/wp101-laws/laws-r64x4-tonglin-compensated.json"
+bytes = 95546
+sha256 = "7b75b62552564f616f5bc281183d7e11f52be16f9859c31b84f0b481c563cbb7"
+
+[[files]]
+path = "scripts/runs/wp101-laws/manifest.toml"
+bytes = 7838
+sha256 = "3858a6d1d13dcd99c15c9af2a2ec67a895b5ca13d71a9723dea57a07e92e951f"
