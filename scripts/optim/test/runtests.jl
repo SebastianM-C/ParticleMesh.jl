@@ -953,3 +953,6 @@ end
 
 # the grid, particle and pusher studies (WP-094), in modules of their own
 include(joinpath(@__DIR__, "..", "..", "resolution", "test", "resolution.jl"))
+
+# the screening of WP-087's 2D box and the carrier phase (WP-099)
+include(joinpath(@__DIR__, "pulse2d_screen.jl"))
