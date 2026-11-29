@@ -15,7 +15,8 @@
 # - `occupancy.png`: achieved and theoretical occupancy and the registers per thread of the
 #   same groups;
 #
-# and `tables.md`, one table per cell. The phase of a kernel group is a match on its name
+# `tables.md`, one table per cell, and `targets.md`, every group above 5 % of a cell's kernel time
+# ranked by its time per step, with the step's kernel time against its unprofiled time. The phase of a kernel group is a match on its name
 # (`PHASES`); a group no pattern matches is `other`.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 
@@ -28,11 +29,12 @@ const PHASES = [
     "field solve" => r"yee|curl|solve|faraday|ampere|update_[eb]|m4|field"i,
     "absorbers" => r"pml|absorb|damp|retire_open"i,
     "window" => r"window|shift|retire|refill|inject"i,
+    "guards" => r"guard"i,
     "ionization" => r"ioniz|adk|birth|born"i,
 ]
 phase_of(group) = something(findfirst(p -> occursin(last(p), group), PHASES) |> i -> i === nothing ? nothing : first(PHASES[i]), "other")
 const PHASE_NAMES = [first.(PHASES); "other"]
-const PHASE_COLORS = Dict(zip(PHASE_NAMES, Makie.wong_colors()[[1, 2, 3, 4, 5, 6, 7]] |> c -> [c; Makie.RGBf(0.35, 0.35, 0.35); Makie.RGBf(0.7, 0.7, 0.7)]))
+const PHASE_COLORS = Dict(zip(PHASE_NAMES, Makie.wong_colors()[[1, 2, 3, 4, 5, 6, 7]] |> c -> [c; Makie.RGBf(0.35, 0.35, 0.35); Makie.RGBf(0.55, 0.45, 0.65); Makie.RGBf(0.7, 0.7, 0.7)]))
 const LIMITERS = ["memory_bound", "compute_bound", "latency_bound", "occupancy_limited", "mixed", "unknown"]
 const LIMITER_COLORS = Dict(zip(LIMITERS, [Makie.wong_colors()[1], Makie.wong_colors()[6], Makie.wong_colors()[2], Makie.wong_colors()[4],
                                            Makie.wong_colors()[3], Makie.RGBf(0.6, 0.6, 0.6)]))
@@ -163,6 +165,23 @@ function occupancy_figure(cells)
     return fig, side
 end
 
+"The fraction of a group's executed instructions that load from or store to local memory (register spills and stack arrays)."
+local_fraction(r) = (raw(r, "smsp__sass_inst_executed_op_local_ld.sum") + raw(r, "smsp__sass_inst_executed_op_local_st.sum")) / raw(r, "smsp__inst_executed.sum")
+"DRAM bytes read and written per dispatch, from the detail collection (caches flushed before each replay)."
+dram_bytes(r) = raw(r, "dram__bytes_op_read.sum") + raw(r, "dram__bytes_op_write.sum")
+"The window's steps of a cell, from its workload record."
+window_steps(d) = get(get(get(d, "workload", Dict()), "time", Dict()), "window_steps", NaN)
+
+"Kernel time per step (the `time` collection) against the unprofiled step, and dispatches per step."
+function step_summary(d)
+    w = get(get(d, "workload", Dict()), "time", Dict())
+    ns = window_steps(d)
+    kt = d["total_time_s_unflushed"] / ns
+    wall = get(w, "seconds_per_step", NaN)
+    nd = sum(r -> something(r["dispatches_time"], 0), d["rows"]) / ns
+    return (; kernel_s = kt, wall_s = wall, dispatches = nd, alive = get(w, "particles_alive", NaN))
+end
+
 pct(x) = isfinite(x) ? string(round(100x; digits = 1)) : "–"
 fmt(x; d = 2) = isfinite(x) ? string(round(x; digits = d)) : "–"
 
@@ -172,20 +191,55 @@ function tables(cells)
     for (label, cell, rows, d) in cells
         w = get(get(d, "workload", Dict()), "time", Dict())
         println(io, "### $label $cell\n")
+        sm = step_summary(d)
         isempty(w) || println(io, "Cells ", join(get(w, "cells", []), " × "), ", ", get(w, "particles_alive", "?"), " particles alive, ",
                               fmt(1e3 * get(w, "seconds_per_step", NaN)), " ms per step unprofiled, window at step ", get(w, "window_first_step", "?"),
-                              " of ", get(w, "nsteps", "?"), ".\n")
-        println(io, "| kernel group | phase | share % | SM % | memory % | DRAM % | L1 hit % | L2 hit % | occupancy achieved / theoretical % | registers | top stalls (cycles per issue) | limiter |")
-        println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|")
+                              " of ", get(w, "nsteps", "?"), "; kernel time ", fmt(1e3 * sm.kernel_s), " ms per step (",
+                              pct(sm.kernel_s / sm.wall_s), " % of the unprofiled step) in ", fmt(sm.dispatches; d = 1), " dispatches per step.\n")
+        println(io, "| kernel group | phase | share % | SM % | memory % | DRAM % | L1 hit % | L2 hit % | occupancy achieved / theoretical % | registers | local-memory instructions % | DRAM MB per dispatch | top stalls (cycles per issue) | limiter |")
+        println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
         for r in top_rows(rows; n = 25, cover = 0.95)
             st = join(["$(s["reason"]) $(fmt(s["cycles_per_issue"]; d = 1))" for s in r["top_stalls"]], ", ")
             println(io, "| ", r["group"], " | ", phase_of(r["group"]), " | ", pct(share(r)), " | ", pct(num(get(r, "nvidia_sm_throughput", nothing))),
                     " | ", pct(num(get(r, "nvidia_memory_throughput", nothing))), " | ", pct(num(get(r, "nvidia_dram_throughput", nothing))),
                     " | ", fmt(raw(r, "l1tex__t_sector_hit_rate.pct"); d = 1), " | ", fmt(raw(r, "lts__t_sector_hit_rate.pct"); d = 1),
                     " | ", pct(num(get(r, "nvidia_active_occupancy", nothing))), " / ", pct(num(get(r, "nvidia_theoretical_occupancy", nothing))),
-                    " | ", something(r["registers"], "–"), " | ", st, " | ", lim(r), " |")
+                    " | ", something(r["registers"], "–"), " | ", pct(local_fraction(r)), " | ", fmt(dram_bytes(r) / 1e6; d = 1), " | ", st, " | ", lim(r), " |")
         end
         println(io)
+    end
+    return String(take!(io))
+end
+
+"""
+The study's ranking table: every group that holds at least `min_share` of a cell's kernel time,
+ordered by its time per step, with what the counters say limits it. `dram_frac` is DRAM throughput
+as a fraction of the card's peak; `B/particle` is the DRAM traffic of one dispatch per particle alive.
+"""
+function targets(cells; min_share = 0.05)
+    rows = Any[]
+    for (label, cell, rs, d) in cells
+        sm = step_summary(d)
+        for r in rs
+            share(r) >= min_share || continue
+            n = something(r["dispatches_time"], 0) / window_steps(d)
+            push!(rows, (; label, cell, group = r["group"], ms = 1e3 * share(r) * sm.kernel_s, share = share(r), dispatches = n,
+                         dram = num(get(r, "nvidia_dram_throughput", nothing)), bpp = dram_bytes(r) / sm.alive, loc = local_fraction(r),
+                         regs = r["registers"], occ = num(get(r, "nvidia_active_occupancy", nothing)), lim = lim(r)))
+        end
+    end
+    sort!(rows; by = r -> r.ms, rev = true)
+    io = IOBuffer()
+    println(io, "| cell | kernel group | ms per step | share of the cell's kernel time % | dispatches per step | DRAM % of peak | DRAM bytes per particle per dispatch | local-memory instructions % | registers | occupancy % | limiter |")
+    println(io, "|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in rows
+        println(io, "| $(r.label) $(r.cell) | ", r.group, " | ", fmt(r.ms), " | ", pct(r.share), " | ", fmt(r.dispatches; d = 1), " | ", pct(r.dram), " | ",
+                round(Int, r.bpp), " | ", pct(r.loc), " | ", something(r.regs, "–"), " | ", pct(r.occ), " | ", r.lim, " |")
+    end
+    println(io, "\n| cell | unprofiled ms per step | kernel ms per step | kernel time % of the step | dispatches per step |\n|---|---|---|---|---|")
+    for (label, cell, _, d) in cells
+        sm = step_summary(d)
+        println(io, "| $label $cell | ", fmt(1e3 * sm.wall_s), " | ", fmt(1e3 * sm.kernel_s), " | ", pct(sm.kernel_s / sm.wall_s), " | ", fmt(sm.dispatches; d = 1), " |")
     end
     return String(take!(io))
 end
@@ -201,6 +255,7 @@ function main(args)
         save_plot(out, name, fig, Dict("runs" => Dict(runs), "data" => side))
     end
     write(joinpath(out, "tables.md"), tables(cells))
+    write(joinpath(out, "targets.md"), targets(cells))
     println("report.jl: wrote ", out)
 end
 
