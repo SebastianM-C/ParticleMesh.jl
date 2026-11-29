@@ -1,8 +1,10 @@
 # WP-050: what the Enzyme scripts share (chain_rule.jl, cost.jl): the GPU switch, the WP-023
 # case, the state, the differentiated function and the state's floating-point arrays.
 using ParticleMeshCore, ParticleMeshElectromagnetic, KernelAbstractions, ForwardDiff, Enzyme
-# PM_ENZYME_PATCH: spike-only patches (`spike/active_args.jl`, `spike/unroll.jl`), a `;`-separated list
-foreach(f -> isempty(f) || include(abspath(f)), split(get(ENV, "PM_ENZYME_PATCH", ""), ';'))
+# KernelAbstractions' reverse rule for kernels with Active arguments (#546), the one patch; its
+# switches are the driver options overwritten= and kaconst=, taken out of ARGS here
+include(joinpath(@__DIR__, "ka_reverse_rule.jl"))
+install_ka_reverse_rule!(; ka_rule_options!(ARGS)...)
 # PM_BACKEND=cuda runs the state on the GPU (CUDACore of the test environment). The CUDA package is
 # loaded too, so that Enzyme's CUDA extension, with its rules for device copies, loads: CUDACore
 # alone leaves it unloaded and Enzyme cannot differentiate `copyto!` between device arrays (#552).

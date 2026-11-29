@@ -3,7 +3,7 @@
 # plain reverse pass and against forward-mode duals, and its cost against the plain run, the duals
 # and the plain reverse pass, in time and device memory. Runs in the module's test environment:
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/spike/active_args.jl \
+#     PM_BACKEND=cuda \
 #       julia +1.13 -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/checkpointed.jl <command> key=value ...
 #
 # Keys: dim=2|3, T=Float32|Float64, mode=fast|reference, cells=NxM[xL], ppc=NxM[xL], c (the
@@ -68,7 +68,7 @@ function steps_density_ckpt!(E2, st, pr, k, scheme)
     return nothing
 end
 
-"The checkpointed reverse pass of `k` steps with `c` checkpoints: the state's adjoint (the parameters' is dropped by the spike patch)."
+"The checkpointed reverse pass of `k` steps with `c` checkpoints: the state's adjoint."
 function checkpointed_gradient(st, p, k, c; host = false)
     E2 = similar(st.fields.Ex); fill!(E2, 0)
     dE2 = similar(E2); fill!(dE2, 1)
@@ -114,7 +114,7 @@ function write_run(result)
     open(io -> TOML.print(io, Dict(
         "commit" => commit, "dirty" => string(dirty), "julia" => string(VERSION), "threads" => Threads.nthreads(),
         "cpu" => Sys.cpu_info()[1].model, "args" => ARGS, "backend" => string(backend()), "work_package" => "WP-080",
-        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "patches" => get(ENV, "PM_ENZYME_PATCH", ""),
+        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "ka_reverse_rule" => ka_rule_manifest(),
         "versions" => Dict(string(m) => string(pkgversion(m)) for m in (Enzyme, ForwardDiff, KernelAbstractions, Checkpointing)),
         "inputs" => Dict(relpath(f, REPO) => hashfile(f) for f in inputs if startswith(f, REPO)))), joinpath(out, "manifest.toml"), "w")
     println("wrote ", relpath(out, REPO))
@@ -199,7 +199,7 @@ function main_check()
     merge!(res, Dict("forward" => fd, "reverse" => ad, "relative_difference" => rel, "random_forward" => fdv, "random_reverse" => adv,
                      "random_relative_difference" => relv, "tolerance" => tol, "cancellation" => cancel, "random_tolerance" => tolv,
                      "random_cancellation" => cancelv, "verdict" => verdict))
-    println("  kernel arguments whose adjoints the spike patch dropped: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "none (no patch)")
+    println("  kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
     write_run(Dict("case" => merge(CASE_INFO, Dict{String,Any}("steps" => n)), "result" => res))
 end
 

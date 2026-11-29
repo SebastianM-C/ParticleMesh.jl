@@ -35,6 +35,7 @@ using KernelAbstractions: CPU
 using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
+using ParticleMeshElectromagnetic: level_as
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
 export ionization_energies, ionization_energy, nuclear_charge, atomic_record, photon_energy, field_unit_au
@@ -44,7 +45,7 @@ export born_problem, born_numerics, born_start, born_state, born_energy, born_ob
 export smooth_rise, back_band_end, plasma_peak_energy, plasma_fast_weight, plasma_fast_energy
 export pulse_energy, a0_for_energy, trapped_point, trapped_capacity
 export trapped_problem, trapped_state, trapped_parts, trapped_energy, trapped_objective, trapped_summary
-public BORN_CASE, TRAPPED_CASE, case_with, case_levels, case_gather, CASE_LAWS, CASE_GATHERS
+public BORN_CASE, TRAPPED_CASE, case_with, parse_case, case_levels, case_gather, CASE_LAWS, CASE_GATHERS
 public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_fade, check_rise, check_from
 public slot_energy, slot_trapped, species_trapped
 

@@ -2,7 +2,7 @@
 # process (an Enzyme failure can be a segfault): the state after a primal run to `tmid`, then
 # the reverse pass of that piece of `step!` (in its order) with Duplicated(state), Active(params).
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
+#     PM_BACKEND=cuda JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
 #
 # pieces: sharpen, ionize, push, retire_x, current, retire_open, solve, window, summand, step
@@ -194,7 +194,7 @@ elseif get(ARGS, 5, "") != "check"
     dp = res[1][4]
     println("piece $piece: reverse OK in $(round(t; digits = 1)) s; |dst| over arrays ",
             sum(a -> Float64(sum(abs, a)), values(leaves(dst))), "; dp lasers ", dp.lasers)
-    println("kernel arguments with dropped adjoints: ", sort!(collect(ACTIVE_SEEN)))
+    println("kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
 else
     # The dot-product test of the piece (its Jacobian J at the state): random r on every
     # floating-point array of the state after the piece (the shadow on entry), random v on every

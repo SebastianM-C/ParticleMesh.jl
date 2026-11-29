@@ -1,6 +1,6 @@
 # WP-050: what one Enzyme gradient costs on the GPU, against the plain run and dual numbers.
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/spike/active_args.jl \
+#     PM_BACKEND=cuda \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/cost.jl [T] [cells] [ppc] [steps] [mode]
 #
 # `T` Float64 or Float32 (default Float32), `cells` and `ppc` as `NxM` (default 10x8 and 3x3, the
@@ -86,7 +86,7 @@ inputs = [@__FILE__, joinpath(@__DIR__, "common.jl"), CASES, Base.active_project
 open(io -> TOML.print(io, Dict(
     "commit" => commit, "dirty" => string(dirty), "julia" => string(VERSION), "threads" => Threads.nthreads(),
     "cpu" => Sys.cpu_info()[1].model, "args" => ARGS, "backend" => string(backend()),
-    "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "patches" => get(ENV, "PM_ENZYME_PATCH", ""),
+    "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "ka_reverse_rule" => ka_rule_manifest(),
     "cuda_heap" => get(ENV, "PM_CUDA_HEAP", "default"),
     "versions" => Dict(string(m) => string(pkgversion(m)) for m in (Enzyme, ForwardDiff, KernelAbstractions)),
     "inputs" => Dict(relpath(f, REPO) => hashfile(f) for f in inputs if startswith(f, REPO)))), joinpath(out, "manifest.toml"), "w")
