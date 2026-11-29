@@ -21,6 +21,7 @@
 # table sets beside the ones timed under ncu. The phase of a kernel group is a match on its name
 # (`PHASES`); a group no pattern matches is `other`.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+using Statistics: median
 
 "The phase of the step a kernel group belongs to, by the first pattern its name matches."
 const PHASES = [
@@ -196,7 +197,7 @@ function step_summary(d; plain = Dict{String,Any}())
     kt = d["total_time_s_unflushed"] / ns
     nd = sum(r -> something(r["dispatches_time"], 0), d["rows"]) / ns
     p = get(plain, d["cell"], Float64[])
-    return (; kernel_s = kt, ncu_s = get(w, "seconds_per_step", NaN), plain_s = isempty(p) ? NaN : sort(p)[cld(length(p), 2)],
+    return (; kernel_s = kt, ncu_s = get(w, "seconds_per_step", NaN), plain_s = isempty(p) ? NaN : median(p),
             plain_n = length(p), dispatches = nd, alive = get(w, "particles_alive", NaN))
 end
 

@@ -4,7 +4,7 @@
 - In the gradient runs (`Dual{Float32,4}`), local memory holds most of the step. The kernels that use it are the 3D push (86 ms of 209 ms of kernel time per step), the 3D flux patch (77 ms) and the 2D flux patch (18 ms of 21 ms). Each one runs at the 255-register cap, with 15 % or less occupancy. Local loads and stores are 33 %, 14 % and 70 % of their executed instructions, and only 8 %, 6 % and 2 % are register spills. The rest is local memory the compiler placed there for another reason, most likely arrays or structs indexed at run time (inferred, not measured).
 - The 3D dual push moves 15.3 kB of DRAM traffic per particle per step, against 109 B for the Float32 push, and takes 119 times as long, for a value 5 times as wide.
 - In 3D Float32 the step is deposition: the flux patch (46 % of kernel time, 77 % of DRAM peak) and its reduction (24 %, 92 % of DRAM peak). The reduction is at the bandwidth roofline, so only fewer bytes would make it faster. The patch also runs at 19.5 % occupancy with 77 % of its lanes active.
-- In 2D Float32, kernels fill only 1.21 ms of a 4.93 ms step (200 dispatches), and 38 % of that kernel time is the merge sort.
+- In 2D Float32 the step takes 1.75 ms without the profiler, and kernels fill 1.21 ms of it in 200 dispatches; 38 % of that kernel time is the merge sort.
 - No kernel uses global atomics; shared atomics appear only in the 3D radix sort.
 - GPUDiagnostics' known-count check passed on the card.
 
@@ -12,7 +12,7 @@
 |---|---|
 | Work package | WP-091 (`trace/wp/WP-091-gpu-hardware-counters.md`); goals A0, A6, A8 |
 | Commit | data from `a0911a7` (the run's `manifest.toml`); figures and tables from `scripts/counters/report.jl` at this report's commit |
-| Run | `counters-5090` on `runs/counters-5090` at `cf831a8`; record `wp-091-gpu-counters/run/` (`manifest.toml`, `published.toml`, `known.toml`) |
+| Run | `counters-5090` on `runs/counters-5090` at `cf831a8`; record `wp-091-gpu-counters/run/` (`manifest.toml`, `published.toml`, `known.toml`); step timings without ncu in `wp-091-gpu-counters/plain/` (the same workload at `a0911a7`, two runs per cell) |
 | Input hashes | SHA-256 of the engine sources, both manifests, the study scripts and the case files in `wp-091-gpu-counters/run/manifest.toml`; `lib/Wakefields`, which the cases load, is hashed only from the next run on |
 | Environment | Julia 1.13.4, KernelAbstractions CUDA on an RTX 5090 (driver 615.71.09, max clocks 3210 MHz SM, 14001 MHz memory; host AMD Ryzen 9 9950X), Nsight Compute 2026.3.1 through GPUDiagnostics 0.6.0 |
 | Figures | `wp-091-gpu-counters/shares.png`, `sol.png`, `stalls.png`, `occupancy.png`, each with its JSON sidecar; per-cell tables `tables.md`; ranking `targets.md` |
@@ -22,7 +22,7 @@
 
 `scripts/counters/study.jl collect` first runs GPUDiagnostics' known-count check (`probe_kernel.jl`, `counter_probe`) and stops if it fails. It then runs four cells of `scripts/counters/workload.jl`. Two use WP-068's 2D trapped-beam case (448 × 256 cells, 0.55 M particles, window at step 1099 of 1799). Two use WP-084's 3D case (224 × 128 × 128 cells, 7.4 M particles, window at step 596 or 601 of 985). Each case runs in Float32 and in `Dual{Float32,4}`, the element type of the optimization's gradient runs. A cell runs to its window, times 20 steps (2D), 10 steps (3D Float32) or 5 steps (3D dual), then profiles 2 steps (2D) or 1 step (3D) inside GPUDiagnostics' `hw_counter_window`.
 
-ncu runs each cell twice. The `time` pass collects only `gpu__time_duration.sum`, with no cache flush. The `detail` pass collects the `detailed` set plus warp-state and scheduler statistics, replayed per kernel with the caches flushed. Both passes run at the card's own clocks. `study.jl reduce` writes one row per kernel group (`kernel_name_stem`) into `kernels.json`, and `scripts/counters/report.jl` makes the figures and tables from those files. The measures are defined in `report.jl`'s docstrings. The main ones are:
+Each cell also ran twice without ncu, for its step time alone. ncu runs each cell twice. The `time` pass collects only `gpu__time_duration.sum`, with no cache flush. The `detail` pass collects the `detailed` set plus warp-state and scheduler statistics, replayed per kernel with the caches flushed. Both passes run at the card's own clocks. `study.jl reduce` writes one row per kernel group (`kernel_name_stem`) into `kernels.json`, and `scripts/counters/report.jl` makes the figures and tables from those files. The measures are defined in `report.jl`'s docstrings. The main ones are:
 - Local-memory instructions: local loads and stores (`smsp__sass_inst_executed_op_local_{ld,st}`) as a share of executed instructions.
 - Spills: `sass__inst_executed_register_spilling` as a share of executed instructions, which is a part of the local-memory share.
 - Active lanes: threads per executed warp instruction, over 32.
@@ -57,9 +57,9 @@ ncu runs each cell twice. The `time` pass collects only `gpu__time_duration.sum`
 2. **The 3D dual flux patch (77 ms, 20 dispatches per step from the plane split).** It also runs at 255 registers, with 13.8 % local-memory instructions and `lg_throttle` as its top stall.
 3. **The 2D dual flux patch (18 ms of the 2D gradient step's 21 ms of kernel time).** 70 % of its executed instructions are local loads and stores, almost none of them spills. Its DRAM throughput is low (27.7 %) because it waits on those accesses (`long_scoreboard`, `lg_throttle`), not on bandwidth.
 4. **3D deposition traffic, in both element types.** The flux reduction runs at 92 to 95 % of DRAM peak, so it needs fewer bytes: a patch layout with fewer values per bin, or a patch and reduction that share their data. Neither is tested here. The Float32 patch is at 77 % of DRAM peak but also at 19.5 % occupancy with 77 % active lanes, so more parallel work per bin may help it too.
-5. **The 2D Float32 step's time outside kernels, and its sort.** Kernels fill a quarter of that step, so about 18 µs per dispatch go elsewhere. These counters cannot say where (launch latency, host work or synchronizations); a timeline trace would. The merge sort takes 0.46 ms per step in 48 latency-bound merge passes, because `key_sort_alg` picks radix sort only from 2²⁰ slots and the 2D case has about 574 k. Radix sort at this size was not tried here.
+5. **The 2D Float32 step's sort, and its time outside kernels.** The merge sort takes 0.46 ms of the 1.75 ms step in 48 latency-bound merge passes, because `key_sort_alg` picks radix sort only from 2²⁰ slots and the 2D case has about 574 k. Radix sort at this size was not tried here. The 0.54 ms outside kernels is about 2.7 µs per dispatch, the order of a kernel launch's overhead (not measured here); a timeline trace would show where it goes.
 
-The per-cell tables in `tables.md` start with the step timings and give each group's L1 and L2 hit rates, theoretical occupancy, DRAM traffic per step, atomics and top three stalls. The other figures show SM against memory throughput (`sol.png`), stall reasons (`stalls.png`) and occupancy with registers (`occupancy.png`).
+The per-cell tables in `tables.md` start with the step timings, with and without ncu, and give each group's L1 and L2 hit rates, theoretical occupancy, DRAM traffic per step, atomics and top three stalls. The other figures show SM against memory throughput (`sol.png`), stall reasons (`stalls.png`) and occupancy with registers (`occupancy.png`).
 
 ![SM against memory throughput per kernel group](wp-091-gpu-counters/sol.png)
 
@@ -71,9 +71,9 @@ The per-cell tables in `tables.md` start with the step timings and give each gro
 
 ## Not shown, and open points
 
-- The step times (4.93, 17.93, 26.66 and 215.75 ms for 2D Float32, 2D dual, 3D Float32 and 3D dual) were timed with ncu attached, outside the profiled window. Timings without the profiler are queued.
-- In the 2D dual cell, the `time` pass's kernel time (20.6 ms per step) is 15 % more than that step time (17.9 ms), which these data do not explain. The other cells stay below their step time. The `time` pass has not been checked against a run without ncu, so the seconds in the table are ncu's and should not be compared with a timed run. The ranking does not depend on this gap.
-- The 2D cells use WP-068's case at 448 × 256 cells. The optimization's capped 2D runs extend the window to 544 × 256, so their grid kernels have about a fifth more cells than here.
+- Without ncu the steps take 1.75, 17.88, 25.86 and 215.2 ms (2D Float32, 2D dual, 3D Float32, 3D dual). With ncu attached, outside the profiled window, they took 4.93, 17.93, 26.66 and 215.75 ms: ncu nearly triples the short 2D Float32 step and barely changes the others.
+- In the 2D dual cell, the `time` pass's kernel time (20.6 ms per step) is 15 % more than the step without ncu (17.9 ms), which these data do not explain (#646). The other cells stay below their step time. The seconds in the table are ncu's kernel durations; the ranking does not depend on this gap.
+- The 2D cells use WP-068's case at 448 × 256 cells. The optimization's capped 2D runs extend the window to 544 × 256, so their grid kernels have about a fifth more cells than here (#645).
 - Times come from 1 or 2 profiled steps at one point of each run. Shares at other points of a run, where more particles are trapped or born, can differ.
 - Where the non-spill local memory comes from is inferred from the counters, not traced to source lines.
 - "memory_bound" in the limiter column is GPUDiagnostics' label from SM and memory throughput alone. For the dual kernels, much of that traffic is local memory, which the local-memory column shows.

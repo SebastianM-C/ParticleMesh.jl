@@ -1,11 +1,11 @@
 ### Steps
 
-| cell | ms per step, timed under ncu outside the window | kernel ms per step | kernel time % of that step | dispatches per step |
-|---|---|---|---|---|
-| 5090 2d-dual4 | 17.93 | 20.64 | 115.1 | 203.0 |
-| 5090 2d-f32 | 4.93 | 1.21 | 24.5 | 200.0 |
-| 5090 3d-dual4 | 215.75 | 209.35 | 97.0 | 364.0 |
-| 5090 3d-f32 | 26.66 | 24.32 | 91.2 | 347.0 |
+| cell | ms per step, timed under ncu outside the window | ms per step without ncu (median of repeats) | kernel ms per step | kernel time % of the step without ncu | dispatches per step |
+|---|---|---|---|---|---|
+| 5090 2d-dual4 | 17.93 | 17.88 (2) | 20.64 | 115.4 | 203.0 |
+| 5090 2d-f32 | 4.93 | 1.75 (2) | 1.21 | 69.0 | 200.0 |
+| 5090 3d-dual4 | 215.75 | 215.2 (2) | 209.35 | 97.3 | 364.0 |
+| 5090 3d-f32 | 26.66 | 25.86 (2) | 24.32 | 94.0 | 347.0 |
 
 ### 5090 2d-dual4
 
