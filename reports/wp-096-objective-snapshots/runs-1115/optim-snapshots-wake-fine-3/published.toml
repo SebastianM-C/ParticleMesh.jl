@@ -1,0 +1,12 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-wake-fine-3/manifest.toml"
+bytes = 972
+sha256 = "0c7993aa9999e86d5cd62a6802170bf7d33056ed5102d810f929ffd3cf8acc94"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-wake-fine-3/wake.json"
+bytes = 1047455
+sha256 = "b885c343e2b4074cd144fe929f4d60651c7959428ba40a5e1e2acc9fc6615ce0"

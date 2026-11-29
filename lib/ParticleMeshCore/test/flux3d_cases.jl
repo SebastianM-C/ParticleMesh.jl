@@ -22,16 +22,11 @@ const FLUX3D_TRIPLES = ((Node(), Node(), Node()), (Center(), Center(), Center())
                         (Node(), Node(), Center()))
 const NODES3 = (Node(), Node(), Node())
 
-"Store the current position of every slot as the old one (the extras of `flux_extras(T, 3)`)."
-function store_old_3d!(s)
-    copyto!(s.extras.old_cell_1, s.cell[1]); copyto!(s.extras.old_cell_2, s.cell[2]); copyto!(s.extras.old_cell_3, s.cell[3])
-    copyto!(s.extras.old_offset_1, s.offset[1]); copyto!(s.extras.old_offset_2, s.offset[2]); copyto!(s.extras.old_offset_3, s.offset[3])
-    return s
-end
+"The quantities of the three components in the 3D flux tests: none, every component lies along a resolved axis."
+const Q3 = (NQ, NQ, NQ)
 
 "The old cell and offset of slot `i` per axis."
-old_position_3d(s, i) = ((s.extras.old_cell_1[i], s.extras.old_cell_2[i], s.extras.old_cell_3[i]),
-                         (s.extras.old_offset_1[i], s.extras.old_offset_2[i], s.extras.old_offset_3[i]))
+old_position_3d(s, i) = ParticleMeshCore.old_position(s, i)
 
 """
     flux_species_3d(T, grid, np; seed, maxstep = 9/10, dead = DEAD3, axes = (true, true, true))
@@ -53,7 +48,7 @@ function flux_species_3d(::Type{T}, grid, np; seed = 3, maxstep = 9 / 10, dead =
         s.offset[d][1] = seeded(T, 1 / 16)
     end
     foreach(i -> i <= capacity(s) && (s.status[i] = ParticleMeshCore.FREE), dead)
-    store_old_3d!(s)
+    store_old!(s)
     maxstep == 0 && return s
     for i in 1:np
         Δ = i == 8 ? (1 / 8, 1 / 8, 1 / 8) : i == 1 ? (-1 / 8, -1 / 8, -1 / 8) : ntuple(_ -> maxstep * (2nextu() - 1), 3)
@@ -65,16 +60,6 @@ function flux_species_3d(::Type{T}, grid, np; seed = 3, maxstep = 9 / 10, dead =
         end
     end
     return s
-end
-
-"A copy of the 3D species `s` without extras whose positions are the old ones (for ρ_old)."
-function at_old_positions_3d(s)
-    o = Species(backend, eltype(s), capacity(s); q = s.q, m = s.m, N = 3)
-    copyto!(o.cell[1], s.extras.old_cell_1); copyto!(o.cell[2], s.extras.old_cell_2); copyto!(o.cell[3], s.extras.old_cell_3)
-    copyto!(o.offset[1], s.extras.old_offset_1); copyto!(o.offset[2], s.extras.old_offset_2); copyto!(o.offset[3], s.extras.old_offset_3)
-    foreach(copyto!, o.u, s.u)
-    copyto!(o.w, s.w); copyto!(o.status, s.status); copyto!(o.count, s.count)
-    return o
 end
 
 """
@@ -101,10 +86,11 @@ old positions, then, after a sort, ρ at the new positions in `mode` and the flu
 fields of zeros or into copies of the fields `J0`. Unfolded host fields.
 """
 function continuity_case_3d(::Type{T}, mode, shape, st; np = 400, seed = 3, workgroupsize = nothing, be = CPU(),
-                            dt = basetype(T)(1 // 4), bins = CellBins(), planes = nothing, g = nothing, J0 = nothing) where {T}
+                            dt = basetype(T)(1 // 4), bins = CellBins(), planes = nothing, g = nothing, J0 = nothing,
+                            maxstep = 9 / 10) where {T}
     grid = g === nothing ? flux_grid3(T, shape, st) : grid3(T, g; n = N3F)
-    s = flux_species_3d(T, grid, np; seed)
-    ρold = deposited_3d(Reference(), at_old_positions_3d(s), shape, st, grid; be)
+    s = flux_species_3d(T, grid, np; seed, maxstep)
+    ρold = deposited_3d(Reference(), at_old_positions(s), shape, st, grid; be)
     ws = Workspace(s, grid; flux = (shape, st), bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
     ρnew = on(be, deposit!, mode, field(backend, T, grid), s, shape, st, grid, ws)
@@ -117,45 +103,8 @@ end
 pattern_fields_3d(::Type{T}, grid, scale) where {T} =
     ntuple(c -> T[T(scale[c] * sin(0.7 * k + 1.3 * c)) for k in reshape(1:prod(ncells(grid) .+ 2guards(grid)), ncells(grid) .+ 2guards(grid))], 3)
 
-"""
-    reference_by_hand_3d(c, shape, st, bins) -> (Jx, Jy, Jz)
-
-The Reference() flux of the case `c` (a `continuity_case_3d` into fields of zeros) summed on the
-host in the order contract 13 states, from the engine's own per-particle values
-(`flux_values_3d`): per bin, its particles' values in slot order from zero; per node, the bins'
-sums in increasing column-major linear bin index from zero. The engine's bits on every backend.
-"""
-function reference_by_hand_3d(c, shape, st, bins)
-    (; s, grid, ws, dt) = c
-    T = eltype(s)
-    n, g = Int32.(ncells(grid)), guards(grid)
-    sx = map(h -> h / dt, cellsize(grid))
-    frame = bin_frame(bins)
-    seg_start, seg_stop = Array(ws.seg_start), Array(ws.seg_stop)
-    J = fields3(T, grid)
-    bins_ci = CartesianIndices(Int.(n))
-    for C in 1:3
-        vC = Val(C)
-        for L in 1:prod(n)
-            seg_stop[L] >= seg_start[L] || continue
-            b = Tuple(bins_ci[L])
-            patch, lo, D = nothing, nothing, nothing
-            for i in seg_start[L]:seg_stop[L]
-                l, parts = ParticleMeshCore.flux_parts_3d(vC, s, i, shape, st, n, sx, frame)
-                a, _ = ParticleMeshCore.transverse_axes(vC)
-                M = ntuple(d -> length(d == C ? parts[1] : d == a ? parts[2] : parts[3]), 3)
-                D = ParticleMeshCore.flux_dims_3d(vC, M)
-                v = ParticleMeshCore.flux_values_3d(vC, parts, Val(0), Val(prod(D)))
-                patch = patch === nothing ? map(x -> zero(T) + x, v) : map(+, patch, v)
-                lo = Int.(l)
-            end
-            for (k, K) in enumerate(CartesianIndices(D))
-                J[C][ntuple(d -> b[d] + lo[d] + K[d] - 1 + g, 3)...] += patch[k]
-            end
-        end
-    end
-    return J
-end
+"The Reference() flux of the 3D case `c` summed on the host in the order contract 13 states (`reference_by_hand`)."
+reference_by_hand_3d(c, shape, st, bins) = reference_by_hand(c, shape, st, bins, Q3)
 
 "Fold the guards of every field of a 3D case (in place, on `be`) and return it."
 function folded_3d(c; be = CPU())
@@ -187,38 +136,16 @@ function continuity_residual_3d(c)
     return worst / (base_eps(eltype(c.Jx)) * ρmax / value_of(dt))
 end
 
-"""
-    particle_values_3d(s, i, shape, st, n, sx, frame) -> ((lo, D, v), (lo, D, v), (lo, D, v))
-
-Per component, the engine's values of particle `i` on its nodes in `frame`: the first node
-relative to the particle's cell, the node counts per axis and the values, axis 1 fastest. The
-engine gives a bin frame's first node relative to the bin, the cell shifted by `bin_shift`.
-"""
-function particle_values_3d(s, i, shape, st, n, sx, frame)
-    h = frame_shift(frame, s, i)
-    return ntuple(3) do C
-        lo, parts = ParticleMeshCore.flux_parts_3d(Val(C), s, i, shape, st, n, sx, frame)
-        a, _ = ParticleMeshCore.transverse_axes(Val(C))
-        M = ntuple(d -> length(d == C ? parts[1] : d == a ? parts[2] : parts[3]), 3)
-        D = ParticleMeshCore.flux_dims_3d(Val(C), M)
-        (Int.(lo) .+ h, D, ParticleMeshCore.flux_values_3d(Val(C), parts, Val(0), Val(prod(D))))
-    end
-end
-
-"The shift of particle `i`'s bin from its cell per axis, in which `frame` places its first node."
-frame_shift(::Any, s, i) = (0, 0, 0)
-frame_shift(fr::ParticleMeshCore.BinFrame, s, i) = ntuple(d -> Int(ParticleMeshCore.bin_shift(fr.bins, d, s.offset[d][i])), 3)
-
-"The frame of `bins` for the engine's 3D patch (`CellFrame()` for cells)."
-bin_frame(bins) = bins isa CellBins ? ParticleMeshCore.CellFrame() : ParticleMeshCore.BinFrame(bins)
+"Per component, the engine's values of particle `i` of a 3D species on its nodes in `frame` (`particle_values`)."
+particle_values_3d(s, i, shape, st, n, sx, frame) = particle_values(s, i, shape, st, n, sx, Q3, frame)
 
 """
     flux_abs_3d(s, shape, st, grid, dt, bins) -> (Ax, Ay, Az)
 
 Per node and component, the scale of T-944's per-node bound, on the host from the engine's
 per-particle values: the sum over the particles whose bin frame holds the node of the particle's
-|value| there where the node is in the particle's own frame too, and of its largest |value| where
-it is not (the bin frame's roundoff tail along the component's axis, which Fast() leaves out).
+|value| there where the node is in the particle's own frame too, and of its `tail_scale` where it
+is not (the bin frame's roundoff tail along the component's axis, which Fast() leaves out).
 """
 function flux_abs_3d(s, shape, st, grid, dt, bins)
     T = eltype(s)
@@ -234,7 +161,7 @@ function flux_abs_3d(s, shape, st, grid, dt, bins)
         for C in 1:3
             lo, D, v = VB[C]
             lp, Dp, _ = VP[C]
-            m = maximum(absmax, v)
+            m = tail_scale(s, i, sx, C, v)
             for (k, K) in enumerate(CartesianIndices(D))
                 r = ntuple(d -> lo[d] + K[d] - 1 - lp[d], 3)              # the node in the particle's frame
                 shared = all(d -> 0 <= r[d] < Dp[d], 1:3)

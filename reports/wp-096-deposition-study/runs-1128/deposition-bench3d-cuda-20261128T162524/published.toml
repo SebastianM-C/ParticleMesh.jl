@@ -1,0 +1,17 @@
+branch = "runs/wp096-gpu-4080super"
+commit = "56c3ae99df3235e3e3a496f7a3c5572321a7ee30"
+
+[[files]]
+path = "scripts/runs/deposition-bench3d-cuda-20261128T162524/bench3d.json"
+bytes = 15753
+sha256 = "1a73918722b109b5f83d550209fd127fddfc40b5ac0e290de41ead800081a19d"
+
+[[files]]
+path = "scripts/runs/deposition-bench3d-cuda-20261128T162524/manifest.toml"
+bytes = 7482
+sha256 = "01e7638e7030f9a00ff36084b9cb8484b04609117d754a223b50c1309658f98e"
+
+[[files]]
+path = "scripts/runs/deposition-bench3d-cuda-20261128T162524/tables.md"
+bytes = 3403
+sha256 = "e45bc4e4fb90adf6225f3ef12e33bb0770244e0375da7e5f2b773a7e72998b1f"

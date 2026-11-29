@@ -1,0 +1,12 @@
+args = ["/tmp/breaker-phys-runs/pm-r32x2-M4-Float32-compensated", "32", "2", "M4", "Float32", "compensated"]
+commit = "4e94c28ceffa07920aaf46c2f484e48f15744e0a"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+dirty = false
+driver = "scripts/lowdisp/pm_solver.jl"
+julia = "1.13.4"
+made_by = "WP-095's physics breaker (a review subagent), in a detached worktree of this commit"
+run_seconds = 327.42232394218445
+threads = 2
+updated = "2026-11-28T17:16:05.036Z"
+
+[inputs]

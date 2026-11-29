@@ -1,0 +1,12 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cpu/backend-cpu.json"
+bytes = 3021
+sha256 = "5c3b42a0ec22598c28b3dd0d6dc1f444cb8acffeb7d1ae5dee0f23d009bb524a"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cpu/manifest.toml"
+bytes = 982
+sha256 = "61f107191427b69b4f8ea602f604fb2b893fe97369db9ed59c67ad5efa4aae83"

@@ -103,7 +103,7 @@ end
     Species(backend, T, capacity; q, m, N = 1, extras = NamedTuple())
 
 An empty species (every slot free) of the given capacity. `extras` names the module's
-per-particle arrays and their element types, `(old_cell = Int32, old_offset = T)`; each is
+per-particle arrays and their element types, such as `flux_extras(T, N)`; each is
 allocated zeroed at capacity on `backend`. The species owns its arrays: a workspace built with
 `swap` (the default) sorts it into its spare arrays and swaps the two sets, so an array read
 from the species (`s.u[1]`) is the species' until its next sort, and is the workspace's scratch
@@ -127,5 +127,6 @@ KernelAbstractions.get_backend(s::Species) = get_backend(s.w)
 "Host copy of the alive count (a device read; never call it inside a step)."
 alive_count(s::Species) = Int(Array(s.count)[1])
 
+"The status of a slot that holds a particle (a free slot's is `FREE`)."
 const ALIVE = 0x01
 const FREE = 0x00

@@ -1,0 +1,101 @@
+# The WP-065 case: the case of `born-2d.toml` at a fixed laser energy, with an objective over
+# every trapped electron, born by ionization or injected from the plasma itself. Its five
+# parameters are the pulse's duration, waist, focus and delay and the plasma's density; a₀
+# follows from the duration and the waist so that the pulse carries the same energy at every
+# point (WP-052's coupling, with the waist free as well).
+#
+# Every value not named in a comment here is born-2d.toml's (a test checks that). Units of A1.
+# `trapped_problem` builds this case with the five parameters as arguments, and `TCASE` and
+# `TRAPPED_BOX` are its fixed-energy, objective and optimization parts as flat named tuples.
+
+schema = "wakefields-1"
+name = "trapped2d"
+description = "2D LWFA at fixed laser energy (WP-065): born2d's case with a0 from the energy of a0 = 1.9 at tau = 6, w0 = 10, the dopant at 1 % of the density, and the trapped energy in the first bucket as the objective"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 32
+y_cells_per_wavelength = 8
+length_wavelengths = 14
+rows = 128
+y_refine = 1
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 300.0
+
+[laser]
+# In place of a₀: the energy per unit length in z that the pulse carries through the antenna
+# plane, `laser_energy` of the base pulse at a₀ = 1.9, π·a₀²·w·τ/4·(1 + 1/(2w²)) at w = 10, τ = 6
+# (`pulse_energy(1.9, 6.0, 10.0)`, to the last bit).
+energy = 170.96782840284672
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0
+ramp = 40.0
+particles_per_cell = [2, 2]
+
+[dopant]
+element = "N"
+levels = [6, 7]
+fraction = 0.01                 # in place of a density: the dopant is this fraction of the plasma's at every density
+section = {start = 108.0, stop = 132.0, ramp = 4.0}
+half_rows = 18
+cutoff = 24.0
+particles_per_cell = [1, 1]
+capacity = 400_000              # at λ₀/32; `trapped_capacity` gives the slots at another resolution
+every = 1
+
+[objective]
+fade = [12.0, 24.0]
+u_fast = 5.0
+# `rise = [lo, hi]`, added here: the trapping weight in the forward momentum u_x, 0 below `lo`, 1
+# above `hi` (`smooth_rise`). The wake's phase velocity at 0.072 n_c has γ_φ ≈ (n_c/n)^½ ≈ 3.7, so
+# an electron with u_x above about 3.6 outruns the wake and stays in the bucket; the plasma's own
+# electrons quiver below u_x ≈ 1 in the clean runs of WP-064 (their highest γ − 1 is 0.3 to 1.0),
+# and the born electrons are born near rest. The position weight `fade` is born2d's: 1 over the
+# first bucket behind the pulse, 0 behind x = 12, so J counts every trapped electron of the first
+# bucket, born or the plasma's own. The plasma injects itself in this case only into the buckets
+# behind the first, wave-breaking charge that grows with the length of wake the window keeps (4.7
+# times the born energy at a₀ = 2.4 at λ₀/16 with the window 4 λ₀ longer, 23 times with it 6 λ₀
+# longer): it is the dark current, reported beside J (`trapped_summary`) and not counted in it.
+rise = [3.0, 5.0]
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
+
+[optimization]
+# Added here. The case's five parameters, the base point being the values above, with the scale of
+# z = x ./ scale in problem.jl.
+parameters = ["duration", "waist", "focus", "delay", "density"]
+scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+# The parameters an optimizer moves: all but the delay, which stays at the base point's.
+# ForwardDiff's derivative in the delay does not give J's change over a finite step: at λ₀/32 it
+# is 11 to 16 in d ln J/d ln delay where central differences and runs 2⁻¹⁰ apart give −0.3, and
+# it changes sign from one grid to the next (WP-065's report).
+free = ["duration", "waist", "focus", "density"]
+# The optimizer's box over the free parameters (WP-068): the duration from 4 to 9, the waist from
+# 6 to 14, the focus from 64 to 110 and the density from 0.05 to 0.10 n_c, so z stays in
+# [0.6, 1.5]. At the budget of a₀ = 1.9 at the base pulse, a₀ runs across it from about 1.3
+# (τ = 9, w = 14) to about 3.0 (τ = 4, w = 6), past the plasma's own injection into the first
+# bucket from a₀ ≈ 2.45 to 2.55 (WP-065).
+lo = [4.0, 6.0, 64.0, 0.05]
+hi = [9.0, 14.0, 110.0, 0.10]
+# The study's three budgets: the energies of a₀ = 1.9, 2.175 and 2.4 at the base pulse, around
+# the onset of the plasma's own injection in WP-064. The first is `energy` above.
+budgets = [1.9, 2.175, 2.4]

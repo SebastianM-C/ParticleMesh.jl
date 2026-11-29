@@ -1,0 +1,202 @@
+branch = "runs/pshape1"
+commit = "1e32408bfbab27f2ddf5522068c7fa617b0c2ff1"
+
+[[files]]
+path = "scripts/runs/box-pshape1/README.txt"
+bytes = 140
+sha256 = "bd8ec02d82e626821df80e5bb91e6f7dff7a0c0dd630c44fe64e0374ee9e25ae"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-linear-plain.json"
+bytes = 72433
+sha256 = "12caf9ab68977206a895037cfbe297a166319598ba2ff58cf9affbe4561c0227"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-linear.json"
+bytes = 72459
+sha256 = "8387bda1366f4f7aaa07c37331ec951a61d58b479ff0f5d19f1ebc7f8e44efff"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-quad-c0.5.json"
+bytes = 72507
+sha256 = "58a92df7b9dc136db99a70fa3779ca6223f1a96fdd1bfea39e14572cb25f17ea"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-quad-c2.0.json"
+bytes = 72530
+sha256 = "f50dffc3b17eb92496cae8ba9818edac54757cfef8dbd1d6bb569de28d52024c"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-quad-grad.json"
+bytes = 2384
+sha256 = "3b03d7111f70a6e0a24f88ee0f90b4b7cc0e3780836265bc00d2a5be296e5625"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r16x1-quad.json"
+bytes = 72488
+sha256 = "0617d899ee0cbf9ee6280d55bc3c0f0acad6dba4ee1eb4adf5a6edc8c27bb321"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r24x1-linear-plain.json"
+bytes = 76575
+sha256 = "acd372ade4e343bcaa7783d80763441811b9d2c888eabfd5b0e46df438010c44"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r24x1-linear.json"
+bytes = 76540
+sha256 = "b914107abfa3eeb2db4c1528d09cf60f0a23885080e77b66b8cb10b62ea315fc"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r24x1-quad-grad.json"
+bytes = 2394
+sha256 = "ef7cd86283573ec3c7e254c6d4f1ae74afdd491b3dc1bbb84daa2ad72c840bb4"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r24x1-quad.json"
+bytes = 76636
+sha256 = "6e3c86619d8263ec229019d28c9932054cec5ae3ff3e67ca241019e875f81d22"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r32x2-linear-plain.json"
+bytes = 80215
+sha256 = "c1622f5c19115f82ba9e184df81bad4468fdb4fa5293e966f10068c817b1c1de"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r32x2-linear.json"
+bytes = 80264
+sha256 = "f75e57f6fa34bbb808070a782909ca9021f443f50f7c5f61a82d7c62e4e62d34"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r32x2-quad-grad.json"
+bytes = 2417
+sha256 = "63bb49aa84f54769d61de607db5e5e5d95d8a77f9fe20317886e8d641a6c5f5c"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/gather-r32x2-quad.json"
+bytes = 80335
+sha256 = "d9bbe04da588da9aa981d6f7d2003044e5979d8ff4a73a7fd5af7101c287aeed"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/jobs.json"
+bytes = 1860
+sha256 = "730f3c1773ee129f1ff41b8fa8ee3f94c0fb3982388ec91bfe8a5d70badae75e"
+
+[[files]]
+path = "scripts/runs/box-pshape1/gather/manifest.toml"
+bytes = 6020
+sha256 = "304c08164c212a3354d20f14060ef31b221c00ec355db3678419b142a7d4556f"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/jobs.json"
+bytes = 4417
+sha256 = "157b0e89337249dd76a1bf2f4d0700dfc0a3d9fdaacd03113d77965bfd475d3d"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/manifest.toml"
+bytes = 6022
+sha256 = "c2c8807b0ee0b11e6278a6a18e956350e6ac21d7bb8e7b5c9f7df75eb24aeeee"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-boris-grad.json"
+bytes = 2406
+sha256 = "cb5b33b2d2cffb3262123d12fedbab9be6d4358e7b5c06ac07efd5beb479f9df"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-boris.json"
+bytes = 88100
+sha256 = "baffbcd1a34c5d780ac157914932f052383f920c89b4f96f2fe88bfbff681874"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-exact-grad.json"
+bytes = 2407
+sha256 = "e545712483a38c557ec6cb3ab8b9c4cf8da21113e74d7c2a7698680f190517ba"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-exact.json"
+bytes = 88151
+sha256 = "5375d00d62d8e1eb23eac510d99be4106e32bc2ef3875e90f230ec0170886546"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-hc-grad.json"
+bytes = 2397
+sha256 = "d665bd249d4f9aa72d3121ea0c5f40b864342be926c41ed9639e4e1f5dbe1226"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-hc.json"
+bytes = 88071
+sha256 = "9b4a90c3f25712ce795ff4cccbd7e8c92eacab6a25e1a38b5f0b1451bc05dc30"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-qu-grad.json"
+bytes = 2389
+sha256 = "aaf03d5e7ac45930ccc1d202e43c08288a11b048ef1f8eea43121d7f7098b15a"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-qu.json"
+bytes = 88080
+sha256 = "987d2114de7cee961ae29b55cf0ed9fe44eb9b4b4e986bdbe7d36e51a205213b"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-vay-grad.json"
+bytes = 2399
+sha256 = "a9be359066bb2b566f19c09eff847df67ce68581d4612247899a8885136d260c"
+
+[[files]]
+path = "scripts/runs/box-pshape1/pusher48/pusher-r48x3-vay.json"
+bytes = 88124
+sha256 = "861786e1ec67bf11d27ec746fceb905ae3e833c66b5894fe3f59234189e07217"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/jobs.json"
+bytes = 1302
+sha256 = "0a78eb6ff21cb8058b61583a81c1897cad431d13becc0e6ea9893a38dd71ce3e"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/manifest.toml"
+bytes = 6018
+sha256 = "dc97a4d311c44e6b44bd533f3aebad791fbd020832811e5e52eb9c3b342af311"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r16x1-cubic-comp.json"
+bytes = 72539
+sha256 = "d25165dce54ff1f575002aafae744ae427daddde408654e055053097d7dae377"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r16x1-cubic-grad.json"
+bytes = 2352
+sha256 = "7993bd0739288f72a6b69fc52ae74b0f5402a7dbf709286b50664fab9e2840a3"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r16x1-cubic.json"
+bytes = 72466
+sha256 = "13333e96304a57036fa0eec16651ea94709bf303077a7dabc650dba30879ad4f"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r24x1-cubic-comp.json"
+bytes = 76598
+sha256 = "340a9fa6ccd3ca4feeaaf0e1e323b3b863205f3a1e4e72dfc206a9d46f0812d5"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r24x1-cubic-grad.json"
+bytes = 2380
+sha256 = "bd97483bf59768d5aa3dc9cce00a00aee4d9458362bec3c9899608c591cb7563"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r24x1-cubic.json"
+bytes = 76622
+sha256 = "ae8d0864c136b6c220c0876d77a02d46d906897b12d2a6f77f14d14c5a763635"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r32x2-cubic-comp.json"
+bytes = 80325
+sha256 = "fa4b2f5879d814e3503aacb691901d496c283b7433384e6d84c4c706bf9d1b76"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r32x2-cubic-grad.json"
+bytes = 2386
+sha256 = "3ff9ef43c522318ef773f7c23eb86f82cfa2a8dae040e42c0fdb9538ed492612"
+
+[[files]]
+path = "scripts/runs/box-pshape1/shape/shape-r32x2-cubic.json"
+bytes = 80264
+sha256 = "f48b4368dc4405e4d3209c0331f6f3de553581e12b8c3e146cbb3e056d4eb283"
