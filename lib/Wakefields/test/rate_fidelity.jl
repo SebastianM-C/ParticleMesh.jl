@@ -55,6 +55,13 @@ using Wakefields: case_levels, case_gather, CASE_LAWS, CASE_GATHERS, start_of, b
     D = ForwardDiff.Dual{Nothing}(0.072, 1.0)
     pd = trapped_problem(6.0, 10.0, 80.0, 54.0, D)
     @test typeof(pd.ionization.levels[1].suppression) == typeof(D) && ForwardDiff.value(pd.ionization.levels[1].suppression) == tl[1].suppression
+    @test case_levels(typeof(D), t.dopant, λ)[1] isa TongLinLevel{typeof(D)} && case_levels(typeof(D), c.dopant, λ)[1] isa ADKLevel{typeof(D)}
+    # the levels follow the case's wavelength; the gather must be one of the names, not a symbol
+    @test same(EMProblem(@set c.laser.wavelength = 1.0e-6).ionization.levels[1], adk_level(Float64, :N, 6; wavelength = 1.0e-6, cutoff = 24.0))
+    @test_throws ArgumentError EMNumerics(@set c.numerics.gather = :plain)
+    # the trapped case's run takes the compensated gather unless told otherwise
+    @test trapped_state(TCASE.x0...; ppl = 8, t_end = 1.0, capacity = 60_000).numerics.gather isa CompensatedGather
+    @test trapped_state(TCASE.x0...; ppl = 8, t_end = 1.0, capacity = 60_000, gather = nothing).numerics.gather === nothing
 end
 
 # --- T-1361 -----------------------------------------------------------------------------------
@@ -79,6 +86,7 @@ include("release.jl")
     @test isapprox(R.Wref(E[3]), R.W[3]; rtol = 1.0e-12) && R.Wref(0.99 * E[1]) == 0
     @test all(i -> isapprox(R.Wsmooth(E[i]), R.W[i]; rtol = 1.0e-9), eachindex(E)) && R.Wsmooth(0.99 * E[1]) == 0
     laws = release_laws(A, λ)
+    @test same(laws.fit_without_factor, A.adk_level(Float64, :N, 6; wavelength = λ, lstar = 0, electrons = 2, cutoff = 1.0e6))
     # the case's levels are these with the case's cutoff, which acts only below 0.1 E_bs
     @test same(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], A.tong_lin_level(Float64, :N, 6; wavelength = λ, cutoff = 24.0))
     @test ionization_rate(case_levels(Float64, TRAPPED_CASE.dopant, λ)[1], E[1]) == ionization_rate(laws.tong_lin, E[1])
@@ -106,6 +114,8 @@ include("release.jl")
         @test w["tong_lin"] <= emC("T-1361", "tong_lin")
         @test w["tong_lin"] < w["adk"] < w["fit_without_factor"]
         @test w["fit_without_factor"] >= emC("T-1361", "fit_without_factor_min")
+        # the integral is deterministic: the worst ratios are the recorded ones (the report's), to their three digits
+        ref == "piecewise" && @test all(k -> isapprox(w[k], emC("T-1361", "measured")[k]; rtol = 0.01), keys(w))
         # at the case's a₀ = 1.9 ADK with FBPIC's conventions releases less than the reference, and Tong and Lin's is closer to it
         @test r["adk"][i19] < 1 - emC("T-1361", "adk_low_at_1.9") && abs(r["tong_lin"][i19] - 1) < abs(r["adk"][i19] - 1)
     end

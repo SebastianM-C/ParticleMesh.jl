@@ -308,14 +308,22 @@ end
         @test "laws-r$(p)x$(n)-$law-compensated" in laws && "laws-r$(p)x$(n)-$law-compensated-grad" in laws
     end
     @test length(laws) == 2 * length(L.LAW_GRIDS) * length(L.LAW_NAMES)
+    # each job is what its id says: the law, the compensated gather, the grid, and nothing else
+    for j in G.campaign_jobs("laws")
+        m = match(r"^laws-r(\d+)x(\d+)-(\w+)-compensated(-grad)?$", j["id"])
+        @test m !== nothing && j["ppl"] == parse(Int, m[1]) && j["ny"] == parse(Int, m[2]) && j["law"] == m[3] && j["gather"] == "compensated"
+        @test get(j, "grad", false) == (m[4] !== nothing) && issubset(keys(j), ("id", "ppl", "ny", "law", "gather", "grad"))
+    end
+    # and the summary reads the compensated runs from these ids
+    @test Set(basename(v) for v in values(L.run_files(mktempdir()))) == Set(filter(!endswith("-grad"), laws))
     # the elasticities of a hand-made pair of runs
     dir = mktempdir()
     x = [6.0, 10.0, 80.0, 54.0, 0.072]
     write(joinpath(dir, "a.json"), L.JSON.json(Dict("J" => 2.0, "weight_born" => 0.1, "backend" => "cpu", "law" => "adk", "T" => "f64", "seconds" => 1.0)))
-    write(joinpath(dir, "a-grad.json"), L.JSON.json(Dict("J" => 2.0, "x" => x, "gradient" => [1.0, 2.0, 0.5, 10.0], "gradient_names" => ["d", "w", "f", "n"],
+    write(joinpath(dir, "a-grad.json"), L.JSON.json(Dict("J" => 4.0, "x" => x, "gradient" => [1.0, 2.0, 0.5, 10.0], "gradient_names" => ["d", "w", "f", "n"],
                                                        "backend" => "cpu", "law" => "adk", "T" => "f64", "seconds" => 2.0)))
     r = L.run_record(joinpath(dir, "a"))
-    @test r["elasticities"] ≈ [3.0, 10.0, 20.0, 0.36] && r["gather"] == "plain" && r["seconds"] == 3.0
+    @test r["elasticities"] ≈ [1.5, 5.0, 10.0, 0.18] && r["J"] == 2.0 && r["J_grad_run"] == 4.0 && r["gather"] == "plain" && r["seconds"] == 3.0
     @test L.run_record(joinpath(dir, "b")) === nothing
     # the committed summary: its table is the report's, and its release ratios are what T-1361 computes now
     rep = joinpath(@__DIR__, "..", "..", "..", "reports")
