@@ -414,22 +414,24 @@ scale (#487).
 const LASER_EDGE_WARN = 1 / 100
 
 """
-    check_laser_fit(plane::AntennaPlane, laser) -> nothing
+    check_laser_fit(plane::AntennaPlane, laser; periodic = true) -> nothing
 
 The host checks of a laser against the plane a state builds for it (WP-100), once, when the
 state is built, each a warning: a `position` off the primal node the plane takes (the plane is the
-nearest node, so the laser runs there and the position's remainder is dropped: #425); a
+nearest node, so the laser runs there and the position's remainder is dropped: #425; once per
+session, since a round position is common and the shift is at most half a cell); a
 transverse amplitude at the box's transverse edge above [`LASER_EDGE_WARN`](@ref) of its peak on
-the plane ([`edge_ratio`](@ref); #487); and for a [`PupilBeam`](@ref) a numerical aperture above
+the plane ([`edge_ratio`](@ref); #487), where the transverse axes are `periodic` (an open
+axis's absorber takes the field at its edge); and for a [`PupilBeam`](@ref) a numerical aperture above
 [`NA_WARN`](@ref), where the paraxial model and the antenna's B to order k_y² lose accuracy
 (#487).
 """
-function check_laser_fit(a::AntennaPlane{T}, l) where {T}
+function check_laser_fit(a::AntennaPlane{T}, l; periodic::Bool = true) where {T}
     c = l.position / a.dx[1]
     off = c - (a.ia - 1)
     abs(off) <= 8 * eps(T) * max(one(T), abs(c)) ||
-        @warn "laser position $(l.position) is not on a primal node: the antenna runs on the nearest one, x = $(a.xa) (column $(a.ia)), $(off) cells from the position"
-    r = edge_ratio(a, l)
+        @warn "laser position $(l.position) is not on a primal node: the antenna runs on the nearest one, x = $(a.xa) (column $(a.ia)), $(off) cells from the position (said once per session)" maxlog = 1
+    r = periodic ? edge_ratio(a, l) : nothing
     r === nothing || r <= LASER_EDGE_WARN ||
         @warn "the laser's transverse amplitude at the box's transverse edge is $(r) of its peak on the antenna plane (more than $(LASER_EDGE_WARN)): " *
               "the driven field jumps across the periodic seam there; widen the box or narrow the beam"

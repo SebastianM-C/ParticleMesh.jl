@@ -386,7 +386,8 @@ the rows of `rows` along the transverse axes, and `ppc` points per cell), the de
 `lost` of the births that found no free slot, the scratch `flags` (one per atom slot), and
 `past_peak`, the device flag of a level whose rate law the fields took past its maximum while more
 than 1 % of the level was bound (`nothing` with `EMNumerics(; checks = :off)`; WP-100,
-[`check_preconditions`](@ref)). The dopant's density, section and levels are not here
+[`check_preconditions`](@ref)), and `peak_warned`, whether the host has warned of it since the
+run's start. The dopant's density, section and levels are not here
 ([`IonizationParams`](@ref)).
 """
 struct IonizationFrame{A,AW,E,EW,P<:Tuple,C,F,K}
@@ -401,6 +402,7 @@ struct IonizationFrame{A,AW,E,EW,P<:Tuple,C,F,K}
     lost::C
     flags::F
     past_peak::K
+    peak_warned::Base.RefValue{Bool}
 end
 
 "The names and element types of the atoms' extras for `L` levels."
@@ -443,7 +445,7 @@ function IonizationFrame(problem::EMProblem{N,T}, grid, backend, numerics, windo
                     checks = on)
     return IonizationFrame(atoms, Workspace(atoms, grid; checks = on), electrons, ews, d.every, c0, nc, ppc,
                            KernelAbstractions.zeros(backend, Int32, 1), KernelAbstractions.zeros(backend, Int32, natoms),
-                           on ? KernelAbstractions.zeros(backend, Int32, 1) : nothing)
+                           on ? KernelAbstractions.zeros(backend, Int32, 1) : nothing, Ref(false))
 end
 
 "The ionization's frame of a state, or `nothing` (at N = 1, and at N = 2 without a [`FieldIonization`](@ref))."
@@ -598,23 +600,26 @@ The ratio `field/E` at which the rate of an [`IonizationLevel`](@ref) is largest
 For an [`ADKLevel`](@ref) the maximum of `r^power·exp(−r/3)`, `r = 3·power`; for a
 [`TongLinLevel`](@ref) that of `r^power·exp(−r/3 − suppression/r)`, the root of
 `r² − 3·power·r − 3·suppression = 0`, `r = (3·power + √(9·power² + 12·suppression))/2`. The
-smooth cutoff of weak fields does not reach either.
+smooth cutoff of weak fields does not reach either. `nothing` for a level of another type (one
+whose rate has no maximum, or one defined outside the module that does not say), which the
+check of [`check_preconditions`](@ref) then leaves out.
 """
+@inline rate_peak_ratio(::IonizationLevel) = nothing
 @inline rate_peak_ratio(l::ADKLevel) = 3 * l.power
 @inline rate_peak_ratio(l::TongLinLevel) = (3 * l.power + sqrt(9 * l.power * l.power + 12 * l.suppression)) / 2
 
 # Flag (`past_peak`) an atom whose field `E2 = |E|²` is past a level's rate maximum while more
 # than 1 % of that level is bound (`bound`, the populations at the step's start). Comparisons of
-# squares; nothing with the checks off.
+# squares; nothing with the checks off, nor for a level without a maximum (`rate_peak_ratio`
+# `nothing`).
 @inline flag_past_peak!(::Nothing, levels::Tuple, E2, bound::Tuple) = nothing
 @inline function flag_past_peak!(past_peak, levels::Tuple, E2, bound::Tuple)
-    bad = map(levels, bound) do l, b
-        r = rate_peak_ratio(l)
-        (E2 * r * r > l.field * l.field) & (100 * b > one(b))
-    end
+    bad = map((l, b) -> past_peak_at(rate_peak_ratio(l), l, E2, b), levels, bound)
     any(bad) && (@inbounds past_peak[1] = Int32(1))
     return nothing
 end
+@inline past_peak_at(::Nothing, l, E2, b) = false
+@inline past_peak_at(r, l, E2, b) = (E2 * r * r > l.field * l.field) & (100 * b > one(b))
 
 "Whether `step!` sorts the species `s` in every step (the charge-conserving current in a mode that sorts), so that its count is the alive count at the start of a step."
 sorted_every_step(st::EMState, s) = st.numerics.current isa Esirkepov && sorts(st, s)

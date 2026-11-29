@@ -69,7 +69,7 @@ end
 # A module's integer counts of flagged slots: no derivative, run as they are (#551, WP-086).
 EnzymeRules.inactive(::typeof(ParticleMeshCore.add_count!), args...) = nothing
 # The precondition flags (WP-100): integers, read and cleared on the host, no derivative.
-for f in (:check_preconditions, :clear_preconditions!, :flagged)
+for f in (:check_preconditions, :clear_preconditions!, :flagged, :flagged_list)
     @eval EnzymeRules.inactive(::typeof(ParticleMeshCore.$f), args...; kwargs...) = nothing
 end
 

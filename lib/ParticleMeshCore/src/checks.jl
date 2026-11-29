@@ -72,10 +72,14 @@ const PRECONDITION_TEXT = (
 The names ([`PRECONDITIONS`](@ref)) of the flags that are set, read from the device: a copy to the
 host, which waits for the kernels before it. `nothing` (checks off) has none.
 """
-flagged(::Nothing) = ()
-flagged(flags::AbstractVector{Int32}) = flagged_names(Array(flags))
-flagged_names(f::Vector{Int32}) = Tuple(PRECONDITIONS[k] for k in eachindex(PRECONDITIONS) if f[k] != 0)
-flagged(ws::Workspace) = flagged(ws.flags)
+flagged(x) = Tuple(flagged_list(x))
+
+# The names of the set flags as a `Vector{Symbol}`, inferred concretely for a caller inside a
+# step (`EMNumerics(; checks = :step)`).
+flagged_list(::Nothing) = Symbol[]
+flagged_list(flags::AbstractVector{Int32}) = flagged_names(Array(flags))
+flagged_list(ws::Workspace) = flagged_list(ws.flags)
+flagged_names(f::Vector{Int32}) = Symbol[PRECONDITIONS[k] for k in eachindex(PRECONDITIONS) if f[k] != 0]
 
 """
     check_preconditions(ws_or_flags; name = "") -> nothing

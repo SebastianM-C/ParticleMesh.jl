@@ -56,6 +56,15 @@ end
     body_T1355(CPU())
 end
 
+"A level of constant rate, defined outside the module: no maximum, so not checked."
+struct NoPeakLevel{T} <: IonizationLevel{T}
+    rate::T
+end
+ParticleMeshElectromagnetic.ionization_rate_sq(l::NoPeakLevel{T}, E2::T) where {T} = l.rate
+ParticleMeshElectromagnetic.level_as(::Type{T}, l::NoPeakLevel) where {T} = NoPeakLevel{T}(T(l.rate))
+ParticleMeshElectromagnetic.level_numbers(l::NoPeakLevel) = (; rate = l.rate)
+ParticleMeshElectromagnetic.with_level_numbers(::NoPeakLevel, ::Type{S}, x::NTuple{1,Any}) where {S} = NoPeakLevel{S}(S(x[1]))
+
 function body_T1356(be)
     # a Tong–Lin level of field 3, power 1 and suppression 6: r = (3 + √(9 + 72))/2 = 6, so its rate peaks at |E| = 1/2
     for T in (Float32, Float64)
@@ -69,21 +78,28 @@ function body_T1356(be)
         end
         ionrun(E0, checks) = (prob = ion_in_E(T; E0 = (T(E0), zero(T), zero(T)), levels = (level,), nsteps = 4);
                            st = EMState(prob, EMNumerics(; current = NoCurrent(), checks); backend = be); initialize!(st, params(prob)); (st, params(prob)))
-        # below the peak: nothing; above it, with the level bound: `:run` throws after the run, `:step` after step 1
+        # below the peak: nothing; above it, with the level bound: `:run` warns once after the run, `:step` once after step 1
         st, p = ionrun(9 * Ep / 10, :run)
-        @test run!(st, p, 4) === st
+        @test (@test_logs run!(st, p, 4)) === st
         st, p = ionrun(11 * Ep / 10, :run)
-        e = thrown(() -> run!(st, p, 4))
-        @test e isa PreconditionError && occursin("the dopant: ", e.msg) && occursin("rate maximum", e.msg)
+        @test_logs (:warn, r"^the dopant: .*rate maximum") run!(st, p, 4)
+        @test ParticleMeshElectromagnetic.ionization_frame(st).peak_warned[] && (@test_logs check_preconditions(st)) === nothing
+        initialize!(st, p)       # a new run warns again
+        @test !ParticleMeshElectromagnetic.ionization_frame(st).peak_warned[]
         st, p = ionrun(11 * Ep / 10, :step)
-        e = thrown(() -> run!(st, p, 4))
-        @test e isa PreconditionError && occursin("after step 1)", e.msg)
+        @test_logs (:warn, r"^the dopant \(read after step 1\): ") run!(st, p, 4)
+        # a level type without a maximum is not checked, in the same kernel as one with it (after it in the chain)
+        prob = ion_in_E(T; E0 = (11 * Ep / 10, zero(T), zero(T)), levels = (level, NoPeakLevel(one(T))), nsteps = 2)
+        st = EMState(prob, EMNumerics(; current = NoCurrent()); backend = be)
+        initialize!(st, params(prob))
+        @test rate_peak_ratio(NoPeakLevel(one(T))) === nothing
+        @test_logs (:warn, r"rate maximum") run!(st, params(prob), 2)
         st, p = ionrun(11 * Ep / 10, :off)
         @test run!(st, p, 4) === st && ParticleMeshElectromagnetic.ionization_frame(st).past_peak === nothing
     end
 end
 
-@testset "T-1356 a dopant level past its rate maximum while bound is flagged: rate_peak_ratio is the rate's maximum (Tong–Lin and ADK), and a field 10 % past it throws [A4, WP-063, WP-100]" begin
+@testset "T-1356 a dopant level past its rate maximum while bound is flagged: rate_peak_ratio is the rate's maximum (Tong–Lin and ADK), and a field 10 % past it warns once per run [A4, WP-063, WP-100]" begin
     body_T1356(CPU())
 end
 
