@@ -144,10 +144,10 @@ step2d = joinpath(pkgdir(ParticleMeshElectromagnetic), "src", "step2d.jl")
 open(io -> TOML.print(io, Dict(
     "commit" => commit, "dirty" => string(dirty), "julia" => string(VERSION), "threads" => Threads.nthreads(),
     "cpu" => Sys.cpu_info()[1].model, "args" => ARGS, "backend" => string(backend()),
-    "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "patches" => get(ENV, "PM_ENZYME_PATCH", ""),
+    "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "ka_reverse_rule" => ka_rule_manifest(),
     "versions" => Dict(string(m) => string(pkgversion(m)) for m in (Enzyme, ForwardDiff, KernelAbstractions)),
     "inputs" => Dict(relpath(f, REPO) => hash(f) for f in inputs if startswith(f, REPO)),
     "environment" => Dict("Project.toml" => hash(inputs[4]), "Manifest.toml" => hash(inputs[5]), "step2d.jl" => hash(step2d)))),
     joinpath(out, "manifest.toml"), "w")
 println("  wrote ", out)
-println("  kernel arguments whose adjoints the spike patch dropped: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "none (no patch)")
+println("  kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
