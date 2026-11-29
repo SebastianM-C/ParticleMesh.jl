@@ -117,16 +117,17 @@ function check_pulse_time(shape; delay = PCASE.delay, start = BCASE.start)
 end
 
 """
-    pulse_problem(x; energy, ppl, ny, capacity, kw...) -> EMProblem{2}
+    pulse_problem(x; energy, ppl, ny, capacity, phase, kw...) -> EMProblem{2}
 
 The case at the five parameters `x` (focus, P₃, P₄, GDD, TOD): WP-065's problem at the base
 density and delay with the [`ShapedLaser`](@ref) of [`pulse_shape`](@ref) at [`pulse_a0`](@ref)
-in place of the Gaussian, and [`trapped_capacity`](@ref) slots by default; the other keywords as
-[`born_problem`](@ref).
+in place of the Gaussian, and [`trapped_capacity`](@ref) slots by default; `phase` the laser's
+carrier phase (the case's 0 when `nothing`; a₀ does not depend on it, WP-099); the other keywords
+as [`born_problem`](@ref).
 """
 function pulse_problem(x; energy = budget(PCASE.a0_energy), ppl::Integer = BCASE.ppl, ny::Integer = 1,
-                       capacity::Integer = trapped_capacity(ppl, ny), kw...)
-    shape = pulse_shape(x)
+                       capacity::Integer = trapped_capacity(ppl, ny), phase = nothing, kw...)
+    shape = phase === nothing ? pulse_shape(x) : (; pulse_shape(x)..., phase)
     check_pulse_time(shape)
     a0 = pulse_a0(shape; energy)
     F = typeof(float(value_of(a0)))
