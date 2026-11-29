@@ -33,6 +33,8 @@ const STEPS = SMALL ? 4 : 10
 const ROUNDS = SMALL ? 3 : 7
 
 sync() = KernelAbstractions.synchronize(BE)
+"Free the last case's states before the next case builds its own (three states of a large case fill a 16 GB card)."
+release() = (GC.gc(true); BACKEND_NAME == "cuda" && CUDACore.reclaim(); nothing)
 
 "`n` with its checks set to `c`, every other setting kept."
 with_checks(n::EMNumerics, c) = EMNumerics(; (k => getfield(n, k) for k in fieldnames(EMNumerics) if k !== :checks)..., checks = c)
@@ -49,7 +51,7 @@ function cases(T)
     n1 = numerics_from_case(landau; mode = Reference())
     p2 = wake_problem(T(7), T(100); nsteps = 2048, cells = SMALL ? (224, 32) : (224, 64) .* (BACKEND_NAME == "cuda" ? 4 : 1))
     ppl3 = SMALL ? 8 : 16
-    rows3 = BACKEND_NAME == "cuda" && !SMALL ? 128 : 48
+    rows3 = BACKEND_NAME == "cuda" && !SMALL ? 96 : 48
     p3 = trapped3d_problem(TCASE.x0...; float = T, ppl = ppl3, rows = rows3)
     return (("1D Landau ×$f", p1, n1, 5),
             ("2D wake, full sort", p2, EMNumerics(; mode = Reference()), 5),
@@ -116,6 +118,7 @@ function main()
         rows = Dict{String,Any}[]
         for (label, prob, numerics, warm) in cases(T)
             push!(rows, measure(label, prob, numerics, warm))
+            release()
             println(table(rows[end:end], T))
             flush(stdout)
         end

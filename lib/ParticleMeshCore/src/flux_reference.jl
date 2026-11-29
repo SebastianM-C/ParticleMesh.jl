@@ -131,22 +131,24 @@ end
     L = Int32(@index(Global, Linear))
     T = eltype(patch)
     acc = patch_zeros(T, vR)
+    bad = (false, false)
     @inbounds for i in seg_start[L]:seg_stop[L]
-        flag_segment!(flags, s, i, L, bins, n, nb)
+        bad = map(|, bad, segment_bad(flags, s, i, L, bins, n, nb))
         acc = patch_add(acc, s, i, particle_axes(frame, s, i, shape, st, n), sx, quantities, cl, vR)
     end
     patch_write!(patch, layout, acc, L, vR)
+    flag!(flags, FLAG_SORTED, bad[1])
+    flag!(flags, FLAG_SHORT_MOVE, bad[2])
 end
 
-# The preconditions of slot `i` of bin `L`'s segment (`PRECONDITIONS`): alive and in bin `L`
-# (`:sorted`), and its cell within one cell of the old one (`:short_move`). Nothing with the
-# checks off (`flags === nothing`), so the kernel then reads nothing more than the deposit does.
-@inline function flag_segment!(flags, s::Species{N}, i, L::Int32, bins, n::NTuple{N,Int32}, nb::NTuple{N,Int32}) where {N}
-    flags === nothing && return nothing
+# The preconditions of slot `i` of bin `L`'s segment (`PRECONDITIONS`), as (`:sorted`, `:short_move`):
+# not alive or not in bin `L`, and its cell more than one cell from the old one. The work item
+# stores each once, after its segment. Nothing with the checks off (`flags === nothing`), so the
+# kernel then reads nothing more than the deposit does.
+@inline segment_bad(::Nothing, s::Species{N}, i, L::Int32, bins, n::NTuple{N,Int32}, nb::NTuple{N,Int32}) where {N} = (false, false)
+@inline function segment_bad(flags, s::Species{N}, i, L::Int32, bins, n::NTuple{N,Int32}, nb::NTuple{N,Int32}) where {N}
     @inbounds alive = s.status[i] == ALIVE
-    flag!(flags, FLAG_SORTED, !alive || linear_cell(particle_bin(bins, s, i, nb), nb) != L)
-    flag_long_move!(flags, s, i, n)
-    return nothing
+    return ((!alive) | (linear_cell(particle_bin(bins, s, i, nb), nb) != L), long_move(particle_cell(s, i, Val(N)), old_position(s, i)[1], n))
 end
 
 # What one launch of the per-node kernel adds is a static tuple `DS` of `(D, off)` per component of
