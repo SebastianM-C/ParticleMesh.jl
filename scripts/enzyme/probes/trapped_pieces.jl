@@ -2,8 +2,8 @@
 # process (an Enzyme failure can be a segfault): the state after a primal run to `tmid`, then
 # the reverse pass of that piece of `step!` (in its order) with Duplicated(state), Active(params).
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:@stdlib \
-#       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/spike/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
+#     PM_BACKEND=cuda JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
+#       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
 #
 # pieces: sharpen, ionize, push, retire_x, current, retire_open, solve, window, summand, step
 include(joinpath(@__DIR__, "..", "common.jl"))
@@ -149,6 +149,28 @@ function piece!(st, p, k, ::Val{P}) where {P}
     end
     return nothing
 end
+# PM_CHECK_CTX=1 (WP-088): the piece where the step runs it, after the pieces of step kmid + 1 that
+# precede it (the deposit after the push, which rewrites the old positions, and after the sort, which
+# writes the segments; at the step's start the window's last shift has moved the cells and not the
+# old cells, and the refill's particles hold stale old positions, which no step deposits)
+const STEP_ORDER = (:sharpen, :ionize, :push, :retire_x, :current, :retire_open, :solve, :window)
+parent_piece(P) = P in STEP_ORDER ? P : P in (:ionize_k, :ionize_nobirth, :ionize_v1, :ionize_v2) ? :ionize :
+                  P in (:resort_e, :resort_b, :dep_e, :dep_b, :edges, :filter) ? :current :
+                  P in (:w_fields, :w_absorbers, :w_species, :w_load, :w_ionization) ? :window : nothing
+function context_pieces(P)
+    q = parent_piece(P)
+    (q === nothing || P === :step) && return Symbol[]
+    pre = collect(STEP_ORDER[1:(findfirst(==(q), STEP_ORDER) - 1)])
+    P in (:dep_e, :dep_b) && push!(pre, P === :dep_e ? :resort_e : :resort_b)
+    return pre
+end
+if get(ENV, "PM_CHECK_CTX", "0") == "1"
+    for q in context_pieces(Symbol(piece))
+        piece!(st, p, kmid + 1, Val(q))
+    end
+    sync()
+    println("in context: ran ", context_pieces(Symbol(piece)), " of step $(kmid + 1) first")
+end
 @kernel function sq_kernel!(out, @Const(a))
     i = @index(Global, Linear)
     @inbounds out[i] = a[i] * a[i]
@@ -160,7 +182,9 @@ function f!(o1, o2, st, p, k, v)
     sq_kernel!(get_backend(o2))(o2, st.species[1].u[1]; ndrange = length(o2))
     return nothing
 end
-if get(ARGS, 5, "") != "check"
+if get(ARGS, 5, "") == "lib"
+    # included by another script (ionize_probe.jl) for the state and `piece!`
+elseif get(ARGS, 5, "") != "check"
     o1 = similar(st.fields.Ey); fill!(o1, 0); d1 = similar(o1); fill!(d1, 1)
     o2 = similar(st.species[1].u[1]); fill!(o2, 0); d2 = similar(o2); fill!(d2, 1)
     dst = Enzyme.make_zero(st)
@@ -170,7 +194,7 @@ if get(ARGS, 5, "") != "check"
     dp = res[1][4]
     println("piece $piece: reverse OK in $(round(t; digits = 1)) s; |dst| over arrays ",
             sum(a -> Float64(sum(abs, a)), values(leaves(dst))), "; dp lasers ", dp.lasers)
-    println("kernel arguments with dropped adjoints: ", sort!(collect(ACTIVE_SEEN)))
+    println("kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
 else
     # The dot-product test of the piece (its Jacobian J at the state): random r on every
     # floating-point array of the state after the piece (the shadow on entry), random v on every
@@ -207,6 +231,42 @@ else
             copyto!(Ad[k], A[k])
         end
     end
+    # The births' branch (`w > zero(T)` at a birth step) is a kink at every atom that gives no birth,
+    # whose w is exactly zero there: ForwardDiff (since 1.0) takes `Dual(0, ẇ) > 0` as true for ẇ > 0,
+    # so a tangent on such an atom gives the Dual run a birth the Float32 run does not have (WP-088,
+    # #566). No tangent on the pending fraction, weight and bound populations of those atoms
+    # (PM_CHECK_KINKS=1 keeps them).
+    let fr = PEM.ionization_frame(st), q = piece == "step" ? :step : parent_piece(Symbol(piece))
+        if fr !== nothing && get(ENV, "PM_CHECK_KINKS", "0") != "1" && (kmid + 1) % fr.every == 0 &&
+           (q === :step || (q === :ionize && piece != "ionize_nobirth"))
+            s = deepcopy(st)
+            q === :step && piece!(s, p, kmid + 1, Val(:sharpen))
+            c = Int(Array(fr.electrons.count)[1])
+            piece!(s, p, kmid + 1, Val(q === :step ? :ionize : Symbol(piece))); sync()
+            alive = Array(fr.atoms.status) .== PEM.ALIVE
+            before, after = Array(fr.electrons.status), Array(PEM.ionization_frame(s).electrons.status)
+            cap = length(before)
+            born = [alive[i] && c + i <= cap && after[c + i] == PEM.ALIVE && before[c + i] != PEM.ALIVE for i in eachindex(alive)]
+            kink = alive .& .!born
+            a = fr.atoms
+            for x in (a.extras.pending, a.w, PEM.bound_populations(a.extras, Val(length(p.ionization.levels)))...)
+                k = findfirst(y -> y === x, L)
+                (k === nothing || !haskey(V, k)) && continue
+                vh = Array(V[k]); vh[kink] .= 0; copyto!(V[k], vh)
+                Ad[k] .= ForwardDiff.Dual{PTag}.(A[k], V[k])
+            end
+            println("kinks: no tangent on the $(count(kink)) alive atoms without a birth ($(count(born)) births)")
+            count(born) == 0 && @warn "no births at a birth step: the kink mask covers every alive atom, so the check tests none of their directions"
+        end
+    end
+    # Dual arrays not set from the Float32 state (no float leaf there by that path) keep the Dual
+    # run's own values
+    for k in sort!(collect(keys(Ad)))
+        a = Ad[k]
+        (a isa AbstractArray && eltype(a) <: ForwardDiff.Dual && !haskey(V, k)) || continue
+        d = haskey(A, k) && size(A[k]) == size(a) ? Float64(maximum(abs.(Array(ForwardDiff.value.(a)) .- Array(A[k])); init = 0)) : NaN
+        @printf("    Dual array not set from the state: %-50s max |Dual − Float32| %.3e\n", k, d)
+    end
     st0 = deepcopy(st)
     dst = Enzyme.make_zero(st)
     Ls = leaves(dst)
@@ -219,6 +279,20 @@ else
     piece!(std, pd, kmid + 1, Val(Symbol(piece)))
     sync()
     Ld, Ls = leaves(std), leaves(dst)
+    # the two primal runs of the piece must agree: the Dual state's values against the state the
+    # reverse pass leaves (its primal after the piece), per array, as far as they differ
+    Lp = leaves(st)
+    prim = []
+    for k in keys(V)
+        (haskey(Lp, k) && !scratch(k)) || continue
+        x, y = Array(ForwardDiff.value.(Ld[k])), Array(Lp[k])
+        n = count(.!isequal.(x, y))
+        n > 0 && push!(prim, (k, n, Float64(maximum(abs.(x .- y)))))
+    end
+    println("primal values, Dual run against the reverse pass's run: ", isempty(prim) ? "identical on every array" : "$(length(prim)) arrays differ")
+    for r in sort(prim; by = r -> -r[3])[1:min(end, 12)]
+        @printf("    %-50s %8d elements differ, max %.3e\n", r...)
+    end
     rows = []
     for k in sort!(collect(keys(V)))
         rev = Float64(sum((Ls[k] .- R[k]) .* V[k]))

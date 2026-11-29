@@ -115,6 +115,8 @@ include("zernike_antenna.jl")
 include("m4_antenna.jl")
 include("boundaries.jl")
 include("pml.jl")
+public level_as
+
 include("window.jl")
 include("witness.jl")
 include("ionization.jl")
