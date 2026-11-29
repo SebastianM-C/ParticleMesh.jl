@@ -45,6 +45,11 @@ function body_T1355(be)
     # initialize! starts a run with the flags clear
     initialize!(st, p)
     @test flagged(st.ws[1]) == () && run!(st, p, 2) === st
+    # a flag of the second species (set from outside, as its kernels would) is named by that species
+    st = state(:run)
+    copyto!(st.ws[2].flags, Int32[0, 1, 0])
+    e = thrown(() -> check_preconditions(st))
+    @test e isa PreconditionError && occursin("species positive: ", e.msg) && !occursin("species electron", e.msg)
     # `:step` stops in the step: the sort's own full-sort comparison (resort_by_cell!'s check) refuses first
     @test thrown(() -> run!(displace!(state(:step), 2), p, 2)) isa ArgumentError
     # `:off`: nothing flagged, nothing thrown
@@ -71,21 +76,41 @@ function body_T1356(be)
         level = TongLinLevel(one(T) / 2, T(3), one(T), T(6))
         @test rate_peak_ratio(level) == 6
         Ep = level.field / rate_peak_ratio(level)
-        for l in (level, ADKLevel(one(T) / 2, T(3), T(2)))
+        # power 2: r = (6 + √(36 + 72))/2 = 3 + 3√3
+        @test rate_peak_ratio(TongLinLevel(one(T) / 2, T(3), T(2), T(6))) ≈ 3 + 3 * sqrt(T(3))
+        for l in (level, TongLinLevel(one(T) / 2, T(3), T(2), T(6)), ADKLevel(one(T) / 2, T(3), T(2)))
             E = l.field / rate_peak_ratio(l)
             δ = T(1) / 1000
             @test ionization_rate(l, E * (1 - δ)) < ionization_rate(l, E) > ionization_rate(l, E * (1 + δ))
         end
         ionrun(E0, checks) = (prob = ion_in_E(T; E0 = (T(E0), zero(T), zero(T)), levels = (level,), nsteps = 4);
                            st = EMState(prob, EMNumerics(; current = NoCurrent(), checks); backend = be); initialize!(st, params(prob)); (st, params(prob)))
+        # the kernel's test on one atom: past the peak by 1 %, with more than 1 % of the level bound, on any level of a chain
+        function past(levels, E, b)
+            pp = zeros(Int32, 1)
+            ParticleMeshElectromagnetic.flag_past_peak!(pp, levels, E * E, b)
+            return pp[1] == 1
+        end
+        @test !past((level,), 99 * Ep / 100, (one(T),)) && past((level,), 101 * Ep / 100, (one(T),))
+        @test !past((level,), 2 * Ep, (T(1) / 200,)) && past((level,), 2 * Ep, (T(1) / 50,))
+        @test past((NoPeakLevel(one(T)), level), 2 * Ep, (one(T), one(T))) && !past((NoPeakLevel(one(T)), level), 2 * Ep, (one(T), zero(T)))
         # below the peak: nothing; above it, with the level bound: `:run` warns once after the run, `:step` once after step 1
         st, p = ionrun(9 * Ep / 10, :run)
         @test (@test_logs run!(st, p, 4)) === st
+        # a flag of the dopant's atoms or electrons is named by them, and clearing the state clears it
+        fr = ParticleMeshElectromagnetic.ionization_frame(st)
+        for (ws, name) in ((fr.atoms_ws, "the dopant's atoms: "), (fr.electrons_ws, "the dopant's electrons: "))
+            copyto!(ws.flags, Int32[1, 0, 0])
+            e = thrown(() -> check_preconditions(st))
+            @test e isa PreconditionError && occursin(name, e.msg) && occursin("segment", e.msg)
+            clear_preconditions!(st)
+            @test check_preconditions(st) === nothing
+        end
         st, p = ionrun(11 * Ep / 10, :run)
         @test_logs (:warn, r"^the dopant: .*rate maximum") run!(st, p, 4)
         @test ParticleMeshElectromagnetic.ionization_frame(st).peak_warned[] && (@test_logs check_preconditions(st)) === nothing
         initialize!(st, p)       # a new run warns again
-        @test !ParticleMeshElectromagnetic.ionization_frame(st).peak_warned[]
+        @test !ParticleMeshElectromagnetic.ionization_frame(st).peak_warned[] && Array(ParticleMeshElectromagnetic.ionization_frame(st).past_peak) == [0]
         st, p = ionrun(11 * Ep / 10, :step)
         @test_logs (:warn, r"^the dopant \(read after step 1\): ") run!(st, p, 4)
         # a level type without a maximum is not checked, in the same kernel as one with it (after it in the chain)
@@ -119,6 +144,10 @@ end
     @test HistoryRecorder(CPU(), T, grid3, (4.0, 4.0, 4.0), (1, 0, 0), 4) isa HistoryRecorder
     @test_throws "not the grid's cells" HistoryRecorder(CPU(), T, grid2, (4.0, 2.5), (1, 0), 4)
     @test_throws "not the grid's cells" HistoryRecorder(CPU(), T, grid3, (4.0, 4.0, 2.0), (1, 0, 0), 4)
+    @test_throws "not the grid's cells" HistoryRecorder(CPU(), T, grid2, (4.0 * (1 + 1e-12), 3.0), (1, 0), 4)
+    for L in (0.7, 1.3, 2π, 10 / 3)        # a cell size rounded from the length: n·dx is L to an ulp or two
+        @test HistoryRecorder(CPU(), T, PeriodicGrid((6, 7), (L / 6, L / 7), 3), (L, L), (1, 0), 4) isa HistoryRecorder
+    end
     @test_throws "positive and finite" HistoryRecorder(CPU(), T, grid3, (0.0, 4.0, 4.0), (1, 0, 0), 4)   # #474's example
     # T-906's shaped beam: 4.0e-4 of its peak at the edge of its box 200 high passes, 0.030 in a box 100 high warns
     # (its position, 10, is 0.46 cells from the plane's node, which warns in each)
@@ -145,6 +174,10 @@ end
     @test edge_ratio(a, sl) ≈ edge_ratio(a, gl(; focus = 12.0)) rtol = 1e-12
     @test_logs (:warn, r"transverse edge") check_laser_fit(a, gl(; waist = 6.0))
     @test_logs check_laser_fit(a, gl(; waist = 2.0))
+    # the threshold, 1/100: an edge of 0.015 warns, one of 0.008 does not
+    @test 0.014 < edge_ratio(a, gl(; waist = 3.9)) < 0.016 && 0.007 < edge_ratio(a, gl(; waist = 3.65)) < 0.009
+    @test_logs (:warn, r"transverse edge") check_laser_fit(a, gl(; waist = 3.9))
+    @test_logs check_laser_fit(a, gl(; waist = 3.65))
     @test_logs check_laser_fit(a, gl(; waist = 6.0); periodic = (false,))      # an open axis: its absorber takes the edge
     # 3D, one transverse axis periodic: the edge is that axis's (16 wide), not the shorter open one's (8)
     g3 = PeriodicGrid((16, 32, 16), (0.5, 0.5, 0.5), 3)
@@ -156,4 +189,14 @@ end
     # off the node: the plane is the nearest node, and the laser's position is dropped with a warning (#425)
     @test_logs (:warn, r"not on a primal node") check_laser_fit(AntennaPlane(8.2, grid, 0.2), gl(; position = 8.2, waist = 2.0))
     @test_logs check_laser_fit(AntennaPlane(8.5, grid, 0.2), gl(; position = 8.5, waist = 2.0))
+    @test_logs (:warn, r"not on a primal node") check_laser_fit(AntennaPlane(8.005, grid, 0.2), gl(; position = 8.005, waist = 2.0))   # 0.01 cells
+    # the NA threshold, 1/2
+    @test_logs (:warn, r"numerical aperture") ParticleMeshElectromagnetic.check_aperture(shaped((200, 200); na = 13 // 25)[2])
+    @test_logs ParticleMeshElectromagnetic.check_aperture(shaped((200, 200); na = 12 // 25)[2])
+    # the state's build checks its lasers: a wide beam on a node warns in a periodic box, not with an open y
+    h = 2π / 8
+    wide(b) = EMProblem("wide-beam", (64h, 16h), (64, 16), 0.95 * h / sqrt(2), 4, (), 1, (1, 0); boundaries = (:periodic, b),
+                        lasers = (GaussianLaser(; a0 = 1.0, waist = 6.0, duration = 3.0, delay = 18.0, focus = 8h, position = 8h, center = 8h),))
+    @test_logs (:warn, r"transverse edge") EMState(wide(:periodic), EMNumerics())
+    @test_logs EMState(wide(:open), EMNumerics(; absorber = PML(; cells = 4)))
 end

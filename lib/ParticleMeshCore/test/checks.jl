@@ -17,15 +17,15 @@ end
 "The first alive slot of `s` (host arrays)."
 first_alive(s) = findfirst(==(ParticleMeshCore.ALIVE), s.status)
 
-"Put slot `i` `k` cells on axis 1 from its old position's cell, periodically (the cell alone)."
-function from_old!(s, i, k, grid)
-    s.cell[1][i] = mod1(old_cells(s)[1][i] + k, ncells(grid)[1])
+"Put slot `i` `k` cells on axis `d` from its old position's cell, periodically (the cell alone)."
+function from_old!(s, i, k, grid; d = 1)
+    s.cell[d][i] = mod1(old_cells(s)[d][i] + k, ncells(grid)[d])
     return s
 end
 
-"Move slot `i` by `k` cells on axis 1, periodically (the cell alone)."
-function jump!(s, i, k, grid)
-    s.cell[1][i] = mod1(s.cell[1][i] + k, ncells(grid)[1])
+"Move slot `i` by `k` cells on axis `d`, periodically (the cell alone)."
+function jump!(s, i, k, grid; d = 1)
+    s.cell[d][i] = mod1(s.cell[d][i] + k, ncells(grid)[d])
     return s
 end
 
@@ -57,16 +57,19 @@ function body_T1350(be)
                 @test flagged(c.ws) == ()
             end
             # a slot of a segment that left its bin after the sort (the cell moved by one, within the
-            # flux's reach): the Reference deposit flags :sorted, the Fast one, which needs no sort, nothing
-            leave!(s) = (i = first_alive(s); from_old!(s, i, s.cell[1][i] == old_cells(s)[1][i] ? 1 : 0, flux_grid_n(vN, T)))
-            @test flagged(checked_flux_n(vN, T, Reference(), shape, st; be, bins, break! = leave!).ws) == (:sorted,)
+            # flux's reach), on the first axis and on the last: the Reference deposit flags :sorted, the
+            # Fast one, which needs no sort, nothing
+            for d in unique((1, N))
+                leave!(s) = (i = first_alive(s); from_old!(s, i, s.cell[d][i] == old_cells(s)[d][i] ? 1 : 0, flux_grid_n(vN, T); d))
+                @test flagged(checked_flux_n(vN, T, Reference(), shape, st; be, bins, break! = leave!).ws) == (:sorted,)
+            end
             # a slot freed after the sort: the Reference deposit flags :sorted
             free!(s) = (s.status[first_alive(s)] = ParticleMeshCore.FREE; s)
             @test flagged(checked_flux_n(vN, T, Reference(), shape, st; be, bins, break! = free!).ws) == (:sorted,)
-            # a cell two cells from the old one, then sorted: both modes flag :short_move (Fast for a
-            # Dual is its fallback to Reference)
-            far!(s) = from_old!(s, first_alive(s), 2, flux_grid_n(vN, T))
-            for mode in MODES_N
+            # a cell two cells from the old one, then sorted, on the first axis forward and on the last
+            # backward: both modes flag :short_move (Fast for a Dual is its fallback to Reference)
+            for (d, k) in ((1, 2), (N, -2)), mode in MODES_N
+                far!(s) = from_old!(s, first_alive(s), k, flux_grid_n(vN, T); d)
                 grid = flux_grid_n(vN, T)
                 s = flux_species_n(vN, T, grid)
                 far!(s)
@@ -118,13 +121,19 @@ function body_T1351(be)
         edit!(h -> jump!(h, first_alive(h), 2, grid), s)
         resort_by_cell!(s, grid, ws)
         @test flagged(ws) == (:resort,)
+        # two cells back on the last axis: :resort
+        clear_preconditions!(ws)
+        sort_by_cell!(s, grid, ws)
+        edit!(h -> jump!(h, first_alive(h), -2, grid; d = N), s)
+        resort_by_cell!(s, grid, ws)
+        @test flagged(ws) == (:resort,)
         # more particles behind the sorted count than `append`: :resort
         clear_preconditions!(ws)
         sort_by_cell!(s, grid, ws)
         edit!(h -> add!(h, 5), s)
         resort_by_cell!(s, grid, ws)
         @test flagged(ws) == (:resort,)
-        @test ws.resort.resorts[] == 3          # each a sort from the last order, not the full sort
+        @test ws.resort.resorts[] == 4          # each a sort from the last order, not the full sort
     end
 end
 
@@ -145,6 +154,12 @@ function body_T1352(be)
         on(be, gather_flux!, out()..., E..., s, shape, st, grid; dt, flags)
         @test flagged(flags) == ()
         from_old!(s, first_alive(s), 2, grid)
+        on(be, gather_flux!, out()..., E..., s, shape, st, grid; dt, flags)
+        @test flagged(flags) == (:short_move,)
+        # two cells back on the last axis
+        clear_preconditions!(flags)
+        from_old!(s, first_alive(s), 0, grid)
+        from_old!(s, first_alive(s), -2, grid; d = N)
         on(be, gather_flux!, out()..., E..., s, shape, st, grid; dt, flags)
         @test flagged(flags) == (:short_move,)
         # without flags, nothing is checked; flags of another length are refused
