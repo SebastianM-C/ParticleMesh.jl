@@ -49,7 +49,7 @@ engine_refusal(err, wg, kernel) =
             @test same_bits.(r.J, ref.J) == (true, true, true)
         else
             outcomes[wg] = :refused
-            @test engine_refusal(r.err, wg, :flux_patch_2d_kernel!)
+            @test engine_refusal(r.err, wg, :flux_patch_kernel!)
         end
     end
     # The per-kernel refusal of #297 needs a flux patch whose own maximum is below the backend's.
@@ -59,7 +59,7 @@ engine_refusal(err, wg, kernel) =
     heavy = Dual{Nothing,Float64,8}
     r = flux2d_or_refusal(heavy, Quadratic, st, wmax)
     outcomes[heavy] = r.err === nothing ? :ran : :refused
-    @test r.err !== nothing && engine_refusal(r.err, wmax, :flux_patch_2d_kernel!)
+    @test r.err !== nothing && engine_refusal(r.err, wmax, :flux_patch_kernel!)
     println("T-500 Dual{Float32,3} Quadratic 2D flux on $(nameof(typeof(backend))): ",
             join(("workgroupsize $wg $(outcomes[wg])" for wg in (512, 1024)), ", "),
             "; Dual{Float64,8} at workgroupsize $wmax $(outcomes[heavy])")
@@ -129,7 +129,7 @@ struct OtherBackend <: KernelAbstractions.Backend end
 @testset "T-801 the flux patch launches in work-groups of one on the CPU backend, a fixed workgroupsize is kept, another backend chooses [A7, WP-061]" begin
     # #442: with Dual elements the CPU backend's tuned work-group costs 4 to 11 times the
     # work-group of one for this kernel (reports/wp-061-flux-deposition-cost.md).
-    k = ParticleMeshCore.flux_patch_2d_kernel!
+    k = ParticleMeshCore.flux_patch_kernel!
     il = ParticleMeshCore.item_launcher
     wg(kernel) = KernelAbstractions.workgroupsize(kernel)
     @test wg(il(k, backend, nothing)) === KernelAbstractions.StaticSize{(1,)}
@@ -138,11 +138,20 @@ struct OtherBackend <: KernelAbstractions.Backend end
     @test wg(il(k, OtherBackend(), nothing)) === KernelAbstractions.DynamicSize
     @test wg(ParticleMeshCore.launcher(k, backend, nothing)) === KernelAbstractions.DynamicSize
     # The Reference deposit launches its patch kernel through item_launcher and its reduction through launcher.
-    lowered = only(code_lowered(ParticleMeshCore._deposit_flux_2d!, Tuple{Reference,Vararg{Any,12}}))
-    refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
-    launches = [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
-    @test (:item_launcher, :flux_patch_2d_kernel!) in launches
-    @test (:launcher, :flux_reduce_2d_kernel!) in launches
+    function launches(f, types)
+        lowered = only(code_lowered(f, types))
+        refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
+        return [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
+    end
+    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Any})
+    @test (:launcher, :flux_reduce_kernel!) in launches(ParticleMeshCore.launch_flux_reduce!, Tuple{Tuple,Val,Any})
+    # ... in the plan's order: a group's launches, then its one reduction, before the next group's (at N = 3 the patch holds one component at a time)
+    steps(plan) = [l[1] === :launch_flux_patch! ? :patch : :reduce
+                   for l in launches(ParticleMeshCore.run_flux_plan!, Tuple{Val{plan},Any,Any}) if l[1] in (:launch_flux_patch!, :launch_flux_reduce!)]
+    @test steps(ParticleMeshCore.default_flux_plan(Float32, Val(2), ((6, 6), (6, 6), (6, 6)))) == [:patch, :reduce]
+    @test steps(ParticleMeshCore.default_flux_plan(Float64, Val(3), ((5, 6, 6), (6, 5, 6), (6, 6, 5)))) ==
+          [:patch, :patch, :reduce, :patch, :patch, :reduce, :patch, :patch, :patch, :reduce]
+    @test any(l -> l[1] === :run_flux_plan!, launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}}))
     # The default launch of the Reference flux gives the bits of a fixed size, for the Dual of #442 too.
     D2 = Dual{Nothing,Float64,2}
     st = (Node(), Node())
@@ -185,6 +194,6 @@ end
     for (layout, patch) in ((SM, other.flux_patch), (CM, good.flux_patch))
         bad = Workspace(good.key, good.perm, good.ak, good.tmp_i32, good.tmp_T, good.tmp_u8, good.tmp_extras, good.spare, good.seg_start, good.seg_stop,
                         patch, good.flux, layout, good.resort, good.bins)
-        @test_throws "values per cell in the layout" deposit_flux!(Reference(), Jx, Jy, Jz, s, Quadratic, st, grid, bad; dt = T(1 // 4), quantity_z = QZ2)
+        @test_throws "values per bin in the layout" deposit_flux!(Reference(), Jx, Jy, Jz, s, Quadratic, st, grid, bad; dt = T(1 // 4), quantity_z = QZ2)
     end
 end

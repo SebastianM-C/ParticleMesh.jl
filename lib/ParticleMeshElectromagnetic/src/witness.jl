@@ -151,7 +151,7 @@ end
     δ = lattice_offset(T, k, ppc)
     z = ntuple(d -> ((T(c[d] - Int32(1)) + δ[d]) * dx[d] - center[d]) / ifelse(d == 1, len, wid), Val(N))
     set_position!(s, i, c, δ)
-    store_old!(s.extras, i, c, δ)
+    store_old_position!(s, i, c, δ)
     @inbounds begin
         s.u[1][i] = u0[1]
         s.u[2][i] = u0[2]

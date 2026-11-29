@@ -28,7 +28,7 @@ end
 function main(out, ppl, ny, solver_name, float, gather_name = "compensated")
     T = float == "Float32" ? Float32 : Float64
     x0 = TCASE.x0
-    prob = trapped_problem(T.(x0)...; ppl, ny)
+    prob = trapped_problem(T.(x0)...; ppl, ny, law = "adk")     # WP-095's runs had the ADK law (the case's is Tong and Lin's since WP-101)
     num = numerics(ppl, ny, solver_name, gather_name)
     st = EMState(prob, num; record = (), backend = CPU())
     p = params(prob)
