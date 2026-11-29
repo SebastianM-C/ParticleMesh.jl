@@ -4,7 +4,8 @@ using Accessors: @set
 using ForwardDiff: ForwardDiff
 using ParticleMeshCore
 using ParticleMeshElectromagnetic
-using Wakefields: BORN_CASE, TRAPPED_CASE, BCASE, TCASE, TRAPPED_BOX, budget, case_with, parse_case
+using Wakefields
+using Wakefields: BORN_CASE, TRAPPED_CASE, BCASE, TCASE, TRAPPED_BOX, budget, case_with
 
 # The constants and the builders as they were before the case files (main at e9ca586, verbatim
 # but for their names), against which the case files' problems are compared field for field.
@@ -85,7 +86,7 @@ end
 
 @testset "T-1244 a case file reads into one value, every key checked, and holds the cases' constants to the bit [A5, WP-092]" begin
     c = read_case(case_file("born-2d"))
-    @test c isa LWFACase{2} && same(c, BORN_CASE) && c.schema == "wakefields-1" && c.diagnostics === nothing
+    @test c isa LWFACase{2} && same(c, BORN_CASE) && c.diagnostics === nothing && c.codes === nothing
     @test c.name == "born2d" && c.laser.a0 === 1.9 && c.grid.cells_per_wavelength === 32
     @test c.dopant.section === (ramp = 4.0, start = 108.0, stop = 132.0) && c.plasma.particles_per_cell === (2, 2)
     @test c.optimization === nothing && !haskey(c.objective, :rise)
@@ -174,18 +175,23 @@ end
     for kw in ((; ppl = 16.0), (; ny = 1.5), (; rows = 64.0), (; extend = 1.0))
         @test_throws ArgumentError born_problem(; kw...)
     end
+    @test_throws ArgumentError EMProblem(@set BORN_CASE.grid.y_cells_per_wavelength = 8.5)
     @test_throws ArgumentError trapped_problem(x0...; a0 = 2.0)
-    # a cross-code case keeps its PMLs in its grid, where a study's @set reaches them, and a case
-    # with x = 0 on the injection plane refuses a dopant its builder would leave out
-    legacy(schema; kw...) = Dict{String,Any}("schema" => schema, "name" => "x", "description" => "x", "lambda0_um" => 0.8,
-                                             "grid" => Dict{String,Any}("dx" => 0.2, "dy" => 0.8, "cells" => [64, 32], "antenna_cells" => 12,
-                                                                        "transverse" => "open", "pml_cells" => 12, "back_pml_cells" => 8),
-                                             "time" => Dict{String,Any}(), "laser" => Dict{String,Any}(), "window" => Dict{String,Any}(),
-                                             "plasma" => Dict{String,Any}(), (String(k) => v for (k, v) in kw)...)
-    c = parse_case(legacy("lwfa-ionization-1"))
+    # the numerics have the PMLs a case names, where a study's @set reaches them
+    c = BORN_CASE
     @test EMNumerics(c).absorber.cells == 12 && EMNumerics(c).back_absorber.cells == 8
-    @test EMNumerics(@set c.grid.pml_cells = 40).absorber.cells == 40 && EMNumerics(@set c.grid.back_pml_cells = 3).back_absorber.cells == 3
-    a5 = legacy("lwfa-proposal-1"; dopant = Dict{String,Any}("element" => "N", "section" => [1.0, 2.0, 0.5]))
-    @test_throws ArgumentError EMProblem(parse_case(a5))
-    @test_throws ArgumentError EMProblem(parse_case(legacy("lwfa-proposal-1")); levels = ())
+    @test EMNumerics(@set c.numerics.pml_cells = 40).absorber.cells == 40
+    @test EMNumerics(@set c.numerics.back_pml_wavelengths = 0.5).back_absorber.cells == 16
+    bare = Wakefields.with_part(c, :numerics, (; mode = "reference"))
+    @test EMNumerics(bare).absorber === nothing && EMNumerics(bare).back_absorber === nothing
+    # a case of ParticleMesh alone refuses what only a case run in other codes too takes
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :time, merge(c.time, (; outputs = 12))))
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :laser, merge(c.laser, (; envelope = "wavefront"))))
+    # and a case with [codes] and x = 0 on the injection plane refuses a dopant its builder would leave out
+    x = Wakefields.with_part(c, :codes, (;))
+    a5 = Wakefields.with_part(x, :grid, merge(x.grid, (; origin = "injection_plane")))
+    @test_throws ArgumentError EMProblem(a5)
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(a5, :dopant, nothing); levels = ())
+    @test_throws ArgumentError EMProblem(@set x.grid.y_refine = 2)
+    @test_throws ArgumentError EMProblem(x; shape = (;))
 end
