@@ -209,8 +209,9 @@ end
 same_state(x, y) = all(map(same_bits, x.arrays, y.arrays)) && x.count == y.count && x.start == y.start && x.stop == y.stop &&
                    (x.note === y.note || (x.note[1] == y.note[1] && x.note[2] == y.note[2] && x.note[3] === y.note[3]))
 
-@testset "T-1370 with_sorted_by_cell gives f the sorted species and puts every array, the count, the segments and the order of the last sort back, so the next sort has the bits of a run without it, owned, borrowed, with and without the spare set and append, at N = 1, 2, 3 [A4]" begin
-    for T in TYPES, n in ((7,), (16, 12), (5, 4, 4)), swap in (true, false), append in (nothing, 23), own in (true, false)
+@testset "T-1370 with_sorted_by_cell gives f the sorted species and puts every array, the count, the segments and the order of the last sort back (or that there is none), so the next sort has the bits of a run without it, owned, borrowed, with and without the spare set and append, at N = 1, 2, 3 [A4]" begin
+    for T in TYPES, n in ((7,), (16, 12), (5, 4, 4)), swap in (true, false), append in (nothing, 23), own in (true, false),
+        forget in (append === nothing ? (false,) : (false, true))
         N = length(n)
         grid = PeriodicGrid(n, ntuple(_ -> 1 / 2, N), 2)
         st = N == 1 ? Node() : ntuple(_ -> Node(), N)
@@ -221,6 +222,7 @@ same_state(x, y) = all(map(same_bits, x.arrays, y.arrays)) && x.count == y.count
         # the state between two steps: moved since the sort, frees below the count, particles added behind it
         resort_move!(s, n, ResortLCG(3); pfree = 1 / 8)
         resort_append!(s, n, 23, ResortLCG(4); tag0 = 500)
+        forget && forget_order!(ws)                    # as a restart leaves it: the next sort is the full one
         twin, wt = deepcopy((s, ws))                    # the run without the diagnostic, its workspace's order of its own arrays
         before = sort_state(s, ws)
         held = ParticleMeshCore.species_arrays(s)
