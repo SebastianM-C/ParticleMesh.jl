@@ -5,7 +5,7 @@
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl plot <run dir>              # figures with their sidecars
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl summary <summary.json> <out>  # the sizes figure of a summary
 #
-# The case is WP-090's `uniform` plasma (scripts/bench3d/cases/gpu-3d.toml): electrons on a quiet
+# The case is the `uniform` plasma of WP-090's 3D GPU benchmark against PIConGPU: electrons on a quiet
 # lattice in a periodic cube of λ₀/32 cells, 0.072 n_c, v_th = 0.05 c per component, Δt at 0.95 of
 # the 3D Courant limit; quadratic shape, Esirkepov, Boris, Yee, no filter, no output in the loop.
 # Each size of `cells` runs every variant of `variants` in one process:
@@ -36,8 +36,7 @@ using JSON, TOML, Dates
 const PME = ParticleMeshElectromagnetic
 const PMC = ParticleMesh.ParticleMeshCore
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
-include(joinpath(REPO, "scripts", "crosscode", "manifest.jl"))
-using .RunManifest: write_manifest
+using RunManifests: write_manifest, file_hash
 
 const CMD = isempty(ARGS) ? "check" : ARGS[1]
 if CMD == "run" && length(ARGS) >= 2 && ARGS[2] == "cuda"
@@ -47,7 +46,7 @@ CMD in ("plot", "summary") && @eval using CairoMakie   # at top level, so the pl
 
 # --- the case -------------------------------------------------------------------------------------
 
-"WP-090's uniform plasma (`uniform_problem` of scripts/bench3d/bench3d.jl) on `cells` with `ppc`, in T."
+"WP-090's uniform plasma on `cells` with `ppc`, in T."
 function uniform_problem(cells::NTuple{3,Int}, ppc::NTuple{3,Int}, steps; T = Float32)
     dx = 2π / 32
     dt = 0.95 / sqrt(3 / dx^2)
@@ -282,7 +281,7 @@ function run_sweep(backend_name, tag, kv)
     write(joinpath(dir, "table.md"), table(results))
     write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => "fast3d-$tag", "work_package" => "#550",
         "generator" => "scripts/fast3d/fast3d.jl", "args" => join(ARGS, ' '), "backend" => backend_name, "gpu" => gpu, "float" => string(T),
-        "outputs" => Dict(f => "sha256:" * RunManifest.file_hash(joinpath(dir, f)) for f in ("results.json", "table.md"))))
+        "outputs" => Dict(f => "sha256:" * file_hash(joinpath(dir, f)) for f in ("results.json", "table.md"))))
     print(table(results))
     return dir
 end
