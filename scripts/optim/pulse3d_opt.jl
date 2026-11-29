@@ -16,6 +16,12 @@
 #       plain runs on the optimization's numerics along the gradient's direction in z and along
 #       `directions − 1` random unit directions, at the steps 2^-s in z for s in `steps`, into
 #       <dir>/check/, against the recorded gradient's projection
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl ablate <dir>
+#       at every start's optimum above the reference: plain runs without the modes, with the
+#       balanced spherical mode alone, and without the chirp, into <dir>/ablate/
+#   julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report <out dir> <run dir>
+#       the figures (pulse3d_paths.png, pulse3d_shapes.png), each with its JSON sidecar, and
+#       tables.md, into <out dir> (pulse3d_opt_report.jl)
 #
 # Every point the optimizer asks for is ⌈14/chunk⌉ runs with duals (the same plain values, the
 # partials of `chunk` parameters each), recorded as one JSON file named by the point's bits
@@ -256,6 +262,53 @@ function main_pulse3_check(dir, o)
 end
 
 """
+    pulse3_ablations(x) -> Vector of (name, x′)
+
+What the wavefront and the chirp add at an optimum `x`: `modes0` keeps the focus, the GDD and the
+TOD and sets every mode to zero (the unaberrated pulse at the optimum's focus and chirp), `z12`
+keeps only the balanced spherical mode of the modes, and `chirp0` keeps the focus and the modes
+with GDD = TOD = 0.
+"""
+function pulse3_ablations(x)
+    k = length(PCASE3.modes)
+    i12 = 1 + findfirst(==(12), PCASE3.modes)
+    modes0 = copy(x); modes0[2:(1 + k)] .= 0
+    z12 = copy(modes0); z12[i12] = x[i12]
+    chirp0 = copy(x); chirp0[(2 + k):end] .= 0
+    return [("modes0", modes0), ("z12", z12), ("chirp0", chirp0)]
+end
+
+"""
+    main_pulse3_ablate(dir)
+
+At every start's optimum of `dir` with J above the reference point's, plain runs of
+[`pulse3_ablations`](@ref) on the optimization's numerics, into <dir>/ablate/<start>-<name>.json
+(a file that exists is kept).
+"""
+function main_pulse3_ablate(dir)
+    results = load_results(dir)
+    m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    cfg = pulse3_config(m)
+    store = PointStore(joinpath(dir, "points"); run = x -> error("the ablation reads the optimization's records; the point $x has none"))
+    Jref = record!(store, collect(PCASE3.x0))["J"]
+    adir = joinpath(dir, "ablate")
+    mkpath(adir)
+    for n in sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
+        results[n]["J"] > Jref || continue
+        x = Float64.(results[n]["free"])
+        for (name, xa) in pulse3_ablations(x)
+            f = joinpath(adir, "$n-$name.json")
+            isfile(f) && continue
+            r = pulse3_run_point(xa; cfg..., grad = false)
+            merge!(r, Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => results[n]["J"]))
+            open(io -> JSON.print(io, r, 2), f, "w")
+            println("$n-$name: J = ", r["J"], " (optimum ", results[n]["J"], ") in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
+        end
+    end
+    println("ablation done: $adir")
+end
+
+"""
     pulse3_check_rows(cdir, point) -> Vector of Dict
 
 The check's central differences at `point` ("best" or "reference"): per direction and step, the
@@ -279,13 +332,13 @@ end
 
 const PULSE3_CHECK_DEFAULTS = (steps = "5,7", directions = 3)
 
-const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...]"
+const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
     # the backend loads at top level, so that the runs that follow see its methods (world age)
     ARGS[1] == "opt" && parse_options(ARGS[2:end], PULSE3_OPT_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
-    ARGS[1] == "check" && TOML.parsefile(joinpath(ARGS[2], "manifest.toml"))["parameters"]["backend"] == "cuda" && opt_backend("cuda")
+    ARGS[1] in ("check", "ablate") && TOML.parsefile(joinpath(ARGS[2], "manifest.toml"))["parameters"]["backend"] == "cuda" && opt_backend("cuda")
 end
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
@@ -295,6 +348,11 @@ if abspath(PROGRAM_FILE) == (@__FILE__)
     elseif ARGS[1] == "check"
         o, _ = parse_options(ARGS[3:end], PULSE3_CHECK_DEFAULTS)
         main_pulse3_check(ARGS[2], o)
+    elseif ARGS[1] == "ablate"
+        main_pulse3_ablate(ARGS[2])
+    elseif ARGS[1] == "report"
+        include(joinpath(@__DIR__, "pulse3d_opt_report.jl"))
+        Base.invokelatest(pulse3_report, ARGS[2], ARGS[3])
     else
         error(PULSE3_USAGE)
     end

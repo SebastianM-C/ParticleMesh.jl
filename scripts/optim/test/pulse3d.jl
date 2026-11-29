@@ -1,4 +1,4 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1237), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1238), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads.
 using Test
@@ -296,4 +296,15 @@ end
     @test length(rows) == 6 && [r["direction"] for r in rows] == [1, 1, 2, 2, 3, 3]
     @test all(r -> r["relative"] < 1e-9, rows[1:4]) && all(r -> isapprox(r["relative"], 0.1; rtol = 1e-6), rows[5:6])
     @test isempty(pulse3_check_rows(cdir, "reference"))
+end
+
+@testset "T-1238 the 3D ablations: the optimum without its modes, with the balanced spherical mode alone, and without its chirp [WP-087]" begin
+    x = [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]
+    a = Dict(pulse3_ablations(x))
+    @test collect(keys(a)) ⊆ ["modes0", "z12", "chirp0"] && length(a) == 3
+    i12 = 1 + findfirst(==(12), PCASE3.modes)
+    @test a["modes0"] == [110.0; zeros(11); 6.5; 24.0]
+    @test a["z12"][i12] == x[i12] && a["z12"][[1:(i12 - 1); (i12 + 1):14]] == a["modes0"][[1:(i12 - 1); (i12 + 1):14]]
+    @test a["chirp0"] == [x[1:12]; 0.0; 0.0]
+    @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
 end
