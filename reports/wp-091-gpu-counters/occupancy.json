@@ -1,0 +1,129 @@
+{
+  "data": {
+    "5090 2d-dual4": [
+      {
+        "achieved": 0.09427342891310482,
+        "group": "flux_patch_2d_kernel",
+        "registers": 255,
+        "theoretical": 0.16670000000000001
+      },
+      {
+        "achieved": 0.14969079028395482,
+        "group": "push_kernel",
+        "registers": 255,
+        "theoretical": 0.1667
+      }
+    ],
+    "5090 2d-f32": [
+      {
+        "achieved": 0.11342263346979697,
+        "group": "flux_patch_2d_kernel",
+        "registers": 162,
+        "theoretical": 0.25
+      },
+      {
+        "achieved": 0.76706751595877,
+        "group": "merge_pass_kernel",
+        "registers": 30,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.6402592168394985,
+        "group": "merge_tile_kernel",
+        "registers": 40,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.7694506379418533,
+        "group": "gather_all_kernel",
+        "registers": 40,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.3797267655263545,
+        "group": "fill_guards_axis_kernel",
+        "registers": 22,
+        "theoretical": 0.972737116429305
+      },
+      {
+        "achieved": 0.3647859971711456,
+        "group": "pml_correct_kernel",
+        "registers": 36,
+        "theoretical": 0.9362329090051862
+      },
+      {
+        "achieved": 0.4212097279852467,
+        "group": "zero_x_guards_kernel",
+        "registers": 36,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.6523331029716656,
+        "group": "push_kernel",
+        "registers": 56,
+        "theoretical": 0.7500000000000001
+      }
+    ],
+    "5090 3d-dual4": [
+      {
+        "achieved": 0.15171534346450508,
+        "group": "push_kernel",
+        "registers": 255,
+        "theoretical": 0.16670000000000001
+      },
+      {
+        "achieved": 0.13246938851905224,
+        "group": "flux_patch_3d_kernel",
+        "registers": 255,
+        "theoretical": 0.16669999999999993
+      },
+      {
+        "achieved": 0.7204653995891455,
+        "group": "flux_reduce_3d_kernel",
+        "registers": 40,
+        "theoretical": 0.9167
+      }
+    ],
+    "5090 3d-f32": [
+      {
+        "achieved": 0.19540010781001155,
+        "group": "flux_patch_3d_kernel",
+        "registers": 163,
+        "theoretical": 0.25
+      },
+      {
+        "achieved": 0.7318321755989318,
+        "group": "flux_reduce_3d_kernel",
+        "registers": 40,
+        "theoretical": 0.9167000000000003
+      },
+      {
+        "achieved": 0.8264170645037923,
+        "group": "gather_all_kernel",
+        "registers": 40,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.9536849166628408,
+        "group": "radix_scatter_chunked_kernel",
+        "registers": 39,
+        "theoretical": 1.0
+      },
+      {
+        "achieved": 0.2439586042823156,
+        "group": "push_kernel",
+        "registers": 150,
+        "theoretical": 0.25
+      },
+      {
+        "achieved": 0.9019859317262011,
+        "group": "radix_histogram_atomic_kernel",
+        "registers": 16,
+        "theoretical": 1.0
+      }
+    ]
+  },
+  "runs": {
+    "5090": "scripts/runs/counters-5090"
+  }
+}

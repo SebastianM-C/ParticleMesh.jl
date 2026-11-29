@@ -11,8 +11,12 @@ It holds the unit layer of the field ionization: the ionization energies of an e
 [`tong_lin_level`](@ref), with [`adk_numbers`](@ref) and [`tong_lin_numbers`](@ref) under them),
 and what a run's manifest keeps of that data ([`atomic_record`](@ref)).
 
-It also holds the 2D optimization cases of WP-064 and WP-065: their fixed parameters
-(`BCASE`, `TCASE`), their problems and numerics ([`born_problem`](@ref),
+A case is one value, an [`LWFACase`](@ref), read from a versioned TOML file ([`read_case`](@ref);
+the package's own are under `cases/`, [`case_file`](@ref)), and built into the module's
+`EMProblem` and `EMNumerics` by their methods for a case.
+
+The package holds the 2D optimization cases of WP-064 and WP-065: their files (`BORN_CASE`,
+`TRAPPED_CASE`, and as flat named tuples `BCASE`, `TCASE`), their problems and numerics ([`born_problem`](@ref),
 [`trapped_problem`](@ref)), the fixed laser energy ([`pulse_energy`](@ref),
 [`a0_for_energy`](@ref)), and their objectives and tables ([`born_energy`](@ref),
 [`trapped_energy`](@ref), [`born_summary`](@ref), [`trapped_summary`](@ref)).
@@ -31,18 +35,22 @@ using KernelAbstractions: CPU
 using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
+using ParticleMeshElectromagnetic: level_as
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
 export ionization_energies, ionization_energy, nuclear_charge, atomic_record, photon_energy, field_unit_au
 export adk_numbers, adk_level, tong_lin_alpha, tong_lin_numbers, tong_lin_level
+export LWFACase, read_case, case_file
 export born_problem, born_numerics, born_start, born_state, born_energy, born_objective, born_summary
 export smooth_rise, back_band_end, plasma_peak_energy, plasma_fast_weight, plasma_fast_energy
 export pulse_energy, a0_for_energy, trapped_point, trapped_capacity
 export trapped_problem, trapped_state, trapped_parts, trapped_energy, trapped_objective, trapped_summary
+public BORN_CASE, TRAPPED_CASE, case_with, parse_case, upgrade_case, crosscode_grid, case_levels, case_gather, CASE_LAWS, CASE_GATHERS
 public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_fade, check_rise, check_from
 public slot_energy, slot_trapped, species_trapped
 
 include("atomic.jl")
+include("case.jl")
 include("cases2d.jl")
 
 end

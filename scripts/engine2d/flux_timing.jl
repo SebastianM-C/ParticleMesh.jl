@@ -58,7 +58,10 @@ struct CellStencil{SH,ST,SX,Q}
     sx::SX
     qz::Q
 end
-@inline (k::CellStencil)(s, i) = PMC.flux_stencil(s, i, k.shape, k.st, k.n, k.sx, k.qz)
+@inline function (k::CellStencil)(s, i)
+    lo, D, J = PMC.flux_stencil(s, i, k.shape, k.st, k.n, k.sx, (PMC.NoQuantity(), PMC.NoQuantity(), k.qz))
+    return lo, D[3], J          # in the cell's frame every component has the frame's nodes per axis
+end
 
 """
 One axis of an order-2 flux stencil at a `Node()` stagger in the frame of the particle's
@@ -466,20 +469,20 @@ end
 # Part 2: the engine
 
 "The 1D comparison: the same particle count on prod(n) cells of 1, moved and sorted, with the 1D flux extras."
-function moved_sorted_1d(::Type{T}, ncell, ppc; seed = 1) where {T}
+function moved_sorted_1d(::Type{T}, ncell, ppc; seed = 1, flux = nothing) where {T}
     grid = PeriodicGrid(ncell, one(T), 3)
     s = Species(CPU(), T, ncell * ppc; q = -1, m = 1, extras = flux_extras(T, 1))
     state = UInt64(seed)
     nextu() = (state = state * 0x5851f42d4c957f2d + 0x14057b7ef767814f; Float64(state >> 11) / 2.0^53)
     for i in 1:capacity(s)
         c, δ = Int32((i - 1) ÷ ppc + 1), T(nextu())
-        s.extras.old_cell[i], s.extras.old_offset[i] = c, δ
+        s.extras.old_cell_1[i], s.extras.old_offset_1[i] = c, δ
         s.w[i], s.u[2][i], s.u[3][i] = T(1 / 2 + nextu()), T(2nextu() - 1), T(2nextu() - 1)
         s.status[i] = ALIVE
         s.cell[1][i], s.offset[1][i] = PMC.advance(c, δ, T(MAXSTEP * (2nextu() - 1)), Int32(ncell))
     end
     fill!(s.count, Int32(capacity(s)))
-    ws = Workspace(s, grid)
+    ws = Workspace(s, grid; flux)
     sort_by_cell!(s, grid, ws)
     return s, grid, ws
 end
@@ -504,7 +507,7 @@ function ported_rows()
         results["flux_fast"] = timed_adaptive(() -> deposit_flux!(Fast(), JF..., s, shape, st, grid, ws; dt, quantity_z = QZ()))
         results["deposit_ref"] = timed_adaptive(() -> deposit!(Reference(), ρ, s, shape, st, grid, ws))
         results["deposit_fast"] = timed_adaptive(() -> deposit!(Fast(), ρ, s, shape, st, grid, ws))
-        s1, g1, ws1 = moved_sorted_1d(T, prod(n), PPC)
+        s1, g1, ws1 = moved_sorted_1d(T, prod(n), PPC; flux = (shape, st[1]))
         J1 = ntuple(_ -> field(be, T, g1), 3)
         results["flux1d_ref"] = timed_adaptive(() -> deposit_flux!(Reference(), J1..., s1, shape, st[1], g1, ws1; dt, quantity_y = QY1(),
                                                                    quantity_z = QZ1()))

@@ -1,0 +1,252 @@
+branch = "runs/wp088-gpu"
+commit = "345e3a5fe019def5fad0322dce75acaaccc110a3"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/02-grad-C=40-ckpt=host-wp=WP-088.log"
+bytes = 15459
+sha256 = "e41fd9f8acb337234930363f50184d36dbb2873463f1381f9ffb4a3f4d9f2a2d"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/03-grad-C=20-ckpt=host-wp=WP-088.log"
+bytes = 9414
+sha256 = "f49b960a9546981b30990511274dfdaac593cf28a67faef69446494d468dc603"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/check-step.log"
+bytes = 9770
+sha256 = "206eab9b5527b572c5bec650274d3d324e0e4a99f1f6d176befb275f682161b6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/commit.txt"
+bytes = 41
+sha256 = "d9bab383169b55542aec5284a029f76f8b2923cf96fc9bb8bdd6bed112c06212"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/runs/enzyme-trapped-grad-20261128T191322/manifest.toml"
+bytes = 1135
+sha256 = "59cb3c1fb84de85d1d5f8cb6f41f782af085a8124f13ca4edea1b08d9db63edd"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080-b/runs/enzyme-trapped-grad-20261128T191322/result.toml"
+bytes = 2208
+sha256 = "b908644dd97ec3968aa1fdd073f8fc9ae224ca84c6a27138b1d203b5552513d6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/05-cost-method=dual1-dir=2-reps=1-wp=WP-088.log"
+bytes = 497
+sha256 = "ffaf3d5a2f0a759b46d2699b0f8f1d4696ca95d48e04d956fb5cbcce10462f84"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/06-cost-method=dual1-dir=3-reps=1-wp=WP-088.log"
+bytes = 495
+sha256 = "24afa91a10137ddcef11d7ca27dac0b12becda1853b7592d7ee83a43c45d2b5e"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/07-cost-method=dual1-dir=4-reps=1-wp=WP-088.log"
+bytes = 489
+sha256 = "52ae9a139811e790d91955bc89eb66d49ff4b17d556ca908cc65d5af1935cda8"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/check-ionize-pending.log"
+bytes = 3813
+sha256 = "e7efc97a24cd7300cc20c1b79d7bf6db20a3403bd3e22e79d8ddedd769768e3e"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/check-ionize.log"
+bytes = 4911
+sha256 = "8f08d4adbb10942a65629b4a48bbbb89b081e63c5f1c2d95406f2d07b9a47e18"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/check-ionize_k.log"
+bytes = 4913
+sha256 = "f1ddbfb0152b8cd81ef9fc86fdc359022b9dacb519190da734f6ec259f1ddf7a"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/check-step.log"
+bytes = 9706
+sha256 = "e9aad2cc1ed0c274272171e5ff5515b03895c67eb572cde5e0385ee595674d45"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/commit.txt"
+bytes = 41
+sha256 = "05c1316be89bfa83592c10cae60eeb6c7309337bd17c94a3b22ad4af9d45e225"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183714/manifest.toml"
+bytes = 1149
+sha256 = "3676e4274f90281faf5a16c7c0325eee50c58bbac0327a30d532dcb65f582263"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183714/result.toml"
+bytes = 873
+sha256 = "007de50f13c7ec9dc5df558dbf662935ec7106bca0c397ade1fd25f90cde8df4"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183812/manifest.toml"
+bytes = 1149
+sha256 = "0fc227b9a4a8c8cbfed6168ddd6167cb3e5597e354cff4661d495d00fd7e1c4b"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183812/result.toml"
+bytes = 869
+sha256 = "c2dd7c199bdc389acf595a5b53c1a181a0c89e3d20b32431a3f7ad7246f3edf1"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183911/manifest.toml"
+bytes = 1149
+sha256 = "7b3c1f45074b308acb04fdd2f98ebfa1c78f65e3a4124c0014696e8b3f4e30ef"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/4080/wp088-4080/runs/enzyme-trapped-cost-dual1-20261128T183911/result.toml"
+bytes = 868
+sha256 = "f91b71b37ac3e5a962b56735388d5327d8132070819d71a65889c42b25862822"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/01-grad-C20-ckptdevice-wpWP-088.log"
+bytes = 9283
+sha256 = "d979e85c87e39886e9f28a9496fbcd07928b217a589768d574a265967e71a1de"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/01-grad-C20-ckptdevice-wpWP-088.smi.csv"
+bytes = 40161
+sha256 = "0198a81e56bd826e2cd2588ba99e051a2e7c7132f2efafc322c874300a42addd"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/02-grad-C40-ckptdevice-wpWP-088.log"
+bytes = 8297
+sha256 = "b6eedc55c56d9c91c67db04fa2d9a50228d1c15679cc6ff130ef130e88c3b177"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/02-grad-C40-ckptdevice-wpWP-088.smi.csv"
+bytes = 39159
+sha256 = "d935a6769b8cafefeec771bd84cd38389d761fede74cefbb83f680e9de855cb6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/03-grad-C40-ckptdevice-inner1-wpWP-088.log"
+bytes = 8307
+sha256 = "dbaead95e079262c8296574ea007cca77b3ef90ecf410c764bbddc63bee6686f"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/03-grad-C40-ckptdevice-inner1-wpWP-088.smi.csv"
+bytes = 39362
+sha256 = "525ad13782533b732498d508d358babb122d188d1b9138ec21572c3ffde2125c"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/04-segcheck-s0900-ns1,2,5,10,20,30,40-ckpthost-wpWP-088.log"
+bytes = 18434
+sha256 = "b6f544b052381d4a1bb85c12c509919677ad0110a480b0755e917d03de33e126"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/04-segcheck-s0900-ns1,2,5,10,20,30,40-ckpthost-wpWP-088.smi.csv"
+bytes = 22482
+sha256 = "37c37f77627e7865838a6435c99c85dc631389fccecd000efaf0e4a64bf42363"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/check-current.log"
+bytes = 4150
+sha256 = "4e66fcb500db09a049ed3f980e04982d42162740ce105b1bb8c3c46351f1e126"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/check-ionize-pending.log"
+bytes = 3019
+sha256 = "bbb8dc7529c6e4236b53c38d7d645700f7c572abc1b84a438fc587c884fc716d"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/check-ionize.log"
+bytes = 4117
+sha256 = "d3abeacf988eccf8673ed0ed48bad2fb00c8262cd9af495da7b70a49ac537973"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/check-ionize_nobirth.log"
+bytes = 3521
+sha256 = "c9836ed4539086ffbca5e2f4b0ab7ee66d4e93bce70abcdd737cbc0fe8e2746d"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/check-step.log"
+bytes = 8304
+sha256 = "82c9065d458b633ea04fb80e11cfc7d0a2009042f5201709ecedb134a77492f6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/checks-commit.txt"
+bytes = 41
+sha256 = "d3b9539460fac35a61bba558f7cb07fc32d797da357a9eb97288a01c6255ee2e"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/commit.txt"
+bytes = 282
+sha256 = "e90b5ff2c5ab062f03e200fce9853cb5751d08fb0ce8f3eb6007d7cdc566c749"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T083205/manifest.toml"
+bytes = 1139
+sha256 = "0e2ba519f39b05a9dbf87abc8b783b4d5e9dfe9ffab7fd8fd8c9064efcf3a5a6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T083205/result.toml"
+bytes = 2204
+sha256 = "a0447cac6fe5fa92ea829a72fa89eb9d256a2d3e5588f6655bf1672fb7af1df6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T084014/manifest.toml"
+bytes = 1139
+sha256 = "93996d0d4c777a450e6de84a14f59ae827d2f9d9b882e3367a8c10141e50e39a"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T084014/result.toml"
+bytes = 1627
+sha256 = "be3c309d63d33054ab7c0dae1b85d5e7c5e01e49e444f08d6af3c6efe2d05e20"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T084827/manifest.toml"
+bytes = 1150
+sha256 = "cf66c6386afc84a9f68f0def8074bf866f353e98d1ec51479e49f65ea47d5ceb"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-grad-20261128T084827/result.toml"
+bytes = 1619
+sha256 = "3689b7357aa366046a46e521e8ef2018a329c90b767e6908733c8a8a2e445fd9"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-segcheck-20261128T085314/manifest.toml"
+bytes = 1167
+sha256 = "536eb6ae96a04b0430fd19d5589b65b332898a122c422be252055cb074d9bf39"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/enzyme-trapped-segcheck-20261128T085314/result.toml"
+bytes = 42632
+sha256 = "4e5a62eb2506d180b84cbfa8e0cd8b0e027c18d9fbfbb3fbb0ee88cbba6c6eeb"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/instantiate.log"
+bytes = 630
+sha256 = "e50bd2b5266ff8e995132b1fb75e8a6233253edbbe8e825ac95239a50fb6b12b"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/nvidia-smi-end.txt"
+bytes = 1873
+sha256 = "99c48809f3e70b7fd775fa30245177d632521be6671fe273c37ec528daaa97a5"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-5090/nvidia-smi-start.txt"
+bytes = 1873
+sha256 = "3985a3177bba7a46997e5c862580babda54c39dbe2dd656c277d833d18c09008"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-ionize-20261128T101346Z.log"
+bytes = 5544
+sha256 = "99ec138c16c16b60facf0cc2c5ebb6a261e760d11828ee0996be93997b7aaba9"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-ionize2-20261128T155012Z.log"
+bytes = 6384
+sha256 = "8ed52e4156477da5ab50c9464596f82d829be634efe2277e31fb60a5188a99c6"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-ionize3-20261128T155149Z.log"
+bytes = 6380
+sha256 = "39ee29c859ff447c649745951ac488f75350cfca0b3449919ab9a28f594077d7"
+
+[[files]]
+path = "scripts/runs/wp088-gpu/5090/wp088-ionize4-20261128T161229Z.log"
+bytes = 206
+sha256 = "6ba059d9e71ffa06d38b7970353f859ea8e7239bf2aa720f5f5023b4a5c50728"

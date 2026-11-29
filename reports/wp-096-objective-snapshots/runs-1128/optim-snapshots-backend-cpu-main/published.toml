@@ -1,0 +1,17 @@
+branch = "runs/wp096-snapshots-main"
+commit = "33684b32441b5d2c3d0ef9afb6e1aade6af7bfbd"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cpu-main/README.txt"
+bytes = 72
+sha256 = "24ea90731196db0aae792e51c7e3373a1fa7dd807d65bac7b73640612e51b578"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cpu-main/backend-cpu.json"
+bytes = 3022
+sha256 = "1cc99529a5787f7b78942f99c4f11efe3660c3ce15e3e0125fa8a22b6f38f04a"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-backend-cpu-main/manifest.toml"
+bytes = 1145
+sha256 = "a07fea4432f14f83c9cdda6f9c5138baec15fabfbe0e9e92d63405d4d8b2caa6"

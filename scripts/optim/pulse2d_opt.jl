@@ -74,22 +74,24 @@ function pulse_starts(names::AbstractString; seed::Integer = 87)
 end
 
 """
-    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, kw...) -> Dict
+    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, phase, kw...) -> Dict
 
 One run of the case at the five parameters `x` on `backend` in `float` with `gather`: J (WP-065's
 `trapped_energy`), its gradient in the five parameters (physical units) when `grad` (duals in
-the five directions; J is the plain run's to roundoff, T-1185), a₀, the vacuum focus's Strehl
+the five directions; J is the plain run's to roundoff, T-1185); with a carrier `phase` (WP-099)
+the run is at that phase and, when `grad`, a sixth dual direction gives dJ/dφ (`dphase`). Then a₀, the vacuum focus's Strehl
 ratio, the share of the profile's power the antenna launches ([`launched_fraction`](@ref)), the
 envelope's centroid and duration, the run's seconds and [`trapped_summary`](@ref). `read` holds
 `fade` and `rise` for J and the summary; the other keywords go to the case's problem.
 """
 function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
-                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), kw...)
+                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), phase = nothing, kw...)
     F = float
-    n = length(x)
-    arg(i) = grad ? ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(j == i), n)) : F(x[i])
-    xs = [arg(i) for i in 1:n]
-    t = @elapsed st = pulse_state(xs; energy = F(energy), ppl, ny, float = F, backend, gather, kw...)
+    n = length(x) + (phase === nothing ? 0 : 1)
+    arg(v, i) = grad ? ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(j == i), n)) : F(v)
+    xs = [arg(x[i], i) for i in eachindex(x)]
+    ph = phase === nothing ? nothing : arg(phase, n)
+    t = @elapsed st = pulse_state(xs; energy = F(energy), ppl, ny, float = F, backend, gather, phase = ph, kw...)
     J = trapped_energy(st; read...)
     shape = pulse_shape(collect(Float64, x))
     prob = pulse_problem(collect(Float64, x); energy = Float64(energy), ppl, ny)
@@ -103,7 +105,12 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
     out["launched_box"], out["launched_interior"] = lf.box, lf.interior
     c, h = PulseShapes.envelope_extent(shape.envelope)
     out["envelope_centroid"], out["envelope_duration"] = c, h
-    out["gradient"] = grad ? collect(Float64, ForwardDiff.partials(J)) : nothing
+    dJ = grad ? collect(Float64, ForwardDiff.partials(J)) : nothing
+    out["gradient"] = grad ? dJ[eachindex(x)] : nothing
+    if phase !== nothing
+        out["phase"] = Float64(phase)
+        out["dphase"] = grad ? dJ[n] : nothing
+    end
     out["seconds"] = t
     out["eltype"] = string(eltype(st.species[1].w))
     out["ppl"], out["ny"] = ppl, ny
@@ -130,7 +137,7 @@ function pulse_manifest(dir, o)
                    backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
                    extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
                    extra_inputs = [joinpath(@__DIR__, f) for f in ("problem.jl", "trapped2d_opt.jl", "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", f) for f in ("atomic.jl", "cases2d.jl")])
+                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
 end
 
 """

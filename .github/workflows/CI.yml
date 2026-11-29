@@ -247,6 +247,10 @@ jobs:
         run: julia --project=scripts scripts/lwfa/test/runtests.jl
       - name: Tests of the optimization scripts
         run: julia --project=scripts scripts/optim/test/runtests.jl
+      - name: Tests of the objective snapshots' driver
+        run: julia --project=scripts scripts/optim/test/snapshots.jl
+      - name: Tests of the deposition study's prototypes
+        run: julia --project=scripts scripts/deposition/test/runtests.jl
       - name: Tests of the run-data tools
         run: julia --project=scripts scripts/rundata/test/runtests.jl
       - name: Goal links, test tags and engine dependencies

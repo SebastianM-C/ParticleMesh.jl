@@ -1,0 +1,20 @@
+commit = "8adb434eb313be6674fa21773fb1370fcce0bced"
+cpu = "AMD EPYC 9655 96-Core Processor"
+dirty = false
+julia = "1.13.3"
+mode = "backend-cpu"
+run_id = "optim-snapshots-backend-cpu-main"
+threads = 16
+updated = "2026-11-28T17:15:41.875Z"
+
+[inputs]
+"/home/pm/jobs/wp096-snapshots-main/Manifest.toml" = "sha256:aadc32b8e2465432b27bfa883c133a800a4b268afe137fc27e6d7bbe935622bd"
+"/home/pm/jobs/wp096-snapshots-main/scripts/Manifest.toml" = "sha256:b981310739a837ed2486cebbadd80e918189b2362b8104b46df79fafefe7f4d2"
+"/home/pm/jobs/wp096-snapshots-main/scripts/optim/slab.jl" = "sha256:d61482727d33c97e36838cdb2c735f298559cb1585312bf6d677800d104eb1f4"
+"/home/pm/jobs/wp096-snapshots-main/scripts/optim/snapshots.jl" = "sha256:42162d67d68bcd6383c4d905edae47196b8052807d499db792ee43fd2b258bb6"
+"/home/pm/jobs/wp096-snapshots-main/scripts/optim/wake2d_case.jl" = "sha256:335a1b4279f2388876e2fcd3ad8b6749f0146c926a59ad0a74e533bfb7efec31"
+"/home/pm/jobs/wp096-snapshots-main/scripts/optim/witness2d_case.jl" = "sha256:bf37d9b4018a0f38156592800820eaad2cb6d99d536286f3dda54bbb7b73b6e9"
+
+[parameters]
+backend = "cpu"
+device = "AMD EPYC 9655 96-Core Processor"

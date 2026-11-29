@@ -22,11 +22,11 @@
 # How the codes are matched (each line a choice, the case file holds the numbers):
 #
 # - Coordinates. The case's x is the lab coordinate with x = 0 on the laser's injection plane:
-#   Smilei's xmin at t = 0, and ParticleMesh's antenna plane, `antenna_cells` columns into its box.
+#   Smilei's xmin at t = 0, and ParticleMesh's antenna plane, the antenna's columns (n_a) into its box.
 #   All use the same Δx, Δy and Δt, so the grids are one lattice in the lab frame: a primal node
 #   sits at x = m·Δx, a dual one at (m − ½)·Δx, for an integer m that the summaries record. The
 #   comparison matches nodes by m; nothing is interpolated.
-#   ParticleMesh: interior node i of the window after s shifts is at m = i − 1 + s − antenna_cells.
+#   ParticleMesh: interior node i of the window after s shifts is at m = i − 1 + s − n_a.
 #   Smilei: primal index i (from 0) at m = i + x_moved/Δx, its dual index i at the same m (the
 #   Fields dumps' `x_moved` attribute; `gridGlobalOffset` is 0, `Params/OpenPMDparams.cpp`).
 # - The window. ParticleMesh moves by one cell once c·(t − start) has passed it (it lags the
@@ -120,6 +120,7 @@ include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!
+using Wakefields: read_case, crosscode_grid
 using .ParticleMeshCore: guards, ncells, field
 using HDF5
 
@@ -129,12 +130,13 @@ const KINDS = ("smilei-vacuum", "smilei-plasma", "pm-vacuum", "pm-plasma")
 
 "The numbers every part derives from the case: cells, steps, Δt, the antenna offset, the axis."
 function derived(case)
-    g, t = case["grid"], case["time"]
-    dx, dy = Float64(g["dx"]), Float64(g["dy"])
-    nx, ny = Int.(g["cells"])
-    na = Int(g["antenna_cells"])
-    dt = Float64(t["courant"]) / sqrt(1 / dx^2 + 1 / dy^2)
-    steps, every = Int(t["steps"]), Int(t["fields_every"])
+    t = case.time
+    (; h, cells, antenna) = crosscode_grid(case)
+    dx, dy = h
+    nx, ny = cells
+    na = antenna
+    dt = Float64(t.courant) / sqrt(1 / dx^2 + 1 / dy^2)
+    steps, every = Int(t.steps), Int(t.fields_every)
     iseven(ny) || error("the axis must be a node row: an even number of transverse cells, got $ny")
     return (; dx, dy, nx, ny, na, xa = na * dx, dt, steps, every, yc = ny * dy / 2, jaxis = ny ÷ 2)
 end
@@ -142,12 +144,12 @@ end
 "The output steps: every `fields_every` steps from 0."
 output_steps(case) = (d = derived(case); collect(0:d.every:d.steps))
 
-polarization_angle(case) = case["laser"]["polarization"] == "y" ? 0.0 :
-    error("polarization $(case["laser"]["polarization"]): only \"y\" is matched")
+polarization_angle(case) = case.laser.polarization == "y" ? 0.0 :
+    error("polarization $(case.laser.polarization): only \"y\" is matched")
 
 "The case's `laser.envelope`: \"wavefront\" (the pulse of all three codes) or \"axis\" (ParticleMesh's default, when the key is absent)."
 function laser_envelope(case)
-    e = get(case["laser"], "envelope", "axis")
+    e = get(case.laser, :envelope, "axis")
     return e == "wavefront" ? WavefrontTime() : e == "axis" ? AxisTime() : error("laser.envelope = $e: \"wavefront\" or \"axis\"")
 end
 
@@ -157,7 +159,7 @@ end
 const PM_FRONT_FREE = 3
 
 "The lattice cell m of the first cell of the case's window in ParticleMesh after step k: its shifts, `max(0, floor((k·Δt − start)/Δx))`."
-pm_window_back(case, k) = (d = derived(case); max(0, floor(Int, (k * d.dt - Float64(case["window"]["start"])) / d.dx)))
+pm_window_back(case, k) = (d = derived(case); max(0, floor(Int, (k * d.dt - Float64(case.window.start)) / d.dx)))
 
 """
     smilei_window_back(case, k) -> Int
@@ -169,8 +171,8 @@ what the window has moved, the output of step k coming before the move of iterat
 """
 function smilei_window_back(case, k)
     d = derived(case)
-    patch = d.nx ÷ Int(case["grid"]["smilei_patches"][1])
-    return patch * max(0, ceil(Int, ((k - 0.5) * d.dt - Float64(case["window"]["start"])) / (patch * d.dx)))
+    patch = d.nx ÷ Int(case.codes.smilei_patches[1])
+    return patch * max(0, ceil(Int, ((k - 0.5) * d.dt - Float64(case.window.start)) / (patch * d.dx)))
 end
 
 """
@@ -189,22 +191,8 @@ end
 
 # --- ParticleMesh -------------------------------------------------------------------------------
 
-"The case as a ParticleMesh `EMProblem{2}` (`plasma = false`: the laser in vacuum)."
-function pm_problem(case; plasma = true, T = Float64)
-    d = derived(case)
-    L, P = case["laser"], case["plasma"]
-    laser = GaussianLaser(; a0 = T(L["a0"]), waist = T(L["waist"]), duration = T(L["duration"]), delay = T(L["delay"]),
-                          focus = T(L["focus"] + d.xa), position = T(d.xa), center = T(d.yc),
-                          polarization = T(polarization_angle(case)), envelope = laser_envelope(case))
-    z = (zero(T), zero(T), zero(T))
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P["density"]), zero(T), (1, 0),
-                              Tuple(Int.(P["particles_per_cell"])), z, z, 1)
-    n = (d.nx + d.na, d.ny)
-    return EMProblem(String(case["name"]), (T(n[1] * d.dx), T(n[2] * d.dy)), n, T(d.dt), d.steps, plasma ? (e,) : (),
-                     Int(P["seed"]), (1, 0); lasers = (laser,), boundaries = (:window, :periodic),
-                     window = MovingWindow(; start = T(case["window"]["start"])),
-                     profile = DensityRamp(; vacuum = T(P["vacuum"] + d.xa), ramp = T(P["ramp"])))
-end
+"The case as a ParticleMesh `EMProblem{2}`, Wakefields' `EMProblem` of the case (`plasma = false`: the laser in vacuum)."
+pm_problem(case; plasma = true, T = Float64) = EMProblem(case; float = T, plasma)
 
 # A running max of |v| over ±h points: the envelope of a carrier with h about half a wavelength.
 running_envelope(v, h) = [maximum(abs, @view v[max(1, i - h):min(end, i + h)]) for i in eachindex(v)]
@@ -231,7 +219,7 @@ function pm_spectrum(s, edges; columns = nothing)
     return (; hist = h, ekin_max = maximum(ek[w .> 0]; init = 0.0), alive = count(alive))
 end
 
-spectrum_edges(case) = (s = case["diagnostics"]["spectrum_ekin"]; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
+spectrum_edges(case) = (s = case.diagnostics.spectrum_ekin; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
 
 "One output of a ParticleMesh state at step k: the axis lineouts with their lattice offsets, the box's max |E_y|, the spectra, the map."
 function pm_output(st, case, k, ρbuf, keep_map)
@@ -277,7 +265,7 @@ Run the ParticleMesh column of the case in `dir` (its `case.toml` and `kind.txt`
 line's `cuda` runs it on the GPU, the diagnostics on host copies).
 """
 function run_pm(dir; backend = CPU())
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     plasma = strip(read(joinpath(dir, "kind.txt"), String)) == "plasma"
     prob = pm_problem(case; plasma)
     st = EMState(prob, EMNumerics(; mode = Reference()); backend)
@@ -285,7 +273,7 @@ function run_pm(dir; backend = CPU())
     p = params(prob)
     ρbuf = field(backend, Float64, st.grid)
     steps = output_steps(case)
-    maps_at = Set(steps[Int.(case["diagnostics"]["map_outputs"])])
+    maps_at = Set(steps[collect(Int, case.diagnostics.map_outputs)])
     outs = Any[pm_output(st, case, 0, ρbuf, 0 in maps_at)]
     t0 = time()
     for k in 1:prob.nsteps
@@ -300,10 +288,10 @@ function run_pm(dir; backend = CPU())
     lost = isempty(st.species) ? Int[] : collect(ParticleMeshElectromagnetic.window_lost(st))
     hardware = Dict{String,Any}("threads" => Threads.nthreads(), "cpu" => Sys.cpu_info()[1].model, "backend" => backend_label(backend))
     backend isa CPU || (hardware["gpu"] = @eval CUDACore.name(CUDACore.device()))
-    write_summary(dir, outs; code = "ParticleMesh", stride = Int.(case["diagnostics"]["map_stride"]),
+    write_summary(dir, outs; code = "ParticleMesh", stride = collect(Int, case.diagnostics.map_stride),
                   extra = merge(hardware, Dict{String,Any}("seconds" => elapsed, "lost" => lost, "nsteps" => prob.nsteps,
                                                            "spectrum_edges" => spectrum_edges(case), "spectrum_covers" => "region",
-                                                           "envelope" => get(case["laser"], "envelope", "axis"))))
+                                                           "envelope" => get(case.laser, :envelope, "axis"))))
     write_manifest(dir; root = REPO, extra = merge(hardware, Dict{String,Any}("run_seconds" => elapsed, "julia" => string(VERSION))))
     return dir
 end
@@ -344,33 +332,33 @@ Smilei's boundary condition multiplies the transverse spectrum of E_y by 1 − k
 this narrower Gaussian beam into the case's (header).
 """
 function smilei_laser(case)
-    d, L = derived(case), case["laser"]
+    d, L = derived(case), case.laser
     back = SMILEI_GHOST * d.dx
-    focus = Float64(L["focus"]) + back
-    w0 = Float64(L["waist"])
+    focus = Float64(L.focus) + back
+    w0 = Float64(L.waist)
     w0 > 1 || error("the waist must exceed c/ω₀ for the correction of Smilei's boundary condition")
     waist = sqrt(w0^2 - 1)
     zR = waist^2 / 2
     c0 = π / 2 - atan(focus / zR) / 2
-    delay = Float64(L["delay"])
+    delay = Float64(L.delay)
     center = c0 + 2π * ceil((delay - c0) / (2π))
-    return (; a0 = Float64(L["a0"]) / smilei_launch_factor(d) * w0 / waist, waist, focus, center, duration = 2 * center,
-              fwhm = 2 * Float64(L["duration"]) * sqrt(log(2)), phase_offset = center - (delay - back), back)
+    return (; a0 = Float64(L.a0) / smilei_launch_factor(d) * w0 / waist, waist, focus, center, duration = 2 * center,
+              fwhm = 2 * Float64(L.duration) * sqrt(log(2)), phase_offset = center - (delay - back), back)
 end
 
 "The cells of the strips at the back and the front of Smilei's window whose spectra its two `moving_x` diagnostics resolve cell by cell: two patches."
-smilei_strip(case) = 2 * (derived(case).nx ÷ Int(case["grid"]["smilei_patches"][1]))
+smilei_strip(case) = 2 * (derived(case).nx ÷ Int(case.codes.smilei_patches[1]))
 
 "The Smilei v5.1 namelist of the case (`plasma = false`: the laser in vacuum)."
 function smilei_namelist(case; plasma = true)
     d = derived(case)
-    L, P, D = case["laser"], case["plasma"], case["diagnostics"]
-    ppc = Int.(P["particles_per_cell"])
+    L, P, D = case.laser, case.plasma, case.diagnostics
+    ppc = collect(Int, P.particles_per_cell)
     las = smilei_laser(case)
-    patches = Int.(case["grid"]["smilei_patches"])
+    patches = collect(Int, case.codes.smilei_patches)
     io = IOBuffer()
     println(io, """
-    # Smilei namelist generated by scripts/lwfa/lwfa.jl from case "$(case["name"])" ($(plasma ? "plasma" : "vacuum")).
+    # Smilei namelist generated by scripts/lwfa/lwfa.jl from case "$(case.name)" ($(plasma ? "plasma" : "vacuum")).
     # Do not edit; regenerate from the case file. Units: Smilei normalized, reference frequency = ω₀ (A1).
     import math
     import numpy as np
@@ -385,18 +373,18 @@ function smilei_namelist(case; plasma = true)
         number_of_patches = [$(patches[1]), $(patches[2])],
         EM_boundary_conditions = [["silver-muller"], ["periodic"]],
         solve_poisson = False,
-        random_seed = $(Int(P["seed"])),
+        random_seed = $(Int(P.seed)),
         print_every = 500,
     )
 
     MovingWindow(
-        time_start = $(pyf(case["window"]["start"])),
+        time_start = $(pyf(case.window.start)),
         velocity_x = 1.0,
     )
 
     # The laser is applied $(SMILEI_GHOST) cells behind xmin, as sin(t) of the run's time: focus, center and
     # phase_offset put the case's pulse (a cosine from the envelope's peak, with the Gouy phase) on x = 0.
-    # a0 and waist are not the case's $(pyf(L["a0"])) and $(pyf(L["waist"])): a0 is divided by the boundary condition's
+    # a0 and waist are not the case's $(pyf(L.a0)) and $(pyf(L.waist)): a0 is divided by the boundary condition's
     # launch factor, and the beam is the narrower one (waist² − 1, the same a0·waist) that the condition's
     # response to oblique components, 1 − k_y²/4, turns into the case's (smilei_laser in scripts/lwfa/lwfa.jl).
     LaserGaussian2D(
@@ -414,11 +402,11 @@ function smilei_namelist(case; plasma = true)
     """)
     if plasma
         strip = smilei_strip(case)
-        ekin = "[\"ekin\", $(pyf(D["spectrum_ekin"][1])), $(pyf(D["spectrum_ekin"][2])), $(Int(D["spectrum_ekin"][3]))]"
+        ekin = "[\"ekin\", $(pyf(D.spectrum_ekin[1])), $(pyf(D.spectrum_ekin[2])), $(Int(D.spectrum_ekin[3]))]"
         println(io, """
         def plasma_density(x, y):
-            s = np.clip((x - $(pyf(P["vacuum"]))) / $(pyf(P["ramp"])), 0.0, 1.0)
-            return $(pyf(P["density"])) * np.sin(0.5 * math.pi * s)**2
+            s = np.clip((x - $(pyf(P.vacuum))) / $(pyf(P.ramp)), 0.0, 1.0)
+            return $(pyf(P.density)) * np.sin(0.5 * math.pi * s)**2
 
         for name, charge, mass, frozen in (("electron", -1.0, 1.0, 0.0), ("ion", 1.0, 1836.15267343, $(pyf(4 * d.steps * d.dt)))):
             Species(
@@ -530,13 +518,13 @@ end
 
 "Read Smilei's dumps in `dir` into the summary format of `pm_output`."
 function summarize_smilei(dir)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     d = derived(case)
     plasma = strip(read(joinpath(dir, "kind.txt"), String)) == "plasma"
     steps = output_steps(case)
-    maps_at = Set(steps[Int.(case["diagnostics"]["map_outputs"])])
+    maps_at = Set(steps[collect(Int, case.diagnostics.map_outputs)])
     outs = Any[]
-    bins = Int(case["diagnostics"]["spectrum_ekin"][3])
+    bins = Int(case.diagnostics.spectrum_ekin[3])
     spectra = plasma ? smilei_binning(joinpath(dir, "ParticleBinning0.h5")) : Dict{Int,Array{Float64}}()
     # the strips: absent in a run prepared before they existed, and then the spectrum is the window's
     strips = plasma && all(i -> isfile(joinpath(dir, "ParticleBinning$i.h5")), (1, 2)) ?
@@ -587,7 +575,7 @@ function summarize_smilei(dir)
     catch
         nothing
     end
-    write_summary(dir, outs; code = "Smilei", stride = Int.(case["diagnostics"]["map_stride"]),
+    write_summary(dir, outs; code = "Smilei", stride = collect(Int, case.diagnostics.map_stride),
                   extra = Dict{String,Any}("seconds" => secs, "spectrum_edges" => spectrum_edges(case),
                                            "spectrum_covers" => isempty(failed) ? covers : "window at the outputs named in spectrum_failed",
                                            "spectrum_failed" => failed))
@@ -630,11 +618,11 @@ Write the run directories of `case_path` under scripts/runs/lwfa-<tag>/ (each co
 each medium of `media`) and the CPU box request of the ParticleMesh and Smilei ones.
 """
 function prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "smilei", "picongpu"))
-    case = TOML.parsefile(case_path)
+    case = read_case(case_path)
     root = joinpath(REPO, "scripts", "runs", "lwfa-$tag")
     ispath(root) && error("$root exists")
     laser_envelope(case) isa WavefrontTime ||
-        @warn "case $(case["name"]) has no laser.envelope = \"wavefront\": ParticleMesh runs its default pulse (the envelope in t − delay alone), Smilei and PIConGPU theirs along the wavefront"
+        @warn "case $(case.name) has no laser.envelope = \"wavefront\": ParticleMesh runs its default pulse (the envelope in t − delay alone), Smilei and PIConGPU theirs along the wavefront"
     wanted(kinds) = [k for k in kinds if any(m -> endswith(k, m), media) && any(c -> startswith(k, c), codes)]
     kinds = wanted(KINDS)
     for kind in kinds
@@ -652,7 +640,7 @@ function prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "s
         end
         write_manifest(dir; root = REPO, inputs,
                        extra = Dict{String,Any}("run_id" => "lwfa-$tag/$kind", "code" => startswith(kind, "smilei") ? "Smilei v5.1" : "ParticleMesh",
-                                                "case" => case["name"], "generator" => "scripts/lwfa/lwfa.jl"))
+                                                "case" => case.name, "generator" => "scripts/lwfa/lwfa.jl"))
     end
     for kind in wanted(PIC_KINDS)
         dir = joinpath(root, kind)
@@ -664,7 +652,7 @@ function prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "s
     end
     rel(k) = "scripts/runs/lwfa-$tag/$k"
     req = IOBuffer()
-    println(req, "# CPU box request of the LWFA case $(case["name"]) (scripts/lwfa/lwfa.jl prepare)")
+    println(req, "# CPU box request of the LWFA case $(case.name) (scripts/lwfa/lwfa.jl prepare)")
     println(req, "timeout = 7200\ncategory = \"crosscode\"")
     println(req, "outputs = [", join(repr.(rel.(kinds)), ", "), "]")
     # ParticleMesh first: the box stops at the first failing step, and a Smilei namelist that
@@ -856,7 +844,7 @@ spectrum_scale(code, d) = code == "pm" ? d.dx * d.dy : 1.0
 # The region each code's histogram covers when it is not `spectrum_region` (summaries without a
 # `spectrum_region`: the runs before it existed, or a reader that fell back).
 const SPECTRUM_COVERS = Dict(
-    "pm" => "its window: the case's window and the antenna_cells columns behind it",
+    "pm" => "its window: the case's window and the antenna's columns behind it",
     "smilei" => "its window, whose back leads the case's by less than a patch",
     "picongpu" => "its whole simulated domain: the local domains it holds, which reach behind the window's back and ahead of its front")
 
@@ -968,9 +956,9 @@ cells) are left out of a pair's key; the same over all shared columns is under t
 `_with_back` appended.
 """
 function map_rows(runs, case, d, pairs)
-    w0 = Float64(case["laser"]["waist"])
+    w0 = Float64(case.laser.waist)
     bands = [(lo * w0, hi * w0) for (lo, hi) in MAP_BANDS]
-    steps = output_steps(case)[Int.(case["diagnostics"]["map_outputs"])]
+    steps = output_steps(case)[collect(Int, case.diagnostics.map_outputs)]
     margin = round(Int, MAP_BACK * 2π / d.dx)
     read_map(code, k) = (p = joinpath(runs, "$code-plasma", "maps.h5"); isfile(p) || return nothing;
         h5open(p, "r") do f
@@ -1013,9 +1001,9 @@ one unit (`spectrum_rows`).
 """
 function compare(runs, out)
     mkpath(out)
-    case = TOML.parsefile(joinpath(runs, "pm-vacuum", "case.toml"))
+    case = read_case(joinpath(runs, "pm-vacuum", "case.toml"))
     d = derived(case)
-    λp = 2π / sqrt(case["plasma"]["density"])
+    λp = 2π / sqrt(case.plasma.density)
     codes, media = present_codes(runs), present_media(runs)
     kinds = ["$c-$m" for c in codes for m in media]
     S = Dict(k => load_summary(joinpath(runs, k)) for k in kinds)
@@ -1024,7 +1012,7 @@ function compare(runs, out)
     for k in kinds, o in S[k]["outputs"]
         o["Ey_envelope"] = running_envelope(Float64.(o["Ey_axis"]), h)
     end
-    result = Dict{String,Any}("case" => case["name"], "dx" => d.dx, "dt" => d.dt, "lambda_p" => λp, "codes" => codes, "media" => media)
+    result = Dict{String,Any}("case" => case.name, "dx" => d.dx, "dt" => d.dt, "lambda_p" => λp, "codes" => codes, "media" => media)
     pairs = [p for p in PAIRS if p[2] in codes && p[3] in codes]
     result["pairs"] = Dict(prefix * medium => [a, b] for (prefix, a, b) in pairs for medium in media)
     rows(a, b, medium; kw...) = compare_rows(S["$a-$medium"]["outputs"], S["$b-$medium"]["outputs"], medium, d, λp; anchor = S["pm-$medium"]["outputs"], kw...)
@@ -1038,8 +1026,8 @@ function compare(runs, out)
         result["wake_sensitivity"] = Dict(string(len) => wake_only(; wake_length = len) for len in WAKE_LENGTHS)
         result["wake_anchor_sensitivity"] = Dict(string(off) => wake_only(; anchor_offset = off) for off in (-h, h))
         result["maps"] = map_rows(runs, case, d, pairs)
-        P = case["plasma"]
-        result["spectrum"] = spectrum_rows(S, d, codes; macro_weight = P["density"] * d.dx * d.dy / prod(Int.(P["particles_per_cell"])))
+        P = case.plasma
+        result["spectrum"] = spectrum_rows(S, d, codes; macro_weight = P.density * d.dx * d.dy / prod(collect(Int, P.particles_per_cell)))
     end
     result["seconds"] = Dict(k => get(S[k], "seconds", nothing) for k in kinds)
     open(io -> JSON.print(io, result, 2), joinpath(out, "comparison.json"), "w")
@@ -1051,7 +1039,7 @@ function compare(runs, out)
         plot_spectra(out, S, d, codes)
     end
     write_manifest(out; root = REPO,
-                   extra = Dict{String,Any}("runs" => relpath(abspath(runs), REPO), "case" => case["name"],
+                   extra = Dict{String,Any}("runs" => relpath(abspath(runs), REPO), "case" => case.name,
                                             "summaries" => Dict(k => "sha256:" * RunManifests.file_hash(joinpath(runs, k, "summary.json")) for k in kinds),
                                             "maps" => Dict(k => "sha256:" * RunManifests.file_hash(joinpath(runs, k, "maps.h5")) for k in kinds
                                                            if endswith(k, "plasma") && isfile(joinpath(runs, k, "maps.h5")))))
@@ -1077,9 +1065,9 @@ function compare_pair(dir_a, dir_b, out)
     read(joinpath(dir_a, "case.toml")) == read(joinpath(dir_b, "case.toml")) || error("$dir_a and $dir_b have different case files")
     medium = strip(read(joinpath(dir_a, "kind.txt"), String))
     medium == strip(read(joinpath(dir_b, "kind.txt"), String)) || error("$dir_a is a $medium run, $dir_b is not")
-    case = TOML.parsefile(joinpath(dir_a, "case.toml"))
+    case = read_case(joinpath(dir_a, "case.toml"))
     d = derived(case)
-    λp = 2π / sqrt(case["plasma"]["density"])
+    λp = 2π / sqrt(case.plasma.density)
     A, B = load_summary(dir_a), load_summary(dir_b)
     h = envelope_halfwidth(case)
     for s in (A, B), o in s["outputs"]
@@ -1097,12 +1085,12 @@ function compare_pair(dir_a, dir_b, out)
     end
     about(s, dir) = Dict{String,Any}("dir" => relpath(abspath(dir), REPO), "code" => s["code"],
                                      (k => s[k] for k in ("backend", "cpu", "gpu", "threads", "seconds", "spectrum_covers") if haskey(s, k))...)
-    result = Dict{String,Any}("case" => case["name"], "medium" => medium, "a" => about(A, dir_a), "b" => about(B, dir_b), "rows" => rows)
+    result = Dict{String,Any}("case" => case.name, "medium" => medium, "a" => about(A, dir_a), "b" => about(B, dir_b), "rows" => rows)
     if medium == "plasma"
-        P = case["plasma"]
+        P = case.plasma
         edges = spectrum_edges(case)
         cut = unique(argmin(abs.(edges .- t)) for t in (1.0, 5.0, 10.0, 20.0, 40.0) if t < last(edges))
-        macro_weight = P["density"] * d.dx * d.dy / prod(Int.(P["particles_per_cell"]))
+        macro_weight = P.density * d.dx * d.dy / prod(collect(Int, P.particles_per_cell))
         result["wake"] = Dict{String,Any}("length" => WAKE_LENGTH, "anchor" => "a", "floor" => WAKE_FLOOR * 2π / λp)
         result["spectrum"] = Dict{String,Any}("unit" => "electrons per unit depth, n_c (c/ω₀)²", "thresholds" => edges[cut], "macro_weight" => macro_weight,
                                               "a" => [spectrum_row(o, edges, cut, spectrum_scale(code_key(A), d); macro_weight) for o in A["outputs"]],
@@ -1110,7 +1098,7 @@ function compare_pair(dir_a, dir_b, out)
     end
     open(io -> JSON.print(io, result, 2), joinpath(out, "pair.json"), "w")
     write_manifest(out; root = REPO,
-                   extra = Dict{String,Any}("case" => case["name"],
+                   extra = Dict{String,Any}("case" => case.name,
                                             "summaries" => Dict("a" => "sha256:" * RunManifests.file_hash(joinpath(dir_a, "summary.json")),
                                                                 "b" => "sha256:" * RunManifests.file_hash(joinpath(dir_b, "summary.json")))))
     return result
@@ -1144,7 +1132,7 @@ function plot_wake(out, S, case, d, λp, codes)
     pm = S["pm-plasma"]["outputs"]
     others = [c for c in codes if c != "pm"]
     bystep = Dict(c => Dict(o["step"] => o for o in S["$c-plasma"]["outputs"]) for c in others)
-    picks = pm[Int.(get(case["diagnostics"], "wake_outputs", [6, 9, 13]))]   # in the plasma: t ≈ 500, 800, 1200 for A5's case
+    picks = pm[collect(Int, get(case.diagnostics, :wake_outputs, [6, 9, 13]))]   # in the plasma: t ≈ 500, 800, 1200 for A5's case
     fig = Figure(size = (1100, 300 * length(picks)))
     side = Dict{String,Any}()
     for (row, o) in enumerate(picks)
@@ -1179,8 +1167,8 @@ end
 # return a maps.h5 above its size limit, which the maps written before `write_summary` kept the
 # case's stride were), at the case's `map_stride`, on the lattice columns the maps share.
 function plot_maps(out, runs, case, d, codes)
-    stride = Int.(case["diagnostics"]["map_stride"])
-    steps = output_steps(case)[Int.(case["diagnostics"]["map_outputs"])]
+    stride = collect(Int, case.diagnostics.map_stride)
+    steps = output_steps(case)[collect(Int, case.diagnostics.map_outputs)]
     k = last(steps)
     has_map(code) = (p = joinpath(runs, "$code-plasma", "maps.h5"); isfile(p) && h5open(f -> haskey(f, "step$k"), p, "r"))
     read_map(code) = h5open(joinpath(runs, "$code-plasma", "maps.h5"), "r") do f
@@ -1199,7 +1187,7 @@ function plot_maps(out, runs, case, d, codes)
     sel = 1:step[1]:length(lo:hi)
     ys = 1:step[2]:minimum(size(a.rho, 2) for a in maps)
     x, y = collect(lo:hi)[sel] .* (kept[1] * d.dx), (collect(ys) .- 1) .* (kept[2] * d.dy)
-    n0 = case["plasma"]["density"]
+    n0 = case.plasma.density
     fig = Figure(size = (1100, 350 * length(codes)))
     side = Dict{String,Any}("x" => x, "y" => y, "t" => k * d.dt, "codes" => codes, "no_map" => missing_maps)
     for (row, (a, c)) in enumerate(zip(maps, codes))
@@ -1322,11 +1310,11 @@ the beam is the axis's field times `amplitude` = exp(−(Δy/2)²/w(ξ)²) and l
 which is `phase` in the carrier's convention cos(x − t + φ); ξ = x − focus.
 """
 function axis_sampling(case, x)
-    d, L = derived(case), case["laser"]
-    ξ = x - Float64(L["focus"])
-    zR = Float64(L["waist"])^2 / 2
+    d, L = derived(case), case.laser
+    ξ = x - Float64(L.focus)
+    zR = Float64(L.waist)^2 / 2
     h2 = (d.dy / 2)^2
-    return (; amplitude = exp(-h2 / (Float64(L["waist"])^2 * (1 + (ξ / zR)^2))), phase = h2 * ξ / (2 * (ξ^2 + zR^2)))
+    return (; amplitude = exp(-h2 / (Float64(L.waist)^2 * (1 + (ξ / zR)^2))), phase = h2 * ξ / (2 * (ξ^2 + zR^2)))
 end
 
 "The orders between which `observed_order` reports one."
@@ -1465,17 +1453,18 @@ function scan_same_case(cases)
     D = derived.(cases)
     a = cases[1]
     for (c, d) in zip(cases, D)
-        for key in ("laser", "plasma", "window")
-            c[key] == a[key] || error("$(c["name"]): [$key] is not $(a["name"])'s")
+        for key in (:laser, :plasma, :window)
+            part(x) = key === :laser ? Base.structdiff(x.laser, (; antenna = 0)) : getfield(x, key)    # the antenna's offset: `xa` below
+            part(c) == part(a) || error("$(c.name): [$key] is not $(a.name)'s")
         end
-        c["diagnostics"]["spectrum_ekin"] == a["diagnostics"]["spectrum_ekin"] && c["diagnostics"]["map_outputs"] == a["diagnostics"]["map_outputs"] ||
-            error("$(c["name"]): the spectrum's bins or the maps' outputs are not $(a["name"])'s")
+        c.diagnostics.spectrum_ekin == a.diagnostics.spectrum_ekin && c.diagnostics.map_outputs == a.diagnostics.map_outputs ||
+            error("$(c.name): the spectrum's bins or the maps' outputs are not $(a.name)'s")
         same(x, y) = isapprox(x, y; rtol = 1e-12)
         same(d.nx * d.dx, D[1].nx * D[1].dx) && same(d.ny * d.dy, D[1].ny * D[1].dy) && same(d.xa, D[1].xa) && same(d.dy / d.dx, D[1].dy / D[1].dx) &&
             same(d.dt / d.dx, D[1].dt / D[1].dx) && same(d.every * d.dt, D[1].every * D[1].dt) && d.steps ÷ d.every == D[1].steps ÷ D[1].every ||
-            error("$(c["name"]): the box, the antenna's offset, the cell's shape, the Courant number or the output times are not $(a["name"])'s")
-        st, s1 = Int.(c["diagnostics"]["map_stride"]), Int.(a["diagnostics"]["map_stride"])
-        same(st[1] * d.dx, s1[1] * D[1].dx) && same(st[2] * d.dy, s1[2] * D[1].dy) || error("$(c["name"]): the maps' spacing is not $(a["name"])'s")
+            error("$(c.name): the box, the antenna's offset, the cell's shape, the Courant number or the output times are not $(a.name)'s")
+        st, s1 = collect(Int, c.diagnostics.map_stride), collect(Int, a.diagnostics.map_stride)
+        same(st[1] * d.dx, s1[1] * D[1].dx) && same(st[2] * d.dy, s1[2] * D[1].dy) || error("$(c.name): the maps' spacing is not $(a.name)'s")
         scan_stride(d)
     end
     return nothing
@@ -1511,7 +1500,7 @@ function scan_self(outs, cases, medium, code)
     cells = [round(Int, 2π / d.dx) for d in D]
     st, qs = scan_stride.(D), quarter_wave.(D)
     λ16 = π / 8
-    λp = 2π / sqrt(cases[1]["plasma"]["density"])
+    λp = 2π / sqrt(cases[1].plasma.density)
     nwake = round(Int, WAKE_LENGTH * λp / λ16)
     R = length(cases)
     edges = spectrum_edges(cases[1])
@@ -1608,7 +1597,7 @@ counts: before it a plasma run repeats its vacuum run); for the bunch 750, since
 of the spectrum stands clear of the bulk from t = 800 in these runs (at t = 700 one empty bin
 separates it).
 """
-scan_from(case) = (; vacuum = 150.0, plasma = Float64(case["laser"]["delay"]) + Float64(case["plasma"]["vacuum"]), bunch = 750.0)
+scan_from(case) = (; vacuum = 150.0, plasma = Float64(case.laser.delay) + Float64(case.plasma.vacuum), bunch = 750.0)
 
 """
     distance_order(v, cells) -> Dict
@@ -1725,7 +1714,7 @@ whose distances are counted as `compare_scan` counts them: from `scan_from` of i
 function distances_table_of(path)
     r = JSON.parsefile(path)
     haskey(r, "distances") && return distances_table(r["distances"], r["cells"])
-    case = TOML.parsefile(joinpath(@__DIR__, "cases", r["case"] * ".toml"))
+    case = read_case(joinpath(@__DIR__, "cases", r["case"] * ".toml"))
     cells = [round(Int, 2π / r["dx"])]
     return distances_table(scan_distances([r], cells; from = scan_from(case)), cells)
 end
@@ -1752,8 +1741,8 @@ shapes; the largest magnitude over the outputs' ξ (c/ω₀), to set against the
 of the centroids.
 """
 function launch_fit(rows, case)
-    L = case["laser"]
-    w0, focus = Float64(L["waist"]), Float64(L["focus"])
+    L = case.laser
+    w0, focus = Float64(L.waist), Float64(L.focus)
     zR = w0^2 / 2
     use = [r for r in rows if r["t"] > 150 && get(r, "carrier_phase", nothing) !== nothing && !any(isnothing, r["centroid_x"]) && all(>(0), r["amplitude_max"])]
     length(use) >= 4 || return nothing
@@ -1763,7 +1752,7 @@ function launch_fit(rows, case)
     A = hcat(@.(1 / (2 * w0^2 * (1 + (ξ / zR)^2))), @.(-ξ / (2 * (zR^2 + ξ^2))))
     P = hcat(@.(-ξ / (4 * (zR^2 + ξ^2))), @.(-zR / (2 * (zR^2 + ξ^2))), ones(length(ξ)))
     ca, cp = A \ amp, P \ ph
-    τ = Float64(L["duration"])
+    τ = Float64(L.duration)
     shift(c, δ) = maximum(abs(τ^2 / 2 * (c * amplitude_slopes(x, w0, zR)[1] + δ * amplitude_slopes(x, w0, zR)[2])) for x in ξ)
     return Dict{String,Any}("oblique" => [ca[1], cp[1]], "focus" => [ca[2], cp[2]], "phase_constant" => cp[3],
                             "residual" => [maximum(abs, amp .- A * ca), maximum(abs, ph .- P * cp)], "outputs" => length(use),
@@ -1780,10 +1769,10 @@ before the first move.
 """
 function smilei_last_move(case, k)
     d = derived(case)
-    patch = d.nx ÷ Int(case["grid"]["smilei_patches"][1])
+    patch = d.nx ÷ Int(case.codes.smilei_patches[1])
     n = smilei_window_back(case, k) ÷ patch
     n == 0 && return nothing
-    j = floor(Int, ((n - 1) * patch * d.dx + Float64(case["window"]["start"])) / d.dt + 0.5)
+    j = floor(Int, ((n - 1) * patch * d.dx + Float64(case.window.start)) / d.dt + 0.5)
     return (; iteration = j, steps = k - j, reach = (k - j) * d.dt)
 end
 
@@ -1798,7 +1787,7 @@ the first column's place `x0`, the columns' `spacing` (c/ω₀), the back of Smi
 laser wavelength at the back out because Smilei's field differs there; this is where, column by
 column.
 """
-function back_columns(runs, case = TOML.parsefile(joinpath(runs, "pm-vacuum", "case.toml")); columns = 6)
+function back_columns(runs, case = read_case(joinpath(runs, "pm-vacuum", "case.toml")); columns = 6)
     d = derived(case)
     codes = [c for c in ("pm", "smilei", "picongpu") if isfile(joinpath(runs, "$c-plasma", "maps.h5"))]
     read_map(code, k) = h5open(joinpath(runs, "$code-plasma", "maps.h5"), "r") do f
@@ -1809,7 +1798,7 @@ function back_columns(runs, case = TOML.parsefile(joinpath(runs, "pm-vacuum", "c
     norm2(a) = sqrt(sum(abs2, a))
     out = Dict{String,Any}[]
     length(codes) >= 2 || return out
-    for k in output_steps(case)[Int.(case["diagnostics"]["map_outputs"])]
+    for k in output_steps(case)[collect(Int, case.diagnostics.map_outputs)]
         M = Dict(c => read_map(c, k) for c in codes)
         any(isnothing, values(M)) && continue
         sx = M[codes[1]].stride[1]
@@ -1841,12 +1830,12 @@ full-density ones: a bin that holds a single macro-particle weighs what that par
 the lightest bins say what the trapped particles weigh. `nothing` without a group.
 """
 function bunch_bins(o, case, code)
-    d, P = derived(case), case["plasma"]
+    d, P = derived(case), case.plasma
     edges = spectrum_edges(case)
     h = Float64.(get(o, "spectrum", Float64[])) .* spectrum_scale(code, d)
     b = isempty(h) ? nothing : bunch_group(h, edges)
     b === nothing && return nothing
-    mw = Float64(P["density"]) * d.dx * d.dy / prod(Int.(P["particles_per_cell"]))
+    mw = Float64(P.density) * d.dx * d.dy / prod(collect(Int, P.particles_per_cell))
     occ = [i for i in eachindex(h) if h[i] > 0 && edges[i] >= b["from"] - 1e-9]
     return Dict{String,Any}("t" => o["t"], "macro_weight" => mw, "from" => b["from"], "energy" => edges[occ], "weights" => h[occ] ./ mw)
 end
@@ -1867,14 +1856,14 @@ summaries' hashes.
 """
 function compare_scan(out, runs)
     mkpath(out)
-    cases = [TOML.parsefile(joinpath(r, "pm-vacuum", "case.toml")) for r in runs]
+    cases = [read_case(joinpath(r, "pm-vacuum", "case.toml")) for r in runs]
     scan_same_case(cases)
     cells = [round(Int, 2π / derived(c).dx) for c in cases]
     issorted(cells) && allunique(cells) || error("the runs must be given coarse to fine, got λ₀/$cells")
     per = [compare(r, joinpath(out, "r$c")) for (r, c) in zip(runs, cells)]
     codes = [c for c in per[1]["codes"] if all(p -> c in p["codes"], per)]
     media = [m for m in per[1]["media"] if all(p -> m in p["media"], per)]
-    result = Dict{String,Any}("cases" => [c["name"] for c in cases], "cells" => cells, "codes" => codes, "media" => media,
+    result = Dict{String,Any}("cases" => [c.name for c in cases], "cells" => cells, "codes" => codes, "media" => media,
                               "wake_length" => WAKE_LENGTH, "order_range" => collect(ORDER_RANGE))
     result["self"] = Dict(code => Dict(medium => scan_self([load_summary(joinpath(r, "$code-$medium"))["outputs"] for r in runs], cases, medium, code)
                                        for medium in media) for code in codes)

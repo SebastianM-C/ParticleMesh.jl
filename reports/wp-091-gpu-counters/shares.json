@@ -1,0 +1,68 @@
+{
+  "data": {
+    "phase_patterns": {
+      "absorbers": "pml|absorb|damp|retire_open",
+      "deposit": "depos|flux|current|patch|segment|reduce_j|accum",
+      "field solve": "yee|curl|solve|faraday|ampere|update_[eb]|m4|field",
+      "gather": "gather|sharpen|compensat",
+      "guards": "guard",
+      "ionization": "ioniz|adk|birth|born",
+      "push": "push",
+      "sort": "sort|rank|scan|perm|merge|key|histo|radix|tile",
+      "window": "window|shift|retire|refill|inject"
+    },
+    "share_by_phase": {
+      "5090 2d-dual4": {
+        "absorbers": 0.0029275970212320566,
+        "deposit": 0.8854042696707617,
+        "field solve": 0.001539779577374699,
+        "gather": 0.022557848340240112,
+        "guards": 0.009109974840963098,
+        "ionization": 0.001994115343911242,
+        "other": 0.001076140006745258,
+        "push": 0.045774716137060543,
+        "sort": 0.02694149070201078,
+        "window": 0.0026740683597005726
+      },
+      "5090 2d-f32": {
+        "absorbers": 0.031101208238836053,
+        "deposit": 0.34293558270003577,
+        "field solve": 0.007214949800395229,
+        "gather": 0.0620034748471465,
+        "guards": 0.07866152070982373,
+        "ionization": 0.005079642966087082,
+        "other": 0.007493468083131075,
+        "push": 0.01680393639172933,
+        "sort": 0.42222045385217305,
+        "window": 0.026485762410642048
+      },
+      "5090 3d-dual4": {
+        "absorbers": 0.0026425862371516323,
+        "deposit": 0.5001936694101384,
+        "field solve": 0.006740673755547934,
+        "gather": 0.03592437629889963,
+        "guards": 0.0028727883931644943,
+        "ionization": 0.014879527538353272,
+        "other": 0.0017683988996764943,
+        "push": 0.4127481857440972,
+        "sort": 0.018273251487754043,
+        "window": 0.003956542235217079
+      },
+      "5090 3d-f32": {
+        "absorbers": 0.0050127193311461085,
+        "deposit": 0.6978958159783227,
+        "field solve": 0.010264954261732646,
+        "gather": 0.09009076588402973,
+        "guards": 0.008805488328878609,
+        "ionization": 0.0016068601478943026,
+        "other": 0.0033005776010801885,
+        "push": 0.02991707759384208,
+        "sort": 0.14172611786009917,
+        "window": 0.011379623012974639
+      }
+    }
+  },
+  "runs": {
+    "5090": "scripts/runs/counters-5090"
+  }
+}
