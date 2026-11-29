@@ -1,0 +1,5 @@
+cells = [128, 128, 128]
+kind = "uniform"
+mode = "reference"
+name = "c128-p1"
+ppc = [1, 1, 1]

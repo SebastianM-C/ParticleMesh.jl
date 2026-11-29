@@ -1,0 +1,47 @@
+PIConGPUVerbose PHYSICS(1) | Sliding Window is OFF
+PIConGPUVerbose PHYSICS(1) | used Random Number Generator: RNGProvider3XorMin seed: 1
+PIConGPUVerbose PHYSICS(1) | Field solver condition: c * dt <= 1.05263 ? (c * dt = 1)
+PIConGPUVerbose PHYSICS(1) | Resolving plasma oscillations?
+   Estimates are based on DensityRatio to BASE_DENSITY of each species
+   (see: density.param, speciesDefinition.param).
+   It does not cover other forms of initialization
+PIConGPUVerbose PHYSICS(1) | species e: omega_p * dt <= 0.1 ? (omega_p * dt = 0.107694)
+PIConGPUVerbose PHYSICS(1) | macro particles per device: 67108864
+PIConGPUVerbose PHYSICS(1) | typical macro particle weighting: 6804.53
+PIConGPUVerbose PHYSICS(1) | sim.unit.speed() 2.99792e+08
+PIConGPUVerbose PHYSICS(1) | sim.unit.time() 4.57385e-17
+PIConGPUVerbose PHYSICS(1) | sim.unit.length() 1.37121e-08
+PIConGPUVerbose PHYSICS(1) | sim.unit.mass() 6.19851e-27
+PIConGPUVerbose PHYSICS(1) | sim.unit.charge() 1.09021e-15
+PIConGPUVerbose PHYSICS(1) | sim.unit.eField() 3.72664e+13
+PIConGPUVerbose PHYSICS(1) | sim.unit.bField() 124307
+PIConGPUVerbose PHYSICS(1) | sim.unit.energy() 5.57094e-10
+PIConGPUVerbose PHYSICS(1) | Resolving Debye length for species "e"?
+PIConGPUVerbose PHYSICS(1) | Estimate used momentum variance in 65536 supercells with at least 10 macroparticles each
+PIConGPUVerbose PHYSICS(1) | 65535 (99.9985 %) supercells had local Debye length estimate not resolved by a single cell
+PIConGPUVerbose PHYSICS(1) | Estimated weighted average temperature 1.27637 keV and corresponding Debye length 2.3713e-08 m.
+   The grid has 0.948519 cells per average Debye length
+initialization time:  5sec 770msec = 5.770 sec
+  0 % =        0 | time elapsed:                   22msec | avg time per step:   0msec
+  5 % =       40 | time elapsed:                  714msec | avg time per step:  17msec
+ 10 % =       80 | time elapsed:             1sec 347msec | avg time per step:  15msec
+ 15 % =      120 | time elapsed:             1sec 984msec | avg time per step:  15msec
+ 20 % =      160 | time elapsed:             2sec 619msec | avg time per step:  15msec
+ 25 % =      200 | time elapsed:             3sec 253msec | avg time per step:  15msec
+ 30 % =      240 | time elapsed:             3sec 888msec | avg time per step:  15msec
+ 35 % =      280 | time elapsed:             4sec 522msec | avg time per step:  15msec
+ 40 % =      320 | time elapsed:             5sec 156msec | avg time per step:  15msec
+ 45 % =      360 | time elapsed:             5sec 790msec | avg time per step:  15msec
+ 50 % =      400 | time elapsed:             6sec 422msec | avg time per step:  15msec
+ 55 % =      440 | time elapsed:             7sec  55msec | avg time per step:  15msec
+ 60 % =      480 | time elapsed:             7sec 687msec | avg time per step:  15msec
+ 65 % =      520 | time elapsed:             8sec 322msec | avg time per step:  15msec
+ 70 % =      560 | time elapsed:             8sec 954msec | avg time per step:  15msec
+ 75 % =      600 | time elapsed:             9sec 586msec | avg time per step:  15msec
+ 80 % =      640 | time elapsed:            10sec 220msec | avg time per step:  15msec
+ 85 % =      680 | time elapsed:            10sec 853msec | avg time per step:  15msec
+ 90 % =      720 | time elapsed:            11sec 485msec | avg time per step:  15msec
+ 95 % =      760 | time elapsed:            12sec 121msec | avg time per step:  15msec
+100 % =      800 | time elapsed:            12sec 754msec | avg time per step:  15msec
+calculation  simulation time: 12sec 758msec = 12.758 sec
+full simulation time: 18sec 661msec = 18.661 sec

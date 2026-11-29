@@ -1,0 +1,5 @@
+cells = [256, 256, 256]
+kind = "uniform"
+mode = "reference"
+name = "c256-p4"
+ppc = [2, 2, 1]

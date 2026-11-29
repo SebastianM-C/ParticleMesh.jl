@@ -1,0 +1,22 @@
+backend = "CUDABackend"
+code = "ParticleMesh"
+commit = "63ce52d23e4d5772ac9d0ae648096f36261a79ee"
+cpu = "AMD Ryzen 9 9950X 16-Core Processor"
+dirty = false
+float = "Float32"
+generator = "scripts/bench3d/bench3d.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+julia = "1.13.4"
+mode = "fast"
+run_id = "bench3d-5090/pm-lwfa-plasma-nodopant-fast"
+threads = 32
+updated = "2026-11-28T08:18:26.339Z"
+work_package = "WP-090"
+
+[inputs]
+"case.toml" = "sha256:74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+"entry.toml" = "sha256:7bc7a30354136ed14c5fd6ad99348ef43657956f31cdd070c6e099d5ab4fc3f6"
+"kind.txt" = "sha256:1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[outputs]
+"timing.json" = "sha256:2cdfecdb776737bb70be5f76ccdc0c95cd1e232de42c504273a77c52659110f5"

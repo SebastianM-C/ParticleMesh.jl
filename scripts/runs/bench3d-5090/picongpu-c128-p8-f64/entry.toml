@@ -1,0 +1,6 @@
+cells = [128, 128, 128]
+float = "Float64"
+kind = "uniform"
+name = "c128-p8-f64"
+ppc = [2, 2, 2]
+ranks = 1

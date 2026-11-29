@@ -1,0 +1,1 @@
+-d 1 2 1 -g 128 128 128 -s 800 --periodic 1 1 1 --currentInterpolation none --fields_energy.period 800 --e_energy.period 800 --e_energy.filter all

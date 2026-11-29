@@ -1,0 +1,8 @@
+# picongpu: 0.8.0 6bb3470ee16dd5a3a93f24c85b111be3b8440d22, backend cuda:120
+# cpus: 32
+# cpu model: AMD Ryzen 9 9950X 16-Core Processor
+# compile start: 2026-11-28T06:21:23.708328416Z
+# compile end: 2026-11-28T06:22:31.590473281Z
+# gpu at run: NVIDIA GeForce RTX 5090, 615.71.09
+# start: 2026-11-28T07:57:08.245230300Z
+# end: 2026-11-28T07:57:17.549671756Z

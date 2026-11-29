@@ -1,0 +1,21 @@
+backend = "CUDABackend"
+code = "ParticleMesh"
+commit = "63ce52d23e4d5772ac9d0ae648096f36261a79ee"
+cpu = "AMD Ryzen 9 9950X 16-Core Processor"
+dirty = false
+float = "Float32"
+generator = "scripts/bench3d/bench3d.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+julia = "1.13.4"
+mode = "fast"
+run_id = "bench3d-5090/pm-c256-p1-fast"
+threads = 32
+updated = "2026-11-28T08:06:43.333Z"
+work_package = "WP-090"
+
+[inputs]
+"case.toml" = "sha256:e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+"entry.toml" = "sha256:a3dd493f694f61a0712fcf6baa15c9793faa102f348acfcc4eae2b7ee98bd4c0"
+
+[outputs]
+"timing.json" = "sha256:58548be34c52ac639ade7a7735089c39b37d206a3b85bad1185f0f99c51d3ed9"

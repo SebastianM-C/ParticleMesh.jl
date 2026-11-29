@@ -1,0 +1,5 @@
+cells = [256, 256, 256]
+kind = "uniform"
+mode = "fast"
+name = "c256-p1"
+ppc = [1, 1, 1]
