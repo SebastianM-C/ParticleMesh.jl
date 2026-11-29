@@ -1,0 +1,55 @@
+{
+  "J": 0.025102024897933006,
+  "J_born": 0.025102024897933006,
+  "J_plasma": 0.0,
+  "a0": 1.8976211123533206,
+  "cells": [
+    448,
+    256
+  ],
+  "dark_energy": 0.0,
+  "dark_weight": 0.0,
+  "dphase": -0.0048154923133552074,
+  "eltype": "ForwardDiff.Dual{Nothing, Float32, 6}",
+  "envelope_centroid": 0.0,
+  "envelope_duration": 6.0,
+  "fast_born_window": 0.001941364988850322,
+  "fast_plasma_window": 0.0,
+  "free": [
+    80.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "gather": "compensated",
+  "gradient": [
+    0.0017732551787048578,
+    -0.005972533021122217,
+    -0.38788506388664246,
+    0.0018248140113428235,
+    0.00040859513683244586
+  ],
+  "id": "reference-phase3",
+  "launched_box": 0.9981893168746787,
+  "launched_interior": 0.9939142616042217,
+  "mean_energy_born": 12.713111100483049,
+  "mean_energy_plasma": 0.0,
+  "ny": 2,
+  "particles": 494798,
+  "phase": 2.356194490192345,
+  "ppl": 32,
+  "seconds": 81.760279968,
+  "strehl": 0.9999999999999998,
+  "ux_max_born": 19.69268798828125,
+  "ux_max_plasma": 0.40415236353874207,
+  "weight_born": 0.001974498979795687,
+  "weight_plasma": 0.0,
+  "z": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}
