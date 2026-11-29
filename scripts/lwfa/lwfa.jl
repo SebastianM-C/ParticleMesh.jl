@@ -120,6 +120,7 @@ include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!
+using Wakefields: parse_case
 using .ParticleMeshCore: guards, ncells, field
 using HDF5
 
@@ -189,22 +190,8 @@ end
 
 # --- ParticleMesh -------------------------------------------------------------------------------
 
-"The case as a ParticleMesh `EMProblem{2}` (`plasma = false`: the laser in vacuum)."
-function pm_problem(case; plasma = true, T = Float64)
-    d = derived(case)
-    L, P = case["laser"], case["plasma"]
-    laser = GaussianLaser(; a0 = T(L["a0"]), waist = T(L["waist"]), duration = T(L["duration"]), delay = T(L["delay"]),
-                          focus = T(L["focus"] + d.xa), position = T(d.xa), center = T(d.yc),
-                          polarization = T(polarization_angle(case)), envelope = laser_envelope(case))
-    z = (zero(T), zero(T), zero(T))
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P["density"]), zero(T), (1, 0),
-                              Tuple(Int.(P["particles_per_cell"])), z, z, 1)
-    n = (d.nx + d.na, d.ny)
-    return EMProblem(String(case["name"]), (T(n[1] * d.dx), T(n[2] * d.dy)), n, T(d.dt), d.steps, plasma ? (e,) : (),
-                     Int(P["seed"]), (1, 0); lasers = (laser,), boundaries = (:window, :periodic),
-                     window = MovingWindow(; start = T(case["window"]["start"])),
-                     profile = DensityRamp(; vacuum = T(P["vacuum"] + d.xa), ramp = T(P["ramp"])))
-end
+"The case as a ParticleMesh `EMProblem{2}`, Wakefields' `EMProblem` of the case (`parse_case`; `plasma = false`: the laser in vacuum)."
+pm_problem(case; plasma = true, T = Float64) = EMProblem(parse_case(case); float = T, plasma)
 
 # A running max of |v| over ±h points: the envelope of a carrier with h about half a wavelength.
 running_envelope(v, h) = [maximum(abs, @view v[max(1, i - h):min(end, i + h)]) for i in eachindex(v)]

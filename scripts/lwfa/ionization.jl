@@ -156,44 +156,17 @@ end
 """
     pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope) -> EMProblem
 
-The case as a ParticleMesh problem in 2D or 3D: born2d_case.jl's `born_problem` written from the
-case file (T-1120 holds the two to the same numbers), with the laser's envelope from the case
+The case as a ParticleMesh problem in 2D or 3D, Wakefields' `EMProblem` of the case
+(`parse_case`): born2d_case.jl's `born_problem` written from the case file (T-1120 holds the two
+to the same numbers), with the laser's envelope from the case
 (`envelope` overrides it) and the rate convention `rates` (`case_levels`). `plasma = false` is
 the laser in vacuum; `dopant = false` the plasma without the dopant.
 """
-function pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope = laser_envelope(case))
-    d = ion_derived(case)
-    L, P, D = case["laser"], case["plasma"], case["dopant"]
-    N = d.N
-    z3 = (zero(T), zero(T), zero(T))
-    center = N == 2 ? T(d.yc) : (T(d.yc), T(d.zc))
-    pulse = GaussianLaser(; a0 = T(L["a0"]), waist = T(L["waist"]), duration = T(L["duration"]), delay = T(L["delay"]),
-                          focus = T(L["focus"]), position = d.na * (T(2) * T(π) / T(round(Int, 2π / d.dx))), center,
-                          polarization = T(polarization_angle(case)), envelope)
-    ppc = Tuple(Int.(P["particles_per_cell"]))
-    length(ppc) == N || error("plasma.particles_per_cell needs $N entries, got $ppc")
-    kmode = ntuple(i -> i == 1 ? 1 : 0, N)
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P["density"]), zero(T), kmode, ppc, z3, z3, 1)
-    ion = nothing
-    if plasma && dopant
-        rows = (d.yc - d.rows, d.yc + d.rows)
-        s = Float64.(D["section"])
-        ion = FieldIonization(; density = T(D["density"]), levels = case_levels(T, case; rates), capacity = Int(get(D, "capacity", 400_000)),
-                              every = 1, ppc = Tuple(Int.(D["particles_per_cell"])),
-                              rows = N == 2 ? rows : (rows, (d.zc - d.rows_z, d.zc + d.rows_z)),
-                              section = DopantSection(; start = T(s[1]), stop = T(s[2]), ramp = T(s[3])))
-    end
-    h = T.(d.h)
-    box = ntuple(i -> d.cells[i] * h[i], N)
-    boundaries = N == 2 ? (:window, :open) : (:window, :open, :open)
-    return EMProblem(String(case["name"]), box, d.cells, T(d.dt), d.steps, plasma ? (e,) : (), Int(P["seed"]), kmode;
-                     lasers = (pulse,), boundaries, window = MovingWindow(; start = T(case["window"]["start"])),
-                     profile = DensityRamp(; vacuum = T(P["vacuum"]), ramp = T(P["ramp"])), ionization = ion)
-end
+pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope = laser_envelope(case)) =
+    EMProblem(parse_case(case); float = T, plasma, dopant, levels = rates == "pm" ? nothing : case_levels(T, case; rates), envelope)
 
 "The case's numerics in ParticleMesh: Reference mode, the PMLs of the case, the plain gather."
-pm_ion_numerics(case; mode = Reference()) =
-    EMNumerics(; mode, absorber = PML(; cells = Int(case["grid"]["pml_cells"])), back_absorber = PML(; cells = Int(case["grid"]["back_pml_cells"])))
+pm_ion_numerics(case; mode = Reference()) = EMNumerics(parse_case(case); mode)
 
 "The kinetic-energy histogram of weights `w` at energies `g` over the case's edges, as plain numbers."
 function ekin_histogram(g, w, edges)
