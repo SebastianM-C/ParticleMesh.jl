@@ -264,7 +264,8 @@ end
 """
     pulse3_ablations(x) -> Vector of (name, x′)
 
-What the wavefront and the chirp add at an optimum `x`: `modes0` keeps the focus, the GDD and the
+What the wavefront and the chirp add at an optimum `x`: `optimum` is `x` itself, run again on the
+ablation's commit so the others compare with it like for like; `modes0` keeps the focus, the GDD and the
 TOD and sets every mode to zero (the unaberrated pulse at the optimum's focus and chirp), `z12`
 keeps only the balanced spherical mode of the modes, and `chirp0` keeps the focus and the modes
 with GDD = TOD = 0.
@@ -275,7 +276,7 @@ function pulse3_ablations(x)
     modes0 = copy(x); modes0[2:(1 + k)] .= 0
     z12 = copy(modes0); z12[i12] = x[i12]
     chirp0 = copy(x); chirp0[(2 + k):end] .= 0
-    return [("modes0", modes0), ("z12", z12), ("chirp0", chirp0)]
+    return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0)]
 end
 
 """

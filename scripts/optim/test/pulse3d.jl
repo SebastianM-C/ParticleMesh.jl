@@ -298,10 +298,10 @@ end
     @test isempty(pulse3_check_rows(cdir, "reference"))
 end
 
-@testset "T-1238 the 3D ablations: the optimum without its modes, with the balanced spherical mode alone, and without its chirp [WP-087]" begin
+@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, and without its chirp [WP-087]" begin
     x = [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]
     a = Dict(pulse3_ablations(x))
-    @test collect(keys(a)) ⊆ ["modes0", "z12", "chirp0"] && length(a) == 3
+    @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0"] && a["optimum"] == x
     i12 = 1 + findfirst(==(12), PCASE3.modes)
     @test a["modes0"] == [110.0; zeros(11); 6.5; 24.0]
     @test a["z12"][i12] == x[i12] && a["z12"][[1:(i12 - 1); (i12 + 1):14]] == a["modes0"][[1:(i12 - 1); (i12 + 1):14]]
