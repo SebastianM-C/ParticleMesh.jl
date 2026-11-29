@@ -856,8 +856,8 @@ function bench_table(c)
         end
     end
     println(io)
-    println(io, "| LWFA | code | cells computed | electrons (steady mean) | ms per step (steady) | loop after step 1 (s) | ns per cell-step | ns per particle-step | PIConGPU / this |")
-    println(io, "|---|---|---|---|---|---|---|---|---|")
+    println(io, "| LWFA | precision | code | cells computed | electrons (steady mean) | ms per step (steady) | loop after step 1 (s) | ns per cell-step | ns per particle-step | PIConGPU / this |")
+    println(io, "|---|---|---|---|---|---|---|---|---|---|")
     for g in gs
         g["kind"] == "lwfa" || continue
         for (l, name) in BENCH_LABELS
@@ -866,7 +866,9 @@ function bench_table(c)
             ratio = l == "picongpu" ? "" : fmt(get(get(g, "picongpu_over_pm", Dict()), l, nothing))
             st = r["steady"]
             loop = l == "picongpu" ? r["loop_seconds"] : r["loop_after_first_seconds"]   # PIConGPU's loop has no compilation in its first step
-            println(io, "| $(g["entry"]) | $name | $(join(r["cells"], " × ")) | $(fmt(get(st, "mean_particles", nothing))) | $(fmt(1e3 * st["seconds_per_step"])) | ",
+            bad = get(get(r, "check", Dict()), "first_nonfinite_step", nothing)
+            bad === nothing || (name = "$name (fields non-finite by step $bad)")
+            println(io, "| $(g["entry"]) | $(r["float"]) | $name | $(join(r["cells"], " × ")) | $(fmt(get(st, "mean_particles", nothing))) | $(fmt(1e3 * st["seconds_per_step"])) | ",
                     "$(fmt(loop)) | $(fmt(st["ns_per_cell_step"])) | $(fmt(get(st, "ns_per_particle_step", nothing))) | $ratio |")
         end
     end
