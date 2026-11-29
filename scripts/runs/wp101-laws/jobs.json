@@ -1,0 +1,182 @@
+[
+ {
+  "gather": "compensated",
+  "id": "laws-r16x1-adk-compensated",
+  "law": "adk",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r16x1-tonglin-compensated",
+  "law": "tonglin",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r16x1-adk_tl-compensated",
+  "law": "adk_tl",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r16x1-adk-compensated-grad",
+  "law": "adk",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r16x1-tonglin-compensated-grad",
+  "law": "tonglin",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r16x1-adk_tl-compensated-grad",
+  "law": "adk_tl",
+  "ny": 1,
+  "ppl": 16
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r32x2-adk-compensated",
+  "law": "adk",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r32x2-tonglin-compensated",
+  "law": "tonglin",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r32x2-adk_tl-compensated",
+  "law": "adk_tl",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r48x3-adk-compensated",
+  "law": "adk",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r48x3-tonglin-compensated",
+  "law": "tonglin",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r48x3-adk_tl-compensated",
+  "law": "adk_tl",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r32x2-adk-compensated-grad",
+  "law": "adk",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r32x2-tonglin-compensated-grad",
+  "law": "tonglin",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r32x2-adk_tl-compensated-grad",
+  "law": "adk_tl",
+  "ny": 2,
+  "ppl": 32
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r64x4-adk-compensated",
+  "law": "adk",
+  "ny": 4,
+  "ppl": 64
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r64x4-tonglin-compensated",
+  "law": "tonglin",
+  "ny": 4,
+  "ppl": 64
+ },
+ {
+  "gather": "compensated",
+  "id": "laws-r64x4-adk_tl-compensated",
+  "law": "adk_tl",
+  "ny": 4,
+  "ppl": 64
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r48x3-adk-compensated-grad",
+  "law": "adk",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r48x3-tonglin-compensated-grad",
+  "law": "tonglin",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r48x3-adk_tl-compensated-grad",
+  "law": "adk_tl",
+  "ny": 3,
+  "ppl": 48
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r64x4-adk-compensated-grad",
+  "law": "adk",
+  "ny": 4,
+  "ppl": 64
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r64x4-tonglin-compensated-grad",
+  "law": "tonglin",
+  "ny": 4,
+  "ppl": 64
+ },
+ {
+  "gather": "compensated",
+  "grad": true,
+  "id": "laws-r64x4-adk_tl-compensated-grad",
+  "law": "adk_tl",
+  "ny": 4,
+  "ppl": 64
+ }
+]

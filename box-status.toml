@@ -1,0 +1,20 @@
+branch = "runs/wp101-laws"
+request_commit = "dd6d98b9382fb02f51f6ca166f3cbc46629a7e1e"
+started = "2026-11-28T23:08:45Z"
+category = "validation"
+outputs = ["scripts/runs/wp101-laws"]
+finished = "2026-11-29T01:39:38Z"
+ok = true
+files_returned = 27
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-11-28T23:08:45Z"
+exit = 0
+seconds = 9053

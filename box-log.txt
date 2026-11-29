@@ -1,0 +1,27 @@
+## step 0 (julia): exit 0 after 9053s
+campaign laws on cpu: 24 of 24 jobs to run, into /home/pm/jobs/wp101-laws/scripts/runs/wp101-laws
+done laws-r16x1-adk-compensated (1 of 24): J = 0.02337754030677863, lost 0, 26.2 s, total 29.0 s
+done laws-r16x1-tonglin-compensated (2 of 24): J = 0.026410476975348533, lost 0, 10.7 s, total 40.0 s
+done laws-r16x1-adk_tl-compensated (3 of 24): J = 0.04422531012914316, lost 0, 9.4 s, total 49.0 s
+done laws-r16x1-adk-compensated-grad (4 of 24): J = 0.023377540306778674, lost 0, 39.9 s, total 91.0 s
+done laws-r16x1-tonglin-compensated-grad (5 of 24): J = 0.026410476975348623, lost 0, 28.5 s, total 120.0 s
+done laws-r16x1-adk_tl-compensated-grad (6 of 24): J = 0.0442253101291431, lost 0, 27.1 s, total 147.0 s
+done laws-r32x2-adk-compensated (7 of 24): J = 0.026009601297741523, lost 0, 48.7 s, total 196.0 s
+done laws-r32x2-tonglin-compensated (8 of 24): J = 0.029108583895385155, lost 0, 47.3 s, total 243.0 s
+done laws-r32x2-adk_tl-compensated (9 of 24): J = 0.049114672504653595, lost 0, 47.5 s, total 290.0 s
+done laws-r48x3-adk-compensated (10 of 24): J = 0.026371514452559607, lost 0, 168.4 s, total 459.0 s
+done laws-r48x3-tonglin-compensated (11 of 24): J = 0.029488939010562244, lost 0, 166.3 s, total 625.0 s
+done laws-r48x3-adk_tl-compensated (12 of 24): J = 0.049793181044940446, lost 0, 164.3 s, total 790.0 s
+done laws-r32x2-adk-compensated-grad (13 of 24): J = 0.026009601297741564, lost 0, 174.2 s, total 964.0 s
+done laws-r32x2-tonglin-compensated-grad (14 of 24): J = 0.029108583895385263, lost 0, 173.8 s, total 1138.0 s
+done laws-r32x2-adk_tl-compensated-grad (15 of 24): J = 0.04911467250465371, lost 0, 173.7 s, total 1312.0 s
+done laws-r64x4-adk-compensated (16 of 24): J = 0.02648864501874159, lost 0, 431.8 s, total 1744.0 s
+done laws-r64x4-tonglin-compensated (17 of 24): J = 0.029612540440550433, lost 0, 431.9 s, total 2176.0 s
+done laws-r64x4-adk_tl-compensated (18 of 24): J = 0.05001382105516804, lost 0, 428.1 s, total 2605.0 s
+done laws-r48x3-adk-compensated-grad (19 of 24): J = 0.026371514452559624, lost 0, 598.5 s, total 3204.0 s
+done laws-r48x3-tonglin-compensated-grad (20 of 24): J = 0.029488939010562217, lost 0, 599.9 s, total 3805.0 s
+done laws-r48x3-adk_tl-compensated-grad (21 of 24): J = 0.049793181044940536, lost 0, 598.6 s, total 4404.0 s
+done laws-r64x4-adk-compensated-grad (22 of 24): J = 0.026488645018741652, lost 0, 1538.0 s, total 5943.0 s
+done laws-r64x4-tonglin-compensated-grad (23 of 24): J = 0.029612540440550488, lost 0, 1541.5 s, total 7486.0 s
+done laws-r64x4-adk_tl-compensated-grad (24 of 24): J = 0.050013821055167995, lost 0, 1537.8 s, total 9025.0 s
+campaign laws finished in 9025.0 s
