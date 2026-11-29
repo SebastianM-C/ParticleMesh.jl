@@ -1,8 +1,9 @@
-# Tolerances of the WP-010 spike and of WP-011 (A7: measure, then propose). Every entry is a
-# proposal: `C` is the constant the test asserts, `measured` the largest ratio err/(eps(T)·scale) seen on the CPU
-# backend (Julia 1.13, 1 and 8 threads), with `scale` as stated. The owner accepts a value by
-# editing A7; until then the tests hold these proposals. The test suite prints the measured
-# ratios at the end of every run, so they can be refreshed.
+# Tolerances of the WP-010 spike and of WP-011 (A7: measure, then propose). `C` is the constant
+# the test asserts, `measured` the largest ratio err/(eps(T)·scale) seen on the CPU backend
+# (Julia 1.13, 1 and 8 threads), with `scale` as stated. A constant stands once it is measured and
+# the review has passed it, which is what `proposed` in a `status` means; a change that loosens
+# one says so in its pull request (A7). The test suite prints the measured ratios at the end of
+# every run, so they can be refreshed.
 
 ["T-130"]
 quantity = "partition of unity |Σw - 1|, orders 1 and 2, both staggers"
@@ -393,7 +394,10 @@ quantity = "a cell-frame Jx (Jy) value past the particle's frame along axis 1 (2
 scale = "|q·w·Δx_d/Δt| (|quantity_z| for Jz), per particle"
 C = 8
 measured = { Float32 = 0.686, Float64 = 0.722, "Dual{Float32,3}" = 0.827 }
-status = "proposed"
+device_frames = 8
+measured_device_frames = { "Dual{Float32,3}, RTX 5090" = 1.03, "Float32, RTX 5090" = 0.0, "Float64, RTX 5090" = 0.0 }
+status = "proposed; device_frames bounds, on a GPU backend, the largest difference between a shared node's value in the cell frame and in the particle frame (or a tail node's and the last node's) where their bits differ, in the same scale: the bits are equal on the CPU, and on CUDA for Float32 and Float64, while Dual{Float32,3} differs at 479 to 1993 nodes per case in all 8 cases"
+
 
 
 # WP-041: the deposits by nearest-node bins (T-860, T-864).

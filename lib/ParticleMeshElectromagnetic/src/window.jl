@@ -63,6 +63,9 @@
 The moving window of an [`EMProblem`](@ref) at N = 2 (WP-028) and N = 3 (WP-074): the box moves at c along axis 1
 (the laser's propagation axis) from the time `start` (1/ω₀, A1), by whole cells: after step k it
 has moved `max(0, floor((k·Δt − start)/Δx₁))` cells. The problem's axis 1 boundary is `:window`.
+With `start = Inf` the box never moves: a static box whose x edges are not periodic and whose
+outside is field-free, which is how a [`DensityRamp`](@ref) runs without a moving window (a ramp
+does not close across a periodic seam; cold species at rest, as for any `start > 0`).
 """
 struct MovingWindow{T}
     start::T
@@ -89,10 +92,14 @@ function DensityRamp(; vacuum, ramp)
     return DensityRamp{T}(T(vacuum), T(ramp))
 end
 
-"The profile factor of `r` at the global coordinate `x` (a device function, C¹)."
+"""
+The profile factor of `r` at the global coordinate `x`, sin²(πt/2) with t = (x − vacuum)/ramp
+clamped to [0, 1] (a device function, C¹). Through `sin`, not `sinpi`: Enzyme has no reverse pass
+of the device's `sinpi` (#545; WP-086), and the two differ by a few ulps.
+"""
 @inline function ramp_factor(x, vacuum, ramp)
     t = clamp((x - vacuum) / ramp, zero(x), one(x))
-    s = sinpi(t / 2)
+    s = sin(t * π / 2)
     return s * s
 end
 
@@ -473,7 +480,7 @@ function load_window_columns!(s, grid, load, lost, col0, ncol, origin; fast = no
                                                 nt, Int32(origin), load.vdrift, load.vth, load.key,
                                                 Int32(capacity(s)); ndrange = nnew)
     launcher(refill_count_kernel!, be, workgroupsize)(s.count, lost, Int32(nnew), Int32(capacity(s)); ndrange = 1)
-    fast === nothing || sum!(fast, view(flags, 1:nnew); init = false)
+    fast === nothing || add_count!(fast, view(flags, 1:nnew))
     return s
 end
 

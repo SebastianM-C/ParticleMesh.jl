@@ -1,0 +1,272 @@
+branch = "runs/gridppc-v2-5090-g3"
+commit = "38f2c1e3dddfd39fc8d08912d3cbc6006b63fb52"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p1x1x1-yee.json"
+bytes = 27636
+sha256 = "2e1db13dd85a0ce5706a1af6dfe52014dd822abb7c1ceae12505c70ab7691d8d"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-m4-galerkin-compensated.json"
+bytes = 27728
+sha256 = "b3273723cf5a3585a80718487f364737b1d30878662e7ad9747e8decbd8b8618"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-m4-nt2.json"
+bytes = 27772
+sha256 = "b9bf8b4996dec769eee118bddb9efb0ef63e6f679bf797feb8aa8f2019b9d81e"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-m4-plain.json"
+bytes = 27723
+sha256 = "8ce0d44b3a311d66c95da331b18da0cb17776058be2ea79b726a12182024bd37"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-m4.json"
+bytes = 27714
+sha256 = "99ee80db71dd3f8653d8997d1ed38848b1c95e83814127437b5b2d16ce074e72"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-yee-grad.json"
+bytes = 2199
+sha256 = "bc88fdfc6b57c742b93c4337da96a92a2b798ca78af92d6065236afe24c25d09"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x1x1-yee.json"
+bytes = 27658
+sha256 = "382ea926d273c83b7563b78038976dd14e621d247ad891ae5404a98e216614e6"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-m4.json"
+bytes = 27726
+sha256 = "fd8cd49531dd9a17c0dc7e3071b2b7fcf5593148163861d35394890e290b0452"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-yee-frames.frames.bin"
+bytes = 15728640
+sha256 = "8f0aaf94e3cbd6ecb43e3aced4f6204797c3692ba317a25e3ac2e6a41c996d38"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-yee-frames.json"
+bytes = 3202928
+sha256 = "9e4a8138115698407659c11f78f47df2e3a4983757512ae94bfe71ba20e6e875"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-yee-grad.err"
+bytes = 7486
+sha256 = "94c1cf81b5e5446b4bc6103d60f783d1d7a6297ad7e2454130f42415b2d814cc"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-yee-rows96.json"
+bytes = 28678
+sha256 = "f38e1ce4a4109838a19ee66113e4a02c10b1a99ce3157743b749e1d9abde4786"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p2x2x2-yee.json"
+bytes = 27641
+sha256 = "6fd52d92b343f3bf06ffce9f65b6217584c28f0a9da5d4186d9690340502f5a7"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r16-p3x3x3-yee.json"
+bytes = 27647
+sha256 = "1f7c1e4622f9770f8bda631dc7ca10294426756778c16695241e3d2e2e48b9ac"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r24-p2x1x1-m4-grad.err"
+bytes = 7485
+sha256 = "e1b701a3793df8a28efbacc3741c8ae9e6d5f9bb9061f504e846c717898e59e8"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r24-p2x1x1-m4.json"
+bytes = 31412
+sha256 = "9a85adedfc8b2ce488ff1335c07515663e5c84ef1f1e6dbb4f768d78f52ea847"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r24-p2x1x1-yee.json"
+bytes = 31332
+sha256 = "3a7673d59f0565f70d97cf261bd0c60307e6642e3b47af97558c012c89468e18"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r24-p2x2x2-m4.json"
+bytes = 31435
+sha256 = "d663301ab6d6ec958276d7ce5f9316df47ba4898155a87c0bd16e3c571c9c1a2"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r24-p2x2x2-yee.json"
+bytes = 31371
+sha256 = "84dd893b42580b7b8af94f83965959828a5479802cd14037eec8cb6bfc67d479"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p1x1x1-yee.json"
+bytes = 35107
+sha256 = "4048298626a903375ff4439346433813996a9d450f77c242bf31acc52fe83ea0"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-frames.frames.bin"
+bytes = 15728640
+sha256 = "30cf7866d58c8de2f6286f0008525c01ca523716ee2909a41a3a08754808a9cb"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-frames.json"
+bytes = 3266001
+sha256 = "d14d8f61f8c73713a19288dbe61ff602a90cb3bf92791b3e1b767a9985be24aa"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-galerkin-compensated.json"
+bytes = 35157
+sha256 = "cf852b8b5358eb7545fae59a97d979a7fc19fc32a06a7647e31ad03619565959"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-grad.err"
+bytes = 8071
+sha256 = "ef521ca3554758bd86c9e57f42b656f5b278c62695752dcdc367847067359fa7"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-nt2.err"
+bytes = 6698
+sha256 = "8651c5cf73b5201d91fcaf141e85e543cbd3a5ef17a1f9f67166abb3e4bf3e99"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-plain.json"
+bytes = 35133
+sha256 = "8f422405fd825d7bdb6d87dcc94d0b6bb96f61d5d2f794ee1f8a9798dafa6ca6"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4-rows96.json"
+bytes = 36103
+sha256 = "a55e6458165513ae64798044204ccdcfba580b54728081883e538fb8cdca904c"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-m4.json"
+bytes = 35106
+sha256 = "7ab58ffec45f51d25ea5a6ed23b49d152412213695bc0e1487f7b7cab26e2fd6"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-yee-grad.err"
+bytes = 8073
+sha256 = "835786f3b28559dc5d0ee3f3321072eb308d7158685ad1c61d0a754decb3fc0b"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x1x1-yee.json"
+bytes = 35065
+sha256 = "714f44c9b10a658c79dbec2f39fef42b21216340903809b00c31512c84065b28"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x2x2-m4-grad.err"
+bytes = 4222
+sha256 = "1f192c5ad4572672883a45760d73b808ade0695c4d8147eff80b02f5d760e2f1"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x2x2-m4.json"
+bytes = 35125
+sha256 = "5da5b70abd26971cfc5732325c14957c15e01a112775f9174a08277ef7458108"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r32-p2x2x2-yee.json"
+bytes = 35089
+sha256 = "5d45d121d0c5a28a6d9116beeec184447d6b8da56b1f3f455d80bbe786a0768b"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x1x1-m4-galerkin-compensated.json"
+bytes = 42586
+sha256 = "0a7fb080c9e4531630ef402ae5f78745f950be753c9dcafe363c4914afd55907"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x1x1-m4-grad.err"
+bytes = 6800
+sha256 = "38ece888809e0c55d80b288e8a6735b372e3dd78eaa23789b56449a25cc0070d"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x1x1-m4-plain.json"
+bytes = 42595
+sha256 = "eea29e74763e582dc9c6f0fb63977a15d85c8a290f9418b9dbe6fb3145f3b2aa"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x1x1-m4.json"
+bytes = 42604
+sha256 = "975fe4e04365e861255cdde25ea13277e8a2d8f425cbf5ef6003c9fe3b32261c"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x1x1-yee.json"
+bytes = 42517
+sha256 = "b87967169312c5577e4c2ac0d483aa90927dfe5253fbf666770d17a7a4a2c9f5"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x2x2-m4.err"
+bytes = 6224
+sha256 = "52aac439869b14ba0e27b416561e44810ec54f9845b72bb1799aea9a5e2b857f"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r48-p2x2x2-yee.err"
+bytes = 6226
+sha256 = "b104961218e81387ab267276f6f4c4ae869a36ca4b2905d4e1697b97da545b1a"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r64-p2x1x1-m4.json"
+bytes = 50038
+sha256 = "0f6fa679b32ecac1e60d88631874e4b9c32904f1454f85e72b6f845d02365b5d"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r64-p2x1x1-yee.json"
+bytes = 49876
+sha256 = "fc29fcea3e339acd23159800155ee6d659f7ec0fd3a5549f2dc446b2b680d9bd"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r64-p2x2x2-m4.err"
+bytes = 6698
+sha256 = "018c4be80bffead9c1ad6e50a216501228228777092c8e2ed38565073c296e05"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r64-p2x2x2-yee.err"
+bytes = 6700
+sha256 = "e2e1c1505563f873351bcc69156cdb1aa8b774db67475a2f9a9d9bd0b2ca0724"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r96-p2x1x1-m4.err"
+bytes = 6657
+sha256 = "a77756b068520da6964c622722b37788a1e9996c87dc69154cd0d54a6d842624"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-r96-p2x1x1-yee.err"
+bytes = 6659
+sha256 = "6ec53b0ea1d3bc715b2131008af6fc4a3556a5e0fbb7baab6189255005b85ce6"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-grad.json"
+bytes = 1457
+sha256 = "9b691ce2a9f88a4303f4e8763a0c904c50e14aff311b63b074f5ab554882e9a6"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-m4-compensated.json"
+bytes = 3483
+sha256 = "f8d8ff1a892c9c95c31ae3f61c68f70f4b44fb4958575eff0f4efdff2a46465a"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-m4-galerkin-compensated.json"
+bytes = 3503
+sha256 = "74f42056c527db60a70944df998d70b83a9f9da14fbc133232fcc6c6dcf3078e"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-yee-compensated.json"
+bytes = 3483
+sha256 = "f6dd68fa2e6728010d5a328667594ddb3e11144c968cba2b45a3a2bf8f0fa70d"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-yee-galerkin-compensated.json"
+bytes = 3504
+sha256 = "09792ec10bd50d74068bc3815ae3b1734ef3aa09a812c5e12b54181e7092a77e"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/g3-warm-yee-plain.json"
+bytes = 3473
+sha256 = "eb38d4840e7292a4593055db41fee3629d53b6b5d855e048d4d25c71205e5138"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/jobs.json"
+bytes = 6517
+sha256 = "b520a5a9dea68198a11f9ca3a49133b548cc7b06e65446f32abf0e7187da0deb"
+
+[[files]]
+path = "scripts/runs/gridppc-v2-5090/g3/manifest.toml"
+bytes = 7714
+sha256 = "c8246b1627520b211005c1914da911e16658f28508cc63942cb9296fdb78f568"

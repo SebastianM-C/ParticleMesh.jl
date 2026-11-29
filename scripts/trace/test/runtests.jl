@@ -61,6 +61,33 @@ end
     @test any(contains("must not depend on ModelingToolkit"), check(root).errors)
 end
 
+@testset "T-1270 an active package says what is left, and a done one no longer does [A0]" begin
+    root = fixture()
+    wp = joinpath(root, "trace", "wp", "WP-001-x.md")
+    body = read(wp, String)
+    set(status, tail) = write(wp, replace(body, "status = \"proposed\"" => "status = \"$status\"") * tail)
+    left = "\nLeft: the 2D case (#12).\n"
+    set("active", "")
+    errors = check(root).errors
+    @test length(errors) == 1 && contains(errors[1], "WP-001-x.md: an active package ends with a line \"Left:")
+    @test contains(summary_text(check(root)), "active (what is left):\n  WP-001: not stated\n")
+    set("active", left)
+    r = check(root)
+    @test isempty(r.errors)
+    @test contains(summary_text(r), "active (what is left):\n  WP-001: the 2D case (#12).\n")
+    # the line starts a line of the body; the words inside a sentence or the front matter do not count
+    set("active", " Left: inline.\n")
+    @test length(check(root).errors) == 1
+    set("done", left)
+    errors = check(root).errors
+    @test length(errors) == 1 && contains(errors[1], "WP-001-x.md: a done package has nothing left")
+    for status in ("proposed", "parked")
+        set(status, left)
+        @test isempty(check(root).errors)
+    end
+    @test contains(summary_text(check(root)), "active (what is left): none\n")
+end
+
 @testset "T-004 the repository passes its own check [A0]" begin
     r = check(ROOT)
     @test isempty(r.errors)
