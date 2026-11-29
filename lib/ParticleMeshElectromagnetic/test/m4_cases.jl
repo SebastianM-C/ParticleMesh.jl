@@ -204,7 +204,7 @@ end
 
 "`n` with the field solver `solver`, every other choice kept (a case's numerics, which name no solver, run with M4)."
 with_solver(n::EMNumerics, solver) = EMNumerics(n.shape, n.mode, n.pusher, solver, n.workgroupsize, n.current, n.filter, n.absorber,
-                                                n.back_absorber, n.headroom, n.resort, n.node_bins, n.gather)
+                                                n.back_absorber, n.headroom, n.resort, n.node_bins, n.gather, n.fast_sort)
 
 using ParticleMeshElectromagnetic: faraday_stencil
 

@@ -11,29 +11,30 @@
 # Each size of `cells` runs every variant of `variants` in one process:
 #
 # - `reference`: the module's step in Reference mode (the full sort of every step, the patch flux);
-# - `fast`: the module's step in Fast mode (atomic flux, the particles never sorted);
-# - `fast-nz`: Fast, with the atomic flux kernel skipping the adds whose value is exactly zero (in
-#   the particle's 4-node frame at order 2 a particle that crosses no face along an axis has an
-#   empty node along it, so up to 90 of the 144 adds are zeros); bitwise Fast's on one thread;
-# - `fast-sort<K>`, `fast-nz-sort<K>`: either, with `sort_by_cell!` before the push every K steps
-#   (the gather and the atomics then see the particles in cell order again).
+# - `fast`: the module's step in Fast mode (atomic flux, the particles never sorted), which leaves
+#   out the adds of values that are zero by construction (WP-106: a particle whose old and new
+#   stencils start on the same node along an axis adds nothing on its frame's last node across that
+#   axis, 81 of the 144 adds at order 2 when it crosses no node boundary);
+# - `fast-all`: Fast with every one of the 144 values added (the atomic flux before WP-106, a
+#   kernel of this script on the engine's helpers); bitwise `fast` on one thread;
+# - `fast-sort<K>`, `fast-all-sort<K>`: either, with the module's sort period
+#   `EMNumerics(; fast_sort = K)` (the gather and the atomics see the particles in cell order again).
 #
 # Per run: step 1 (it compiles), then `split` steps with the device synchronized around each phase
 # (the early split: push with gather, sort, current deposition with fold, field solve), then the
 # block-timed steps to `steps` (the device synchronized every `block` steps: the trajectory of
 # seconds per step, which shows Fast's slowdown as the particles lose the load's order), then
-# `split` more phase-timed steps (the late split). The fraction of the flux values that are exact
-# zeros is counted on the last state. Outputs: scripts/runs/fast3d-<tag>/results.json, table.md
+# `split` more phase-timed steps (the late split). Fast()'s adds and the nonzero flux values per
+# particle are counted on the last state. Outputs: scripts/runs/fast3d-<tag>/results.json, table.md
 # and manifest.toml.
 #
 # Keys (defaults): cells=64,96,128 (cubes) ppc=2x2x2 steps=400 block=20 split=5 float=32
-# variants=reference,fast,fast-nz,fast-sort10,fast-nz-sort10,fast-sort50
+# variants=reference,fast,fast-all,fast-sort10,fast-all-sort10,fast-sort50
 
 using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 using JSON, TOML, Dates
 const PME = ParticleMeshElectromagnetic
 const PMC = ParticleMesh.ParticleMeshCore
-using .PMC: Atomix
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 include(joinpath(REPO, "scripts", "crosscode", "manifest.jl"))
 using .RunManifest: write_manifest
@@ -56,75 +57,85 @@ function uniform_problem(cells::NTuple{3,Int}, ppc::NTuple{3,Int}, steps; T = Fl
     return EMProblem("fast3d-$(join(cells, 'x'))", L, cells, T(dt), steps, (e,), 1, (1, 0, 0))
 end
 
-numerics(mode) = EMNumerics(; shape = Quadratic, mode, pusher = Boris(), solver = Yee(), current = Esirkepov())
+numerics(v) = EMNumerics(; shape = Quadratic, mode = v.mode, pusher = Boris(), solver = Yee(), current = Esirkepov(), fast_sort = v.every)
 
-"A variant's name parsed: the module mode, whether the flux skips zeros, the sort period (0: never)."
+"A variant's name parsed: the module mode, whether the flux adds every value of the frame, the sort period (0: never)."
 function parse_variant(v::AbstractString)
-    v == "reference" && return (; name = v, mode = Reference(), nz = false, every = 0)
-    m = match(r"^fast(-nz)?(?:-sort(\d+))?$", v)
-    m === nothing && error("variant $v: reference, fast, fast-nz, fast-sort<K> or fast-nz-sort<K>")
-    return (; name = v, mode = Fast(), nz = m[1] !== nothing, every = m[2] === nothing ? 0 : parse(Int, m[2]))
+    v == "reference" && return (; name = v, mode = Reference(), all = false, every = 0)
+    m = match(r"^fast(-all)?(?:-sort(\d+))?$", v)
+    m === nothing && error("variant $v: reference, fast, fast-all, fast-sort<K> or fast-all-sort<K>")
+    return (; name = v, mode = Fast(), all = m[1] !== nothing, every = m[2] === nothing ? 0 : parse(Int, m[2]))
 end
 
-# --- the zero-skipping atomic flux (a prototype of a change to lib/ParticleMeshCore/src/flux3d.jl) --
+# --- Fast()'s atomic flux without WP-106's skip: every value of the particle's frame added --------
 
-@inline function atomic_add_block_nz!(J, v::NTuple{K,Any}, b::NTuple{3,Int}, ::Val{D}) where {K,D}
-    ci = CartesianIndices(D)
-    for k in 1:K
-        m = Tuple(ci[k])
-        x = v[k]
-        if !iszero(x)
-            @inbounds Atomix.@atomic :monotonic J[CartesianIndex(b[1] + m[1] - 1, b[2] + m[2] - 1, b[3] + m[3] - 1)] += x
-        end
-    end
-    return nothing
-end
-
-@inline function atomic_component_nz!(J, vC::Val{C}, s, i, shape::PMC.Shape{P}, st, n, g::Int32, sx) where {C,P}
-    lo, parts = PMC.flux_parts_3d(vC, s, i, shape, st, n, sx, PMC.ParticleFrame())
-    D = PMC.flux_dims_3d(vC, (P + 2, P + 2, P + 2))
-    v = PMC.flux_values_3d(vC, parts, Val(0), Val(prod(D)))
-    c = PMC.particle_cell(s, i, Val(3))
-    atomic_add_block_nz!(J, v, ntuple(d -> Int(c[d] + lo[d] + g), 3), Val(D))
-    return nothing
-end
-
-@kernel function flux_atomic_nz_kernel!(Jx, Jy, Jz, s, shape, st, n::NTuple{3,Int32}, g::Int32, sx)
+@kernel function flux_atomic_all_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Any}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == PMC.ALIVE
-        atomic_component_nz!(Jx, Val(1), s, i, shape, st, n, g, sx)
-        atomic_component_nz!(Jy, Val(2), s, i, shape, st, n, g, sx)
-        atomic_component_nz!(Jz, Val(3), s, i, shape, st, n, g, sx)
+        ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
+        full = ntuple(_ -> true, Val(N))
+        b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(N)), ax)
+        PMC.atomic_component!(Jx, Val(1), s, i, ax, b, sx, quantities[1], full)
+        PMC.atomic_component!(Jy, Val(2), s, i, ax, b, sx, quantities[2], full)
+        PMC.atomic_component!(Jz, Val(3), s, i, ax, b, sx, quantities[3], full)
     end
 end
 
-@inline function count_nonzero(vC::Val{C}, s, i, shape::PMC.Shape{P}, st, n, sx) where {C,P}
-    _, parts = PMC.flux_parts_3d(vC, s, i, shape, st, n, sx, PMC.ParticleFrame())
-    D = PMC.flux_dims_3d(vC, (P + 2, P + 2, P + 2))
-    v = PMC.flux_values_3d(vC, parts, Val(0), Val(prod(D)))
-    k = Int32(0)
+function deposit_all!(st)
+    (; numerics, grid, fields, dt) = st
+    s = only(st.species)
+    sx = map(h -> h / dt, PMC.cellsize(grid))
+    q = (PMC.NoQuantity(), PMC.NoQuantity(), PMC.NoQuantity())
+    flux_atomic_all_kernel!(get_backend(s))(fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, PME.rho_stagger(Val(3)), Int32.(grid.n),
+                                            Int32(PMC.guards(grid)), sx, q; ndrange = PMC.capacity(s))
+    return nothing
+end
+
+unval(::Val{G}) where {G} = G
+
+# The adds the engine's Fast() makes for one component (`fast_flux_kept`, counted per axis) and
+# how many of the component's values are nonzero.
+@inline function component_counts(vC::Val, s, i, ax, sx, full::NTuple{N,Bool}) where {N}
+    kind = PMC.flux_kind(vC, Val(N))
+    parts = PMC.flux_parts(kind, s, i, ax, sx, PMC.NoQuantity(), Val(false))
+    v = PMC.flux_values(kind, parts)
+    D = PMC.flux_dims(kind, parts)
+    G = unval(PMC.guarded_axes(kind, Val(N)))
+    kept = Int32(prod(ntuple(d -> (d in G && !full[d]) ? D[d] - 1 : D[d], Val(N))))
+    nz = Int32(0)
     for x in v
-        k += !iszero(x)
+        nz += !iszero(x)
     end
-    return k
+    return kept, nz
 end
 
-@kernel function count_nonzero_kernel!(out, s, shape, st, n::NTuple{3,Int32}, sx)
+@kernel function count_kernel!(kept, nonzero, s, shape, st::NTuple{N,Any}, n::NTuple{N,Int32}, sx) where {N}
     i = @index(Global, Linear)
-    @inbounds out[i] = s.status[i] == PMC.ALIVE ?
-        count_nonzero(Val(1), s, i, shape, st, n, sx) + count_nonzero(Val(2), s, i, shape, st, n, sx) + count_nonzero(Val(3), s, i, shape, st, n, sx) :
-        Int32(0)
+    @inbounds if s.status[i] == PMC.ALIVE
+        ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
+        full = PMC.particle_full(s, i, shape, st, n)
+        k1, z1 = component_counts(Val(1), s, i, ax, sx, full)
+        k2, z2 = component_counts(Val(2), s, i, ax, sx, full)
+        k3, z3 = component_counts(Val(3), s, i, ax, sx, full)
+        kept[i] = k1 + k2 + k3
+        nonzero[i] = z1 + z2 + z3
+    else
+        kept[i] = Int32(0)
+        nonzero[i] = Int32(0)
+    end
 end
 
-"The mean count of nonzero flux values per alive particle on the state's last move, of the 3(P + 1)(P + 2)² adds of the atomic path."
-function nonzero_per_particle(st)
+"The mean count per alive particle, on the state's last move, of Fast()'s adds and of the nonzero values among the 3(P + 1)(P + 2)² of its frame."
+function flux_counts(st)
     s = only(st.species)
     be = get_backend(s)
-    out = KernelAbstractions.zeros(be, Int32, PMC.capacity(s))
+    kept = KernelAbstractions.zeros(be, Int32, PMC.capacity(s))
+    nonzero = KernelAbstractions.zeros(be, Int32, PMC.capacity(s))
     sx = map(h -> h / st.dt, PMC.cellsize(st.grid))
-    count_nonzero_kernel!(be)(out, s, st.numerics.shape, PME.rho_stagger(Val(3)), Int32.(PMC.ncells(st.grid)), sx; ndrange = PMC.capacity(s))
+    count_kernel!(be)(kept, nonzero, s, st.numerics.shape, PME.rho_stagger(Val(3)), Int32.(PMC.ncells(st.grid)), sx; ndrange = PMC.capacity(s))
     KernelAbstractions.synchronize(be)
-    return sum(Int64, out) / alive_count(s)
+    np = alive_count(s)
+    return (; adds = sum(Int64, kept) / np, nonzero = sum(Int64, nonzero) / np)
 end
 
 # --- the step, phase by phase ---------------------------------------------------------------------
@@ -158,9 +169,7 @@ function variant_step!(st, p, k, v; times = nothing)
     dt_dx = map(h -> dt / h, grid.dx)
     T = eltype(st.ρ)
     st.fresh[] = false
-    if v.every > 0 && (k - 1) % v.every == 0
-        phase!(() -> PMC.sort_by_cell!(s, grid, ws), times, :sort, be)
-    end
+    v.every > 0 && (k - 1) % v.every == 0 && phase!(() -> PME.fast_sort!(st, k), times, :sort, be)
     pf = PME.particle_fields(st)
     phase!(times, :push, be) do
         PMC.launcher(PME.push_kernel!, be, nothing)(s, pf, numerics.pusher, PME.read_shape(numerics), g, s.q / s.m * dt / 2, dt_dx, n;
@@ -171,10 +180,8 @@ function variant_step!(st, p, k, v; times = nothing)
         fill!(fields.Jx, zero(T))
         fill!(fields.Jy, zero(T))
         fill!(fields.Jz, zero(T))
-        if v.nz
-            sx = map(h -> h / dt, PMC.cellsize(grid))
-            flux_atomic_nz_kernel!(be)(fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, PME.rho_stagger(Val(3)), n, g, sx;
-                                       ndrange = PMC.capacity(s))
+        if v.all
+            deposit_all!(st)
         else
             deposit_flux!(PME.deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, PME.rho_stagger(Val(3)), grid, ws; dt)
         end
@@ -188,7 +195,7 @@ sync(be) = KernelAbstractions.synchronize(be)
 
 function new_state(cells, ppc, steps, v, be, T)
     prob = uniform_problem(cells, ppc, steps; T)
-    st = EMState(prob, numerics(v.mode); record = (), backend = be)
+    st = EMState(prob, numerics(v); record = (), backend = be)
     p = params(prob)
     initialize!(st, p)
     sync(be)
@@ -227,16 +234,16 @@ function run_one(cells, ppc, steps, block, split, v, be, T)
     end
     kl = k0 + steps
     late = split_steps!(st, p, v, be, kl:(kl + split - 1))
-    nz = nonzero_per_particle(st)
+    counts = flux_counts(st)
     per_block = [1e3 * (marks[j][2] - marks[j - 1][2]) / (marks[j][1] - marks[j - 1][1]) for j in 2:length(marks)]
     out = Dict{String,Any}("variant" => v.name, "cells" => collect(cells), "ppc" => collect(ppc), "particles" => np,
         "setup_seconds" => t_ready - t0, "first_step_seconds" => t_first, "split_early_ms" => early, "split_late_ms" => late,
         "marks" => [[m[1], m[2]] for m in marks], "ms_per_step_blocks" => per_block,
         "ms_per_step_first_block" => per_block[1], "ms_per_step_last_block" => per_block[end],
         "ns_per_particle_step_last_block" => 1e6 * per_block[end] / np,
-        "flux_nonzero_per_particle" => nz, "flux_adds_per_particle" => 144)
+        "flux_adds_per_particle" => v.all ? 144.0 : counts.adds, "flux_nonzero_per_particle" => counts.nonzero, "flux_values_per_particle" => 144)
     @info "$(join(cells, '×')) ppc $(join(ppc, '×')) $(v.name): first block $(round(per_block[1]; digits = 3)) ms/step, last $(round(per_block[end]; digits = 3)) ms/step, " *
-          "nonzero flux values $(round(nz; digits = 1)) of 144" early late
+          "flux adds $(round(v.all ? 144.0 : counts.adds; digits = 1)) of 144, nonzero values $(round(counts.nonzero; digits = 1))" early late
     st = nothing
     return out
 end
@@ -257,7 +264,7 @@ function run_sweep(backend_name, tag, kv)
     block = parse(Int, get(kv, "block", "20"))
     split_n = parse(Int, get(kv, "split", "5"))
     T = get(kv, "float", "32") == "64" ? Float64 : Float32
-    variants = parse_variant.(split(get(kv, "variants", "reference,fast,fast-nz,fast-sort10,fast-nz-sort10,fast-sort50"), ','))
+    variants = parse_variant.(split(get(kv, "variants", "reference,fast,fast-all,fast-sort10,fast-all-sort10,fast-sort50"), ','))
     steps % block == 0 || error("steps must be a multiple of block")
     dir = joinpath(REPO, "scripts", "runs", "fast3d-$tag")
     mkpath(dir)
@@ -285,13 +292,13 @@ fmt(x) = string(round(x; sigdigits = 3))
 function table(results)
     io = IOBuffer()
     println(io, "| Cells | Particles | Variant | ms/step, steps $(results[1]["marks"][1][1] + 1)+ (first block) | ms/step, last block | ns per particle-step, last block | ",
-            "late split: sort / push / deposit / fields (ms) | nonzero flux values of 144 |")
+            "late split: sort / push / deposit / fields (ms) | flux adds / nonzero values of 144 |")
     println(io, "|---|---|---|---|---|---|---|---|")
     for r in results
         l = r["split_late_ms"]
         println(io, "| $(join(r["cells"], '×')) | $(r["particles"]) | $(r["variant"]) | $(fmt(r["ms_per_step_first_block"])) | $(fmt(r["ms_per_step_last_block"])) | ",
                 "$(fmt(r["ns_per_particle_step_last_block"])) | $(fmt(l["sort"])) / $(fmt(l["push"])) / $(fmt(l["deposit"])) / $(fmt(l["fields"])) | ",
-                "$(fmt(r["flux_nonzero_per_particle"])) |")
+                "$(fmt(r["flux_adds_per_particle"])) / $(fmt(r["flux_nonzero_per_particle"])) |")
     end
     return String(take!(io))
 end
@@ -309,9 +316,9 @@ function check()
     be = CPU()
     cells, ppc, nsteps = (12, 10, 8), (2, 2, 2), 6
     worst = 0.0
-    for (vname, against, bitwise) in (("reference", "reference", true), ("fast", "fast", Threads.nthreads() == 1),
-                                      ("fast-nz", "fast", Threads.nthreads() == 1), ("fast-sort2", "fast", false),
-                                      ("fast-nz-sort3", "fast", false))
+    one = Threads.nthreads() == 1
+    for (vname, against, bitwise) in (("reference", "reference", true), ("fast", "fast", one), ("fast-all", "fast", one),
+                                      ("fast-sort2", "fast-sort2", one), ("fast-all-sort3", "fast-sort3", one), ("fast-sort2", "fast", false))
         v, a = parse_variant(vname), parse_variant(against)
         st, p = new_state(cells, ppc, nsteps, v, be, Float64)
         ref, pr = new_state(cells, ppc, nsteps, a, be, Float64)
@@ -325,15 +332,15 @@ function check()
             println("check: $vname is bitwise the module's $against step over $nsteps steps")
         else
             # a sort permutes the particles: compare the fields, which do not depend on the order but through roundoff
-            e = maximum(j -> maximum(abs, x[j] .- y[j]) / max(maximum(abs, y[j]), eps()), 12:length(x))
+            e = maximum(j -> maximum(abs, x[j] .- y[j]) / max(maximum(abs, y[j]), eps()), 11:length(x))
             sort(Array(only(st.species).w)) == sort(Array(only(ref.species).w)) || error("$vname: the weights differ as sets")
             e < 1e-10 || error("$vname: fields differ from the module's $against step by $e (relative)")
             worst = max(worst, e)
             println("check: $vname's fields match the module's $against step to $(fmt(e)) relative over $nsteps steps")
         end
-        nz = nonzero_per_particle(st)
-        0 < nz <= 144 || error("nonzero count $nz out of range")
-        println("check: $vname: $(fmt(nz)) nonzero flux values of 144 per particle on the last move")
+        c = flux_counts(st)
+        0 < c.nonzero <= c.adds <= 144 || error("counts $c out of range: the adds Fast() makes hold every nonzero value")
+        println("check: $vname: $(fmt(c.adds)) adds and $(fmt(c.nonzero)) nonzero flux values of 144 per particle on the last move")
     end
     return worst
 end
@@ -382,7 +389,8 @@ function plot_summary(file, out)
         ax = Axis(fig[1, j]; title = "$(k[2:end]) particle$(k == "p1" ? "" : "s") per cell, last block", xlabel = "cells per side",
                   ylabel = j == 1 ? "ns per particle-step" : "", xticks = P["cells"])
         panel = Dict{String,Any}("ppc" => k, "cells" => P["cells"], "series" => Dict{String,Any}())
-        for v in ("reference", "fast", "fast-nz", "fast-sort50", "fast-sort10", "fast-nz-sort10")
+        known = ("reference", "fast-all", "fast", "fast-nz", "fast-sort50", "fast-sort10", "fast-all-sort10", "fast-nz-sort10")
+        for v in [filter(in(keys(P["last"])), collect(known)); sort(filter(!in(known), collect(keys(P["last"]))))]
             y = 1e6 .* Float64.(P["last"][v]) ./ P["particles"]
             scatterlines!(ax, P["cells"], y; label = v, linestyle = v == "reference" ? :dash : :solid)
             panel["series"][v] = y

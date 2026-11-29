@@ -338,6 +338,10 @@ else
         rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312), ("T-1318", body_T1318)))
     end
 
+    @testset "T-1392 Fast() on CUDA leaves out only adds of exact zeros: the flux is the sum of all its frame's values to the roundoff of a sum in any order, N = 1, 2 and 3 [A4, WP-106]" begin
+        rerun_on(GPU, (("T-1390", body_T1390),))
+    end
+
     @testset "T-1198 the deposits by bins with an open x axis on CUDA: the cells' charge and current with the x-guards dropped, at N = 2 and 3 [A2, A4, A7, WP-041]" begin
         rerun_on(GPU, (("T-1196", body_T1196),))
     end

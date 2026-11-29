@@ -1,0 +1,95 @@
+# WP-106, Fast()'s atomic flux leaves out the adds of values that are zero by construction:
+# T-1390 to T-1392 (T-1392 reruns T-1390 on CUDA, gpu.jl). The species, grids and quantities are
+# flux_n.jl's (`flux_grid_n`, `flux_species_n`, `flux_keywords`, `stencil_quantities`).
+
+const PMC_ = ParticleMeshCore
+
+"""
+    fast_by_hand(s, shape, st, grid, sx, quantities) -> (Jx, Jy, Jz), (Ax, Ay, Az), skipped, nonzero_skipped
+
+Fast()'s flux of the alive particles summed on the host in slot order, every value of each
+particle's own frame (`flux_stencil` with `ParticleFrame()`) added, kept or not; `A` the sums of
+the values' magnitudes per node with the count of values per node, for the bound of a sum in any
+order; the number of values `fast_flux_kept` leaves out, and how many of those are not exact zeros.
+"""
+function fast_by_hand(s::Species{N}, shape, st, grid, sx, quantities) where {N}
+    T = eltype(s)
+    g = guards(grid)
+    n = ntuple(d -> Int32(ncells(grid)[d]), Val(N))      # a tuple at N = 1 too
+    J = ntuple(_ -> Array(field(backend, T, grid)), 3)
+    A = ntuple(_ -> zeros(Float64, size(J[1])), 3)
+    K = ntuple(_ -> zeros(Int, size(J[1])), 3)
+    skipped = 0
+    bad = 0
+    for i in 1:capacity(s)
+        s.status[i] == PMC_.ALIVE || continue
+        lo, dims, vals = PMC_.flux_stencil(s, i, shape, st, n, sx, quantities, PMC_.ParticleFrame())
+        full = PMC_.particle_full(s, i, shape, st, n)
+        c = PMC_.particle_cell(s, i, Val(N))
+        for C in 1:3
+            kept = PMC_.fast_flux_kept(C, dims[C], full)
+            for (k, m) in enumerate(CartesianIndices(dims[C]))
+                I = CartesianIndex(ntuple(d -> Int(c[d] + lo[d] + g) + m[d] - 1, N))
+                v = vals[C][k]
+                J[C][I] += v
+                A[C][I] += Float64(abs(v))
+                K[C][I] += 1
+                if !kept[k]
+                    skipped += 1
+                    bad += !iszero(v)
+                end
+            end
+        end
+    end
+    return J, A, K, skipped, bad
+end
+
+"T-1390's checks on `be`: the left-out values are exact zeros, and Fast() is the hand sum (bit for bit on one CPU thread)."
+function body_T1390(be)
+    for N in (1, 2, 3), T in (Float32, Float64), shape in SHAPES, st1 in STAGGERS
+        vN = Val(N)
+        st = staggers(vN, st1)
+        grid = flux_grid_n(vN, T)
+        s = flux_species_n(vN, T, grid)
+        dt = T(1 // 4)
+        sx = ntuple(d -> cellsize(grid)[d] / dt, vN)
+        H, A, K, skipped, bad = fast_by_hand(s, shape, st, grid, sx, stencil_quantities(vN))
+        @test skipped > 0              # the species has particles that cross no node boundary of their stencil
+        @test bad == 0                 # every value left out is an exact zero
+        ws = Workspace(s, grid)
+        J = ntuple(_ -> field(backend, T, grid), 3)
+        on(be, deposit_flux!, Fast(), J..., s, shape, st, grid, ws; dt, flux_keywords(vN)...)
+        if be isa CPU && Threads.nthreads() == 1
+            @test same_bits.(H, J) == (true, true, true)
+        else
+            # a sum of k terms in any order is within (k - 1)·eps·Σ|terms| of the one in slot order (to first order)
+            @test all(1:3) do C
+                h, j = H[C], Array(J[C])
+                all(I -> abs(Float64(j[I]) - Float64(h[I])) <= 2 * max(K[C][I] - 1, 0) * eps(T) * A[C][I], eachindex(h))
+            end
+        end
+        @test all(Jc -> any(!iszero, Array(Jc)), J)
+    end
+end
+
+@testset "T-1390 Fast() leaves out only adds of exact zeros: the flux of every alive particle, N = 1, 2 and 3, orders 1 and 2, both staggers, is the sum of all its frame's values in slot order, bit for bit on one thread [A4, WP-106]" begin
+    body_T1390(CPU())
+end
+
+@testset "T-1391 the atomic block adds the values fast_flux_kept names, and a particle that crosses no node boundary of its stencil makes 3(P + 1)^3 adds at N = 3 (81 of 144 at order 2), 27 of 40 at N = 2 and 9 of 11 at N = 1 [WP-106]" begin
+    for N in 1:3, W in (3, 4, 5), C in 1:3, full in Iterators.product(ntuple(_ -> (false, true), N)...)
+        dims = C <= N ? ntuple(d -> d == C ? W - 1 : W, N) : ntuple(_ -> W, N)
+        kind = PMC_.flux_kind(Val(C), Val(N))
+        J = zeros(Float64, dims)
+        v = ntuple(k -> Float64(k), prod(dims))
+        PMC_.atomic_add_block!(J, v, ntuple(_ -> 1, N), Val(dims), full, PMC_.guarded_axes(kind, Val(N)))
+        kept = PMC_.fast_flux_kept(C, dims, full)
+        @test vec(J) == [kept[k] ? v[k] : 0.0 for k in eachindex(kept)]
+    end
+    adds(N, W, full) = sum(C -> count(PMC_.fast_flux_kept(C, C <= N ? ntuple(d -> d == C ? W - 1 : W, N) : ntuple(_ -> W, N), full)), 1:3)
+    @test adds(3, 4, (false, false, false)) == 81 && adds(3, 4, (true, true, true)) == 144
+    @test adds(3, 3, (false, false, false)) == 3 * 2^3
+    @test adds(3, 4, (true, false, false)) == 27 + 36 + 36          # Jx 3·3·3, Jy and Jz 3·4·3 with the full axis 1
+    @test adds(2, 4, (false, false)) == 27 && adds(2, 4, (true, true)) == 40
+    @test adds(1, 4, (false,)) == 9 && adds(1, 4, (true,)) == 11
+end

@@ -448,11 +448,18 @@ Base.@propagate_inbounds atomic_add!(J, x, I::NTuple{N,Int}) where {N} = (Atomix
 # Atomic adds of the column-major block `v` of `D` nodes per axis at the field index `b`. The adds
 # are written out, not left to a loop, so that a reverse-mode AD of the kernel (Enzyme) keeps their
 # addresses in its fixed-size tape instead of allocating device memory per work item and step
-# (WP-050); the same adds in the same order.
-@generated function atomic_add_block!(J, v::NTuple{K,Any}, b::NTuple{N,Int}, ::Val{D}) where {K,N,D}
+# (WP-050); the same adds in the same order. With `full` and `Val(G)`, the add of a node on the last
+# plane of a guarded axis `d ∈ G` is made only where `full[d]`: `atomic_component!` passes the
+# axes whose last node may lie outside the particle's stencils (`fast_flux_kept`).
+@generated function atomic_add_block!(J, v::NTuple{K,Any}, b::NTuple{N,Int}, ::Val{D}, full::NTuple{N,Bool} = ntuple(_ -> true, Val(N)),
+                                      ::Val{G} = Val(())) where {K,N,D,G}
     ci = CartesianIndices(D)
     length(ci) == K || return :(throw(ArgumentError("a block of $K values on the nodes $D")))
-    adds = [:(atomic_add!(J, v[$k], ($((:(b[$d] + $(ci[k][d] - 1)) for d in 1:N)...),))) for k in 1:K]
+    adds = map(1:K) do k
+        add = :(atomic_add!(J, v[$k], ($((:(b[$d] + $(ci[k][d] - 1)) for d in 1:N)...),)))
+        conds = [:(full[$d]) for d in G if ci[k][d] == D[d]]
+        isempty(conds) ? add : :(if $(foldl((a, c) -> :($a && $c), conds)); $add; end)
+    end
     return quote
         $(Expr(:meta, :inline))
         @inbounds begin
@@ -462,24 +469,70 @@ Base.@propagate_inbounds atomic_add!(J, x, I::NTuple{N,Int}) where {N} = (Atomix
     end
 end
 
-@inline function atomic_component!(J, vC::Val, s::Species{N}, i, ax, b, sx, quantity) where {N}
+# The axes of a component whose frame has the particle frame's P + 2 nodes: the ones across it for
+# a component along an axis (its own axis holds the P + 1 prefix sums), all of them for one across.
+@generated guarded_axes(::Along{C}, ::Val{N}) where {C,N} = :(Val($(Tuple(d for d in 1:N if d != C))))
+@generated guarded_axes(::Across, ::Val{N}) where {N} = :(Val($(ntuple(identity, N))))
+
+"""
+    fast_flux_full(shape, stagger, c, δ, c0, δ0, n) -> Bool
+
+Whether a particle's old and new stencils along one axis start on different nodes, so that its
+own frame's `P + 2` nodes (`flux_axis_frame`) are all reached. Where they start on the same node,
+the frame's last node is outside both: its old and new weights are zero by construction, not by
+value, and so are their changes and averages and every flux value formed from them across that
+axis, for every displacement near this one (so their derivatives are zero too).
+"""
+@inline function fast_flux_full(shape::Shape, stagger::Stagger, c::Int32, δ, c0::Int32, δ0, n::Int32)
+    f1, _ = shape_weights(shape, stagger, δ)
+    fo, _ = shape_weights(shape, stagger, δ0)
+    return f1 != fo + mod(c0 - c + Int32(1), n) - Int32(1)
+end
+
+"`fast_flux_full` of particle `i` along each axis, at its current and old position."
+@inline function particle_full(s::Species{N}, i, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}) where {N}
+    c0, δ0 = old_position(s, i)
+    return map((stg, c, δ, a, b, m) -> fast_flux_full(shape, stg, c, δ, a, b, m), st, particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N)),
+               c0, δ0, n)
+end
+
+"""
+    fast_flux_kept(component::Int, dims::NTuple{N,Int}, full::NTuple{N,Bool}) -> Vector{Bool}
+
+Which of a component's values the `Fast()` path adds, column-major over its `dims` nodes in the
+particle's frame, for a particle with `particle_full` = `full`: every value but those on the last
+node of an axis across the component (all axes for a component out of the resolved space,
+`component > N`) along which the particle reaches only `P + 1` nodes. Those are exact zeros
+(T-1390), so leaving them out gives the same sums: a particle that crosses no node boundary of its
+stencil makes `3(P + 1)³` adds at `N = 3`, 81 of the frame's 144 at order 2. The host's form of the
+kernel's test, for the tests.
+"""
+function fast_flux_kept(component::Int, dims::NTuple{N,Int}, full::NTuple{N,Bool}) where {N}
+    G = component <= N ? Tuple(d for d in 1:N if d != component) : ntuple(identity, N)
+    return [all(d -> full[d] || Tuple(m)[d] != dims[d], G) for m in CartesianIndices(dims)]
+end
+
+@inline function atomic_component!(J, vC::Val, s::Species{N}, i, ax, b, sx, quantity, full) where {N}
     kind = flux_kind(vC, Val(N))
     parts = flux_parts(kind, s, i, ax, sx, quantity, Val(false))
-    atomic_add_block!(J, flux_values(kind, parts), b, Val(flux_dims(kind, parts)))
+    atomic_add_block!(J, flux_values(kind, parts), b, Val(flux_dims(kind, parts)), full, guarded_axes(kind, Val(N)))
     return nothing
 end
 
 # One work item per particle, in the particle's frame: with W = P + 2 nodes per axis, W - 1 + 2W
-# adds at N = 1, 2(W - 1)W + W² at N = 2 (40 at order 2, against 108 in the cell's frame) and
-# 3(W - 1)W² at N = 3 (144 at order 2).
+# values at N = 1, 2(W - 1)W + W² at N = 2 (40 at order 2, against 108 in the cell's frame) and
+# 3(W - 1)W² at N = 3 (144 at order 2), of which a particle adds those that are not zero by
+# construction (`fast_flux_kept`): 3(W - 1)³ at N = 3 (81) when it crosses no node boundary of its
+# stencil, the usual case below the Courant limit (WP-106).
 @kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
         ax = particle_axes(ParticleFrame(), s, i, shape, st, n)
+        full = particle_full(s, i, shape, st, n)
         b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
-        atomic_component!(Jx, Val(1), s, i, ax, b, sx, quantities[1])
-        atomic_component!(Jy, Val(2), s, i, ax, b, sx, quantities[2])
-        atomic_component!(Jz, Val(3), s, i, ax, b, sx, quantities[3])
+        atomic_component!(Jx, Val(1), s, i, ax, b, sx, quantities[1], full)
+        atomic_component!(Jy, Val(2), s, i, ax, b, sx, quantities[2], full)
+        atomic_component!(Jz, Val(3), s, i, ax, b, sx, quantities[3], full)
     end
 end
 
@@ -522,7 +575,10 @@ of the three fields moves them into the interior.
 
 `Fast()` needs no sort: it adds with relaxed atomics, one work item per particle, in the
 particle's frame (`ParticleFrame()`), so it differs from `Reference()` per node by roundoff
-(T-113, T-302, T-944). For element types without atomics it sorts the species itself and runs
+(T-113, T-302, T-944). It leaves out the adds of values that are zero by construction, on the
+frame's last node across an axis along which the particle's old and new stencils start on the
+same node (`fast_flux_kept`): the same sums, with 81 of 144 adds at `N = 3` and order 2 for a
+particle that crosses no node boundary of its stencil (T-1390). For element types without atomics it sorts the species itself and runs
 `Reference()` (`effective_mode`, #196, T-345); a caller that sorts anyway passes
 `effective_mode(mode, T)`.
 

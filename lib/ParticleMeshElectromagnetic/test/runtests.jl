@@ -78,6 +78,7 @@ const TEST_FILES = [
     "em3d_zernike.jl",        # WP-085: T-1164 to T-1167, the Zernike beam on the 3D antenna, and the bodies of T-1168, T-1169 (gpu.jl), after em3d_antenna.jl (its helpers)
     "m4_zernike_3d.jl",       # WP-093: T-1266 to T-1268, the M4 solver with the 3D shaped antenna, after em3d_zernike.jl (its helpers)
     "m4_3d.jl",               # WP-079: T-1094 to T-1097, the M4 solver in the 3D step, after em3d_step.jl, em3d_open.jl and em3d_antenna.jl (their helpers)
+    "fast_sort.jl",           # WP-106: T-1393 to T-1395, Fast() mode's sort period, after em3d_step.jl (its helpers)
     "em3d_window.jl",         # WP-074: T-1030 to T-1038, the moving window of the 3D step, after em3d_step.jl (its helpers and worker)
     "m4_window_3d.jl",        # WP-079: T-1100, the M4 solver in the 3D moving window, after em3d_window.jl (its helpers)
     "em3d_ionization.jl",     # WP-075: T-1040 to T-1048, the field ionization of the 3D step (its shared helpers and worker in em3d_cases.jl)
