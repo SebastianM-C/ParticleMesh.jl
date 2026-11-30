@@ -1,7 +1,7 @@
 # Figures and tables of the hardware-counter study (WP-091) from the `kernels.json` of each cell
 # of one or more collection runs (`study.jl collect`, then `study.jl reduce`).
 #
-#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>]
+#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir>]
 #
 # Each <run dir> holds one directory per cell; the label names the GPU ("5090", "4080"). Writes
 # into <out dir>, each PNG next to its JSON sidecar (F3):
@@ -20,6 +20,14 @@
 # names `workload.jl` runs without ncu (`<case>-<eltype>-r<k>.toml`), whose step times the steps'
 # table sets beside the ones timed under ncu. The phase of a kernel group is a match on its name
 # (`PHASES`); a group no pattern matches is `other`.
+#
+# A cell that also has `memory.json` (`study.jl`'s `traffic` and `analyse` passes, GPUDiagnostics
+# 0.9) adds `memory.md`: per kernel, the local-memory instructions executed and what they are
+# (tagged spills, accesses through a generic address, the rest private arrays and stack), what L1
+# did with the local loads and how many local-store sectors went on to L2, the kept allocas, and the
+# source lines with the most local accesses. `timeline=<dir>` names a `study.jl timeline` run
+# (`timeline.json` per cell) and adds `timeline.png` (the busiest kernels' device time per step
+# at each window of the run) and `timeline.md`.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 using Statistics: median
 
@@ -287,12 +295,170 @@ function targets(cells; min_share = 0.05, plain = Dict{String,Vector{Float64}}()
     return String(take!(io))
 end
 
+"A kernel's name without the KernelAbstractions decoration: `#gpu_push_kernel!` → `push_kernel`."
+kname(n) = replace(String(n), r"^#*(gpu_)?" => "", "!" => "")
+
+"Each `memory.json` kernel summed over its specializations, as name => Dict of summed fields; `ms` from the window's kernel times."
+function memory_groups(m)
+    steps = get(get(m, "meta", Dict()), "window_steps", 1)
+    tbyentry = Dict{Int,Float64}()
+    for r in get(get(m, "kernel_times", Dict()), "rows", [])
+        r["entry"] > 0 && (tbyentry[r["entry"]] = get(tbyentry, r["entry"], 0.0) + r["total_s"])
+    end
+    g = Dict{String,Dict{String,Any}}()
+    for k in m["kernels"]
+        n = kname(k["name"])
+        d = get!(() -> Dict{String,Any}("specializations" => 0, "joined" => 0, "ms" => 0.0, "allocas" => Any[], "sites" => Any[], "registers" => 0,
+                                        "stack_frame_bytes" => 0, "errors" => String[]), g, n)
+        d["specializations"] += 1
+        d["ms"] += 1e3 * get(tbyentry, k["entry"], 0.0) / steps
+        res = get(k, "resources", Dict())
+        d["registers"] = max(d["registers"], get(res, "registers", 0))
+        d["stack_frame_bytes"] = max(d["stack_frame_bytes"], get(res, "isa_stack_frame_bytes", 0))
+        append!(d["allocas"], get(k, "allocas", []))
+        haskey(k, "traffic_error") && push!(d["errors"], k["traffic_error"])
+        t = get(k, "traffic", nothing)
+        t === nothing && continue
+        d["joined"] += 1
+        for (f, v) in t
+            startswith(f, "traffic_") && v isa Number && !(v isa Bool) && (d[f] = get(d, f, 0) + v)
+        end
+        for (f, v) in get(k, "caches", Dict())
+            startswith(f, "caches_") && v isa Number && !(v isa Bool) && (d[f] = get(d, f, 0) + v)
+        end
+        append!(d["sites"], get(k, "measured_local_sites", []))
+    end
+    for d in values(g)
+        d["steps"] = steps
+    end
+    return g
+end
+
+"Local accesses as a fraction of executed instructions, and the parts of them that are tagged spills and generic accesses."
+function local_split(d)
+    ex = get(d, "traffic_executed", 0)
+    ex > 0 || return (NaN, NaN, NaN)
+    loc = get(d, "traffic_local_load", 0) + get(d, "traffic_local_store", 0)
+    return (loc / ex, (get(d, "traffic_spill_load", 0) + get(d, "traffic_spill_store", 0)) / ex,
+            (get(d, "traffic_local_generic_load", 0) + get(d, "traffic_local_generic_store", 0)) / ex)
+end
+
+"`memory.md`: per cell, the kernels with local accesses, then each one's top source lines."
+function memory_tables(runs)
+    io = IOBuffer()
+    for (label, dir) in runs, c in sort(readdir(dir))
+        f = joinpath(dir, c, "memory.json")
+        isfile(f) || continue
+        m = JSON.parsefile(f)
+        g = memory_groups(m)
+        kt = get(m, "kernel_times", Dict())
+        steps = get(get(m, "meta", Dict()), "window_steps", 1)
+        println(io, "### $label $c\n")
+        isempty(kt) || println(io, "Kernel time without a profiler (CUPTI launch records): ", fmt(1e3 * something(kt["kernel_s"], NaN) / steps),
+                               " ms per step, kernels busy ", fmt(1e3 * something(kt["busy_s"], NaN) / steps), " ms per step. ",
+                               count(d -> d["joined"] > 0, values(g)), " of ", length(g), " kernels joined to their per-instruction counters",
+                               m["measured"] ? "." : " (no traffic collection).", "\n")
+        rows = sort([(n, d) for (n, d) in g if first(local_split(d)) > 0 || !isempty(d["allocas"])]; by = x -> -x[2]["ms"])
+        if isempty(rows)
+            println(io, "No kernel executed a local-memory access or kept an alloca.\n")
+            continue
+        end
+        println(io, "| kernel | specializations | ms per step | registers | stack frame B | local accesses % of executed | tagged spills % | through a generic address % | local-load sectors served by L1 % | local-store MB per step to L2 | DRAM MB per step read / written | kept allocas (bytes; reasons) |")
+        println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for (n, d) in rows
+            loc, sp, gen = local_split(d)
+            req, hit = get(d, "caches_requested_local_load", 0), get(d, "caches_l1_hits_local_load", 0)
+            st = get(d, "caches_requested_local_store", NaN) * 32 / steps / 1e6
+            al = join(unique(["$(something(a["bytes"], "?")) B; $(isempty(a["reasons"]) ? "constant offsets" : join(a["reasons"], ", "))" for a in d["allocas"]]), "<br>")
+            println(io, "| ", n, " | ", d["specializations"], " | ", fmt(d["ms"]), " | ", d["registers"], " | ", d["stack_frame_bytes"], " | ", pct(loc), " | ", pct(sp),
+                    " | ", pct(gen), " | ", req > 0 ? pct(hit / req) : "–", " | ", fmt(st; d = 1), " | ",
+                    fmt(get(d, "caches_dram_read_bytes", NaN) / steps / 1e6; d = 1), " / ", fmt(get(d, "caches_dram_write_bytes", NaN) / steps / 1e6; d = 1),
+                    " | ", isempty(al) ? "–" : al, " |")
+        end
+        println(io)
+        for (n, d) in rows
+            first(local_split(d)) >= 0.01 || continue
+            sites = sort(d["sites"]; by = s -> -s["executed"])
+            isempty(sites) && continue
+            println(io, "**$n**, local accesses by source line (executions summed over its launches; the line is where the access is, see GPUDiagnostics' limits):\n")
+            println(io, "| line | executed | loads / stores | tagged spills | share of the kernel's executed % | L2 sectors addressed |")
+            println(io, "|---|---|---|---|---|---|")
+            for s in first(sites, 8)
+                println(io, "| `", s["site"], "` | ", s["executed"], " | ", s["loads"], " / ", s["stores"], " | ", s["spills"], " | ", pct(s["share"]), " | ",
+                        something(s["local_sectors"], "–"), " |")
+            end
+            println(io)
+        end
+    end
+    return String(take!(io))
+end
+
+"The windows of each cell's `timeline.json` in `dir`, as (cell, timeline)."
+load_timelines(dir) = [(c, JSON.parsefile(joinpath(dir, c, "timeline.json"))) for c in sort(readdir(dir)) if isfile(joinpath(dir, c, "timeline.json"))]
+
+"Device ms per step of each kernel (specializations summed) at each window, and the busy time."
+function timeline_series(tl)
+    ws = tl["windows"]
+    names = String[]
+    for w in ws, n in keys(w["kernel_times"]["kernels"])
+        kname(n) in names || push!(names, kname(n))
+    end
+    ms = Dict(n => zeros(length(ws)) for n in names)
+    for (i, w) in enumerate(ws), (n, d) in w["kernel_times"]["kernels"]
+        ms[kname(n)][i] += 1e3 * d["seconds_per_step"]
+    end
+    busy = [1e3 * something(w["kernel_times"]["busy_s_per_step"], NaN) for w in ws]
+    return [w["fraction"] for w in ws], ms, busy
+end
+
+function timeline_figure(tls; ntop = 6)
+    nc = min(2, length(tls))
+    fig = Figure(size = (560 * nc, 380 * cld(length(tls), nc)))
+    side = Dict{String,Any}()
+    for (i, (c, tl)) in enumerate(tls)
+        x, ms, busy = timeline_series(tl)
+        top = first(sort(collect(keys(ms)); by = n -> -sum(ms[n])), ntop)
+        ax = Axis(fig[cld(i, nc), mod1(i, nc)]; title = c, xlabel = "window position (fraction of the run's steps)", ylabel = "device ms per step",
+                  limits = (0, 1, 0, nothing))
+        lines!(ax, x, busy; color = :black, linewidth = 2, label = "kernels busy")
+        for (j, n) in enumerate(top)
+            scatterlines!(ax, x, ms[n]; color = Makie.wong_colors()[mod1(j, 7)], label = n, markersize = 6)
+        end
+        axislegend(ax; position = :lt, labelsize = 9, framevisible = false)
+        side[c] = Dict("fraction" => x, "busy_ms_per_step" => busy, "kernel_ms_per_step" => Dict(n => ms[n] for n in top),
+                       "alive" => [w["alive"] for w in tl["windows"]], "first_step" => [w["first_step"] for w in tl["windows"]])
+    end
+    return fig, side
+end
+
+"`timeline.md`: per cell and window, the particles alive, the step time, the busy time and the shares of the busiest kernels."
+function timeline_tables(tls; ntop = 5)
+    io = IOBuffer()
+    for (c, tl) in tls
+        x, ms, busy = timeline_series(tl)
+        top = first(sort(collect(keys(ms)); by = n -> -sum(ms[n])), ntop)
+        rev = get(tl, "mode", "") == "reverse-timeline"
+        println(io, "### $c\n")
+        println(io, "| step | particles alive per species | ", rev ? "plain step ms" : "step ms (timed)", " | ", rev ? "reverse " : "", "kernels busy ms per step | ",
+                join(("$n %" for n in top), " | "), " |")
+        println(io, "|", repeat("---|", 4 + length(top)))
+        for (i, w) in enumerate(tl["windows"])
+            stepms = 1e3 * (rev ? w["plain_seconds_per_step"] : w["seconds_per_step"])
+            println(io, "| ", w["first_step"], " of ", tl["nsteps"], " | ", join(w["alive"], " / "), " | ", fmt(stepms), " | ", fmt(busy[i]), " | ",
+                    join((pct(ms[n][i] / busy[i]) for n in top), " | "), " |")
+        end
+        println(io)
+    end
+    return String(take!(io))
+end
+
 function main(args)
     length(args) >= 2 || error("usage: report.jl <out dir> <label>=<run dir> ... [plain=<dir>]")
     out = mkpath(abspath(args[1]))
     pairs_ = [String(first(split(a, "="; limit = 2))) => abspath(String(last(split(a, "="; limit = 2)))) for a in args[2:end]]
     plain = load_plain(something(get(Dict(pairs_), "plain", nothing), Some(nothing)))
-    runs = filter(p -> first(p) != "plain", pairs_)
+    runs = filter(p -> first(p) ∉ ("plain", "timeline"), pairs_)
+    tldir = get(Dict(pairs_), "timeline", nothing)
     cells = load_cells(runs)
     isempty(cells) && error("report.jl: no kernels.json under $(last.(runs))")
     for (name, f) in (("shares", shares_figure), ("sol", sol_figure), ("stalls", stalls_figure), ("occupancy", occupancy_figure))
@@ -301,6 +467,14 @@ function main(args)
     end
     write(joinpath(out, "tables.md"), tables(cells; plain))
     write(joinpath(out, "targets.md"), targets(cells; plain))
+    mem = memory_tables(runs)
+    isempty(mem) || write(joinpath(out, "memory.md"), mem)
+    if tldir !== nothing
+        tls = load_timelines(tldir)
+        fig, side = timeline_figure(tls)
+        save_plot(out, "timeline", fig, Dict("run" => relpath(tldir, REPO), "data" => side))
+        write(joinpath(out, "timeline.md"), timeline_tables(tls))
+    end
     println("report.jl: wrote ", out)
 end
 
