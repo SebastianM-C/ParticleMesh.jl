@@ -1,38 +1,48 @@
-# The hardware-counter study of WP-091: which kernels of a step hold the GPU's time, and what
-# limits each, from Nsight Compute counters collected through GPUDiagnostics 0.6 around a few
-# steady-state steps of the optimization's cases (`workload.jl`).
+# The hardware-counter study of WP-091: which kernels of a step hold the GPU's time, what limits
+# each, and what their local memory is, from Nsight Compute counters collected through
+# GPUDiagnostics 0.9 around a few steady-state steps of the optimization's cases (`workload.jl`,
+# and Enzyme's reverse pass in `reverse.jl`).
 #
 #   julia +1.13 --project=scripts scripts/counters/study.jl probe <out dir>
 #   julia +1.13 --project=scripts scripts/counters/study.jl known <out dir>
 #   julia +1.13 --project=scripts scripts/counters/study.jl collect <out dir> [cell ...]
 #   julia +1.13 --project=scripts scripts/counters/study.jl reduce <out dir>
-#   julia +1.13 --project=scripts scripts/counters/study.jl source <out dir> <cell> <kernel regex>
+#   julia +1.13 --project=scripts scripts/counters/study.jl memory <out dir> [cell ...]
+#   julia +1.13 --project=scripts scripts/counters/study.jl stage <out dir> <published dir>
 #
 # `probe` checks that counters can be collected at all: the tool, the driver's profiling setting,
 # GPUDiagnostics' known-count kernel (131072 DFMA thread instructions per launch, `probe_kernel.jl`)
 # and one step of a small 2D case through the whole pipeline; a few minutes. `known` is the
 # known-count check alone, into `<out dir>/known/`. `collect` runs each
-# cell (all of `CELLS` by default) twice under ncu, both times inside the workload's profiling
-# window only (`profile_from_start = false`):
+# cell (the forward cells of `CELLS` by default) three times under ncu, each time inside the
+# workload's profiling window only (`profile_from_start = false`), then once without it:
 #
 # - `time`: one metric, gpu__time_duration.sum, with no cache flush and no clock lock, so the
 #   kernels run once each, at the clocks the card holds: their durations are close to an
 #   unprofiled run's and give the time shares;
 # - `detail`: ncu's `detailed` section set plus WarpStateStats and SchedulerStats (speed of light,
 #   occupancy, memory tables, launch statistics, every stall reason), replayed per kernel with the
-#   caches flushed, at the clocks the card holds.
+#   caches flushed, at the clocks the card holds;
+# - `traffic`: GPUDiagnostics' `:traffic` and `:caches` presets in one collection
+#   (`TRAFFIC_OPTS` of `memory_view.jl`): every instruction's executions, address space and
+#   sectors, and what L1, L2 and DRAM did with the kernel's sectors; its source page is exported
+#   next to it (`traffic_source.csv`, `hw_counter_source_command`);
+# - `analyse`: the same workload without ncu (`mode=analyse`), which records the window's kernels
+#   and launches and writes `memory.json` (`memory_view.jl`): per kernel the static local-memory
+#   sites and kept allocas, the measured traffic joined onto them, the cache view, and the
+#   kernels' device times without a profiler.
 #
 # `reduce` turns each cell's two collections into `<cell>/kernels.json`: one row per kernel group
 # (`kernel_name_stem`), with the `time` share, the `detail` collection's `hw_counter_by_kernel`
 # columns and limiter, and the duration-weighted mean of every raw counter of the detail export.
 # `report.jl` makes the figures and tables from those files. The run's manifest (F3) is written by
 # `collect` into the out dir. `collect` without cell names runs the four forward cells; the
-# reverse cells (`rev`: Enzyme's reverse pass of one step, `reverse.jl`) run when named. `source`
-# collects one cell's per-instruction source counters for the kernels matching a regex and exports
-# them (`export_source`), to attribute local-memory instructions to source lines.
+# reverse cells (`rev`: Enzyme's reverse pass of one step, `reverse.jl`) run when named. `memory`
+# runs only `traffic` and `analyse`. `stage` copies what may be published (the reduced files, the
+# workload records, the collection logs, the manifest) into another directory for
+# `run-data.sh publish`: the raw exports and the analysis log carry the machine's paths.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
-using GPUDiagnostics
-using GPUDiagnostics: NsightCompute
+include(joinpath(@__DIR__, "memory_view.jl"))
 
 "The study's cells: name => (case, element type, workload keys). `steps` is the profiled window."
 const CELLS = [
@@ -75,24 +85,37 @@ function tool_info()
     return out
 end
 
+"The ncu keywords of a collection kind; `traffic` takes `TRAFFIC_OPTS`, from which `memory_view` states its provenance."
+collection_opts(kind) = kind == "time" ? (; metrics = ["gpu__time_duration.sum"], cache_control = :none, profile_from_start = false, clock_control = :none) :
+                        kind == "detail" ? (; section_set = :detailed, sections = ["WarpStateStats", "SchedulerStats"], profile_from_start = false, clock_control = :none) :
+                        kind == "traffic" ? TRAFFIC_OPTS : error("study.jl: no collection kind $kind")
+
 """
-Run the collections `kinds` of one cell into `<dir>/<name>/`; their logs go to `<name>/<kind>.log`.
-The kind `source` collects ncu's SourceCounters section (per-instruction counts and stall samples,
-for each SASS instruction with its source line) for the kernels matching `source_regex`.
+Run the steps `kinds` of one cell into `<dir>/<name>/`; their logs go to `<name>/<kind>.log`.
+`time`, `detail` and `traffic` are ncu collections of the window; after `traffic` its source page
+is exported (`traffic_source.csv`). `analyse` runs the workload without ncu (`mode=analyse`).
 """
-function collect_cell(dir, cell; kinds = ("time", "detail"), timeout_s = nothing, source_regex = nothing)
+function collect_cell(dir, cell; kinds = ("time", "detail", "traffic", "analyse"), timeout_s = nothing)
     name, (case, eltype, keys) = cell
     timeout_s = something(timeout_s, eltype == "rev" ? 14_400 : case == "3d" ? 10_800 : 3_600)
     cdir = mkpath(joinpath(dir, name))
+    ncu = hw_counter_status(NsightCompute()).executable
     for kind in kinds
         info = joinpath(cdir, "workload-$kind.toml")
-        work = cell_cmd(case, eltype, info, keys)
-        opts = kind == "time" ? (; metrics = ["gpu__time_duration.sum"], cache_control = :none) :
-               kind == "detail" ? (; section_set = :detailed, sections = ["WarpStateStats", "SchedulerStats"]) :
-               (; sections = ["SourceCounters"], kernel = source_regex)
-        cmd = hw_counter_command(NsightCompute(), work; dir = cdir, name = kind, profile_from_start = false, clock_control = :none, timeout_s, opts...)
+        log = joinpath(cdir, "$kind.log")
+        if kind == "analyse"
+            work = cell_cmd(case, eltype, info, [keys; "mode=analyse"])
+            cmd = Cmd(`timeout -k 20 $timeout_s $(work.exec)`; env = work.env, dir = work.dir)
+        else
+            cmd = hw_counter_command(NsightCompute(), cell_cmd(case, eltype, info, keys); dir = cdir, name = kind, timeout_s, collection_opts(kind)...)
+        end
         println("study.jl: $name $kind: ", cmd)
-        t = @elapsed ok = success(pipeline(cmd; stdout = joinpath(cdir, "$kind.log"), stderr = joinpath(cdir, "$kind.log"), append = true))
+        t = @elapsed ok = success(pipeline(cmd; stdout = log, stderr = log, append = true))
+        if ok && kind == "traffic"
+            src = hw_counter_source_command(cdir; name = "traffic", output = joinpath(cdir, TRAFFIC_SOURCE), executable = ncu)
+            ok = success(pipeline(src; stdout = log, stderr = log, append = true))
+            println("study.jl: $name traffic: source page ", ok ? "exported" : "export FAILED")
+        end
         println("study.jl: $name $kind: ", ok ? "done" : "FAILED", " in ", round(t; digits = 1), " s")
         ok || return false
     end
@@ -193,21 +216,41 @@ function known(dir)
     return ok
 end
 
-"""
-Export the source collection's per-instruction page: `source_sass.csv` (each SASS instruction with
-its counters) and `source_cuda_sass.csv` (with the source lines interleaved), from `source.ncu-rep`.
-The exports hold the machine's file paths, so they stay with the raw collection; `source_lines.jl`
-reduces them to repository-relative lines.
-"""
-function export_source(cdir)
-    exe = hw_counter_status(NsightCompute()).executable
-    rep = joinpath(cdir, "source.ncu-rep")
-    isfile(rep) || (rep = joinpath(cdir, "source.ncu-repz"))
-    for (name, view) in (("source_sass", "sass"), ("source_cuda_sass", "cuda,sass"))
-        cmd = `$exe --import $rep --page source --csv --print-source $view`
-        ok = success(pipeline(ignorestatus(cmd); stdout = joinpath(cdir, name * ".csv"), stderr = joinpath(cdir, name * ".log")))
-        println("study.jl source: ", name, ": ", ok ? "written" : "FAILED (see $(name).log)")
+"A few lines per kernel of a cell's `memory.json` on stdout: device time, local and spill executions, the L1 hits of local loads."
+function summarize_memory(cdir)
+    f = joinpath(cdir, "memory.json")
+    isfile(f) || return println("study.jl: no memory.json in ", cdir)
+    m = JSON.parsefile(f)
+    kt = get(m, "kernel_times", nothing)
+    kt === nothing || println("\n", basename(cdir), ": wall ", round(1e3 * kt["wall_s"]; digits = 2), " ms, kernels busy ",
+                              kt["busy_s"] === nothing ? "-" : round(1e3 * kt["busy_s"]; digits = 2), " ms, measured ", m["measured"])
+    for k in m["kernels"]
+        t = get(k, "traffic", Dict())
+        c = get(k, "caches", Dict())
+        ex = get(t, "traffic_executed", 0)
+        pct(x) = ex > 0 ? string(round(100 * x / ex; digits = 1), " %") : "-"
+        loc = get(t, "traffic_local_load", 0) + get(t, "traffic_local_store", 0)
+        sp = get(t, "traffic_spill_load", 0) + get(t, "traffic_spill_store", 0)
+        req, hit = get(c, "caches_requested_local_load", nothing), get(c, "caches_l1_hits_local_load", nothing)
+        println(rpad(k["name"], 40), " launches ", lpad(k["launches"], 3), "  local ", lpad(pct(loc), 7), "  spill ", lpad(pct(sp), 7),
+                "  local-load L1 hits ", req === nothing || hit === nothing || req == 0 ? "-" : string(round(100 * hit / req; digits = 1), " %"),
+                haskey(k, "traffic_error") ? "  (no join)" : "")
     end
+end
+
+"Copy what may be published of a run into `out`: reduced files, workload records, collection logs, the manifest and the known count."
+function stage(dir, out)
+    keep(f) = f in ("kernels.json", "memory.json", "manifest.toml", "known.toml") || (startswith(f, "workload-") && endswith(f, ".toml")) ||
+              f in ("time.log", "detail.log", "traffic.log")
+    n = 0
+    for (root, _, files) in walkdir(dir), f in files
+        keep(f) || continue
+        dst = joinpath(out, relpath(root, dir), f)
+        mkpath(dirname(dst))
+        cp(joinpath(root, f), dst; force = true)
+        n += 1
+    end
+    println("study.jl stage: ", n, " files into ", out)
 end
 
 function probe(dir)
@@ -215,40 +258,41 @@ function probe(dir)
     known(dir)
     write_run_manifest(dir, [PROBE_CELL], "probe")
     collect_cell(dir, PROBE_CELL; timeout_s = 900) || return println("study.jl probe: the small case FAILED")
+    summarize_memory(joinpath(dir, first(PROBE_CELL)))
     print_cell(reduce_cell(joinpath(dir, first(PROBE_CELL))); n = 40)
 end
 
 function main(args)
-    isempty(args) && error("usage: study.jl probe|collect|reduce <out dir> [cell ...]")
+    isempty(args) && error("usage: study.jl probe|known|collect|memory|reduce|stage <out dir> [...]")
     cmd, dir = args[1], abspath(args[2])
     if cmd == "probe"
         probe(dir)
     elseif cmd == "known"
         mkpath(dir)
         known(dir)
-    elseif cmd == "collect"
+    elseif cmd in ("collect", "memory")
         names = length(args) > 2 ? args[3:end] : [n for (n, (_, e, _)) in CELLS if e != "rev"]
         cells = [c for c in CELLS if first(c) in names]
         length(cells) == length(names) || error("study.jl: unknown cell in $names (cells: $(first.(CELLS)))")
         mkpath(dir)
         known(dir) || error("study.jl: the known-count check failed, so no collection (see $(joinpath(dir, "known")))")
-        write_run_manifest(dir, cells, "collect")
+        write_run_manifest(dir, cells, cmd)
+        kinds = cmd == "collect" ? ("time", "detail", "traffic", "analyse") : ("traffic", "analyse")
         for c in cells
-            collect_cell(dir, c) && print_cell(reduce_cell(joinpath(dir, first(c))))
+            ok = collect_cell(dir, c; kinds)
+            cdir = joinpath(dir, first(c))
+            ok && cmd == "collect" && print_cell(reduce_cell(cdir))
+            summarize_memory(cdir)
         end
-    elseif cmd == "source"
-        length(args) == 4 || error("usage: study.jl source <out dir> <cell> <kernel regex>")
-        cell = only(c for c in CELLS if first(c) == args[3])
-        mkpath(dir)
-        write_run_manifest(dir, [cell], "source $(args[4])")
-        collect_cell(dir, cell; kinds = ("source",), source_regex = args[4]) || error("study.jl source: the collection FAILED")
-        export_source(joinpath(dir, first(cell)))
+    elseif cmd == "stage"
+        length(args) == 3 || error("usage: study.jl stage <out dir> <published dir>")
+        stage(dir, abspath(args[3]))
     elseif cmd == "reduce"
         for c in sort(readdir(dir)), f in (joinpath(dir, c, "detail_ncu.csv"),)
             isfile(f) && print_cell(reduce_cell(joinpath(dir, c)))
         end
     else
-        error("study.jl: the command is probe, collect or reduce, got $cmd")
+        error("study.jl: the command is probe, known, collect, memory, reduce or stage, got $cmd")
     end
 end
 

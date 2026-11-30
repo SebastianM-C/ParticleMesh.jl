@@ -12,13 +12,17 @@
 #           optimization's gradient runs).
 # keys      at = the window's first step as a fraction of the run's steps (default 0.6), steps =
 #           steps in the window (2), tsteps = timed steps before it (20), ppl, ny (2D), nt (3D),
-#           point = born (WP-068's born-only optimum, default) or base (TCASE.x0).
+#           point = born (WP-068's born-only optimum, default) or base (TCASE.x0); mode = profile
+#           (default: the window for ncu) or analyse (no window: the window's steps run inside
+#           GPUDiagnostics' `compiled_kernels` with launch records, and `memory_view.jl` writes
+#           `memory.json` next to <out.toml> from them and from the cell's `traffic` collection).
 #
 # The window starts after the timed steps. <out.toml> gets the case, the steps, the seconds per
 # step of the timed steps and the device's name.
 include(joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"))
 using CUDA
-using GPUDiagnostics: hw_counter_window
+using GPUDiagnostics: hw_counter_window, compiled_kernels
+include(joinpath(@__DIR__, "memory_view.jl"))
 using ForwardDiff: ForwardDiff
 using TOML
 
@@ -72,8 +76,15 @@ function main(args)
         KernelAbstractions.synchronize(BE)
     end
     kw = k0 + tsteps
+    analyse = get(keys, "mode", "profile") == "analyse"
     if ON_CPU
         run!(st, p, steps; first = kw)
+    elseif analyse
+        cks = compiled_kernels(BE; launches = true) do
+            run!(st, p, steps; first = kw)
+        end
+        memory_view(cks, BE; dir = dirname(abspath(out)), meta = Dict{String,Any}("case" => case, "eltype" => eltype, "window_first_step" => kw,
+                                                                                  "window_steps" => steps, "seconds_per_step" => t / tsteps))
     else
         hw_counter_window(BE) do
             run!(st, p, steps; first = kw)

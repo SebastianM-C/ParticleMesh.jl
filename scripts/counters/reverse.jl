@@ -21,7 +21,9 @@
 # keys    workload.jl's `at`, `ppl`, `ny`, `nt`, `point`; `steps` = steps differentiated inside the
 #         window (default 1); `reps` = timed reverse passes before the window (default 2), each
 #         from a copy of the window's state, after one that compiles; `shadow=shared|full` (default
-#         shared: the shadow shares the deposition workspaces with the state, as trapped3d.jl).
+#         shared: the shadow shares the deposition workspaces with the state, as trapped3d.jl);
+#         `mode=analyse` runs the last reverse pass inside `compiled_kernels` in place of the window
+#         and writes `memory.json` next to <out.toml> (`memory_view.jl`, as `workload.jl`).
 #
 # <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
 # timed), the device memory around them, the KA rule's switches and the device's name.
@@ -105,7 +107,13 @@ function reverse_main(args)
     end
     reclaim()
     s = deepcopy(st); sync()
-    if ON_GPU
+    if ON_GPU && get(keys, "mode", "profile") == "analyse"
+        cks = compiled_kernels(BE; launches = true) do
+            reverse_window!(s, p, kw, k; shared)
+        end
+        memory_view(cks, BE; dir = dirname(abspath(out)), meta = Dict{String,Any}("case" => case, "eltype" => "rev", "window_first_step" => kw,
+                                                                                  "window_steps" => k, "shadow" => shared ? "shared" : "full"))
+    elseif ON_GPU
         hw_counter_window(BE) do
             reverse_window!(s, p, kw, k; shared)
         end
