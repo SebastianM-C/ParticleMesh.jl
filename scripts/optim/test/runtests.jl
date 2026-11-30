@@ -956,3 +956,6 @@ include(joinpath(@__DIR__, "..", "..", "resolution", "test", "resolution.jl"))
 
 # the screening of WP-087's 2D box and the carrier phase (WP-099)
 include(joinpath(@__DIR__, "pulse2d_screen.jl"))
+
+# the 3D pulse-shape case and its optimizer (WP-087)
+include(joinpath(@__DIR__, "pulse3d.jl"))
