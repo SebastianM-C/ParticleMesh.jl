@@ -8,6 +8,7 @@
 #   julia +1.13 --project=scripts scripts/counters/study.jl collect <out dir> [cell ...]
 #   julia +1.13 --project=scripts scripts/counters/study.jl reduce <out dir>
 #   julia +1.13 --project=scripts scripts/counters/study.jl memory <out dir> [cell ...]
+#   julia +1.13 --project=scripts scripts/counters/study.jl timeline <out dir> [cell ...]
 #   julia +1.13 --project=scripts scripts/counters/study.jl stage <out dir> <published dir>
 #
 # `probe` checks that counters can be collected at all: the tool, the driver's profiling setting,
@@ -38,7 +39,9 @@
 # `report.jl` makes the figures and tables from those files. The run's manifest (F3) is written by
 # `collect` into the out dir. `collect` without cell names runs the four forward cells; the
 # reverse cells (`rev`: Enzyme's reverse pass of one step, `reverse.jl`) run when named. `memory`
-# runs only `traffic` and `analyse`. `stage` copies what may be published (the reduced files, the
+# runs only `traffic` and `analyse`. `timeline` runs each cell (all six by default) once without
+# ncu in `mode=timeline`: kernel times at ten windows spread over the run, to see how much the
+# profiled window's shares depend on where in the run it sits (`timeline.json`). `stage` copies what may be published (the reduced files, the
 # workload records, the collection logs, the manifest) into another directory for
 # `run-data.sh publish`: the raw exports and the analysis log carry the machine's paths.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
@@ -240,7 +243,7 @@ end
 
 "Copy what may be published of a run into `out`: reduced files, workload records, collection logs, the manifest and the known count."
 function stage(dir, out)
-    keep(f) = f in ("kernels.json", "memory.json", "manifest.toml", "known.toml") || (startswith(f, "workload-") && endswith(f, ".toml")) ||
+    keep(f) = f in ("kernels.json", "memory.json", "timeline.json", "timeline.log", "manifest.toml", "known.toml") || (startswith(f, "workload-") && endswith(f, ".toml")) ||
               f in ("time.log", "detail.log", "traffic.log")
     n = 0
     for (root, _, files) in walkdir(dir), f in files
@@ -263,7 +266,7 @@ function probe(dir)
 end
 
 function main(args)
-    isempty(args) && error("usage: study.jl probe|known|collect|memory|reduce|stage <out dir> [...]")
+    isempty(args) && error("usage: study.jl probe|known|collect|memory|timeline|reduce|stage <out dir> [...]")
     cmd, dir = args[1], abspath(args[2])
     if cmd == "probe"
         probe(dir)
@@ -284,6 +287,21 @@ function main(args)
             ok && cmd == "collect" && print_cell(reduce_cell(cdir))
             summarize_memory(cdir)
         end
+    elseif cmd == "timeline"
+        names = length(args) > 2 ? args[3:end] : first.(CELLS)
+        cells = [c for c in CELLS if first(c) in names]
+        length(cells) == length(names) || error("study.jl: unknown cell in $names (cells: $(first.(CELLS)))")
+        mkpath(dir)
+        write_run_manifest(dir, cells, cmd)
+        for (name, (case, eltype, keys)) in cells
+            cdir = mkpath(joinpath(dir, name))
+            log = joinpath(cdir, "timeline.log")
+            work = cell_cmd(case, eltype, joinpath(cdir, "workload-timeline.toml"), ["mode=timeline"])
+            cmd = Cmd(`timeout -k 20 $(eltype == "rev" ? 14_400 : 7_200) $(work.exec)`; env = work.env, dir = work.dir)
+            t = @elapsed ok = success(pipeline(cmd; stdout = log, stderr = log, append = true))
+            println("study.jl: $name timeline: ", ok ? "done" : "FAILED", " in ", round(t; digits = 1), " s")
+            foreach(l -> occursin("timeline: step", l) && println("  ", l), readlines(log))
+        end
     elseif cmd == "stage"
         length(args) == 3 || error("usage: study.jl stage <out dir> <published dir>")
         stage(dir, abspath(args[3]))
@@ -292,7 +310,7 @@ function main(args)
             isfile(f) && print_cell(reduce_cell(joinpath(dir, c)))
         end
     else
-        error("study.jl: the command is probe, known, collect, memory, reduce or stage, got $cmd")
+        error("study.jl: the command is probe, known, collect, memory, timeline, reduce or stage, got $cmd")
     end
 end
 

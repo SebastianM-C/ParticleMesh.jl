@@ -23,7 +23,9 @@
 #         from a copy of the window's state, after one that compiles; `shadow=shared|full` (default
 #         shared: the shadow shares the deposition workspaces with the state, as trapped3d.jl);
 #         `mode=analyse` runs the last reverse pass inside `compiled_kernels` in place of the window
-#         and writes `memory.json` next to <out.toml> (`memory_view.jl`, as `workload.jl`).
+#         and writes `memory.json` next to <out.toml> (`memory_view.jl`, as `workload.jl`);
+#         `mode=timeline` times a plain step and the reverse pass at `points` windows over the run
+#         (`reverse_timeline`) into `timeline.json`.
 #
 # <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
 # timed), the device memory around them, the KA rule's switches and the device's name.
@@ -73,12 +75,60 @@ end
 pool_gib() = ON_GPU ? CUDACore.MemoryInfo().pool_used_bytes / 2^30 : 0.0
 reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
 
+"""
+The timeline mode: at `points` windows centred in equal parts of the run (default 10), one plain
+step and one reverse pass of `steps` steps, each from a copy of the state there, the reverse inside
+`kernel_times`; the first reverse pass compiles and is not recorded. Returns the windows' records.
+"""
+function reverse_timeline(st, p, prob, keys; shared)
+    npts = parse(Int, get(keys, "points", "10"))
+    k = parse(Int, get(keys, "steps", "1"))
+    done = 0
+    pts = Dict{String,Any}[]
+    for j in 1:npts
+        kw = max(done + 1, round(Int, (j - 0.5) / npts * prob.nsteps))
+        kw + k - 1 <= prob.nsteps || break
+        kw > done + 1 && run!(st, p, kw - 1 - done; first = done + 1)
+        done = kw - 1
+        sync()
+        j == 1 && reverse_window!(deepcopy(st), p, kw, k; shared)      # compiles
+        reclaim()
+        s = deepcopy(st); sync()
+        t_plain = @elapsed (run!(s, p, k; first = kw); sync())
+        s = deepcopy(st); sync()
+        reclaim()
+        base = pool_gib()
+        kt = kernel_times(BE) do
+            reverse_window!(s, p, kw, k; shared)
+        end
+        d = Dict{String,Any}("first_step" => kw, "steps" => k, "fraction" => kw / prob.nsteps, "plain_seconds_per_step" => t_plain / k,
+                             "pool_after_reverse_gib" => pool_gib() - base, "alive" => alive_per_species(st), "kernel_times" => times_per_step(kt, k))
+        push!(pts, d)
+        s = nothing
+        println("reverse.jl timeline: step ", kw, " of ", prob.nsteps, ": plain ", round(1e3 * t_plain / k; digits = 2), " ms, reverse wall ",
+                round(1e3 * kt.wall_s / k; digits = 2), " ms, kernels busy ", kt.busy_s === missing ? "-" : round(1e3 * kt.busy_s / k; digits = 2),
+                " ms per step, alive ", d["alive"]); flush(stdout)
+    end
+    return pts
+end
+
 function reverse_main(args)
     length(args) >= 2 || error("usage: reverse.jl <case> <out.toml> [key=value ...]")
     case, out = args[1], args[2]
     keys = parse_keys(args[3:end])
     shared = get(keys, "shadow", "shared") == "shared"
     st, p, prob = case_start(case, "f32", keys)
+    if get(keys, "mode", "profile") == "timeline"
+        ON_GPU || error("reverse.jl: the timeline needs the GPU (Enzyme's reverse fails on the CPU backend, #509)")
+        pts = reverse_timeline(st, p, prob, keys; shared)
+        info = Dict{String,Any}("case" => case, "eltype" => "f32", "mode" => "reverse-timeline", "nsteps" => prob.nsteps, "points" => length(pts),
+                                "shadow" => shared ? "shared" : "full", "ka_reverse_rule" => ka_rule_manifest(), "heap_bytes" => get(ENV, "PM_CUDA_HEAP", "default"),
+                                "cells" => collect(st.grid.n), "gpu" => CUDA.name(CUDA.device()), "keys" => keys)
+        mkpath(dirname(abspath(out)))
+        open(io -> JSON.print(io, merge(info, Dict("windows" => pts)), 1), joinpath(dirname(abspath(out)), "timeline.json"), "w")
+        open(io -> TOML.print(io, info), out, "w")
+        return info
+    end
     at = parse(Float64, get(keys, "at", "0.6"))
     k = parse(Int, get(keys, "steps", "1"))
     reps = parse(Int, get(keys, "reps", "2"))

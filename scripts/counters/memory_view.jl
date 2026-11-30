@@ -68,6 +68,43 @@ function alloca_row(a)
 end
 
 """
+A `KernelTimes` per step and per kernel name (the specializations of one kernel summed): seconds
+and launches per step, and the block's wall, busy and summed kernel time per step.
+"""
+function times_per_step(kt, steps)
+    byname = Dict{String,Any}()
+    for r in kt.rows
+        d = get!(() -> Dict{String,Any}("seconds_per_step" => 0.0, "launches_per_step" => 0.0), byname, r.name)
+        d["seconds_per_step"] += r.total_s / steps
+        d["launches_per_step"] += r.launches / steps
+    end
+    per(x) = x === missing ? nothing : x / steps
+    return Dict{String,Any}("wall_s_per_step" => kt.wall_s / steps, "busy_s_per_step" => per(kt.busy_s), "kernel_s_per_step" => per(kt.kernel_s),
+                            "status" => String(kt.status), "kernels" => byname)
+end
+
+"The element types of the device arrays in a kernel's name or signature, in order: `CuDeviceArray<Float32, …>` or `CuDeviceArray{Float32, …}`."
+array_eltypes(s) = [m[1] for m in eachmatch(r"CuDevice(?:Array|Vector|Matrix)[<{]([A-Za-z0-9_]+)", s)]
+
+"""
+`memory_traffic(m, ics)`, and when two specializations have the same code (the join cannot tell
+them apart), the one launch name among them whose device-array element types are those of the
+compiled kernel's signature.
+"""
+function joined_traffic(m, ics, signature)
+    try
+        return memory_traffic(m, ics)
+    catch e
+        occursin("does not tell them apart", sprint(showerror, e)) || rethrow()
+        want = array_eltypes(signature)
+        names = unique(ic.kernel for ic in ics if array_eltypes(ic.kernel) == want)
+        ts = [t for t in (try memory_traffic(m, ics; kernel = n) catch; nothing end for n in names) if t !== nothing]
+        length(ts) == 1 || rethrow()
+        return only(ts)
+    end
+end
+
+"""
     memory_view(cks, backend; dir, out = joinpath(dir, "memory.json"), meta = Dict())
 
 The memory view of the kernels `cks` (one `compiled_kernels(…; launches = true)` call over the
@@ -130,7 +167,7 @@ function memory_view(cks, backend; dir, out = joinpath(dir, "memory.json"), meta
         end
         ics === nothing && continue
         t = try
-            memory_traffic(m, ics)
+            joined_traffic(m, ics, ck.signature)
         catch e
             k["traffic_error"] = sprint(showerror, e)
             continue
