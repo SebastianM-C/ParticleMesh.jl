@@ -97,7 +97,6 @@ The rest of `tables.md`: every point the solvers reported. The sidecars hold eac
 
 - The focus is on its bound in every start, and P₄ moves the vacuum focus another 20 c/ω₀ beyond it. Whether the wavefront does anything besides moving the focus needs a run with the focus bound raised past the dopant's section.
 - No start converged in 25 iterations, consistent with J's bumps near the optimum being larger than its slope there; the optima are not checked in resolution either (no λ₀/48 run).
-- The 3D half (Zernike modes to radial order 4 on WP-085's antenna) is the rest of this package.
 
 ## Data
 

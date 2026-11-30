@@ -7,7 +7,7 @@ using ParticleMeshElectromagnetic: WindowClock
 const ION_CASE_FILE = joinpath(@__DIR__, "..", "cases", "ionization-2d.toml")
 
 @testset "T-1120 the ionization case file is born2d_case.jl's problem: with the axis envelope field by field the same, with the case's wavefront envelope only the laser differs [A5, WP-081]" begin
-    case = TOML.parsefile(ION_CASE_FILE)
+    case = read_case(ION_CASE_FILE)
     d = ion_derived(case)
     a, b = pm_ion_problem(case; envelope = AxisTime()), born_problem()
     for f in fieldnames(typeof(a))
@@ -16,10 +16,10 @@ const ION_CASE_FILE = joinpath(@__DIR__, "..", "cases", "ionization-2d.toml")
     end
     # the name is the case's, and the steps end on the last output: the whole number of outputs
     # nearest to t_end, which born_problem reaches at ceil(t_end/Δt)
-    @test a.name == case["name"] && a.nsteps == d.steps && b.nsteps == ceil(Int, Float64(case["time"]["t_end"]) / d.dt)
+    @test a.name == case.name && a.nsteps == d.steps && b.nsteps == ceil(Int, Float64(case.time.t_end) / d.dt)
     @test abs(a.nsteps - b.nsteps) < d.every
     # the outputs every `every` steps from 0
-    @test d.outputs == collect(0:d.every:d.steps) && length(d.outputs) == Int(case["time"]["outputs"]) + 1
+    @test d.outputs == collect(0:d.every:d.steps) && length(d.outputs) == Int(case.time.outputs) + 1
     w = pm_ion_problem(case)
     @test only(w.lasers).envelope isa WavefrontTime
     for f in fieldnames(typeof(a))
@@ -32,7 +32,7 @@ const ION_CASE_FILE = joinpath(@__DIR__, "..", "cases", "ionization-2d.toml")
 end
 
 @testset "T-1121 the three codes' ADK prefactors: Smilei's is the l* = n* − 1 coefficient, PIConGPU's the Stirling form at every field, and the levels change only by it [A5, WP-081]" begin
-    case = TOML.parsefile(ION_CASE_FILE)
+    case = read_case(ION_CASE_FILE)
     g = ionization_energy(:N, 1)
     for z in (6, 7)
         e = ionization_energy(:N, z)
@@ -56,7 +56,7 @@ end
     pm = case_levels(Float64, case)
     for rates in ("smilei", "picongpu")
         other = case_levels(Float64, case; rates)
-        for (z, lp, lo) in zip(Int.(case["dopant"]["levels"]), pm, other)
+        for (z, lp, lo) in zip(collect(Int, case.dopant.levels), pm, other)
             e = ionization_energy(:N, z)
             @test lo.prefactor / lp.prefactor ≈ rate_ratio(rates, e, z; ground_eV = g) / rate_ratio("pm", e, z; ground_eV = g) rtol = 1e-12
             @test lo.field == lp.field && lo.power == lp.power && lo.cutoff == lp.cutoff
@@ -65,7 +65,7 @@ end
 end
 
 @testset "T-1122 the Smilei namelist of the ionization case: the dopant as N⁵⁺ ionized by the tunnel model into the born species, the run's seed, the diagnostics' numbering [A5, WP-081]" begin
-    case = TOML.parsefile(ION_CASE_FILE)
+    case = read_case(ION_CASE_FILE)
     d = ion_derived(case)
     nl = smilei_ion_namelist(case; seed = 3)
     @test occursin("number_of_cells = [$(d.nx), $(d.ny)]", nl) && occursin("random_seed = 3,", nl)
@@ -83,25 +83,25 @@ end
     vac = smilei_ion_namelist(case; plasma = false)
     @test !occursin("Species(", vac) && occursin("LaserGaussian2D(", vac)
     # the dopant's profile is DopantSection's: 0 before the section, 1 on its plateau, 0 after it
-    s0, s1, sr = Float64.(case["dopant"]["section"])
+    s0, s1, sr = Float64(case.dopant.section.start), Float64(case.dopant.section.stop), Float64(case.dopant.section.ramp)
     @test dopant_section_factor(case, s0) == 0 && dopant_section_factor(case, s0 + sr) ≈ 1 && dopant_section_factor(case, (s0 + s1) / 2) == 1
     @test abs(dopant_section_factor(case, s1 + sr)) < 1e-15 && dopant_section_factor(case, s0 + sr / 2) ≈ 0.5
 end
 
 @testset "T-1123 the PIConGPU deck of the ionization case: lab x from the antenna plane, a window long enough to start on time, N⁵⁺ ionized by ADKCircPol into eb, frozen, PML on the open sides [A5, WP-081]" begin
-    case = TOML.parsefile(ION_CASE_FILE)
+    case = read_case(ION_CASE_FILE)
     d = ion_derived(case)
     lab = picongpu_ion_lab(case)
-    @test lab["window"]["start"] == Float64(case["window"]["start"]) + d.xa
-    @test lab["laser"]["focus"] == Float64(case["laser"]["focus"]) - d.xa && lab["laser"]["delay"] == case["laser"]["delay"]
-    @test lab["plasma"]["vacuum"] == Float64(case["plasma"]["vacuum"]) - d.xa
+    @test lab.window.start == Float64(case.window.start) + d.xa
+    @test lab.laser.focus == Float64(case.laser.focus) - d.xa && lab.laser.delay == case.laser.delay
+    @test lab.plasma.vacuum == Float64(case.plasma.vacuum) - d.xa
     # PIConGPU delays the window by at most its length: the window covers the cells the front crosses before it moves
     lay = picongpu_layout(lab)
     # (picongpu_layout refuses a start that does not fit: the virtual photon starts window + j0 − lag cells into it)
-    @test lab["grid"]["cells"][1] >= d.nx - d.na && lay.lag == round(Int, lab["window"]["start"] / d.dx)
+    @test lab.grid.columns >= d.nx - d.na && lay.lag == round(Int, lab.window.start / d.dx)
     @test 0 <= lay.window + lay.j0 - lay.lag <= lay.window && 0 < lay.move_point < 1
     # with the case's own window the start would not fit
-    short = deepcopy(lab); short["grid"]["cells"][1] = d.nx - d.na
+    short = Wakefields.with_part(lab, :grid, merge(lab.grid, (; columns = d.nx - d.na)))
     @test_throws ErrorException picongpu_layout(short)
     f = picongpu_ion_param_files(case; kind = "plasma", seed = 3)
     sp = f["speciesDefinition.param"]
@@ -114,7 +114,7 @@ end
     @test occursin("ChargeState<5u>", f["speciesInitialization.param"]) && occursin("seed::Value<3>", f["random.param"])
     @test occursin("mCT::Int<16, 16, 1>", f["particle.param"]) && occursin("MIN_WEIGHTING = 1.0e-20", f["particle.param"])
     # the section in lab x
-    s0 = Float64(case["dopant"]["section"][1]) - d.xa
+    s0 = Float64(case.dopant.section.start) - d.xa
     @test occursin("S0 = $(PIConGPUDeck.cfloat(s0));", f["density.param"])
     nd = picongpu_ion_param_files(case; kind = "plasma-nodopant", seed = 1)
     @test occursin("using VectorAllSpecies = MakeSeq_t<PIC_e>;", nd["speciesDefinition.param"]) && !occursin("ChargeState", nd["speciesInitialization.param"])
@@ -123,13 +123,13 @@ end
     @test occursin("--periodic 0 0", args) && occursin("--fieldAbsorber pml", args)
     # an open case's Huygens surface does not wrap around the transverse axis
     @test !occursin("MakePeriodicTransversalHuygensSurfaceContiguous", f["incidentField.param"])
-    @test occursin("MakePeriodicTransversalHuygensSurfaceContiguous", picongpu_param_files(TOML.parsefile(joinpath(@__DIR__, "..", "cases", "lwfa-2d.toml")))["incidentField.param"])
+    @test occursin("MakePeriodicTransversalHuygensSurfaceContiguous", picongpu_param_files(read_case(joinpath(@__DIR__, "..", "cases", "lwfa-2d.toml")))["incidentField.param"])
 end
 
 @testset "T-1124 the window shifts the comparison reads every code's particles against are ParticleMesh's: window_shifts at every step of the case [A5, WP-081]" begin
-    case = TOML.parsefile(ION_CASE_FILE)
+    case = read_case(ION_CASE_FILE)
     d = ion_derived(case)
-    c = WindowClock(Float64(case["window"]["start"]), d.dt, d.dx)
+    c = WindowClock(Float64(case.window.start), d.dt, d.dx)
     @test all(k -> pm_window_shifts(case, k) == window_shifts(c, k), 0:d.steps)
     @test pm_window_shifts(case, 0) == 0 && pm_window_shifts(case, d.steps) > 0
 end
@@ -171,15 +171,15 @@ end
 end
 
 @testset "T-1127 the 3D case: ParticleMesh's problem in 3D, Smilei's 3D namelist, and PIConGPU's 2D deck made 3D: DIM3, the 3D step, Δz, the third lattice counts, the dopant's rows along z, one device and open along z [A5, WP-082]" begin
-    case = TOML.parsefile(joinpath(@__DIR__, "..", "cases", "ionization-3d.toml"))
+    case = read_case(joinpath(@__DIR__, "..", "cases", "ionization-3d.toml"))
     d = ion_derived(case)
-    @test d.N == 3 && d.dt == Float64(case["time"]["courant"]) / sqrt(1 / d.dx^2 + 1 / d.dy^2 + 1 / d.dz^2)
+    @test d.N == 3 && d.dt == Float64(case.time.courant) / sqrt(1 / d.dx^2 + 1 / d.dy^2 + 1 / d.dz^2)
     prob = pm_ion_problem(case)
     @test prob.cells == (448, 128, 128) && prob.nsteps == d.steps && prob.boundaries == (:window, :open, :open)
     @test prob.ionization.rows == ((d.yc - d.rows, d.yc + d.rows), (d.zc - d.rows_z, d.zc + d.rows_z)) && prob.ionization.capacity == 16_000_000
     nl = smilei_ion_namelist(case)
     @test occursin("geometry = \"3Dcartesian\"", nl) && occursin("regular_number = [4, 4, 4]", nl) && occursin("number_of_patches = [32, 4, 4]", nl)
-    u = reference_units(Float64(case["lambda0_um"]) * 1e-6)
+    u = reference_units(Float64(case.laser.wavelength))
     f = picongpu_ion_param_files(case; kind = "plasma", seed = 1)
     @test occursin("#define SIMDIM DIM3", f["dimension.param"])
     @test occursin("DELTA_T_SI = $(PIConGPUDeck.cfloat(d.dt * u.time));", f["simulation.param"])
@@ -188,7 +188,7 @@ end
     @test occursin("QuietParam_N\n", f["particle.param"]) && occursin("mCT::Int<4, 4, 4>", f["particle.param"])
     @test occursin("AXIS_Z = 64.0;", f["density.param"]) && occursin("rz <= -HALF_ROWS || rz >= HALF_ROWS", f["density.param"])
     # the 2D case's deck is untouched by the 3D edits
-    f2 = picongpu_ion_param_files(TOML.parsefile(ION_CASE_FILE); kind = "plasma", seed = 1)
+    f2 = picongpu_ion_param_files(read_case(ION_CASE_FILE); kind = "plasma", seed = 1)
     @test occursin("DIM2", f2["dimension.param"]) && !occursin("AXIS_Z", f2["density.param"])
     # vacuum and without the dopant: 3D, and nothing of the dopant to edit
     @test occursin("DIM3", picongpu_ion_param_files(case; kind = "vacuum", seed = 1)["dimension.param"])
@@ -198,7 +198,7 @@ end
     @test occursin("-d 1 2 1 ", args) && occursin("-g 128 1104 128 ", args) && occursin("--periodic 0 0 0 ", args)
     @test occursin("--openPMD.infix _%06T ", args) && !occursin("infix NULL", args)
     # a run at another code's launched peak field exists where the case holds that code's measured ratio
-    c2d = TOML.parsefile(ION_CASE_FILE)
+    c2d = read_case(ION_CASE_FILE)
     @test ion_kind_available(case, "plasma-rates-smilei-a0") && ion_kind_available(case, "plasma-rates-picongpu-a0")
     @test !ion_kind_available(c2d, "plasma-rates-smilei-a0") && ion_kind_available(c2d, "plasma-rates-picongpu-a0") && ion_kind_available(c2d, "plasma")
     # the reader finds the 2D deck's one file and the 3D deck's one file per output, in order of iteration
@@ -214,7 +214,7 @@ end
     end
     # the comparison pairs the codes' outputs by step, so a code that lacks some (an unreadable PIConGPU output) is
     # compared at the steps both have
-    c2 = TOML.parsefile(ION_CASE_FILE)
+    c2 = read_case(ION_CASE_FILE)
     d2 = ion_derived(c2)
     lineout(st, scale) = (m0 = pm_window_shifts(c2, st);
                           Dict{String,Any}("step" => st, "t" => st * d2.dt, "m0" => m0, "Ey_axis" => [scale * sin(0.3 * (j + m0)) for j in 0:(d2.nx + 20)]))
@@ -224,7 +224,7 @@ end
     r = ion_lineout_distances(S, c2)["vacuum Ey pm / picongpu"]
     @test r["t"] == [st * d2.dt for st in steps[6:end] if st * d2.dt >= 50]
     @test all(x -> isapprox(x, 0.01 / 1.01; rtol = 1e-12), r["relrms"])
-    @test picongpu_ion_arguments(TOML.parsefile(ION_CASE_FILE), p) == picongpu_arguments(p)
+    @test picongpu_ion_arguments(read_case(ION_CASE_FILE), p) == picongpu_arguments(p)
     # the 3D case holds both codes' measured field ratios, so prepare writes both runs at another code's peak field
     root = prepare_ion(joinpath(@__DIR__, "..", "cases", "ionization-3d.toml"), "t1127-$(getpid())"; codes = ("pm", "picongpu"), seeds = 1:1)
     try

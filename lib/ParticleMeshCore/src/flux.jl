@@ -1,4 +1,6 @@
-# Charge-conserving flux deposition (Esirkepov's scheme) for N = 1; N = 2 is in flux2d.jl.
+# Charge-conserving flux deposition (Esirkepov's scheme) over N = 1, 2, 3: the per-axis weights, the
+# position before the step, a particle's stencil per component, the atomic Fast() path and the
+# one public method. The Reference() path is in flux_reference.jl.
 
 """
     flux_reach(shape, stagger) -> (lo, hi)
@@ -131,136 +133,453 @@ end
 end
 
 """
-    flux_stencil(s, i, shape, stagger, n, sx, quantity_y, quantity_z) -> (lo, jx, jy, jz)
+    flux_guard_width(shape, stagger::NTuple{N,Stagger}) -> NTuple{N,Int}
 
-The device-level flux of particle `i`: its contributions to the nodes `cell + lo + k - 1`,
-`k = 1:M`, of Jx, Jy and Jz, with `M` fixed by the shape and stagger (`flux_reach`). The frame
-is the particle's current cell; its old cell, from `s.extras.old_cell`, is at most one cell
-away, periodically on `n` cells. With `W_old`, `W_new` the shape weights at the old and new
-position on that node range and `sx = Δx/Δt`:
-
-    jx[k] = -(q·w·sx) · Σ_{m ≤ k} (W_new[m] - W_old[m])
-    jy[k] = quantity_y(s, i) · (W_old[k] + W_new[k]) / 2,   jz likewise.
-
-The prefix sum runs in increasing `k`, so the contributions of a particle are the same bits in
-both modes.
+The guard cells `deposit_flux!` needs on each side, per axis: `flux_guard_width(shape, stagger[d])`.
+The grid's one guard width must be at least the largest of them.
 """
-@inline function flux_stencil(s, i, shape::Shape, stagger::Stagger, n::Int32, sx, quantity_y, quantity_z)
-    @inbounds lo, Wo, Wn = flux_axis_weights(shape, stagger, s.cell[1][i], s.offset[1][i], s.extras.old_cell[i],
-                                             s.extras.old_offset[i], n)
-    S = prefix_sums(map(-, Wn, Wo))
-    qws = s.q * s.w[i] * sx
-    jx = map(x -> -qws * x, S)
-    avg = map((a, b) -> (a + b) / 2, Wo, Wn)
-    qy = quantity_y(s, i)
-    qz = quantity_z(s, i)
-    return (lo, jx, map(a -> qy * a, avg), map(a -> qz * a, avg))
+flux_guard_width(shape::Shape, st::NTuple{N,Stagger}) where {N} = map(s -> flux_guard_width(shape, s), st)
+
+# The position before the step.
+
+"""
+    flux_extras(T, N)
+
+The species extras `deposit_flux!` reads the position before the step from, as a module declares
+them (`Species(...; extras = merge(flux_extras(T, N), more))`): one cell and one offset per axis,
+named the same at every `N`, `old_cell_d = Int32` and `old_offset_d = T` for `d = 1:N`, the cells
+first (`(old_cell_1 = Int32, old_cell_2 = Int32, old_offset_1 = T, old_offset_2 = T)` at `N = 2`).
+A module writes them through [`store_old_position!`](@ref) and reads them through
+[`old_cells`](@ref), [`old_offsets`](@ref) or `old_position`, so the names are in this file only.
+The `Int32` and `T` extras reuse the sort's core permutation buffers, so they add no scratch.
+"""
+function flux_extras(::Type{T}, N::Integer) where {T}
+    1 <= N <= 3 || throw(ArgumentError("deposit_flux! is implemented for N = 1, 2 and 3, not N = $N"))
+    return NamedTuple{flux_extra_names(Val(Int(N)))}((ntuple(_ -> Int32, N)..., ntuple(_ -> T, N)...))
 end
 
-@kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, stagger, n::Int32, g::Int32, sx, quantity_y, quantity_z)
+# The names of `flux_extras` at `N` axes.
+flux_extra_names(::Val{1}) = (:old_cell_1, :old_offset_1)
+flux_extra_names(::Val{2}) = (:old_cell_1, :old_cell_2, :old_offset_1, :old_offset_2)
+flux_extra_names(::Val{3}) = (:old_cell_1, :old_cell_2, :old_cell_3, :old_offset_1, :old_offset_2, :old_offset_3)
+
+"""
+    old_cells(species) -> NTuple{N}, old_offsets(species) -> NTuple{N}
+
+The arrays of the position before the step, one per axis: the extras of [`flux_extras`](@ref).
+Callable on the host and in a kernel.
+"""
+@inline old_cells(s::Species{N}) where {N} = old_cells(s.extras, Val(N))
+@inline old_cells(x::NamedTuple, ::Val{1}) = (x.old_cell_1,)
+@inline old_cells(x::NamedTuple, ::Val{2}) = (x.old_cell_1, x.old_cell_2)
+@inline old_cells(x::NamedTuple, ::Val{3}) = (x.old_cell_1, x.old_cell_2, x.old_cell_3)
+@inline old_offsets(s::Species{N}) where {N} = old_offsets(s.extras, Val(N))
+@inline old_offsets(x::NamedTuple, ::Val{1}) = (x.old_offset_1,)
+@inline old_offsets(x::NamedTuple, ::Val{2}) = (x.old_offset_1, x.old_offset_2)
+@inline old_offsets(x::NamedTuple, ::Val{3}) = (x.old_offset_1, x.old_offset_2, x.old_offset_3)
+@doc (@doc old_cells) old_offsets
+
+has_flux_extras(s::Species{N}) where {N} = all(k -> haskey(s.extras, k), flux_extra_names(Val(N)))
+
+"The position of particle `i` before the step, `(cell, offset)`, each one value per axis. Device-callable."
+@inline old_position(s::Species, i) = (map(a -> @inbounds(a[i]), old_cells(s)), map(a -> @inbounds(a[i]), old_offsets(s)))
+
+"""
+    store_old_position!(species, i, cell::NTuple{N,Int32}, offset::NTuple{N})
+
+Store `(cell, offset)` as particle `i`'s position before the step, where `deposit_flux!` reads it.
+Device-callable: a module's push calls it per particle before it moves the particle.
+"""
+@inline function store_old_position!(s::Species{N}, i, c::NTuple{N,Int32}, δ::NTuple{N,Any}) where {N}
+    map((a, v) -> (@inbounds a[i] = v; nothing), old_cells(s), c)
+    map((a, v) -> (@inbounds a[i] = v; nothing), old_offsets(s), δ)
+    return nothing
+end
+
+# The frame of a stencil.
+
+"""
+    CellFrame(), ParticleFrame(), BinFrame(bins)
+
+The node range of a particle's flux stencil per axis. `CellFrame()`: the `M` nodes of `flux_reach`
+around the particle's current cell (6 at order 2 on nodes), the same for every particle of a cell.
+`BinFrame(bins)`: the `M` nodes of `flux_bin_reach` around the particle's bin (`NodeBins` or
+`CellBins`), the same for every particle of a bin, which the `Reference()` patch needs; with
+`CellBins()` it is `CellFrame()`, the same bits, and with `NodeBins` of the flux's shape and ρ's
+stagger 5 nodes per axis at order 2 on nodes where the cell's frame has 6. `ParticleFrame()`: the
+`P + 2` nodes of the union of the particle's old and new stencil (`flux_axis_frame`, 4 at order 2),
+which `Fast()` adds in.
+
+Along its own axis a component of the current has one node fewer than the frame: the prefix sum of
+the weight changes on the last node is the sum of all of them, zero up to roundoff, and has no
+node of its own, as in PIConGPU, WarpX and Smilei. The one exception is the cell's or bin's frame
+at `N = 2`, which keeps that closing column (`closing`): the recorded bits of the 2D `Reference()`
+runs hold its roundoff, and leaving it out changes them (A4).
+"""
+struct CellFrame end
+struct ParticleFrame end
+struct BinFrame{B}
+    bins::B
+end
+@doc (@doc CellFrame) ParticleFrame
+@doc (@doc CellFrame) BinFrame
+
+"Whether a component keeps the closing column of its own axis in `frame` at `N` axes, as a static value."
+@inline closing(::ParticleFrame, ::Val{N}) where {N} = Val(false)
+@inline closing(::Union{CellFrame,BinFrame}, ::Val{N}) where {N} = Val(N == 2)
+
+@inline axis_frame(::CellFrame, shape, stagger, c, δ, c0, δ0, n, d) = flux_axis_weights(shape, stagger, c, δ, c0, δ0, n)
+@inline axis_frame(::ParticleFrame, shape, stagger, c, δ, c0, δ0, n, d) = flux_axis_frame(shape, stagger, c, δ, c0, δ0, n)
+@inline function axis_frame(fr::BinFrame, shape, stagger, c, δ, c0, δ0, n, d)
+    lo, _ = flux_bin_reach(fr.bins, shape, stagger, d)
+    h = bin_shift(fr.bins, d, δ)                                    # the bin is the cell c + h
+    return (lo, flux_axis_weights_at(shape, stagger, c, δ, c0, δ0, n, h + lo, flux_bin_width(fr.bins, shape, stagger, d))...)
+end
+
+"""
+    flux_axes(frame, shape, stagger::NTuple{N}, c, δ, c0, δ0, n) -> NTuple{N}
+
+Every axis of a particle's flux stencil in `frame`: per axis `(lo, Wo, Wn)`, the frame's first
+node relative to the current cell and the old and new 1D shape weights on the frame's nodes
+(`axis_frame`). The current position is `(c, δ)`, the old one `(c0, δ0)`, at most one cell away
+per axis, periodically on `n`. Each axis is written out: the staggers are a tuple of distinct
+types, which an index by a closure's argument would not infer.
+"""
+@inline flux_axes(fr, shape, st::NTuple{1,Stagger}, c, δ, c0, δ0, n) =
+    (axis_frame(fr, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1], 1),)
+@inline flux_axes(fr, shape, st::NTuple{2,Stagger}, c, δ, c0, δ0, n) =
+    (axis_frame(fr, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1], 1), axis_frame(fr, shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2], 2))
+@inline flux_axes(fr, shape, st::NTuple{3,Stagger}, c, δ, c0, δ0, n) =
+    (axis_frame(fr, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1], 1), axis_frame(fr, shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2], 2),
+     axis_frame(fr, shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3], 3))
+
+"The flux stencil's axes of particle `i` of a species in `frame` (`flux_axes` at its current and old position)."
+@inline function particle_axes(frame, s::Species{N}, i, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}) where {N}
+    c0, δ0 = old_position(s, i)
+    return flux_axes(frame, shape, st, particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N)), c0, δ0, n)
+end
+
+# The components.
+
+"""
+    Along{C}(), Across()
+
+The two kinds of component of the current at `N` resolved axes (`flux_kind(Val(C), Val(N))` for
+component `C` of 3). `Along{C}()`, `C ≤ N`, runs along the resolved axis `C` and is Esirkepov's:
+with `S0_d`, `S1_d` the old and new 1D shape weights of axis `d` on the frame's nodes,
+`ΔS_d = S1_d - S0_d`, `A_d = (S0_d + S1_d)/2` and `P_C` the prefix sums of `ΔS_C` in increasing
+node order, its value on the node `(m_C; the others)` is `(-(q·w·sx_C)·P_C[m_C])` times the weight
+across the other axes: 1 at `N = 1`, `A_o` at `N = 2`, and `A_a·A_b + ΔS_a·(ΔS_b/12)` at `N = 3`
+(`a < b`), which expands to Esirkepov's `S0_a·S0_b + (ΔS_a·S0_b + S0_a·ΔS_b)/2 + ΔS_a·ΔS_b/3`.
+`Across()`, `C > N`, is out of the resolved space and carries the module's quantity `Q(species, i)`
+(`q·w·u/γ` for a current): `Q·A_1` at `N = 1` and `(Q·A_1)·A_2 + ((Q·ΔS_1)/12)·ΔS_2` at `N = 2`,
+Esirkepov's out-of-plane weight, which is not the average of the old and new products.
+
+Each axis' factor is scaled once and every value is one expression of them (`flux_values`), the
+same in every frame and in every launch that forms it, so a particle's value on a node is the
+same bits wherever it is formed (T-840, T-944, T-1312).
+"""
+struct Along{C} end
+struct Across end
+@doc (@doc Along) Across
+@inline flux_kind(::Val{C}, ::Val{N}) where {C,N} = C <= N ? Along{C}() : Across()
+
+"An unset keyword: `deposit_flux!` takes no quantity for a component along a resolved axis."
+struct NoQuantity end
+
+# The two axes other than `C` at N = 3, in increasing order.
+@inline transverse_axes(::Val{1}) = (2, 3)
+@inline transverse_axes(::Val{2}) = (1, 3)
+@inline transverse_axes(::Val{3}) = (1, 2)
+
+@inline averages(Wo, Wn) = map((a, b) -> (a + b) / 2, Wo, Wn)
+@inline changes(Wo, Wn) = map(-, Wn, Wo)
+
+# The prefix sums of a component along its own axis: all of them, or without the closing one.
+@inline own_prefix(::Val{true}, D) = prefix_sums(D)
+@inline own_prefix(::Val{false}, D) = Base.front(prefix_sums(D))
+
+"""
+    flux_parts(kind, s, i, axes, sx, quantity, closing) -> Tuple of tuples
+
+The per-axis factors that component `kind` (`Along{C}()` or `Across()`) of particle `i`'s flux is
+made of, from the `axes` of its stencil (`flux_axes`), each scaled once: for `Along{C}()` the
+scaled prefix sums `p = -(q·w·sx_C)·P_C` (with the closing column or without it, `closing`),
+followed by nothing at `N = 1`, `A_o` at `N = 2` and `A_a`, `A_b`, `ΔS_a`, `ΔS_b/12` at `N = 3`;
+for `Across()` `Q·A_1` at `N = 1` and `Q·A_1`, `A_2`, `(Q·ΔS_1)/12`, `ΔS_2` at `N = 2`, with
+`Q = quantity(s, i)`.
+"""
+@inline function flux_parts(::Along{C}, s, i, ax::NTuple{N,Any}, sx, quantity, closing::Val) where {C,N}
+    _, Wo, Wn = ax[C]
+    @inbounds k = -(s.q * s.w[i] * sx[C])
+    p = map(x -> k * x, own_prefix(closing, changes(Wo, Wn)))
+    return (p, transverse_parts(Val(C), ax)...)
+end
+@inline transverse_parts(::Val, ax::NTuple{1,Any}) = ()
+@inline function transverse_parts(::Val{C}, ax::NTuple{2,Any}) where {C}
+    _, Wo, Wn = ax[3 - C]
+    return (averages(Wo, Wn),)
+end
+@inline function transverse_parts(vC::Val, ax::NTuple{3,Any})
+    a, b = transverse_axes(vC)
+    _, Woa, Wna = ax[a]
+    _, Wob, Wnb = ax[b]
+    return (averages(Woa, Wna), averages(Wob, Wnb), changes(Woa, Wna), map((x, y) -> (x - y) / 12, Wnb, Wob))
+end
+@inline function flux_parts(::Across, s, i, ax::NTuple{1,Any}, sx, quantity, closing::Val)
+    _, Wo, Wn = ax[1]
+    Q = quantity(s, i)
+    return (map(x -> Q * x, averages(Wo, Wn)),)
+end
+@inline function flux_parts(::Across, s, i, ax::NTuple{2,Any}, sx, quantity, closing::Val)
+    (_, Wo1, Wn1), (_, Wo2, Wn2) = ax
+    Q = quantity(s, i)
+    return (map(x -> Q * x, averages(Wo1, Wn1)), averages(Wo2, Wn2), map(x -> Q * x / 12, changes(Wo1, Wn1)), changes(Wo2, Wn2))
+end
+
+# The node counts per axis of a component, from the lengths of its parts.
+value_dims(::Type{Along{C}}, lens::NTuple{1,Int}) where {C} = lens
+value_dims(::Type{Along{C}}, lens::NTuple{2,Int}) where {C} = C == 1 ? (lens[1], lens[2]) : (lens[2], lens[1])
+function value_dims(::Type{Along{C}}, lens::NTuple{5,Int}) where {C}
+    a, b = transverse_axes(Val(C))
+    return ntuple(d -> d == C ? lens[1] : d == a ? lens[2] : lens[3], 3)
+end
+value_dims(::Type{Across}, lens::NTuple{1,Int}) = lens
+value_dims(::Type{Across}, lens::NTuple{4,Int}) = (lens[1], lens[2])
+
+# The expression of a component's value on node `m` of its frame, from its parts by name. A product
+# across two axes is formed once per pair of nodes (`shared`, the statements that define them).
+value_expr(::Type{<:Along}, lens::NTuple{1,Int}, m, shared) = :(parts[1][$(m[1])])
+value_expr(::Type{Along{C}}, lens::NTuple{2,Int}, m, shared) where {C} =
+    C == 1 ? :(parts[1][$(m[1])] * parts[2][$(m[2])]) : :(parts[2][$(m[1])] * parts[1][$(m[2])])    # the factors in axis order
+function value_expr(::Type{Along{C}}, lens::NTuple{5,Int}, m, shared) where {C}
+    a, b = transverse_axes(Val(C))
+    t = Symbol(:t_, m[a], :_, m[b])
+    any(p -> first(p) === t, shared) ||
+        push!(shared, t => :($t = parts[2][$(m[a])] * parts[3][$(m[b])] + parts[4][$(m[a])] * parts[5][$(m[b])]))
+    return :(parts[1][$(m[C])] * $t)
+end
+value_expr(::Type{Across}, lens::NTuple{1,Int}, m, shared) = :(parts[1][$(m[1])])
+value_expr(::Type{Across}, lens::NTuple{4,Int}, m, shared) =
+    :(parts[1][$(m[1])] * parts[2][$(m[2])] + parts[3][$(m[1])] * parts[4][$(m[2])])
+
+function values_code(kind, parts, K0, Ks)
+    lens = map(fieldcount, Tuple(parts.parameters))
+    ci = CartesianIndices(value_dims(kind, lens))
+    shared = Pair{Symbol,Expr}[]
+    entries = [value_expr(kind, lens, Tuple(ci[l]), shared) for l in (K0 + 1):(Ks === nothing ? length(ci) : K0 + Ks)]
+    return quote
+        $(Expr(:meta, :inline))
+        @inbounds begin
+            $(map(last, shared)...)
+            ($(entries...),)
+        end
+    end
+end
+
+"""
+    flux_values(kind, parts) -> NTuple
+    flux_values(kind, parts, Val(K0), Val(Ks)) -> NTuple{Ks}
+
+The values of component `kind` from its `flux_parts`, column-major over the component's nodes
+(`flux_dims`, axis 1 fastest): all of them, or the values `K0 + 1 : K0 + Ks`. Straight-line code,
+one expression per value (`Along`, `Across`), with every product across two axes formed once.
+"""
+@generated flux_values(kind::Union{Along,Across}, parts::Tuple) = values_code(kind, parts, 0, nothing)
+@generated flux_values(kind::Union{Along,Across}, parts::Tuple, ::Val{K0}, ::Val{Ks}) where {K0,Ks} = values_code(kind, parts, K0, Ks)
+
+"The node counts per axis of component `kind` with these `flux_parts`, a constant of their types."
+@generated flux_dims(kind::Union{Along,Across}, parts::Tuple) = :($(value_dims(kind, map(fieldcount, Tuple(parts.parameters)))))
+
+"""
+    flux_dims(Val(C), M::NTuple{N,Int}, closing::Bool) -> NTuple{N,Int}
+
+The node counts per axis of component `C` on a frame of `M` nodes per axis: `M`, and one fewer
+along the component's own axis unless the frame keeps the closing column (`closing`).
+"""
+flux_dims(::Val{C}, M::NTuple{N,Int}, closing::Bool) where {C,N} = ntuple(d -> M[d] - (d == C && !closing), N)
+
+"""
+    flux_stencil(s, i, shape, stagger::NTuple{N}, n::NTuple{N,Int32}, sx::NTuple{N}, quantities::NTuple{3},
+                 frame = CellFrame()) -> (lo, dims, (jx, jy, jz))
+
+The device-level flux of particle `i` in `frame`: its contributions to the nodes
+`cell .+ lo .+ m .- 1` of Jx, Jy and Jz, each a tuple listed column-major over the component's
+`dims[C]` nodes per axis (`m_d = 1:dims[C][d]`). `quantities[C]` is the module's quantity of a
+component out of the resolved space (`Across()`), unused for the others; `sx[d] = Δx_d/Δt`; the
+particle's old cell is at most one cell away per axis, periodically on `n`. On the nodes two frames
+share, a particle's contributions are the same bits in both (the wider frame's extra nodes before
+the particle's first have `ΔS = 0`, so its prefix sums there are exact zeros); the wider frame's
+other nodes hold zeros, and along a component's own axis the prefix sum of all `ΔS` (T-840).
+"""
+@inline function flux_stencil(s::Species{N}, i, shape::Shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, sx::NTuple{N,Any},
+                              quantities::NTuple{3,Any}, frame = CellFrame()) where {N}
+    ax = particle_axes(frame, s, i, shape, st, n)
+    cl = closing(frame, Val(N))
+    px = flux_parts(flux_kind(Val(1), Val(N)), s, i, ax, sx, quantities[1], cl)
+    py = flux_parts(flux_kind(Val(2), Val(N)), s, i, ax, sx, quantities[2], cl)
+    pz = flux_parts(flux_kind(Val(3), Val(N)), s, i, ax, sx, quantities[3], cl)
+    kx, ky, kz = flux_kind(Val(1), Val(N)), flux_kind(Val(2), Val(N)), flux_kind(Val(3), Val(N))
+    return (map(first, ax), (flux_dims(kx, px), flux_dims(ky, py), flux_dims(kz, pz)),
+            (flux_values(kx, px), flux_values(ky, py), flux_values(kz, pz)))
+end
+
+# The Fast() path: atomic adds, one work item per particle in its own frame.
+
+# `J[I...] += x`, atomic and relaxed (`:monotonic`): nothing reads `J` before the kernel ends, so
+# the adds need atomicity and no ordering, and Atomix's default sequentially consistent adds
+# stalled the kernel on memory barriers (Nsight Compute on an RTX 5090: 28 barrier stall cycles per
+# issued instruction, the top reason). A dense array (`Array` and the GPU device arrays) adds
+# through its element's pointer with UnsafeAtomics, the operation `Atomix.@atomic` itself ends in,
+# minus Atomix's `GC.@preserve` of the array: on the GPU that preserve puts the by-value device
+# array on the stack, and Enzyme moves such stack slots to device malloc in the reverse pass of
+# the kernel, once per work item and step (WP-050, #526; the device heap then runs out within a
+# few steps). The kernel's caller holds `J`, so no root is needed. Other arrays go through Atomix.
+@inline function atomic_add!(J::DenseArray{T,N}, x, I::NTuple{N,Int}) where {T,N}
+    UnsafeAtomics.modify!(pointer(J, dense_index(J, I)), +, convert(T, x), UnsafeAtomics.monotonic, UnsafeAtomics.device)
+    return nothing
+end
+Base.@propagate_inbounds atomic_add!(J, x, I::NTuple{N,Int}) where {N} = (Atomix.@atomic :monotonic J[I...] += x; nothing)
+
+@inline dense_index(J, I::NTuple{1,Int}) = I[1]
+@inline dense_index(J, I::NTuple{2,Int}) = I[1] + (I[2] - 1) * size(J, 1)
+@inline dense_index(J, I::NTuple{3,Int}) = I[1] + ((I[2] - 1) + (I[3] - 1) * size(J, 2)) * size(J, 1)
+
+# Atomic adds of the column-major block `v` of `D` nodes per axis at the field index `b`. The adds
+# are written out, not left to a loop, so that a reverse-mode AD of the kernel (Enzyme) keeps their
+# addresses in its fixed-size tape instead of allocating device memory per work item and step
+# (WP-050); the same adds in the same order.
+@generated function atomic_add_block!(J, v::NTuple{K,Any}, b::NTuple{N,Int}, ::Val{D}) where {K,N,D}
+    ci = CartesianIndices(D)
+    length(ci) == K || return :(throw(ArgumentError("a block of $K values on the nodes $D")))
+    adds = [:(atomic_add!(J, v[$k], ($((:(b[$d] + $(ci[k][d] - 1)) for d in 1:N)...),))) for k in 1:K]
+    return quote
+        $(Expr(:meta, :inline))
+        @inbounds begin
+            $(adds...)
+        end
+        return nothing
+    end
+end
+
+@inline function atomic_component!(J, vC::Val, s::Species{N}, i, ax, b, sx, quantity) where {N}
+    kind = flux_kind(vC, Val(N))
+    parts = flux_parts(kind, s, i, ax, sx, quantity, Val(false))
+    atomic_add_block!(J, flux_values(kind, parts), b, Val(flux_dims(kind, parts)))
+    return nothing
+end
+
+# One work item per particle, in the particle's frame: with W = P + 2 nodes per axis, W - 1 + 2W
+# adds at N = 1, 2(W - 1)W + W² at N = 2 (40 at order 2, against 108 in the cell's frame) and
+# 3(W - 1)W² at N = 3 (144 at order 2).
+@kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
-        lo, jx, jy, jz = flux_stencil(s, i, shape, stagger, n, sx, quantity_y, quantity_z)
-        base = s.cell[1][i] + lo + g
-        for k in 1:length(jx)
-            Atomix.@atomic Jx[base + Int32(k - 1)] += jx[k]
-            Atomix.@atomic Jy[base + Int32(k - 1)] += jy[k]
-            Atomix.@atomic Jz[base + Int32(k - 1)] += jz[k]
-        end
-    end
-end
-
-# One work item per node (guards included), as the Reference deposition: the bins (the cells, for
-# `CellBins()`) whose flux stencil reaches the node in increasing order, within a bin its particles
-# in slot order.
-@kernel function flux_sorted_kernel!(Jx, Jy, Jz, s, @Const(seg_start), @Const(seg_stop), shape, stagger, bins,
-                                     n::Int32, nb::Int32, g::Int32, lo::Int32, hi::Int32, sx, quantity_y, quantity_z)
-    a = Int32(@index(Global, Linear))
-    T = eltype(Jx)
-    j = a - g
-    ax, ay, az = zero(T), zero(T), zero(T)
-    @inbounds for b in max(Int32(1), j - hi):min(nb, j - lo)
-        for i in seg_start[b]:seg_stop[b]
-            l, jx, jy, jz = flux_stencil(s, i, shape, stagger, n, sx, quantity_y, quantity_z)
-            k = j - (b - bin_shift(bins, 1, s.offset[1][i])) - l       # the particle's cell, unwrapped from its bin
-            ax += pick(jx, k)
-            ay += pick(jy, k)
-            az += pick(jz, k)
-        end
-    end
-    @inbounds begin
-        Jx[a] += ax
-        Jy[a] += ay
-        Jz[a] += az
+        ax = particle_axes(ParticleFrame(), s, i, shape, st, n)
+        b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
+        atomic_component!(Jx, Val(1), s, i, ax, b, sx, quantities[1])
+        atomic_component!(Jy, Val(2), s, i, ax, b, sx, quantities[2])
+        atomic_component!(Jz, Val(3), s, i, ax, b, sx, quantities[3])
     end
 end
 
 """
-    deposit_flux!(mode, Jx, Jy, Jz, species, shape, stagger, grid, ws;
-                  dt, quantity_y, quantity_z, workgroupsize = nothing)
+    deposit_flux!(mode, Jx, Jy, Jz, species::Species{N}, shape, stagger, grid, ws;
+                  dt, quantity_y, quantity_z, workgroupsize = nothing, components = nothing, planes = nothing)
 
-Add the charge-conserving current of one step of every alive particle into `Jx`, `Jy`, `Jz`
-(fields with the layout and guards of ρ), from the position before the step, read from the
-species extras `old_cell::Int32` and `old_offset::T`, to the current one. With ρ deposited by
-`deposit!(mode, ρ, species, shape, stagger, grid, ws)` (the default quantity q·w) before and
-after the step, discrete continuity holds to roundoff on every node `j` (T-110):
+Add the charge-conserving current of one step of every alive particle (Esirkepov's scheme) into
+the three fields `Jx`, `Jy`, `Jz` (arrays with ρ's layout and guards), from the position before
+the step, read from the extras of [`flux_extras`](@ref)`(T, N)`, to the current one. One method
+for `N = 1`, 2 and 3. `stagger` is ρ's, one `Stagger` per axis (at `N = 1` the `Stagger` itself is
+taken too), and every shape weight of all three components is evaluated at it.
 
-    (ρ_new[j] - ρ_old[j]) / dt + (Jx[j] - Jx[j-1]) / Δx = 0.
+Layout: `J_d[j]` of a resolved axis `d ≤ N` is the face half a cell along axis `d` from ρ's node
+`j`, stored at ρ's index `j` (for ρ on nodes, `Jx` at `(Center(), Node(), …)` and cyclically; at
+`N = 1` with ρ at `Center()` it is `Node()` index `j + 1`). A component of an axis that is not
+resolved (`Jy`, `Jz` at `N = 1`, `Jz` at `N = 2`) sits on ρ's nodes and carries the module's
+`quantity_y(species, i)`, `quantity_z(species, i)` (isbits device callables, as `deposit!`'s
+quantity; `q·w·u/γ` for a current). A quantity is required for each such component and refused
+for a resolved one (`ArgumentError`). The per-particle weights are those of [`Along`](@ref) and
+[`Across`](@ref): along a resolved axis `-(q·w·Δx_d/dt)` times the prefix sum of the change of the
+shape weights of that axis, times the weight across the other resolved axes; out of the resolved
+space the quantity times Esirkepov's weight over the resolved axes (the average of the old and
+new weights at `N = 1`).
 
-Layout: `Jx[j]` is the face half a cell to the right of ρ's node `j`, stored at ρ's index `j`:
-for ρ at `Node()` (x = jΔx) it sits at (j + 1/2)Δx, which is `Center()` index `j`; for ρ at
-`Center()` (x = (j + 1/2)Δx) it sits at (j + 1)Δx, which is `Node()` index `j + 1`. The
-continuity equation above, which T-110 checks for every shape and stagger, pins this offset.
-`Jy[j]` and `Jz[j]` sit on ρ's nodes and are `quantity_y(species, i)` and
-`quantity_z(species, i)` (isbits device callables, as `deposit!`'s quantity; q·w·u_y/γ for a
-current) times the shape weights averaged over the old and the new position. Per particle, Jx
-is `-(q·w·Δx/dt)` times the prefix sum of the change of its shape weights over the nodes in
-increasing order (Esirkepov's formula, which in 1D reduces to that sum), so `Σ_j Jx[j] = Σ
-q·w·(displacement)/dt` and `Σ_j Jy[j] = Σ quantity_y` (densities per node, as `deposit!`).
-The flux is linear in the weights (A3) and a particle at rest deposits exactly zero Jx.
+With ρ from `deposit!` with the same shape and stagger before and after the step, discrete
+continuity `(ρ_new - ρ_old)/dt + Σ_{d ≤ N} (J_d[j] - J_d[j - e_d])/Δx_d = 0` holds at every node to
+roundoff (T-110, T-300, T-940); `Σ J_d = Σ q·w·Δ_d/dt` with `Δ_d` the displacement and the sum of an
+unresolved component is the sum of its quantity (T-112, T-301, T-309, T-941); a particle at rest
+deposits exactly zero along every resolved axis (T-115, T-308, T-941); the flux of fewer resolved
+axes is the flux of more with no move along the others (T-304, T-942). The flux is linear in the
+weights (A3), with exact `Dual` partials (T-114, T-305, T-948).
 
-Preconditions: every particle moved by less than one cell since the old position was stored
-(`|Δ| < Δx`), across a cell face and the periodic seam included; displacements of a cell or
-more are outside the contract and not detected. `n ≥ 3` cells, and at least
-`flux_guard_width(shape, stagger)` guard cells (checked). The guard convention is `deposit!`'s:
-the contributions that cross the seam land in the guards, and `fold_guards!` on each of the
-three fields moves them into the interior.
+Preconditions: every particle moved less than one cell per axis since the old position was
+stored, seams, edges and corners included (displacements of a cell or more are outside the
+contract and not detected); at least 3 cells per axis; at least
+`maximum(flux_guard_width(shape, stagger))` guard cells (checked). The guard convention is
+`deposit!`'s: the contributions that cross a seam land in the guards, and `fold_guards!` on each
+of the three fields moves them into the interior.
 
-`Reference()` needs `sort_by_cell!(species, grid, ws)` after the move (the segments are by the
-current bin, `ws.bins`: the cell for `CellBins()`, or `NodeBins`, which may take one more guard
-cell, checked; the extras follow the sort) and is bitwise deterministic: one work item per node
-adds the contributions of the bins whose stencil reaches it, in increasing bin order and
-within a bin in slot order, across reruns, thread counts and `workgroupsize` (T-113). `Fast()`
-needs no sort: it adds with atomics, and for element types without them sorts the species by
-cell itself and runs `Reference()` (`effective_mode`, #196); a caller that sorts anyway passes
+`Fast()` needs no sort: it adds with relaxed atomics, one work item per particle, in the
+particle's frame (`ParticleFrame()`), so it differs from `Reference()` per node by roundoff
+(T-113, T-302, T-944). For element types without atomics it sorts the species itself and runs
+`Reference()` (`effective_mode`, #196, T-345); a caller that sorts anyway passes
 `effective_mode(mode, T)`.
+
+`Reference()` needs `sort_by_cell!` after the move (the segments are by the current bin,
+`ws.bins`; the extras follow the sort) and a workspace built with `Workspace(species, grid; flux =
+(shape, stagger))`. It is one algorithm at every `N`, bitwise across reruns, thread counts, launch
+shapes, patch layouts and the split into launches (T-113, T-303, T-945, T-1312): one work item per
+bin sums the values of its particles' stencils in the bin's frame (`BinFrame`) in slot order, from
+zero, in registers, and writes them once into the bin's patch; one work item per node then adds
+the patches of the bins whose frame holds the node, in increasing column-major linear bin index,
+from zero, and adds the sum to the field. The patch holds all three components at `N ≤ 2` and one
+component at a time at `N = 3` (`flux_patch_groups`). What one launch of the per-bin kernel sums
+is a choice of cost only: `components` of the three per launch (1, 2 or 3; by default all that the
+patch holds at once, so 3 at `N ≤ 2` and 1 at `N = 3`, the only value there), or, with `planes`, one
+component per launch in groups of `planes` slabs of the frame's last axis (the default at `N = 3`,
+where it takes as many slabs as fit `FLUX_PATCH_BYTES`: a wide element type does not keep a whole
+component in registers). `Fast()` ignores both, except where it falls back to `Reference()`.
 """
-function deposit_flux!(mode, Jx::AbstractVector{T}, Jy::AbstractVector{T}, Jz::AbstractVector{T}, s::Species{1},
-                       shape::Shape, stagger::Stagger, grid::PeriodicGrid{1}, ws::Workspace;
-                       dt, quantity_y, quantity_z, workgroupsize = nothing) where {T}
-    haskey(s.extras, :old_cell) && haskey(s.extras, :old_offset) ||
-        throw(ArgumentError("deposit_flux! reads the old position from the extras old_cell and old_offset"))
-    guards(grid) >= flux_guard_width(shape, stagger) ||
-        throw(ArgumentError("deposit_flux! needs $(flux_guard_width(shape, stagger)) guard cells for this shape and stagger, the grid has $(guards(grid))"))
-    ncells(grid) >= 3 || throw(ArgumentError("deposit_flux! needs at least 3 cells"))
-    sx = cellsize(grid) / dt
+function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, s::Species{N}, shape::Shape,
+                       stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Workspace;
+                       dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing, components = nothing,
+                       planes = nothing) where {T,N}
+    st = flux_staggers(stagger, Val(N))
+    quantities = flux_quantities(Val(N), quantity_y, quantity_z)
+    has_flux_extras(s) ||
+        throw(ArgumentError("deposit_flux! at N = $N reads the old position from the extras of flux_extras(T, $N): $(flux_extra_names(Val(N)))"))
+    gw = maximum(flux_guard_width(shape, st))
+    guards(grid) >= gw ||
+        throw(ArgumentError("deposit_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))
+    all(>=(3), grid.n) || throw(ArgumentError("deposit_flux! needs at least 3 cells per axis"))
+    check_launch_split(Val(N), components, planes)
+    sx = map(h -> h / dt, grid.dx)
     fallback_sort!(mode, T, s, grid, ws, workgroupsize)
-    _deposit_flux!(effective_mode(mode, T), Jx, Jy, Jz, s, shape, stagger, grid, ws, sx, quantity_y, quantity_z, workgroupsize)
-end
-
-function _deposit_flux!(::Fast, Jx, Jy, Jz, s, shape, stagger, grid, ws, sx, qy, qz, workgroupsize)
-    launcher(flux_atomic_kernel!, get_backend(s), workgroupsize)(Jx, Jy, Jz, s, shape, stagger, Int32(ncells(grid)),
-                                                                Int32(guards(grid)), sx, qy, qz; ndrange = capacity(s))
+    _deposit_flux!(effective_mode(mode, T), (Jx, Jy, Jz), s, shape, st, grid, ws, sx, quantities, workgroupsize, components, planes)
     return Jx, Jy, Jz
 end
 
-function _deposit_flux!(::Reference, Jx, Jy, Jz, s, shape, stagger, grid, ws, sx, qy, qz, workgroupsize)
-    check_workspace(ws, s, grid)
-    lo, hi = flux_bin_reach(ws.bins, shape, stagger, 1)
-    check_bin_guards(grid, guard_reach(ws.bins, ((lo, hi),)))
-    launcher(flux_sorted_kernel!, get_backend(s), workgroupsize)(Jx, Jy, Jz, s, ws.seg_start, ws.seg_stop, shape, stagger, ws.bins,
-                                                                Int32(ncells(grid)), Int32(nbins(ws.bins, ncells(grid))),
-                                                                Int32(guards(grid)), lo, hi, sx, qy, qz;
-                                                                ndrange = length(Jx))
-    return Jx, Jy, Jz
+"ρ's stagger per axis, as `deposit_flux!` takes it: one `Stagger` per axis, or the `Stagger` itself at N = 1."
+flux_staggers(st::NTuple{N,Stagger}, ::Val{N}) where {N} = st
+flux_staggers(st::Stagger, ::Val{1}) = (st,)
+flux_staggers(st, ::Val{N}) where {N} = throw(ArgumentError("the flux at N = $N takes ρ's stagger, one Stagger per axis, got $st"))
+
+# The quantity per component: none along a resolved axis, the module's for the others.
+function flux_quantities(::Val{N}, quantity_y, quantity_z) where {N}
+    q = (NoQuantity(), quantity_y, quantity_z)
+    names = ("", "quantity_y", "quantity_z")
+    for C in 2:3
+        C <= N && !(q[C] isa NoQuantity) &&
+            throw(ArgumentError("deposit_flux! at N = $N takes no $(names[C]): J$("xyz"[C]) is along a resolved axis, from Esirkepov's decomposition"))
+        C > N && q[C] isa NoQuantity &&
+            throw(ArgumentError("deposit_flux! at N = $N needs $(names[C]): J$("xyz"[C]) is out of the resolved space and carries a quantity of the module"))
+    end
+    return q
+end
+
+function _deposit_flux!(::Fast, J, s::Species{N}, shape, st, grid, ws, sx, quantities, workgroupsize, components, planes) where {N}
+    launcher(flux_atomic_kernel!, get_backend(s), workgroupsize)(J..., s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities;
+                                                                ndrange = capacity(s))
+    return J
 end

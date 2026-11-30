@@ -2,12 +2,13 @@
 # (`scripts/optim/trapped2d_case.jl`: antenna, moving window, PMLs, field ionization,
 # CompensatedGather, Reference mode), on a GPU, checked against ForwardDiff by the chain rule.
 #
-#     PM_BACKEND=cuda PM_CUDA_HEAP=<bytes> PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl \
+#     PM_BACKEND=cuda PM_CUDA_HEAP=<bytes> \
 #       JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped.jl <command> [key=value ...]
 #
 # The module's test environment carries Enzyme, CUDA and CUDACore; the repository's root project is
-# stacked behind it for `ParticleMesh` (both resolve through the root manifest). Keys: ppl=32
+# stacked behind it for `ParticleMesh`, and lib/Wakefields for the case's ionization level (both
+# resolve through the root manifest). Keys: ppl=32
 # ny=2 (Δx = λ₀/ppl, Δy = π/(4·ny)), a0E=1.9 (the energy budget's a₀ at the base pulse), the point
 # `theta=duration,waist,focus,density` (default the base point), seed=7.
 #
@@ -78,7 +79,7 @@ reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
 
 "The case's start at the four free parameters `θ` (their element type), on this script's backend."
 make_start(θ; ppl = PPL, ny = NY, extend = 0, energy = budget(A0E)) =
-    start_of(trapped_problem(trapped_point(θ)...; energy = F(energy), ppl, ny, float = F, extend);
+    start_of(trapped_problem(trapped_point(θ)...; energy = F(energy), ppl, ny, float = F, extend, law = "adk");     # WP-078 to WP-088's law
              ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
 "Duals of the four free parameters with `N` partials, θ_j's tangent the unit vector `j + offset`."
 dual_theta(θ, N, offset) = [ForwardDiff.Dual{TrapTag}(F(θ[j]), ntuple(i -> F(i == j + offset), N)...) for j in eachindex(θ)]
@@ -152,12 +153,12 @@ function write_run(name, result)
     commit = try readchomp(`git -C $REPO rev-parse HEAD`) catch; "unknown" end
     dirty = try !isempty(readchomp(`git -C $REPO status --porcelain --untracked-files=no`)) catch; missing end
     hashfile(f) = bytes2hex(open(sha256, f))
-    inputs = [@__FILE__, joinpath(@__DIR__, "common.jl"), joinpath(@__DIR__, "contract.jl"), joinpath(@__DIR__, "active_reduce.jl"), joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"),
+    inputs = [@__FILE__, joinpath(@__DIR__, "common.jl"), joinpath(@__DIR__, "contract.jl"), joinpath(@__DIR__, "ka_reverse_rule.jl"), joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"),
               joinpath(REPO, "scripts", "optim", "born2d_case.jl"), joinpath(REPO, "Manifest.toml")]
     open(io -> TOML.print(io, Dict(
         "commit" => commit, "dirty" => string(dirty), "julia" => string(VERSION), "threads" => Threads.nthreads(),
         "cpu" => Sys.cpu_info()[1].model, "args" => ARGS, "backend" => string(backend()),
-        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "patches" => get(ENV, "PM_ENZYME_PATCH", ""),
+        "gpu" => ON_GPU ? CUDACore.name(CUDACore.device()) : "none", "ka_reverse_rule" => ka_rule_manifest(),
         "cuda_heap" => get(ENV, "PM_CUDA_HEAP", "default"), "work_package" => opt("wp", "WP-078"),
         "versions" => Dict(string(m) => string(pkgversion(m)) for m in (Enzyme, ForwardDiff, KernelAbstractions)),
         "inputs" => Dict(relpath(f, REPO) => hashfile(f) for f in inputs if isfile(f)))), joinpath(out, "manifest.toml"), "w")
@@ -267,7 +268,7 @@ function main_steps()
         end
         push!(rows, row)
     end
-    println("  kernel arguments with dropped adjoints: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "n/a")
+    println("  kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
     write_run("steps", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "tmid" => tmid, "kmid" => kmid, "rise" => collect(rise), "fade" => collect(fade), "eltype" => "Float32",
                                            "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "seed" => SEED),
                             "primal_gap" => gap, "seconds" => Dict("primal_to_mid" => t_mid, "dual5_to_mid" => t_midd), "rows" => rows))
@@ -387,7 +388,7 @@ function main_grad()
         @printf("    dJ/d%-8s reverse %+.8e (start %+.3e, parameters %+.3e)  Dual{4} %+.8e  relative difference %.2e\n",
                 TCASE.names[TCASE.free[j]], g[j], r.g_state[j], r.g_params[j], gd[j], rel[j])
     end
-    println("  kernel arguments with dropped adjoints: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "n/a")
+    println("  kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
     write_run("grad", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "nsteps" => r.nsteps,
                                           "checkpoint_every" => C, "steps_per_call" => parse(Int, opt("inner", "0")) > 0 ? parse(Int, opt("inner", "0")) : C,
                                           "checkpoints" => r.checkpoints, "checkpoint_memory" => opt("ckpt", "host"), "objective" => objective,
@@ -653,7 +654,7 @@ function main_segcheck()
                          "arrays" => [Dict("path" => r[1], "relative" => r[2], "norm_chain" => r[3], "differing" => r[4]) for r in cmp[1:min(end, 20)]],
                          "params" => [Dict("path" => r[1], "relative" => r[2], "chain" => r[3], "one_call" => r[4]) for r in dprows[1:min(end, 20)]]))
     end
-    println("  kernel arguments with dropped adjoints: ", isdefined(Main, :ACTIVE_SEEN) ? sort!(collect(ACTIVE_SEEN)) : "n/a")
+    println("  kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
     write_run("segcheck", Dict("case" => Dict("ppl" => PPL, "ny" => NY, "a0E" => A0E, "theta" => THETA, "eltype" => "Float32", "s0" => s0, "ns" => ns,
                                               "seed" => SEED, "gather" => "CompensatedGather(k = 1)", "mode" => "Reference", "state_memory" => ckpt),
                                "seconds_chain" => t_chain, "rows" => rows))

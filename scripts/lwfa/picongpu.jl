@@ -97,18 +97,18 @@ window's back at lab x = c(t − start).
 """
 function picongpu_layout(case)
     d = derived(case)
-    g = case["grid"]
-    g["transverse"] in ("periodic", "open") || error("transverse = $(g["transverse"]): PIConGPU's deck is periodic or open")
+    g = case.grid
+    g.transverse in ("periodic", "open") || error("transverse = $(g.transverse): PIConGPU's deck is periodic or open")
     HUYGENS >= PIC_ABSORBER + 1 || error("the Huygens surface must clear the absorber")
     j0 = HUYGENS + 1
-    devices = Int(get(g, "picongpu_devices", PIC_DEVICES_DEFAULT))
+    devices = Int(get(case.codes, :picongpu_devices, PIC_DEVICES_DEFAULT))
     devices >= 2 || error("PIConGPU's moving window needs at least two local domains along y, got $devices")
     d.ny % PIC_SUPERCELL == 0 || error("the transverse cells ($(d.ny)) must be a multiple of the supercell $PIC_SUPERCELL")
     local_y = cld(cld(d.nx + j0, devices - 1), PIC_SUPERCELL) * PIC_SUPERCELL
     window = (devices - 1) * local_y
-    lag = round(Int, case["window"]["start"] / d.dx)          # c = 1: cells the light front travels before the window moves
+    lag = round(Int, case.window.start / d.dx)          # c = 1: cells the light front travels before the window moves
     start_cell = window + j0 - lag                           # the virtual photon's start, ceil(W(1 − movePoint))
-    0 <= start_cell <= window || error("window start $(case["window"]["start"]) does not fit a window of $window cells")
+    0 <= start_cell <= window || error("window start $(case.window.start) does not fit a window of $window cells")
     move_point = 1 - (start_cell - 0.5) / window             # ceil(W(1 − movePoint)) = start_cell, safe from rounding
     return (; j0, devices, local_y, window, cells = (d.ny, devices * local_y), lag, start_cell, move_point)
 end
@@ -135,12 +135,12 @@ The density in n_c that the generated functor returns for total cell j along y (
 slide counted), evaluated as PIConGPU evaluates it: at the cell centre, lab x = (j + ½ − j0)Δx.
 """
 function picongpu_density(case, j)
-    d, lay, P = derived(case), picongpu_layout(case), case["plasma"]
+    d, lay, P = derived(case), picongpu_layout(case), case.plasma
     x = ((j + 0.5) - lay.j0) * d.dx
-    s = (x - Float64(P["vacuum"])) / Float64(P["ramp"])
+    s = (x - Float64(P.vacuum)) / Float64(P.ramp)
     s = s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s)
     r = sin(0.5 * π * s)
-    return Float64(P["density"]) * r * r
+    return Float64(P.density) * r * r
 end
 
 """
@@ -153,24 +153,24 @@ case), the step, the laser's SI parameters, the energy histogram in keV, the lay
 function picongpu_parameters(case; plasma = true, precision = "Float64")
     precision in ("Float64", "Float32") || error("precision must be Float64 or Float32, got $precision")
     d, lay = derived(case), picongpu_layout(case)
-    L, P, D = case["laser"], case["plasma"], case["diagnostics"]
+    L, P, D = case.laser, case.plasma, case.diagnostics
     polarization_angle(case)
-    P["ramp"] > 0 || error("the density ramp must have a positive length")
-    u = reference_units(Float64(case["lambda0_um"]) * 1e-6)
+    P.ramp > 0 || error("the density ramp must have a positive length")
+    u = reference_units(Float64(case.laser.wavelength))
     cell = (d.dy, d.dx)                                      # PIConGPU (x, y) = the case's (y, x)
-    σ = Float64(L["duration"]) / 2                           # PULSE_DURATION: σ of the intensity, field e-folding τ = 2σ
-    t_surface = Float64(L["delay"]) - 0.25 * d.dx            # the peak on the Huygens surface, a quarter cell behind x = 0
+    σ = Float64(L.duration) / 2                           # PULSE_DURATION: σ of the intensity, field e-folding τ = 2σ
+    t_surface = Float64(L.delay) - 0.25 * d.dx            # the peak on the Huygens surface, a quarter cell behind x = 0
     t_surface > 0 || error("the laser delay must exceed a quarter cell")
-    laser = (; wavelength_SI = u.lambda0, amplitude_SI = Float64(L["a0"]) * u.efield, pulse_duration_SI = σ * u.time,
-             pulse_init = 2 * t_surface / σ, w0_SI = Float64(L["waist"]) * u.length,
-             focus_y_SI = (lay.j0 * d.dx + Float64(L["focus"])) * u.length)
-    s = D["spectrum_ekin"]
+    laser = (; wavelength_SI = u.lambda0, amplitude_SI = Float64(L.a0) * u.efield, pulse_duration_SI = σ * u.time,
+             pulse_init = 2 * t_surface / σ, w0_SI = Float64(L.waist) * u.length,
+             focus_y_SI = (lay.j0 * d.dx + Float64(L.focus)) * u.length)
+    s = D.spectrum_ekin
     keV = u.energy / PIConGPUDeck.QE_SI / 1e3                # m_e c² in keV, with PIConGPU's constants
-    ppc = Int.(P["particles_per_cell"])
-    return (; units = u, precision, plasma, periodic = case["grid"]["transverse"] == "periodic", layout = lay, cells = lay.cells, cell, dt = d.dt,
+    ppc = collect(Int, P.particles_per_cell)
+    return (; units = u, precision, plasma, periodic = case.grid.transverse == "periodic", layout = lay, cells = lay.cells, cell, dt = d.dt,
               cell_SI = (cell[1] * u.length, cell[2] * u.length, d.dx * u.length), dt_SI = d.dt * u.time,
-              steps = d.steps, every = d.every, laser, density = Float64(P["density"]),
-              vacuum = Float64(P["vacuum"]), ramp = Float64(P["ramp"]), dx = d.dx,
+              steps = d.steps, every = d.every, laser, density = Float64(P.density),
+              vacuum = Float64(P.vacuum), ramp = Float64(P.ramp), dx = d.dx,
               lattice = (ppc[2], ppc[1]),                    # numParticlesPerDimension (x, y) = (transverse, longitudinal)
               histogram = (; bins = Int(s[3]), min_keV = Float64(s[1]) * keV, max_keV = Float64(s[2]) * keV))
 end
@@ -185,7 +185,7 @@ The .param files of the setup, copied over PIConGPU's `Empty` example; every oth
 """
 function picongpu_param_files(case; plasma = true, precision = "Float64")
     p = picongpu_parameters(case; plasma, precision)
-    cf, H = PIConGPUDeck.cfloat, PIConGPUDeck.HEADER * "/* LWFA case \"$(case["name"])\" ($(plasma ? "plasma" : "vacuum")), scripts/lwfa/picongpu.jl */\n"
+    cf, H = PIConGPUDeck.cfloat, PIConGPUDeck.HEADER * "/* LWFA case \"$(case.name)\" ($(plasma ? "plasma" : "vacuum")), scripts/lwfa/picongpu.jl */\n"
     f = Dict{String,String}()
     f["dimension.param"] = H * """
     #pragma once
@@ -539,7 +539,7 @@ function prepare_picongpu(dir, case_path, case; plasma, tag, kind)
     chmod(joinpath(dir, "run.sh"), 0o755)
     lay = p.layout
     write_manifest(dir; root = REPO, inputs = ["case.toml", "kind.txt", "run.sh", ("params/" .* sort(collect(keys(files))))...],
-                   extra = Dict{String,Any}("run_id" => "lwfa-$tag/$kind", "code" => "PIConGPU 0.8.0", "case" => case["name"],
+                   extra = Dict{String,Any}("run_id" => "lwfa-$tag/$kind", "code" => "PIConGPU 0.8.0", "case" => case.name,
                                             "generator" => "scripts/lwfa/lwfa.jl", "precision" => p.precision,
                                             "reference_wavelength_m" => p.units.lambda0, "arguments" => picongpu_arguments(p),
                                             "layout" => Dict{String,Any}("devices_y" => lay.devices, "local_y" => lay.local_y,
@@ -626,13 +626,13 @@ is the spectrum when the run dumped no electrons or they cannot be read (`spectr
 why).
 """
 function summarize_picongpu(dir)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     d, lay = derived(case), picongpu_layout(case)
     plasma = strip(read(joinpath(dir, "kind.txt"), String)) == "plasma"
     p = picongpu_parameters(case; plasma)
     u = p.units
     steps = output_steps(case)
-    maps_at = Set(steps[Int.(case["diagnostics"]["map_outputs"])])
+    maps_at = Set(steps[collect(Int, case.diagnostics.map_outputs)])
     hist = plasma ? read_energy_histogram(joinpath(dir, "$(PIC_SPECIES)_energyHistogram_all.dat")) : Dict{Int,Any}()
     per_weight = u.density * u.length^2 * p.cell_SI[3]       # real electrons per unit of A1's weight per unit depth
     outs = Any[]
@@ -700,7 +700,7 @@ function summarize_picongpu(dir)
         nothing
     end
     region = plasma && isempty(failed) && all(o -> haskey(o, "spectrum_region"), outs)
-    write_summary(dir, outs; code = "PIConGPU", stride = Int.(case["diagnostics"]["map_stride"]),
+    write_summary(dir, outs; code = "PIConGPU", stride = collect(Int, case.diagnostics.map_stride),
                   extra = Dict{String,Any}("seconds" => secs, "spectrum_edges" => edges,
                   "spectrum_covers" => region ? "region" : "the whole simulated domain (the plugin's histogram)", "spectrum_failed" => failed,
                   "spectrum_domain" => "spectrum_plugin: the whole simulated domain, the local domains behind and ahead of the window included",

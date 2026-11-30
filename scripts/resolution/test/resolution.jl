@@ -15,6 +15,9 @@ end
 module ResolutionReport
 include(joinpath(@__DIR__, "..", "report.jl"))
 end
+module LawsReport
+include(joinpath(@__DIR__, "..", "laws.jl"))
+end
 
 "The state after `n` steps of a problem with the numerics, as host arrays: the fields, the plasma's and the born electrons' momenta and weights."
 function short_run(prob, numerics, n)
@@ -41,19 +44,20 @@ end
 
 @testset "T-1280 at its defaults the study's problem is the trapped-beam case's, bit for bit [WP-094, WP-065]" begin
     # The study's driver builds the case itself so that it can change what the case fixes; at the case's own settings it must be
-    # the case. The run to t = 200 crosses the dopant's section (x from 108 to 132), so the ionization's births are in the bits compared.
+    # the case with WP-065's law and gather (the case's are Tong and Lin's and compensated since WP-101,
+    # the study's defaults stay those of its runs). The run to t = 200 crosses the dopant's section (x from 108 to 132), so the ionization's births are in the bits compared.
     G = GridPPC
     q = G.job_problem(Dict{String,Any}("ppl" => 8))
     cap = q.capacity
-    b = G.trapped_problem(G.TCASE.x0...; ppl = 8, capacity = cap)
-    @test same(q.prob, b) && same(q.numerics, G.born_numerics(8))
+    b = G.trapped_problem(G.TCASE.x0...; ppl = 8, capacity = cap, law = "adk")
+    @test same(q.prob, b) && same(q.numerics, G.born_numerics(8; gather = nothing))
     n = ceil(Int, 200 / b.dt)
-    ra, rb = short_run(q.prob, q.numerics, n), short_run(b, G.born_numerics(8), n)
+    ra, rb = short_run(q.prob, q.numerics, n), short_run(b, G.born_numerics(8; gather = nothing), n)
     @test sum(ra.wb) > 0                                   # electrons were born
     @test ra == rb
     # the transverse refinement: Δy, the rows, the dopant's rows and the PMLs scale with ny as the case's
     q2 = G.job_problem(Dict{String,Any}("ppl" => 16, "ny" => 2))
-    @test same(q2.prob, G.trapped_problem(G.TCASE.x0...; ppl = 16, ny = 2, capacity = q2.capacity)) && same(q2.numerics, G.born_numerics(16, 2))
+    @test same(q2.prob, G.trapped_problem(G.TCASE.x0...; ppl = 16, ny = 2, capacity = q2.capacity, law = "adk")) && same(q2.numerics, G.born_numerics(16, 2; gather = nothing))
     # every key a job may set reaches the problem or the numerics
     d = G.job_problem(Dict{String,Any}("ppl" => 16)).prob
     o = G.job_problem(Dict{String,Any}("ppl" => 16, "cfl" => 70, "ppc" => [3, 1], "ion_ppc" => [2, 1], "every" => 2, "law" => "tonglin",
@@ -294,4 +298,41 @@ end
     P = Dict(B.BORN_PUSHERS)
     @test P["boris"] isa B.Boris && P["hc"] isa B.HigueraCary && P["vay"] isa B.Vay && P["exact"] isa B.BorisExactRotation && P["qu"] isa B.QuadraticUnitary
     @test B.grid_dt(32, 2) ≈ GridPPC.job_problem(Dict{String,Any}("ppl" => 32, "ny" => 2)).prob.dt rtol = 1e-14
+end
+
+@testset "T-1362 WP-101's table is the one laws.jl prints from the committed summary, every run it reads is a job of the laws campaign, and its release ratios are T-1361's [WP-101]" begin
+    L = LawsReport
+    G = GridPPC
+    laws = Set(j["id"] for j in G.campaign_jobs("laws"))
+    for (p, n) in L.LAW_GRIDS, (law, _) in L.LAW_NAMES
+        @test "laws-r$(p)x$(n)-$law-compensated" in laws && "laws-r$(p)x$(n)-$law-compensated-grad" in laws
+    end
+    @test length(laws) == 2 * length(L.LAW_GRIDS) * length(L.LAW_NAMES)
+    # each job is what its id says: the law, the compensated gather, the grid, and nothing else
+    for j in G.campaign_jobs("laws")
+        m = match(r"^laws-r(\d+)x(\d+)-(\w+)-compensated(-grad)?$", j["id"])
+        @test m !== nothing && j["ppl"] == parse(Int, m[1]) && j["ny"] == parse(Int, m[2]) && j["law"] == m[3] && j["gather"] == "compensated"
+        @test get(j, "grad", false) == (m[4] !== nothing) && issubset(keys(j), ("id", "ppl", "ny", "law", "gather", "grad"))
+    end
+    # and the summary reads the compensated runs from these ids
+    @test Set(basename(v) for v in values(L.run_files(mktempdir()))) == Set(filter(!endswith("-grad"), laws))
+    # the elasticities of a hand-made pair of runs
+    dir = mktempdir()
+    x = [6.0, 10.0, 80.0, 54.0, 0.072]
+    write(joinpath(dir, "a.json"), L.JSON.json(Dict("J" => 2.0, "weight_born" => 0.1, "backend" => "cpu", "law" => "adk", "T" => "f64", "seconds" => 1.0)))
+    write(joinpath(dir, "a-grad.json"), L.JSON.json(Dict("J" => 4.0, "x" => x, "gradient" => [1.0, 2.0, 0.5, 10.0], "gradient_names" => ["d", "w", "f", "n"],
+                                                       "backend" => "cpu", "law" => "adk", "T" => "f64", "seconds" => 2.0)))
+    r = L.run_record(joinpath(dir, "a"))
+    @test r["elasticities"] ≈ [1.5, 5.0, 10.0, 0.18] && r["J"] == 2.0 && r["J_grad_run"] == 4.0 && r["gather"] == "plain" && r["seconds"] == 3.0
+    @test L.run_record(joinpath(dir, "b")) === nothing
+    # the committed summary: its table is the report's, and its release ratios are what T-1361 computes now
+    rep = joinpath(@__DIR__, "..", "..", "..", "reports")
+    S = L.JSON.parsefile(joinpath(rep, "wp-101-ionization-rate-fidelity", "summary.json"))
+    @test occursin(L.table(S), read(joinpath(rep, "wp-101-ionization-rate-fidelity.md"), String))
+    now = L.release_ratios()
+    @test keys(S["release"]) == keys(now)
+    for (k, v) in now
+        @test Float64.(S["release"][k]) ≈ v rtol = 1e-12
+    end
+    @test length(S["runs"]) == 2 * length(L.LAW_GRIDS) * length(L.LAW_NAMES)
 end

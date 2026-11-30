@@ -85,7 +85,7 @@ function main_frames(out, label, rundir, at, o)
                                   joinpath(@__DIR__, "born2d_case.jl"), joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
                                   joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")])
     x = trapped_point(F.(free))
-    prob = trapped_problem(x...; energy = F(energy), ppl = o["ppl"], ny = o["ny"], float = F, extend = setup.extend)
+    prob = trapped_problem(x...; energy = F(energy), ppl = o["ppl"], ny = o["ny"], float = F, extend = setup.extend, law = setup.law)
     st, p, _ = start_of(prob; ppl = o["ppl"], ny = o["ny"], backend, gather)
     h = Float64.(value_of.(cellsize(st.grid)))
     n = ncells(st.grid)

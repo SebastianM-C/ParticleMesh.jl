@@ -182,7 +182,8 @@ end
             v = direction(s, k)
             sD = dualize(s, v)
             JD = ntuple(_ -> field(backend, DP1, grid), 3)
-            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid); dt = DP1(0.125), quantity_y = ChargeUy(), quantity_z = ChargeUz())
+            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = (shape, st)); dt = DP1(0.125), quantity_y = ChargeUy(),
+                          quantity_z = ChargeUz())
             rhs, scale = jvp_pair(J̄, JD)
             r = chain_ratio("T-1062", pair(x̄, v), rhs, scale)
             r <= C || @info "T-1062 N = 1" shape st float_arrays(s)[k][1] r
@@ -238,6 +239,18 @@ end
             @test r <= C
         end
     end
+    # a quantity the deposit takes but that has no pullback_quantity! method is refused by name before any launch
+    grid = flux_grid_1d(Float64, Quadratic, Node())
+    s = moved_species(Float64, grid, 50; seed = 9)
+    J̄ = ntuple(_ -> field(backend, Float64, grid), 3)
+    for kw in ((; quantity_y = AbsChargeUy(), quantity_z = ChargeUz()), (; quantity_y = ChargeUy(), quantity_z = AbsChargeUy()))
+        @test_throws r"no pullback_quantity! method" flux_pullback!(zero_like(s), J̄..., s, Quadratic, Node(), grid; dt = 0.125, kw...)
+    end
+    grid = grid2(Float64, 3)
+    s = flux_species_2d(Float64, grid, 50; seed = 9)
+    J̄ = ntuple(_ -> field(backend, Float64, grid), 3)
+    @test_throws r"no pullback_quantity! method" flux_pullback!(zero_like(s), J̄..., s, Quadratic, (Node(), Node()), grid; dt = 0.125,
+                                                                quantity_z = AbsChargeUy2())
 end
 
 @testset "T-1063 sort_pullback! is the inverse permutation of the sort, bitwise, Float64 and Float32 [A4, WP-077]" begin

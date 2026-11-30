@@ -324,7 +324,7 @@ end
 # before the current of that move is deposited (the header says why).
 @kernel function retire_x_kernel!(s)
     i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - s.extras.old_cell_1[i]) > Int32(1)
+    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - old_cells(s)[1][i]) > Int32(1)
         s.status[i] = ParticleMeshCore.FREE
     end
 end

@@ -1,0 +1,112 @@
+branch = "runs/counters-5090"
+commit = "cf831a88b77647c3961d4660799cce754ec6ddce"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-dual4/detail.log"
+bytes = 666
+sha256 = "718c8b9f6bdcabc70fc1c802e9a98973b1f867a7eadf23ae08bfd2fc11979c21"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-dual4/kernels.json"
+bytes = 2404543
+sha256 = "ed0ab67c558821a71459b23ba9b8874e0c7194aaecaee1d577f109408b491340"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-dual4/time.log"
+bytes = 666
+sha256 = "3511878184149137e80d795ccd8f115602e9d22782ae0ca3e21f1d7979437881"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-dual4/workload-detail.toml"
+bytes = 254
+sha256 = "faa5ea6a275b300d4554a456cd04db5996770c70486deab782eb83e3c6ba72dd"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-dual4/workload-time.toml"
+bytes = 262
+sha256 = "93859fdeed25ba0905caace5b03c658cb23c26cfac6a750d80e8467f2eb26d49"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-f32/detail.log"
+bytes = 663
+sha256 = "c9c150054ce0e4062e30b616d79a229faa1dba089d4b9ffd8ad88e35eb95c539"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-f32/kernels.json"
+bytes = 2313971
+sha256 = "724953db658a6a39aead76396ac10e8ab504a37222e945d1bce6f3a4f8abebcd"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-f32/time.log"
+bytes = 663
+sha256 = "c231e840369d6e838b46446d1f22e9d65681e47f193c6a9476cf6b1d8f9a966e"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-f32/workload-detail.toml"
+bytes = 252
+sha256 = "e9cad1e7074cfc09a3871539d9668aabc410534e8b852972215fdf476c359038"
+
+[[files]]
+path = "scripts/runs/counters-5090/2d-f32/workload-time.toml"
+bytes = 253
+sha256 = "87f1bf008dda138344f6f04beb428c6ad0443cbe40c1c6f35694e74fdf8c4d77"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-dual4/detail.log"
+bytes = 663
+sha256 = "29a6abbbe583f97b7c9a4bb9540788b4b82bf96fcfab0475b95f67688d3aec58"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-dual4/kernels.json"
+bytes = 2736240
+sha256 = "dbbeadb4a1a17725fec000ba43620fb3de1485ea5ffd4405624c7098d7ac0b10"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-dual4/time.log"
+bytes = 663
+sha256 = "5605e9b8e1553e97594df65ec30898146fb0b6b9361cfc5034c553cfadb7997b"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-dual4/workload-detail.toml"
+bytes = 276
+sha256 = "4af1e064481036f6686a0d4a13b58164906561a04e0ff1b8a962928f9cb7a747"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-dual4/workload-time.toml"
+bytes = 276
+sha256 = "369bc530e9aa28530a7f3b1282a32bb522f0da94166c784197c853c0c5eb9b5f"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-f32/detail.log"
+bytes = 660
+sha256 = "bd76dd2b809749167bf7a79d1e09371e52f3f7e44cafb0bd3c3226a2c8c33aac"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-f32/kernels.json"
+bytes = 2638217
+sha256 = "2018ab3902d8e4b0238efcf1311968fa52c317f9f03081ff7f080293e84119ae"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-f32/time.log"
+bytes = 660
+sha256 = "2fa099a3b945b4f82aecea1a0f5c565cbadb3a7f28cf802908009d8c854829b1"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-f32/workload-detail.toml"
+bytes = 269
+sha256 = "deaaf5d90f003347852a9f2f84a4858f992734548c4be1d7ca1d2bb1138d300b"
+
+[[files]]
+path = "scripts/runs/counters-5090/3d-f32/workload-time.toml"
+bytes = 269
+sha256 = "cdbf0f08a06cc164e0813beef207658f1c56c0570a655730d275ffff576ac210"
+
+[[files]]
+path = "scripts/runs/counters-5090/known/known.toml"
+bytes = 67
+sha256 = "03c411a72ab2699ed0987a5af3198f11f88779689924a07afea4cbb35fb8aafc"
+
+[[files]]
+path = "scripts/runs/counters-5090/manifest.toml"
+bytes = 8440
+sha256 = "dd172a0336c9d0657b1e40f26e8dc9a5119b90fcb8de62268ba33b66c1210cbe"
