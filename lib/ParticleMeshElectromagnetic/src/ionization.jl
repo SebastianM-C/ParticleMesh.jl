@@ -66,6 +66,11 @@ abstract type IonizationLevel{T} end
 level_eltype(::IonizationLevel{T}) where {T} = T
 
 function ionization_rate_sq end
+"""
+    level_as(T, level) -> level
+
+The same level with its numbers in the element type `T`.
+"""
 function level_as end
 function level_numbers end
 function with_level_numbers end

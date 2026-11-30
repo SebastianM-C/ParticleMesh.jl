@@ -163,7 +163,8 @@ function run_job(job)
         args, energy = F.(x), F(budget(a0E))
     end
     gather = GATHERS[get(job, "gather", "plain")]
-    t = @elapsed st = trapped_state(args...; energy, ppl, ny, float = F, backend, gather)
+    # WP-065's runs had the ADK law, which a job keeps unless it names another (the case's is Tong and Lin's since WP-101)
+    t = @elapsed st = trapped_state(args...; energy, ppl, ny, float = F, backend, gather, law = get(job, "law", "adk"))
     J = trapped_energy(st)
     out = Dict{String,Any}(job)
     merge!(out, Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st))))

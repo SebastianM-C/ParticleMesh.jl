@@ -1,0 +1,82 @@
+branch = "runs/wp087-pulse3d-5090-ablate"
+commit = "cf28767a22e7538be88dfccc7a97140bdc0e30bc"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-chirp0.json"
+bytes = 1700
+sha256 = "714b3ef5366c5194a7e9db6c22f6285e42fea3a0709adf8d46b3178cdc72fdd5"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-modes0.json"
+bytes = 1391
+sha256 = "e872859b6a7df00bf23fd3a66bd45cc3861f0cea20c16905ef6a8ffb738f64ec"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-optimum.json"
+bytes = 1792
+sha256 = "2bac5cf5a2a771a4a1a495351b743265a12f2f6f1cb658a9bff2effc0fa0fda5"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-z12.json"
+bytes = 1431
+sha256 = "a528740a1d7b50cd6df1acda1436aed4bdd8e2cc39589468e375f96cfb629e38"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-chirp0.json"
+bytes = 1697
+sha256 = "59c2de612727b5ab7aa70e03360b5f4c10e59ece845f8d4e3b8882e3d35c3a51"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-modes0.json"
+bytes = 1369
+sha256 = "4df9569c55a78ac7f20bd3cea8d6fa1db931318240e1e33a1ef1b386860977f6"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-optimum.json"
+bytes = 1755
+sha256 = "7b8bbdd5ae81d38e250eed0c2f16fa12eea9e89ac7abb37218fed4c0ff3bb11c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-z12.json"
+bytes = 1409
+sha256 = "909e7cf6c831fd5e3f32a7470ae78a027870eaa5cbf8cb885362277ba0dfe15e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-chirp0.json"
+bytes = 1705
+sha256 = "76c26292b66c3bf786278aa4ff2dc328d514743b2d5e4c17b5420ba2140ef1e0"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-modes0.json"
+bytes = 1390
+sha256 = "d8d28cd316c23d35c39da766a968b870cfa4e1806e7de450bde4f082e9464476"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-optimum.json"
+bytes = 1791
+sha256 = "003b22639e1711c4b6ee803b5ed09d22c6bb320dc85a8597ec6331d1d18de22f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-z12.json"
+bytes = 1432
+sha256 = "18fe0eedb9cf0b5166a5d210f0daf7a126420098634a730833f9aca723e84cbc"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-chirp0.json"
+bytes = 1705
+sha256 = "1c89a6bcfe6f2e91176617769d9b02fa1075176d612886bf3b57635a793a726c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-modes0.json"
+bytes = 1359
+sha256 = "a4a5ca210b39603ca43e0e4d917b71ddf07e444428d62dbe592ea4d80ad7a816"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-optimum.json"
+bytes = 1766
+sha256 = "9ed67a11831498d29255d2a0ef0c7f092a6586e90c923b089c5d55d00b3d5781"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-z12.json"
+bytes = 1407
+sha256 = "4ef6381b50d1536db3c595e6a6ed29bb5610e15af45a8abbdaa9e4b6bbc62bd1"

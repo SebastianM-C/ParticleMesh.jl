@@ -4,6 +4,7 @@ using Accessors: @set
 using ForwardDiff: ForwardDiff
 using ParticleMeshCore
 using ParticleMeshElectromagnetic
+using Wakefields
 using Wakefields: BORN_CASE, TRAPPED_CASE, BCASE, TCASE, TRAPPED_BOX, budget, case_with
 
 # The constants and the builders as they were before the case files (main at e9ca586, verbatim
@@ -85,18 +86,20 @@ end
 
 @testset "T-1244 a case file reads into one value, every key checked, and holds the cases' constants to the bit [A5, WP-092]" begin
     c = read_case(case_file("born-2d"))
-    @test c isa LWFACase{2} && same(c, BORN_CASE)
+    @test c isa LWFACase{2} && same(c, BORN_CASE) && c.diagnostics === nothing && c.codes === nothing
     @test c.name == "born2d" && c.laser.a0 === 1.9 && c.grid.cells_per_wavelength === 32
     @test c.dopant.section === (ramp = 4.0, start = 108.0, stop = 132.0) && c.plasma.particles_per_cell === (2, 2)
     @test c.optimization === nothing && !haskey(c.objective, :rise)
     # the constants the scripts read are the case files', to the bit and in the same order
     @test same(BCASE, OLD_BCASE) && same(TCASE, OLD_TCASE) && same(TRAPPED_BOX, OLD_TRAPPED_BOX)
     # the trapped case is the born case but for what its file names: the energy in place of a₀,
-    # the dopant's fraction in place of its density, the trapping weight, the optimization
+    # the dopant's fraction in place of its density and its rate law (WP-101), the trapping
+    # weight, the optimization
     t = TRAPPED_CASE
     @test t.laser.energy === budget() === pulse_energy(1.9, 6.0, 10.0) && !haskey(t.laser, :a0)
     @test same(Base.structdiff(t.laser, (; energy = 0)), Base.structdiff(c.laser, (; a0 = 0)))
-    @test same(Base.structdiff(t.dopant, (; fraction = 0)), Base.structdiff(c.dopant, (; density = 0)))
+    @test same(Base.structdiff(t.dopant, (; fraction = 0, law = 0)), Base.structdiff(c.dopant, (; density = 0, law = 0)))
+    @test c.dopant.law == "adk" && t.dopant.law == "tong-lin" && c.numerics.gather == "compensated"
     @test t.dopant.fraction * t.plasma.density ≈ c.dopant.density rtol = 4eps()
     @test same(Base.structdiff(t.objective, (; rise = 0)), c.objective) && t.objective.rise === (3.0, 5.0)
     for part in (:grid, :time, :window, :plasma, :numerics)
@@ -163,13 +166,35 @@ end
     end
     # the trapped case: the five parameters, a budget, a resolution, and Float32 duals of the free ones
     x0 = TCASE.x0
-    @test same_but_name(EMProblem(TRAPPED_CASE), old_trapped_problem(x0...)) && EMProblem(TRAPPED_CASE).name == "trapped2d"
+    # with the born case's rate law (WP-101 gave the trapped case Tong and Lin's) it is the earlier builder's
+    @test same_but_name(EMProblem(@set TRAPPED_CASE.dopant.law = "adk"), old_trapped_problem(x0...)) && EMProblem(TRAPPED_CASE).name == "trapped2d"
     d(v, i) = ForwardDiff.Dual{Nothing}(Float32(v), ntuple(j -> Float32(i == j), 4)...)
     duals = (d(x0[1], 1), d(x0[2], 2), d(x0[3], 3), Float32(x0[4]), d(x0[5], 4))
     for (x, kw) in ((x0, (;)), ((7.0, 9.0, 90.0, 54.0, 0.08), (; energy = budget(2.4))), (x0, (; ppl = 64, ny = 2, t_end = 50.0)),
                     (duals, (; float = Float32)), (x0, (; float = Float32, extend = 4)))
-        @test same_but_name(trapped_problem(x...; kw...), old_trapped_problem(x...; kw...))
+        @test same_but_name(trapped_problem(x...; law = "adk", kw...), old_trapped_problem(x...; kw...))
     end
     @test_throws ArgumentError born_problem(; ppl = 12)
+    for kw in ((; ppl = 16.0), (; ny = 1.5), (; rows = 64.0), (; extend = 1.0))
+        @test_throws ArgumentError born_problem(; kw...)
+    end
+    @test_throws ArgumentError EMProblem(@set BORN_CASE.grid.y_cells_per_wavelength = 8.5)
     @test_throws ArgumentError trapped_problem(x0...; a0 = 2.0)
+    # the numerics have the PMLs a case names, where a study's @set reaches them
+    c = BORN_CASE
+    @test EMNumerics(c).absorber.cells == 12 && EMNumerics(c).back_absorber.cells == 8
+    @test EMNumerics(@set c.numerics.pml_cells = 40).absorber.cells == 40
+    @test EMNumerics(@set c.numerics.back_pml_wavelengths = 0.5).back_absorber.cells == 16
+    bare = Wakefields.with_part(c, :numerics, (; mode = "reference"))
+    @test EMNumerics(bare).absorber === nothing && EMNumerics(bare).back_absorber === nothing
+    # a case of ParticleMesh alone refuses what only a case run in other codes too takes
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :time, merge(c.time, (; outputs = 12))))
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :laser, merge(c.laser, (; envelope = "wavefront"))))
+    # and a case with [codes] and x = 0 on the injection plane refuses a dopant its builder would leave out
+    x = Wakefields.with_part(c, :codes, (;))
+    a5 = Wakefields.with_part(x, :grid, merge(x.grid, (; origin = "injection_plane")))
+    @test_throws ArgumentError EMProblem(a5)
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(a5, :dopant, nothing); levels = ())
+    @test_throws ArgumentError EMProblem(@set x.grid.y_refine = 2)
+    @test_throws ArgumentError EMProblem(x; shape = (;))
 end

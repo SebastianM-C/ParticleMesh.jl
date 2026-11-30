@@ -609,6 +609,12 @@ function campaign_jobs(name)
                 plain!(jobs, jid("cg", "fd", name_, dir, pw, sgn > 0 ? "p" : "m"); cfg..., x, series = false, direction = dir, power = pw, sign = sgn, c...)
             end
         end
+    elseif name == "laws"
+        # WP-101: the three K-shell laws (`study_levels`) with the compensated gather on the diagonal grids, each plain and with
+        # duals, at one commit; the plain gather's runs of the same laws are the `numerics` campaign's (WP-094's run branch)
+        for (ppl, ny) in ((16, 1), (32, 2), (48, 3), (64, 4)), law in ("adk", "tonglin", "adk_tl")
+            pair!(jobs, jid("laws", "r$(ppl)x$(ny)", law, "compensated"); ppl, ny, law, gather = "compensated")
+        end
     elseif name in ("v2", "v2-coarse", "v2-fine")
         # the budget revisited with the features since the first version: the M4 solver (WP-079) against Yee, each with the
         # grid's fields, the compensated gather and the Galerkin-compensated gather (WP-067, WP-070), on the diagonal grids, and

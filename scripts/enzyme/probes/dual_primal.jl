@@ -10,7 +10,7 @@ empty!(ARGS); append!(ARGS, ["step", tm, pp, "2", "lib"])
 include(joinpath(@__DIR__, "trapped_pieces.jl"))
 using Random: Xoshiro
 struct PTag end
-std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F);
+std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F, law = "adk");
                       ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
 run!(std, pd, kmid; observer = ())
 allarr!(out, path, x::AbstractArray) = (any(y -> y === x, values(out)) || (out[path] = x); out)

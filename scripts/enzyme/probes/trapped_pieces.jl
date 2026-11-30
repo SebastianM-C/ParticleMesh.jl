@@ -2,7 +2,7 @@
 # process (an Enzyme failure can be a segfault): the state after a primal run to `tmid`, then
 # the reverse pass of that piece of `step!` (in its order) with Duplicated(state), Active(params).
 #
-#     PM_BACKEND=cuda PM_ENZYME_PATCH=scripts/enzyme/active_reduce.jl JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
+#     PM_BACKEND=cuda JULIA_LOAD_PATH=@:<repo>:<repo>/lib/Wakefields:@stdlib \
 #       julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/probes/trapped_pieces.jl <piece> [tmid] [ppl] [ny]
 #
 # pieces: sharpen, ionize, push, retire_x, current, retire_open, solve, window, summand, step
@@ -19,7 +19,7 @@ ppl = parse(Int, get(ARGS, 3, "32"))
 ny = parse(Int, get(ARGS, 4, "2"))
 F = Float32
 θ = [TCASE.x0[i] for i in TCASE.free]
-st, p, prob = start_of(trapped_problem(trapped_point(F.(θ))...; energy = F(budget(1.9)), ppl, ny, float = F);
+st, p, prob = start_of(trapped_problem(trapped_point(F.(θ))...; energy = F(budget(1.9)), ppl, ny, float = F, law = "adk");
                        ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
 kmid = round(Int, tmid / Float64(st.dt))
 run!(st, p, kmid; observer = ())
@@ -197,7 +197,7 @@ elseif get(ARGS, 5, "") != "check"
     dp = res[1][4]
     println("piece $piece: reverse OK in $(round(t; digits = 1)) s; |dst| over arrays ",
             sum(a -> Float64(sum(abs, a)), values(leaves(dst))), "; dp lasers ", dp.lasers)
-    println("kernel arguments with dropped adjoints: ", sort!(collect(ACTIVE_SEEN)))
+    println("kernels whose struct arguments lost their scalar adjoints: ", ka_rule_manifest()["scalar_adjoints_dropped"])
 else
     # The dot-product test of the piece (its Jacobian J at the state): random r on every
     # floating-point array of the state after the piece (the shadow on entry), random v on every
@@ -207,7 +207,7 @@ else
     env_scratch = get(ENV, "PM_CHECK_SCRATCH", "1") == "1"
     only_v = Regex(get(ENV, "PM_CHECK_V", ""))      # v only on the arrays whose path matches
     struct PTag end
-    std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F);
+    std, pd, _ = start_of(trapped_problem(trapped_point([ForwardDiff.Dual{PTag}(F(x), zero(F)) for x in θ])...; energy = F(budget(1.9)), ppl, ny, float = F, law = "adk");
                           ppl, ny, backend = backend(), gather = CompensatedGather(; k = 1))
     run!(std, pd, kmid; observer = ())
     allarr!(out, path, x::AbstractArray) = (any(y -> y === x, values(out)) || (out[path] = x); out)
