@@ -9,7 +9,8 @@
 #       (Δx = λ₀/ppl, Δy = π/(4·ny)), float=32, backend=cuda (or cpu), gather=compensated (or
 #       plain), maxiters=25, pgtol=<rel> (the stopping tolerance on the projected gradient in z,
 #       relative to the largest component of the reference point's gradient; default 2⁻⁶),
-#       starts=r1,r2,r3,r4,r5 (random starts, `random_start`), seed=87
+#       starts=r1,r2,r3,r4,r5 (random starts, `random_start`, drawn in `PULSE_BOX` whatever the
+#       bound), seed=87, focus_hi=110 (the focus's upper bound, up to 140: `pulse_box`)
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse2d_opt.jl check <dir> [fdppl=32 fdny=2 power=13 backend=cpu]
 #       at the best optimum of <dir>'s starts and at the reference point: a Float64 run with duals
 #       and Float64 central differences at a step 2^-power of each parameter's scale in the five
@@ -27,17 +28,31 @@ isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt
 isdefined(@__MODULE__, :PCASE) || include(joinpath(@__DIR__, "pulse2d_case.jl"))
 
 """
-    PulseCoords()
+    pulse_box(focus_hi = 110) -> (; lo, hi, scale)
 
-The solver's coordinates over the five parameters: z = x ./ `PULSE_BOX.scale`, with the box's
-bounds. [`free_of`](@ref) and [`z_of`](@ref) map between them, as WP-068's `Coords` do, so that its
-`optimize_start` runs on this case unchanged.
+`PULSE_BOX` with the focus's upper bound at `focus_hi`, from 110 (the pilot's) to 140. The pilot's
+optima all put the focus on 110 and P₄ moved the vacuum peak to x ≈ 131, past it; a bound past the
+dopant's end at 132 lets the focus go there itself. At 140 the antenna's interior rows launch 97.2 %
+of the unaberrated pulse's power and 93.2 % at the worst corner of the box (93.8 to 96 % at 110);
+at 150 the worst corner would lose 8.4 %.
+"""
+function pulse_box(focus_hi::Real = PULSE_BOX.hi[1])
+    PULSE_BOX.hi[1] <= focus_hi <= 140 || throw(ArgumentError("the focus's upper bound is 110 to 140, got $focus_hi"))
+    return (; lo = copy(PULSE_BOX.lo), hi = [Float64(focus_hi); PULSE_BOX.hi[2:end]], scale = PULSE_BOX.scale)
+end
+
+"""
+    PulseCoords(box = PULSE_BOX)
+
+The solver's coordinates over the five parameters: z = x ./ `PULSE_BOX.scale`, with the bounds of
+`box` ([`pulse_box`](@ref)). [`free_of`](@ref) and [`z_of`](@ref) map between them, as WP-068's
+`Coords` do, so that its `optimize_start` runs on this case unchanged.
 """
 struct PulseCoords
     lo::Vector{Float64}
     hi::Vector{Float64}
 end
-PulseCoords() = PulseCoords(PULSE_BOX.lo ./ PULSE_BOX.scale, PULSE_BOX.hi ./ PULSE_BOX.scale)
+PulseCoords(box = PULSE_BOX) = PulseCoords(box.lo ./ PULSE_BOX.scale, box.hi ./ PULSE_BOX.scale)
 free_of(::PulseCoords, z) = collect(z) .* PULSE_BOX.scale
 z_of(::PulseCoords, free) = collect(Float64, free) ./ PULSE_BOX.scale
 
@@ -120,14 +135,15 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
 end
 
 const PULSE_OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6,
-                            starts = "r1,r2,r3,r4,r5", seed = 87)
+                            starts = "r1,r2,r3,r4,r5", seed = 87, focus_hi = 110.0)
 
 "The run's configuration from its options (or manifest parameters): what every point of a store is run with."
 pulse_config(o) = (; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), gather = opt_gather(o["gather"]))
 
 function pulse_manifest(dir, o)
     starts = pulse_starts(o["starts"]; seed = o["seed"])
-    params = merge(Dict{String,Any}(o), Dict{String,Any}("box" => Dict("lo" => PULSE_BOX.lo, "hi" => PULSE_BOX.hi, "scale" => PULSE_BOX.scale),
+    box = pulse_box(get(o, "focus_hi", PULSE_BOX.hi[1]))
+    params = merge(Dict{String,Any}(o), Dict{String,Any}("box" => Dict("lo" => box.lo, "hi" => box.hi, "scale" => box.scale),
                                                          "pulse" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(PCASE)),
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
@@ -151,7 +167,7 @@ function main_pulse_opt(dir, o)
     cfg = pulse_config(o)
     d = pulse_manifest(dir, o)
     store = PointStore(joinpath(d, "points"); run = x -> pulse_run_point(x; cfg..., grad = true))
-    coords = PulseCoords()
+    coords = PulseCoords(pulse_box(o["focus_hi"]))
     ref = record!(store, collect(PCASE.x0))
     gref = grad_z(coords, z_of(coords, PCASE.x0), ref["gradient"])
     pgtol = o["pgtol"] * maximum(abs, gref)

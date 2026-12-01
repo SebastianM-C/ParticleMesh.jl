@@ -913,6 +913,26 @@ end
     @test pulse_on_bounds(collect(PCASE.x0)) == "none" && pulse_on_bounds(PULSE_BOX.lo) == join(["$n=lo" for n in PCASE.names], ", ")
 end
 
+@testset "T-1188 a wider focus bound moves only the focus's upper bound, keeps the starts and the scale, and the antenna still launches the budget at its corners [A3, WP-087]" begin
+    @test pulse_box() == (; lo = PULSE_BOX.lo, hi = PULSE_BOX.hi, scale = PULSE_BOX.scale)
+    box = pulse_box(140)
+    @test box.hi == [140.0; PULSE_BOX.hi[2:end]] && box.lo == PULSE_BOX.lo && box.scale == PULSE_BOX.scale
+    @test_throws ArgumentError pulse_box(100)
+    @test_throws ArgumentError pulse_box(150)
+    c = PulseCoords(box)
+    @test c.hi[1] == 140 / PULSE_BOX.scale[1] && c.lo == PulseCoords().lo && c.hi[2:end] == PulseCoords().hi[2:end]
+    @test z_of(c, random_start(2)) == z_of(PulseCoords(), random_start(2))   # the starts and the coordinates do not move with the bound
+    @test PULSE_OPT_DEFAULTS.focus_hi == PULSE_BOX.hi[1]
+    @test pulse_on_bounds([110.0, 0, 0, 0, 0], box) == "none" && pulse_on_bounds([140.0, 0, 0, 0, 0], box) == "focus=hi"
+    # at the new bound the interior rows launch at least 93 % of the budget at every corner (96 % at 110, T-1181)
+    worst = minimum(0:15) do k
+        x = [140.0; [isodd(k >> (i - 1)) ? box.hi[i + 1] : box.lo[i + 1] for i in 1:4]]
+        launched_fraction(pulse_problem(x; ppl = 32, ny = 2)).interior
+    end
+    @test 0.93 < worst < 0.94
+    @test launched_fraction(pulse_problem([140.0, 0, 0, 0, 0]; ppl = 32, ny = 2)).interior > 0.97
+end
+
 "The field energy Σ(E² + B²)/2·Δx·Δy of a 2D state over the box's columns and the rows `rows` (guards left out)."
 function box_energy(st, rows)
     f, n, h = st.fields, ncells(st.grid), cellsize(st.grid)

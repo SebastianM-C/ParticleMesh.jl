@@ -153,7 +153,7 @@ if length(PULSE_FRAME_ARGS) >= 4
                                                                            "points" => Dict(l => points[l] for (l, _) in labels))),
                       extra_inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "problem.jl", "pulse2d_opt.jl",
                                                                        "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                     [joinpath(REPO, "lib", "Wakefields", "src", f) for f in ("atomic.jl", "cases2d.jl")])
+                                     [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
         for (l, _) in labels
             pulse_frames(dir, l, points[l], o)
         end
