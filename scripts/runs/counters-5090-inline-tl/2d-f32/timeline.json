@@ -1,0 +1,1253 @@
+{
+ "case": "2d",
+ "cells": [
+  448,
+  256
+ ],
+ "eltype": "f32",
+ "gpu": "NVIDIA GeForce RTX 5090",
+ "keys": {
+  "mode": "timeline"
+ },
+ "mode": "timeline",
+ "nsteps": 1799,
+ "points": 10,
+ "windows": [
+  {
+   "alive": [
+    455680,
+    0
+   ],
+   "first_step": 95,
+   "fraction": 0.0528071150639244,
+   "kernel_times": {
+    "busy_s_per_step": 0.0004661556666666923,
+    "kernel_s_per_step": 0.0004661556666666672,
+    "kernels": {
+     "#gpu_antenna_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.170666666666666e-6
+     },
+     "#gpu_antenna_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 2.528e-6
+     },
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.956666666666667e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.0619000000000005e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 7.723766666666667e-5
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0512e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.570666666666667e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.8555e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 5.034666666666667e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.5813333333333336e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 21.0,
+      "seconds_per_step": 0.00014883233333333335
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.094933333333333e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.7493333333333336e-6
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5445666666666667e-5
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.6437333333333333e-5
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.7596666666666667e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.536e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.1893333333333335e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 6.475000000000001e-6
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.4423333333333335e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.810666666666667e-6
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.536e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7706666666666666e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.451733333333333e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.014865570666666666
+   },
+   "seconds_per_step": 0.0017156848,
+   "steps": 3
+  },
+  {
+   "alive": [
+    455680,
+    0
+   ],
+   "first_step": 275,
+   "fraction": 0.1528627015008338,
+   "kernel_times": {
+    "busy_s_per_step": 0.00046662299999999804,
+    "kernel_s_per_step": 0.00046662300000000043,
+    "kernels": {
+     "#gpu_antenna_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.1813333333333335e-6
+     },
+     "#gpu_antenna_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 2.5173333333333334e-6
+     },
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.213333333333334e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.061866666666667e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 7.756833333333333e-5
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0704e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.8583333333333335e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.8181666666666665e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 5.216e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.570666666666667e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 21.0,
+      "seconds_per_step": 0.00014928066666666668
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.096000000000001e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.845333333333333e-6
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5551666666666665e-5
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.5392e-5
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.7813333333333334e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.642666666666667e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.52e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 6.464e-6
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.229e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.821333333333333e-6
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.536333333333333e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7916666666666667e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4569333333333331e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0011157703333333332
+   },
+   "seconds_per_step": 0.000522868,
+   "steps": 3
+  },
+  {
+   "alive": [
+    455647,
+    0
+   ],
+   "first_step": 455,
+   "fraction": 0.2529182879377432,
+   "kernel_times": {
+    "busy_s_per_step": 0.0004733786666666657,
+    "kernel_s_per_step": 0.00047337866666666756,
+    "kernels": {
+     "#gpu_antenna_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.191666666666667e-6
+     },
+     "#gpu_antenna_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 2.5493333333333333e-6
+     },
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.426666666666667e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.0854000000000006e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 8.173933333333333e-5
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0523000000000003e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.634666666666667e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.8832e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 5.493333333333334e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.5493333333333333e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 21.0,
+      "seconds_per_step": 0.00015063600000000003
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.1343999999999996e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.813333333333333e-6
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5509666666666665e-5
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.5242666666666667e-5
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.792e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.717333333333334e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.562666666666667e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 6.528333333333332e-6
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.206999999999999e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.800000000000001e-6
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.504e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7813333333333334e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4730999999999998e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0007863303333333333
+   },
+   "seconds_per_step": 0.0005222286,
+   "steps": 3
+  },
+  {
+   "alive": [
+    455382,
+    0
+   ],
+   "first_step": 635,
+   "fraction": 0.3529738743746526,
+   "kernel_times": {
+    "busy_s_per_step": 0.0004752336666666659,
+    "kernel_s_per_step": 0.0004752336666666666,
+    "kernels": {
+     "#gpu_antenna_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.192e-6
+     },
+     "#gpu_antenna_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 2.528e-6
+     },
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.320000000000001e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.067233333333334e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 8.4544e-5
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0714666666666663e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.773333333333335e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.8522666666666667e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 5.610666666666667e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.5706666666666664e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 21.0,
+      "seconds_per_step": 0.000150379
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.131233333333333e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.802333333333334e-6
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5232000000000001e-5
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.4954666666666668e-5
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.7706666666666666e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.642666666666667e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.6693333333333336e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 6.496333333333334e-6
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.240666666666666e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 4.853e-6
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.440333333333333e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.792e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4687999999999999e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0007753126666666666
+   },
+   "seconds_per_step": 0.0005122876,
+   "steps": 3
+  },
+  {
+   "alive": [
+    461441,
+    0
+   ],
+   "first_step": 815,
+   "fraction": 0.453029460811562,
+   "kernel_times": {
+    "busy_s_per_step": 0.0008701916666666642,
+    "kernel_s_per_step": 0.0008701916666666626,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.0133333333333333e-6
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.081066666666668e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.00017129666666666668
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0949333333333336e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.720333333333334e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 6.352033333333332e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 4.256e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.5146666666666667e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 4.021333333333333e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.0003285896666666667
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.001633333333336e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.2523e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5338666666666666e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.613333333333333e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.4762666666666667e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.0019999999999999e-6
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.2856666666666667e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.064666666666667e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.429333333333332e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.4986666666666662e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4175333333333335e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 9.204999999999999e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.0053333333333325e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 5.877666666666666e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.3557333333333333e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.7493333333333336e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.792e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4602999999999997e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.003739972
+   },
+   "seconds_per_step": 0.0008473144,
+   "steps": 3
+  },
+  {
+   "alive": [
+    459872,
+    18673
+   ],
+   "first_step": 994,
+   "fraction": 0.5525291828793775,
+   "kernel_times": {
+    "busy_s_per_step": 0.0009375466666666642,
+    "kernel_s_per_step": 0.0009375466666666634,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.21e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.078866666666667e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.00023537100000000003
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0448e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.7736666666666675e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 6.375466666666667e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 4.597333333333333e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.6533333333333333e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 4.042666666666666e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.000328736
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.000533333333335e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.2532999999999998e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5444666666666668e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.634666666666666e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.6533333333333333e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.024e-6
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 2.9866666666666663e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.021333333333333e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.461666666666666e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.339e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4293333333333334e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 9.504666666666666e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 5.994666666666668e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 6.187e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4901666666666668e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.397333333333333e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.792e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4506e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0012692203333333333
+   },
+   "seconds_per_step": 0.0009261592,
+   "steps": 3
+  },
+  {
+   "alive": [
+    457080,
+    123873
+   ],
+   "first_step": 1174,
+   "fraction": 0.6525847693162868,
+   "kernel_times": {
+    "busy_s_per_step": 0.0012855846666666654,
+    "kernel_s_per_step": 0.0012855846666666624,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 8.103333333333334e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.0758000000000005e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.0005854953333333334
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.084266666666667e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.901333333333334e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 5.9914666666666664e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 4.448333333333334e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.6640000000000003e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 4.010666666666667e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.0003271909999999999
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.025066666666665e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.2532999999999998e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.535e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.6240000000000004e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.7877999999999997e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.0026666666666665e-6
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.146666666666667e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.085333333333334e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.738666666666666e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.6483333333333324e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4741333333333334e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 9.024e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 5.952e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 6.634666666666666e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.5306666666666667e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.323333333333334e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7913333333333333e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4517666666666665e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0014971863333333333
+   },
+   "seconds_per_step": 0.0012663338,
+   "steps": 3
+  },
+  {
+   "alive": [
+    454038,
+    121351
+   ],
+   "first_step": 1354,
+   "fraction": 0.7526403557531962,
+   "kernel_times": {
+    "busy_s_per_step": 0.0014146786666666647,
+    "kernel_s_per_step": 0.0014146786666666654,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.0239999999999999e-6
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.0747666666666676e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.0007133673333333332
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0597333333333337e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 7.104e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 6.124833333333334e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.893333333333333e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.6640000000000003e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 4.0639999999999995e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.000328138
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.003733333333334e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.2532999999999998e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5347666666666665e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.613333333333333e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.7621333333333334e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.024e-6
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.093333333333333e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.0743333333333335e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.610666666666667e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.616e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4709333333333332e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 9.045333333333333e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 5.9733333333333335e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 6.336e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.5424333333333334e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.472333333333333e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7809999999999998e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4517999999999997e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0016183646666666667
+   },
+   "seconds_per_step": 0.0014093612,
+   "steps": 3
+  },
+  {
+   "alive": [
+    454268,
+    101072
+   ],
+   "first_step": 1534,
+   "fraction": 0.8526959421901056,
+   "kernel_times": {
+    "busy_s_per_step": 0.0013655866666666646,
+    "kernel_s_per_step": 0.0013655866666666672,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 9.92e-7
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.0770000000000004e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.0006652286666666667
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.1098666666666665e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.9329999999999995e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 6.056566666666667e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.466666666666667e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.6853333333333334e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 3.999666666666667e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.00032807666666666665
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.014400000000001e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.2523e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5403333333333332e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.602333333333333e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.781333333333333e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 9.92e-7
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.2209999999999997e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.107e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.558e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.424e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4602666666666663e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 8.843e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.005333333333334e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 6.635e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.5179e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.386666666666667e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.8023333333333333e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4528333333333333e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0015742336666666667
+   },
+   "seconds_per_step": 0.001337674,
+   "steps": 3
+  },
+  {
+   "alive": [
+    455350,
+    78641
+   ],
+   "first_step": 1714,
+   "fraction": 0.952751528627015,
+   "kernel_times": {
+    "busy_s_per_step": 0.0013286326666666658,
+    "kernel_s_per_step": 0.0013286326666666663,
+    "kernels": {
+     "#gpu_bump_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.0133333333333333e-6
+     },
+     "#gpu_fill_guards_axis_kernel!": {
+      "launches_per_step": 42.0,
+      "seconds_per_step": 4.081966666666667e-5
+     },
+     "#gpu_flux_patch_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 0.000629602
+     },
+     "#gpu_flux_reduce_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 2.0544e-5
+     },
+     "#gpu_fold_guards_axis_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.997e-6
+     },
+     "#gpu_gather_all_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 6.108866666666668e-5
+     },
+     "#gpu_ionize_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.466666666666667e-6
+     },
+     "#gpu_load_atoms_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.6640000000000003e-6
+     },
+     "#gpu_mapreduce_1d_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 4.010666666666666e-6
+     },
+     "#gpu_merge_pass_kernel!": {
+      "launches_per_step": 48.0,
+      "seconds_per_step": 0.000328044
+     },
+     "#gpu_merge_tile_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 9.029333333333335e-5
+     },
+     "#gpu_perm_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.253333333333333e-5
+     },
+     "#gpu_pml_correct_kernel!": {
+      "launches_per_step": 12.0,
+      "seconds_per_step": 1.5466666666666665e-5
+     },
+     "#gpu_pml_shift_kernel!": {
+      "launches_per_step": 8.0,
+      "seconds_per_step": 6.549333333333333e-6
+     },
+     "#gpu_push_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 1.6555333333333334e-5
+     },
+     "#gpu_refill_count_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 9.916666666666666e-7
+     },
+     "#gpu_refill_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 3.0186666666666666e-6
+     },
+     "#gpu_reset_segments_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 4.043333333333333e-6
+     },
+     "#gpu_retire_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.525333333333333e-6
+     },
+     "#gpu_retire_x_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 3.584e-6
+     },
+     "#gpu_segments_from_keys_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4527333333333332e-5
+     },
+     "#gpu_sharpen_x_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 9.343999999999999e-6
+     },
+     "#gpu_shift_columns_kernel!": {
+      "launches_per_step": 6.0,
+      "seconds_per_step": 6.048e-6
+     },
+     "#gpu_shift_particles_kernel!": {
+      "launches_per_step": 3.0,
+      "seconds_per_step": 6.368e-6
+     },
+     "#gpu_sort_key_nd_kernel!": {
+      "launches_per_step": 5.0,
+      "seconds_per_step": 1.4944000000000001e-5
+     },
+     "#gpu_yee_b_kernel!": {
+      "launches_per_step": 2.0,
+      "seconds_per_step": 5.3549999999999996e-6
+     },
+     "#gpu_yee_e_kernel!": {
+      "launches_per_step": 1.0,
+      "seconds_per_step": 1.7923333333333334e-6
+     },
+     "#gpu_zero_x_guards_kernel!": {
+      "launches_per_step": 18.0,
+      "seconds_per_step": 1.4442999999999999e-5
+     }
+    },
+    "status": "recorded",
+    "wall_s_per_step": 0.0015391966666666668
+   },
+   "seconds_per_step": 0.0013084522,
+   "steps": 3
+  }
+ ]
+}
