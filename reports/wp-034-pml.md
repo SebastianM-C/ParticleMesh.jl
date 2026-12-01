@@ -107,7 +107,7 @@ With the default α = 0, a plasma that fills the layer builds up a large field t
 | PML, 4 cells, α_max = 0.2 | 0.93 | 6.7 |
 | PML, 4 cells, α_max = 1 | 2.3 | 6.3 |
 
-The energy was still rising at the end of every PML run: the current deposited in the layer entered the E step unstretched, so with α = 0, where s_y = κ + σ/(iω) diverges at ω → 0, a slow current in the layer met no y-curl. WP-105 stretches the current in the layer as the curl is (#343), and these runs are now bounded at every α (`reports/wp-105-pml-current.md`).
+The energy was still rising at the end of every PML run: the current deposited in the layer entered the E step unstretched, so with α = 0, where s_y = κ + σ/(iω) diverges at ω → 0, a slow current in the layer met no y-curl. WP-105 stretches the current in the layer as the curl is (#343): on this run the field off the layer now stays below the matched layer's at every α, while the field on the layer rows still rises slowly at α = 0 and α_max = 0.2 (`reports/wp-105-pml-current.md`, "Limits").
 
 ## 7. The moving window's back edge
 

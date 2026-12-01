@@ -63,7 +63,8 @@ PIConGPU 0.8.0's (order 4, κ_max = 1), except α: PIConGPU's 0.2 S/m is about 1
 λ₀ = 0.8 µm, so the default here is zero. Smilei's default profiles over its layer are
 `PML(; cells, sigma_max = 20, order = 2, kappa_max = 80, kappa_order = 4)` up to its depth
 convention. The current in the layer enters the E step stretched as the curl is (the components
-along the layer J/s, WP-105), so a plasma inside the layer keeps its field bounded at any α;
+along the layer J/s, WP-105), so a steady current in the layer has a steady field at any α (a
+plasma inside the layer still raises the field on its rows slowly, `reports/wp-105-pml-current.md`);
 after the step the layer rows of J hold that current. Without current in the layer this changes
 no bit. These are numerics, not differentiable
 parameters (A3). The layer must be at least as thick as the grid's guards and leave interior rows
@@ -384,7 +385,9 @@ end
 # corrections would give J_c(1/s₁ + 1/s₂ − 1) instead, with a static part where α = 0 (T-1386).
 # After the step J holds, on the layer rows, the current the E step took; its guards keep what the
 # deposition's fold left there (nothing reads them before the next deposition). Without current on
-# the layer rows ψ_J stays zero and E and J keep their bits, up to the sign of a zero.
+# the layer rows ψ_J stays zero and E and J keep their bits, up to the sign of a zero. With
+# `NoCurrent()` a J set by hand is not redeposited, so on the layer rows it is stretched again each
+# step and decays.
 @kernel function pml_j_kernel!(E, J, ψ, @Const(b), @Const(c), @Const(q), dt, g::Int32, nd::Int32, cells::Int32, vd::Val{d}, side) where {d}
     K = @index(Global, Cartesian)
     vN = Val(length(K))

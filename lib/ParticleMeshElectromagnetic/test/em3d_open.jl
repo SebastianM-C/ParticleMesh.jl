@@ -393,8 +393,9 @@ end
 # in a parameter that moves the particles: an event at another step in the run at +δ than at −δ
 # puts a jump of order 1/δ into the central difference, which no derivative sees. The comparison
 # holds at this configuration only (10 Quadratic steps on this box, δ = 10⁻⁶): at δ = 10⁻⁴ the PML's
-# run with the stretched current (WP-105) has such a jump, 0.36 of the largest slope of Ex, though
-# both runs retire the same particles, while a Float64 dual agrees with the difference at 10⁻⁶ to
+# run with the stretched current (WP-105) has such a jump, 0.36 of the largest slope of Ex: between
+# amplitude offsets +5·10⁻⁵ and +6·10⁻⁵ one particle retires at step 4 instead of later (both runs
+# end with the same count alive), while a Float64 dual agrees with the difference at 10⁻⁶ to
 # 4·10⁻¹⁰; with 20 steps or the Linear shape the difference at 10⁻⁴ was 10⁵ times larger than
 # C_partial. The primal and the partials' finiteness and seeding do not depend on it.
 

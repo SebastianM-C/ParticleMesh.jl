@@ -425,7 +425,7 @@ end
 # for bit; and with a real PML and a warm plasma leaving through both y edges, Gauss's law holds
 # to roundoff across the shifts on the nodes off the layer rows and off the back nodes 1 and 2
 # (T-473's scale and constant).
-@testset "T-549 the PML in the moving window: the convolution fields shift with the fields, Gauss's law off the layer across shifts [A2, A4, A8, WP-034]" begin
+@testset "T-549 the PML in the moving window: the convolution fields shift with the fields, Gauss's law off the layer across shifts [A2, A4, A8, WP-034, WP-105]" begin
     warm(T) = window_plasma(T; cells = (24, 16), thermal = (T(1) / 10, T(1) / 10, T(1) / 10), nsteps = 60, open_y = true)
     for T in TYPES
         prob = warm(T)
@@ -440,12 +440,12 @@ end
     # the shift of the convolution fields
     st = window_state(warm(Float64); absorber = PML(; cells = 4, kappa_max = 2, alpha_max = 0.1))
     L = open_absorber(st)
-    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(17), size(getfield(L.ψ, c)))), (:Bx, :Bz, :Ex, :Ez))
-    before = map(c -> copy(getfield(L.ψ, c)), (:Bx, :Bz, :Ex, :Ez))
+    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(17), size(getfield(L.ψ, c)))), (:Bx, :Bz, :Ex, :Ez, :Jx, :Jz))
+    before = map(c -> copy(getfield(L.ψ, c)), (:Bx, :Bz, :Ex, :Ez, :Jx, :Jz))
     PME_shift = ParticleMeshElectromagnetic.shift_absorber!
     PME_shift(L, nothing)
     n1 = ncells(st.grid)[1]
-    for (c, old) in zip((:Bx, :Bz, :Ex, :Ez), before)
+    for (c, old) in zip((:Bx, :Bz, :Ex, :Ez, :Jx, :Jz), before)
         new = getfield(L.ψ, c)
         @test new[1:(n1 - 1), :] == old[2:n1, :]
         @test all(iszero, new[n1, :])

@@ -253,7 +253,9 @@ struct Esirkepov end
 
 The current choice of an [`EMNumerics`](@ref) that deposits no current: the step pushes the
 particles through the fields and solves Maxwell's equations with J = 0. For prescribed-field
-runs and test particles, at every N.
+runs and test particles, at every N. A J set by hand is kept from step to step, except on a PML's
+layer rows, where each step writes back the stretched current it took (WP-105): a prescribed
+current there is convolved again every step and decays, instead of acting as a fixed source.
 """
 struct NoCurrent end
 
