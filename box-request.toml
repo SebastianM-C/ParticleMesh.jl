@@ -1,0 +1,9 @@
+timeout = 10800
+category = "validation"
+outputs = ["scripts/runs/wp104-cpu-c"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/horizon2d.jl", "batch", "scripts/runs/wp104-cpu-c", "kind=remedy", "K=16", "configs=q2", "every=10", "backend=cpu"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/horizon2d.jl", "report", "scripts/runs/wp104-cpu-c/report", "scripts/runs/wp104-cpu-c"]
