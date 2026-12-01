@@ -66,17 +66,19 @@ The case's numerics: Reference mode, PMLs at the open y edges (`ny` times 12 cel
 window's back (a quarter wavelength, at least 4 cells; the antenna is 12 cells of λ₀/32 from the
 back edge, at least 6 cells), and the particles' `gather`: the case's with `gather = :case` (the
 default: `CompensatedGather(; k = 1)`, WP-067 and WP-101), or the one given, `nothing` for the
-grid's fields (WP-064's and WP-065's runs) or a `CompensatedGather`.
+grid's fields (WP-064's and WP-065's runs) or a `CompensatedGather`; `particle_shape` replaces
+the particles' shape (`nothing`: the module's `Quadratic`).
 """
-born_numerics(ppl::Integer = BCASE.ppl, ny::Integer = 1; gather = :case) = EMNumerics(case_with(BORN_CASE; ppl, ny); gather)
+born_numerics(ppl::Integer = BCASE.ppl, ny::Integer = 1; gather = :case, particle_shape = nothing) =
+    EMNumerics(case_with(BORN_CASE; ppl, ny); gather, particle_shape)
 
 "The case's state at its start on `backend` and its parameters; `gather` as [`born_numerics`](@ref), `ppl`, `ny` and the rest as [`born_problem`](@ref)."
 born_start(a0 = BCASE.a0, dopant = BCASE.dopant; ppl::Integer = BCASE.ppl, ny::Integer = 1, backend = CPU(), gather = :case, kw...) =
     start_of(born_problem(a0, dopant; ppl, ny, kw...); ppl, ny, backend, gather)
 
-"The state of a problem of the case at its start on `backend`, with the case's numerics (and `gather`) at the `ppl` and `ny` the problem was made with, its parameters, and the problem."
-function start_of(prob; ppl::Integer, ny::Integer, backend = CPU(), gather = :case)
-    st = EMState(prob, born_numerics(ppl, ny; gather); record = (), backend)
+"The state of a problem of the case at its start on `backend`, with the case's numerics (and `gather` and `particle_shape`, as [`born_numerics`](@ref)) at the `ppl` and `ny` the problem was made with, its parameters, and the problem."
+function start_of(prob; ppl::Integer, ny::Integer, backend = CPU(), gather = :case, particle_shape = nothing)
+    st = EMState(prob, born_numerics(ppl, ny; gather, particle_shape); record = (), backend)
     p = params(prob)
     initialize!(st, p)
     return st, p, prob

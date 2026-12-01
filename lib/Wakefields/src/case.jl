@@ -245,7 +245,7 @@ end
 const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration = (:laser, :duration), waist = (:laser, :waist),
                        delay = (:laser, :delay), focus = (:laser, :focus), density = (:plasma, :density), ramp = (:plasma, :ramp),
                        dopant = (:dopant, :density), section = (:dopant, :section), capacity = (:dopant, :capacity), law = (:dopant, :law),
-                       every = (:dopant, :every), ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine),
+                       every = (:dopant, :every), ppc = (:plasma, :particles_per_cell), dopant_ppc = (:dopant, :particles_per_cell), ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine),
                        rows = (:grid, :rows), extend = (:grid, :extend_wavelengths), t_end = (:time, :t_end))
 
 "The case `c` with the values of the keywords of [`born_problem`](@ref) (`ppl`, `ny`, `a0`, `dopant`, ...) in their places."
@@ -524,15 +524,16 @@ end
 const CASE_MODES = (reference = Reference(),)
 
 """
-    EMNumerics(case::LWFACase; gather = :case, mode = nothing) -> EMNumerics
+    EMNumerics(case::LWFACase; gather = :case, mode = nothing, particle_shape = nothing) -> EMNumerics
 
 The numerics of a case: its mode (`mode` replaces it), the PMLs it names: of `pml_cells`
 (times `y_refine`) at the transverse edges, and of `back_pml_wavelengths` (at least
 `back_pml_min_cells` cells) at the window's back; and the particles' gather: the case's
 ([`case_gather`](@ref)) with `gather = :case`, otherwise the one given, the grid's fields
-(`nothing`) or a `CompensatedGather` (WP-067).
+(`nothing`) or a `CompensatedGather` (WP-067). `particle_shape` replaces the module's default
+particle shape (`Quadratic`), e.g. by `Linear` (WP-104).
 """
-function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, mode = nothing)
+function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, mode = nothing, particle_shape = nothing)
     n, G = case.numerics, case.grid
     gather === :case && (gather = case_gather(case))
     name = Symbol(n.mode)
@@ -541,5 +542,6 @@ function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, 
     absorber = haskey(n, :pml_cells) ? PML(; cells = Int(n.pml_cells) * G.y_refine) : nothing
     back_absorber = haskey(n, :back_pml_wavelengths) ?
                     PML(; cells = max(Int(get(n, :back_pml_min_cells, 0)), round(Int, n.back_pml_wavelengths * G.cells_per_wavelength))) : nothing
-    return EMNumerics(; mode, absorber, back_absorber, gather)
+    shape = particle_shape === nothing ? (;) : (; shape = particle_shape)
+    return EMNumerics(; mode, absorber, back_absorber, gather, shape...)
 end

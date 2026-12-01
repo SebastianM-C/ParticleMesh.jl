@@ -1,0 +1,221 @@
+# WP-104: whether a long-horizon gradient follows J's trend. The first batch, on WP-065's
+# trapped-beam case (trapped2d_case.jl) at its base point: J and its dual read every 10 c/ω₀ of
+# one run, against central differences of plain runs at a ladder of steps read at the same times,
+# along the delay (#495) and the density, at two particle counts and two particle shapes; and
+# from the dual run, how the tangents of the electrons in the wake grow in time, to tell
+# exponential (chaotic) growth from piecewise smoothness.
+#
+# A batch is a list of runs ("jobs"); every job runs in this one process, one after the other (a
+# process per job would pay the compilation each time), writes `<id>.json` into the batch's
+# directory, and is skipped when that file exists, so a stopped batch continues where it stopped.
+#
+#   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> [configs=q2,l2,q4,l4] [ppl=16] [ny=1]
+#         [powers=6,9,12,15,18,21,24] [dirs=delay,density] [t_end=300] [every=10] [float=64] [backend=cuda] [only=dual]
+#       configs: q2, q4 (quadratic shape; 2×2 plasma and 1×1 dopant particles per cell, or 4×4 and 2×2), l2, l4 (linear shape);
+#       powers: the central differences' relative steps 2^-k; only=dual runs the dual jobs alone
+#   julia +1.13 --project=scripts scripts/optim/horizon2d.jl report <out dir> <batch dir>
+#
+# The report writes horizon2d.png + .json and tables.md into <out dir>.
+
+include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "trapped2d_case.jl"))
+using Wakefields: start_of, budget, TCASE, trapped_problem, trapped_parts, trapped_capacity
+using ParticleMeshElectromagnetic: ionization_electrons, ionization_lost
+using ParticleMeshElectromagnetic.ParticleMeshCore: Linear, Quadratic
+
+"""
+The batch's configurations: the particles per cell of the plasma and of the dopant (whose born
+electrons make J at the base point), and the particles' shape (`nothing`: the module's
+`Quadratic`). The `4` configurations have four times the particles of both species.
+"""
+const CONFIGS = Dict("q2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = nothing), "q4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = nothing),
+                     "l2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = Linear))
+"The directions a batch may name, as indices into the case's parameters (`TCASE.names`)."
+const DIRECTION_INDEX = Dict(string(n) => i for (i, n) in enumerate(TCASE.names))
+"""
+The forward momentum above which an electron counts in the tangents' statistics: the trapping
+weight's lower edge (`TCASE.rise[1]`), so that the statistics follow the electrons J reads and not
+those quivering in the laser, whose u_x tangent is the laser's phase moving with the delay.
+"""
+const UX_TRAPPED = Float64(TCASE.rise[1])
+
+job_id(parts...) = join(string.(parts), "-")
+
+"The backend of a job: the CPU, or CUDA (loaded on first use)."
+function job_backend(name)
+    name == "cpu" && return CPU()
+    name == "cuda" || error("a job's backend is cpu or cuda, got $name")
+    @eval Main using CUDACore: CUDACore, CUDABackend
+    return Base.invokelatest(() -> Main.CUDABackend())
+end
+
+"""
+    batch_jobs(; configs, dirs, powers, ...) -> Vector{Dict}
+
+Per configuration: one dual run with partials along every direction in `dirs`, and for each
+direction and power k two plain runs at the base point moved by ±x_i·2^-k.
+"""
+function batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = "")
+    x0 = collect(Float64, TCASE.x0)
+    jobs = Dict{String,Any}[]
+    common = Dict{String,Any}("ppl" => ppl, "ny" => ny, "t_end" => t_end, "every" => every, "float" => float, "backend" => backend,
+                              "a0E" => 1.9)
+    for c in configs
+        push!(jobs, merge(common, Dict{String,Any}("id" => job_id("dual", c), "config" => c, "x" => x0, "dirs" => [DIRECTION_INDEX[d] for d in dirs])))
+        only == "dual" && continue
+        for d in dirs, k in powers, sgn in (1, -1)
+            i = DIRECTION_INDEX[d]
+            x = copy(x0)
+            h = x[i] * 2.0^-k
+            x[i] += sgn * h
+            push!(jobs, merge(common, Dict{String,Any}("id" => job_id("fd", c, d, k, sgn > 0 ? "p" : "m"), "config" => c, "x" => x,
+                                                       "dirs" => Int[], "direction" => d, "power" => k, "sign" => sgn, "h" => h)))
+        end
+    end
+    return jobs
+end
+
+part(v, j) = Float64(ForwardDiff.partials(v, j))
+q(v, p) = isempty(v) ? 0.0 : quantile(v, p)
+
+# ‖∂a/∂θ_j‖₂/‖a‖₂ of a device array of duals.
+function relative_tangent(a, j)
+    h = Array(a)
+    den = sum(v -> Float64(ForwardDiff.value(v))^2, h; init = 0.0)
+    return den > 0 ? sqrt(sum(v -> part(v, j)^2, h; init = 0.0) / den) : 0.0
+end
+
+"""
+The tangents' statistics at one read: for the electrons (plasma and born) alive with u_x above
+`UX_TRAPPED`, the median, 90th percentile and largest |∂u_x/∂ln θ| and |∂x/∂ln θ| per direction,
+and their number; and the relative tangent ‖∂F/∂ln θ‖₂/‖F‖₂ of E_x (the wake's field) and of E_y
+(the laser's).
+"""
+function tangent_stats(st, dirs, x)
+    h1 = Float64(ForwardDiff.value(cellsize(st.grid)[1]))
+    out = Dict{String,Any}()
+    us = [Float64[] for _ in dirs]
+    xs = [Float64[] for _ in dirs]
+    for s in (st.species..., ionization_electrons(st))
+        alive = Array(s.status) .== ALIVE
+        u1 = Array(s.u[1])[alive]
+        o1 = Array(s.offset[1])[alive]
+        sel = ForwardDiff.value.(u1) .> UX_TRAPPED
+        for (j, i) in enumerate(dirs)
+            append!(us[j], abs.(part.(u1[sel], j)) .* x[i])
+            append!(xs[j], abs.(part.(o1[sel], j)) .* (h1 * x[i]))
+        end
+    end
+    out["n_trapped"] = length(first(us))
+    for (j, i) in enumerate(dirs)
+        n = string(TCASE.names[i])
+        out["ux_$(n)"] = [q(us[j], 0.5), q(us[j], 0.9), isempty(us[j]) ? 0.0 : maximum(us[j])]
+        out["x_$(n)"] = [q(xs[j], 0.5), q(xs[j], 0.9), isempty(xs[j]) ? 0.0 : maximum(xs[j])]
+        out["Ex_$(n)"] = relative_tangent(st.fields.Ex, j) * x[i]
+        out["Ey_$(n)"] = relative_tangent(st.fields.Ey, j) * x[i]
+    end
+    return out
+end
+
+"""
+    run_series(job) -> Dict
+
+One run of the case from its start to `t_end`, reading J (its two parts, and with duals their
+partials along the job's directions) and, with duals, the tangents' statistics every `every`
+c/ω₀ from t = 100.
+"""
+function run_series(job)
+    F = job["float"] == 32 ? Float32 : Float64
+    backend = job_backend(job["backend"])
+    cfg = CONFIGS[job["config"]]
+    x, dirs = Float64.(job["x"]), Int.(job["dirs"])
+    nd = length(dirs)
+    if nd > 0
+        D(v, i) = ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(dirs[j] == i), nd))
+        args = [D(x[i], i) for i in 1:5]
+        energy = ForwardDiff.Dual{Nothing}(F(budget(job["a0E"])), ntuple(_ -> zero(F), nd))
+    else
+        args, energy = F.(x), F(budget(job["a0E"]))
+    end
+    ppl, ny = Int(job["ppl"]), Int(job["ny"])
+    capacity = trapped_capacity(ppl, ny) * prod(cfg.dopant_ppc)
+    prob = trapped_problem(args...; energy, ppl, ny, float = F, ppc = cfg.ppc, dopant_ppc = cfg.dopant_ppc, capacity, t_end = Float64(job["t_end"]))
+    st, p, _ = start_of(prob; ppl, ny, backend, particle_shape = cfg.shape)
+    dt = Float64(ForwardDiff.value(st.dt))
+    reads = collect(100.0:Float64(job["every"]):Float64(job["t_end"]))
+    steps = unique(clamp.(round.(Int, reads ./ dt), 1, prob.nsteps))
+    rows = Dict{String,Any}[]
+    done = 0
+    t = @elapsed for k in steps
+        run!(st, p, k - done; first = done + 1)
+        done = k
+        parts = trapped_parts(st)
+        row = Dict{String,Any}("step" => k, "t" => k * dt, "J" => Float64(value_of(parts.born + parts.plasma)),
+                               "J_born" => Float64(value_of(parts.born)), "J_plasma" => Float64(value_of(parts.plasma)))
+        if nd > 0
+            J = parts.born + parts.plasma
+            row["dJ"] = [part(J, j) for j in 1:nd]
+            row["dJ_born"] = [part(parts.born, j) for j in 1:nd]
+            merge!(row, tangent_stats(st, dirs, x))
+        end
+        push!(rows, row)
+    end
+    ionization_lost(st) == 0 || error("$(ionization_lost(st)) births found no free slot: raise `capacity`")
+    out = Dict{String,Any}(job)
+    out["rows"] = rows
+    out["seconds"] = t
+    out["dt"] = dt
+    out["eltype"] = string(F)
+    out["cells"] = collect(ncells(st.grid))
+    out["dir_names"] = [string(TCASE.names[i]) for i in dirs]
+    return out
+end
+
+function opt(args, key, default)
+    for a in args
+        startswith(a, key * "=") && return split(a, "=", limit = 2)[2]
+    end
+    return default
+end
+
+function main_batch(dir, args)
+    configs = split(opt(args, "configs", "q2,l2,q4,l4"), ",")
+    dirs = split(opt(args, "dirs", "delay,density"), ",")
+    powers = parse.(Int, split(opt(args, "powers", "6,9,12,15,18,21,24"), ","))
+    ppl, ny = parse(Int, opt(args, "ppl", "16")), parse(Int, opt(args, "ny", "1"))
+    t_end, every = parse(Float64, opt(args, "t_end", "300")), parse(Float64, opt(args, "every", "10"))
+    float, backend = parse(Int, opt(args, "float", "64")), opt(args, "backend", "cuda")
+    jobs = batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = opt(args, "only", ""))
+    params = Dict{String,Any}("configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
+                              "every" => every, "float" => float, "backend" => backend, "jobs" => length(jobs), "point" => "TCASE.x0, a0E 1.9")
+    extra = backend == "cuda" ? Dict{String,Any}("gpu" => (job_backend("cuda"); Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device())))) :
+            Dict{String,Any}()
+    isfile(joinpath(dir, "manifest.toml")) ||
+        run_dir("horizon2d", @__FILE__; params, work_package = "WP-104", prefix = "optim", dir,
+                backend = backend == "cuda" ? "KernelAbstractions CUDA" : "KernelAbstractions CPU", extra,
+                extra_inputs = [joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
+                                joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml"),
+                                joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl")])
+    todo = filter(j -> !isfile(joinpath(dir, j["id"] * ".json")), jobs)
+    println("$(length(todo)) of $(length(jobs)) jobs to run into $dir"); flush(stdout)
+    for j in todo
+        t = @elapsed out = run_series(j)
+        open(io -> JSON.print(io, out, 2), joinpath(dir, j["id"] * ".json"), "w")
+        println("done ", j["id"], " in ", round(t; digits = 1), " s (run ", round(out["seconds"]; digits = 1), " s)"); flush(stdout)
+        GC.gc()
+    end
+    println("batch done"); flush(stdout)
+    return dir
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    cmd = isempty(ARGS) ? "" : ARGS[1]
+    if cmd == "batch"
+        main_batch(ARGS[2], ARGS[3:end])
+    elseif cmd == "report"
+        include(joinpath(@__DIR__, "horizon2d_report.jl"))
+        Base.invokelatest(main_report, ARGS[2], ARGS[3])
+    else
+        error("usage: horizon2d.jl batch <dir> [options] | report <out dir> <batch dir>")
+    end
+end
