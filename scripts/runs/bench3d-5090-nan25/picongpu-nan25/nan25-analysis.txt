@@ -1,0 +1,48 @@
+files: ["simData.h5"]
+== file simData.h5: root attrs Dict{String, Any}("meshesPath" => "fields/", "basePath" => "/data/%T/", "iterationEncoding" => "groupBased", "particlesPath" => "particles/")
+=== step 0
+  E axisLabels (C order) = ["z", "y", "x"]
+  E/x: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 0.0, nonzero 0
+  E/y: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 0.0, nonzero 0
+  E/z: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 0.0, nonzero 0
+  e_all_chargeDensity: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 0.0032333636, nonzero 3620864
+  species e records: ["charge", "mass", "momentum", "particlePatches", "position", "positionOffset", "weighting"]
+  count 3620864
+  non-finite: position 0, momentum 0, weighting 0, any 0
+  weighting min 0.56530225, max 31355.273, zeros 0, < 1e-3: 0, < 1: 16384, < 10: 32768
+  the 5 smallest weightings:
+    i=33 cell(x,y,z) = (0.5f0, 331.5f0, 2.5f0) w = 0.56530225 p = (0.0f0, 0.0f0, 0.0f0)
+    i=34 cell(x,y,z) = (1.5f0, 331.5f0, 2.5f0) w = 0.56530225 p = (0.0f0, 0.0f0, 0.0f0)
+    i=35 cell(x,y,z) = (2.5f0, 331.5f0, 2.5f0) w = 0.56530225 p = (0.0f0, 0.0f0, 0.0f0)
+    i=36 cell(x,y,z) = (3.5f0, 331.5f0, 2.5f0) w = 0.56530225 p = (0.0f0, 0.0f0, 0.0f0)
+    i=37 cell(x,y,z) = (4.5f0, 331.5f0, 2.5f0) w = 0.56530225 p = (0.0f0, 0.0f0, 0.0f0)
+=== step 10
+  E axisLabels (C order) = ["z", "y", "x"]
+  E/x: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 3.447752e-24, nonzero 200914
+  E/y: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 9.940748e-25, nonzero 188628
+  E/z: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 3.070893e-25, nonzero 178288
+  e_all_chargeDensity: julia size (128, 552, 128), eltype Float32, non-finite 0, max|finite| 0.0032333636, nonzero 3620864
+  species e records: ["charge", "mass", "momentum", "particlePatches", "position", "positionOffset", "weighting"]
+  count 3620864
+  non-finite: position 0, momentum 0, weighting 0, any 0
+  weighting min 1.5502629e-7, max 31355.273, zeros 0, < 1e-3: 904, < 1: 45388, < 10: 125448
+  particles with weighting < 1e-3 (first 10):
+    i=1 cell(x,y,z) = (0.5f0, 332.5f0, 2.5f0) w = 6.9606926e-5 p = (0.0f0, 0.0f0, 0.0f0)
+    i=2 cell(x,y,z) = (1.5f0, 332.5f0, 2.5f0) w = 0.0006973289 p = (0.0f0, 0.0f0, 0.0f0)
+    i=9 cell(x,y,z) = (0.5f0, 333.5f0, 2.5f0) w = 0.00018831524 p = (0.0f0, 0.0f0, 0.0f0)
+    i=17 cell(x,y,z) = (0.5f0, 334.5f0, 2.5f0) w = 0.0003648753 p = (0.0f0, 0.0f0, 0.0f0)
+    i=25 cell(x,y,z) = (0.5f0, 335.5f0, 2.5f0) w = 0.000599245 p = (0.0f0, 0.0f0, 0.0f0)
+    i=33 cell(x,y,z) = (0.5f0, 331.5f0, 2.5f0) w = 8.778519e-6 p = (0.0f0, 0.0f0, 0.0f0)
+    i=34 cell(x,y,z) = (1.5f0, 331.5f0, 2.5f0) w = 8.794406e-5 p = (0.0f0, 0.0f0, 0.0f0)
+    i=35 cell(x,y,z) = (2.5f0, 331.5f0, 2.5f0) w = 0.00049709243 p = (0.0f0, 0.0f0, 0.0f0)
+    i=41 cell(x,y,z) = (0.5f0, 332.5f0, 0.5f0) w = 1.2292396e-6 p = (0.0f0, 0.0f0, 0.0f0)
+    i=42 cell(x,y,z) = (1.5f0, 332.5f0, 0.5f0) w = 1.2314643e-5 p = (0.0f0, 0.0f0, 0.0f0)
+  the 5 smallest weightings:
+    i=113 cell(x,y,z) = (0.5f0, 331.5f0, 0.5f0) w = 1.5502629e-7 p = (0.0f0, 0.0f0, 0.0f0)
+    i=2480 cell(x,y,z) = (127.5f0, 331.5f0, 0.5f0) w = 1.5502629e-7 p = (0.0f0, 0.0f0, 0.0f0)
+    i=3507849 cell(x,y,z) = (0.5f0, 331.5f0, 127.5f0) w = 1.5502629e-7 p = (0.0f0, 0.0f0, 0.0f0)
+    i=3510240 cell(x,y,z) = (127.5f0, 331.5f0, 127.5f0) w = 1.5502629e-7 p = (0.0f0, 0.0f0, 0.0f0)
+    i=41 cell(x,y,z) = (0.5f0, 332.5f0, 0.5f0) w = 1.2292396e-6 p = (0.0f0, 0.0f0, 0.0f0)
+=== step 15: unreadable (HDF5.API.H5Error: Error opening object /data/15)
+=== step 20: unreadable (HDF5.API.H5Error: Error opening object /data/20)
+=== step 25: unreadable (HDF5.API.H5Error: Error opening object /data/25)
