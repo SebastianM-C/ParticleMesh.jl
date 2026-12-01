@@ -25,6 +25,12 @@
 #       GPU_QUEUE_STALL, 1800; 0: never): a job hung in a blocking wait shows that, a compiling one
 #       does not, and one that spins while hung (busy-polling MPI or CUDA) is caught only by its
 #       --timeout. A stopped job finishes with exit 124, and LOG and the history line say why.
+#       --share GB lets CMD run beside other --share jobs while their GB, summed, stay within
+#       GPU_QUEUE_SHARE_GB (default: the card's memory less 4 GB; with neither, it runs alone); GB is CMD's peak GPU memory, which
+#       it must keep to. For jobs whose time is not a result (tests, gradient checks, optimizations,
+#       production runs); timing, ncu and nsys runs keep the default, the card to themselves. Jobs
+#       still start in queue order: a --share job at the head joins the running --share jobs if its
+#       GB fit, and a job without --share at the head waits until they have all finished.
 #       CMD sees GPU_QUEUE_JOB (its job id) and GPU_QUEUE_HOLDING=1. A container it starts sits
 #       outside its process group: start it with `podman run --init --label gpu-run.job=$GPU_QUEUE_JOB`,
 #       and a stop also stops the containers with that label.
@@ -36,20 +42,21 @@
 #       behind it, in a clean environment (HOME, PATH, USER, LANG and the GPU_QUEUE_* and
 #       PM_GPU_LOCK settings only). Every finished job, and every failed --prep, calls this, so the backlog keeps the card busy whenever the
 #       queue runs dry; call it by hand after adding to the backlog of an idle queue.
-#   gpu-run --hold [-p PRIO] [-t TAG]
+#   gpu-run --hold [-p PRIO] [-t TAG] [--share GB]
 #       For a process that needs the GPU only in its last part (a test suite's gpu.jl): wait in the
 #       queue, print "granted" on stdout, keep the GPU until stdin closes (the caller exits).
 #       Inside a job that already holds the GPU (GPU_QUEUE_HOLDING=1) it answers "granted" at once.
 #   gpu-run --pid PID [-p PRIO] [-t TAG]
 #       Book the GPU for a job that is already running outside the queue, until PID exits.
-#   gpu-run --status        holder, waiting jobs in order, jobs in their PREP, nvidia-smi, the last finished jobs
+#   gpu-run --status        the jobs holding the GPU, waiting jobs in order, jobs in their PREP, nvidia-smi, the last finished jobs
 #   gpu-run --cancel TAG    withdraw a waiting or preparing job (a running one is not touched)
 #
 # After every job, an executable ~/gpu-queue/notify, if there is one, gets the job's history line as
 # its argument, for a push notification; it stays outside the repository with its address.
 #
 # The lock is flock on PM_GPU_LOCK (default /tmp/particlemesh-gpu.lock), the same file as the
-# repository's scripts/gpu-lock.sh, so jobs started through either never share the card.
+# repository's scripts/gpu-lock.sh, so jobs started through either never share the card, except
+# --share jobs with each other: they take the lock shared, every other job takes it exclusive.
 # A waiting job polls every GPU_QUEUE_POLL seconds (default 2): the card is idle at most that long
 # between two queued jobs.
 set -uo pipefail
@@ -59,7 +66,7 @@ POLL="${GPU_QUEUE_POLL:-2}"
 GRACE="${GPU_QUEUE_GRACE:-30}"
 STALL_EVERY="${GPU_QUEUE_STALL_EVERY:-60}"
 UTIL_CMD="${GPU_QUEUE_UTIL_CMD:-nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits}"
-mkdir -p "$Q/tickets" "$Q/logs" "$Q/prep" "$Q/backlog"
+mkdir -p "$Q/tickets" "$Q/logs" "$Q/prep" "$Q/backlog" "$Q/running"
 HIST="$Q/history.log"
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -74,6 +81,35 @@ head_ticket() {
     if alive "$(field "$Q/tickets/$t" pid)" "$(field "$Q/tickets/$t" start)"; then echo "$t"; return; fi
     rm -f "$Q/tickets/$t"
   done
+}
+
+# The jobs holding the GPU, one file each in running/; files of jobs that are gone are removed.
+running_jobs() {
+  local t
+  for t in $(ls "$Q/running" 2>/dev/null | sort); do
+    if alive "$(field "$Q/running/$t" pid)" "$(field "$Q/running/$t" start)"; then echo "$t"; else rm -f "$Q/running/$t"; fi
+  done
+}
+
+# GB of GPU memory that --share jobs may take together.
+share_budget() {
+  local m
+  [ -n "${GPU_QUEUE_SHARE_GB:-}" ] && { echo "$GPU_QUEUE_SHARE_GB"; return; }
+  m=$(timeout -k 2 10 nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -dc 0-9)
+  [ -n "$m" ] && echo $(( m / 1024 - 4 ))
+}
+
+# Whether this job may take the GPU now, its ticket being at the head of the queue.
+admit() {
+  local t used=0 budget
+  [ "$share" -gt 0 ] && budget=$(share_budget)
+  # Without a budget (no card to read it from) a --share job takes the GPU alone, like any other.
+  if [ "$share" -eq 0 ] || [ -z "$budget" ]; then flock -n -x 9; return; fi
+  for t in $(running_jobs); do
+    [ "$(field "$Q/running/$t" share)" -gt 0 ] 2>/dev/null || return 1
+    used=$(( used + $(field "$Q/running/$t" share) ))
+  done
+  [ $(( used + share )) -le "$budget" ] && flock -n -s 9
 }
 
 # CPU time, in clock ticks, of every process in process group $1.
@@ -139,7 +175,7 @@ fill() {
   [ -n "$f" ] || return 0
   case "${GPU_QUEUE_FILL_TIMEOUT:-1800}" in ''|*[!0-9]*) return 0 ;; esac
   [ -z "$(head_ticket)" ] || return 0
-  [ -f "$Q/holder" ] && alive "$(field "$Q/holder" pid)" "$(field "$Q/holder" start)" && return 0
+  [ -z "$(running_jobs)" ] || return 0
   for t in $(ls "$Q/prep" 2>/dev/null); do
     alive "$(field "$Q/prep/$t" pid)" "$(field "$Q/prep/$t" start)" && return 0
   done
@@ -165,11 +201,15 @@ record() {
 }
 
 status() {
+  local t
   echo "== GPU queue on $(hostname -s) at $(now) (lock $LOCK)"
-  if [ -f "$Q/holder" ] && alive "$(field "$Q/holder" pid)" "$(field "$Q/holder" start)"; then
-    echo "running: tag=$(field "$Q/holder" tag) since=$(field "$Q/holder" since) prio=$(field "$Q/holder" prio)"
-    echo "         cmd=$(field "$Q/holder" cmd)"
-    echo "         log=$(field "$Q/holder" log)"
+  local r; r=$(running_jobs)
+  if [ -n "$r" ]; then
+    for t in $r; do
+      echo "running: tag=$(field "$Q/running/$t" tag) since=$(field "$Q/running/$t" since) prio=$(field "$Q/running/$t" prio)$( [ "$(field "$Q/running/$t" share)" -gt 0 ] 2>/dev/null && echo " share=$(field "$Q/running/$t" share)GB")"
+      echo "         cmd=$(field "$Q/running/$t" cmd)"
+      echo "         log=$(field "$Q/running/$t" log)"
+    done
   else
     echo "running: nothing through the queue"
     # flock(1) records its own short-lived pid in /proc/locks, so only the inode says who is locked.
@@ -183,7 +223,7 @@ status() {
   for t in $(ls "$Q/tickets" 2>/dev/null | sort); do
     alive "$(field "$Q/tickets/$t" pid)" "$(field "$Q/tickets/$t" start)" || { rm -f "$Q/tickets/$t"; continue; }
     n=$((n + 1))
-    echo "  $n. tag=$(field "$Q/tickets/$t" tag) prio=${t%%-*} since=$(field "$Q/tickets/$t" submitted) mode=$(field "$Q/tickets/$t" mode)"
+    echo "  $n. tag=$(field "$Q/tickets/$t" tag) prio=${t%%-*} since=$(field "$Q/tickets/$t" submitted) mode=$(field "$Q/tickets/$t" mode) share=$(field "$Q/tickets/$t" share)GB"
     echo "     cmd=$(field "$Q/tickets/$t" cmd)"
   done
   [ "$n" -eq 0 ] && echo "  (none)"
@@ -206,7 +246,7 @@ status() {
   tail -n 5 "$HIST" 2>/dev/null | sed 's/^/  /'
 }
 
-mode=run prio=5 tag="" log="" dir="" wait=0 detach=0 target="" prep=""
+mode=run prio=5 tag="" log="" dir="" wait=0 detach=0 target="" prep="" share=0
 tmo="${GPU_QUEUE_TIMEOUT:-0}" stall="${GPU_QUEUE_STALL:-1800}" stopped=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -214,6 +254,7 @@ while [ $# -gt 0 ]; do
     --fill) fill; exit 0 ;;
     --timeout) tmo="$2"; shift 2 ;;
     --stall) stall="$2"; shift 2 ;;
+    --share) share="$2"; shift 2 ;;
     --cancel)
       for t in $(ls "$Q/tickets" 2>/dev/null); do
         [ "$(field "$Q/tickets/$t" tag)" = "$2" ] || continue
@@ -241,6 +282,7 @@ while [ $# -gt 0 ]; do
 done
 case "$prio" in [0-9]) ;; *) echo "gpu-run: PRIO must be one digit 0..9" >&2; exit 2 ;; esac
 case "$tmo$stall" in *[!0-9]*) echo "gpu-run: --timeout and --stall take whole seconds" >&2; exit 2 ;; esac
+case "$share" in ''|*[!0-9]*) echo "gpu-run: --share takes whole GB" >&2; exit 2 ;; esac
 [ "$mode" = run ] && [ $# -eq 0 ] && { echo "gpu-run: no command (see the header of $0)" >&2; exit 2; }
 [ -n "$prep" ] && [ "$mode" != run ] && { echo "gpu-run: --prep goes with a command, not with --$mode" >&2; exit 2; }
 [ "$mode" = pid ] && { [ -n "$target" ] && [ -d "/proc/$target" ] || { echo "gpu-run: --pid needs a running PID" >&2; exit 2; }; }
@@ -251,7 +293,7 @@ if [ "$mode" = run ]; then
   [ -n "$log" ] || log="$Q/logs/$tag-$(date -u +%Y%m%dT%H%M%SZ).log"
   case "$log" in /*) ;; *) log="$PWD/$log" ;; esac
   if [ "$detach" -eq 1 ]; then
-    args=(-p "$prio" -t "$tag" -l "$log" -C "${dir:-$PWD}" -w "$wait" --timeout "$tmo" --stall "$stall")
+    args=(-p "$prio" -t "$tag" -l "$log" -C "${dir:-$PWD}" -w "$wait" --timeout "$tmo" --stall "$stall" --share "$share")
     [ -n "$prep" ] && args+=(--prep "$prep")
     args+=(-- "$@")
     setsid nohup "$0" "${args[@]}" >/dev/null 2>&1 </dev/null &
@@ -283,11 +325,11 @@ fi
 cmdline="$*"; [ "$mode" = hold ] && cmdline="(hold for the caller, pid $PPID)"; [ "$mode" = pid ] && cmdline="(book for running pid $target: $(tr '\0' ' ' </proc/"$target"/cmdline 2>/dev/null))"
 me="$prio-$(date +%s%N)-$$"
 mystart="$(pstart $$)"
-printf 'tag=%s\npid=%s\nstart=%s\nmode=%s\nsubmitted=%s\ncmd=%s\nlog=%s\n' \
-  "$tag" "$$" "$mystart" "$mode" "$(now)" "$cmdline" "${log:-}" >"$Q/tickets/$me"
+printf 'tag=%s\npid=%s\nstart=%s\nmode=%s\nsubmitted=%s\nshare=%s\ncmd=%s\nlog=%s\n' \
+  "$tag" "$$" "$mystart" "$mode" "$(now)" "$share" "$cmdline" "${log:-}" >"$Q/tickets/$me"
 cleanup() {
   rm -f "$Q/tickets/$me"
-  [ "$(field "$Q/holder" pid 2>/dev/null)" = "$$" ] && rm -f "$Q/holder"
+  rm -f "$Q/running/$me"
 }
 trap cleanup EXIT
 child=""
@@ -309,7 +351,7 @@ trap on_signal TERM INT HUP
 exec 9>>"$LOCK"
 t0=$(date +%s)
 while :; do
-  if [ "$(head_ticket)" = "$me" ] && flock -n 9; then break; fi
+  if [ "$(head_ticket)" = "$me" ] && admit; then break; fi
   if [ "$wait" -gt 0 ] && [ $(( $(date +%s) - t0 )) -ge "$wait" ]; then
     msg="gpu-run: lock wait exceeded: the GPU was not free within ${wait}s, so the command did not run"
     echo "$msg" >&2; [ "$mode" = run ] && echo "# gpu-run finished: exit 75 after 0s; waited ${wait}s; log: $log"
@@ -317,11 +359,12 @@ while :; do
   fi
   sleep "$POLL"
 done
-rm -f "$Q/tickets/$me"
 touch "$LOCK" 2>/dev/null    # a lock file left untouched for days is what systemd-tmpfiles deletes from /tmp
 waited=$(( $(date +%s) - t0 ))
-printf 'tag=%s\npid=%s\nstart=%s\nprio=%s\nsince=%s\ncmd=%s\nlog=%s\n' \
-  "$tag" "$$" "$mystart" "$prio" "$(now)" "$cmdline" "${log:-}" >"$Q/holder"
+# The running file comes before the ticket goes, so the next --share job counts this one's GB.
+printf 'tag=%s\npid=%s\nstart=%s\nprio=%s\nsince=%s\nshare=%s\ncmd=%s\nlog=%s\n' \
+  "$tag" "$$" "$mystart" "$prio" "$(now)" "$share" "$cmdline" "${log:-}" >"$Q/running/$me"
+rm -f "$Q/tickets/$me"
 t1=$(date +%s)
 rc=0
 case "$mode" in
