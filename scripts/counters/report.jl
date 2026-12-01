@@ -1,7 +1,7 @@
 # Figures and tables of the hardware-counter study (WP-091) from the `kernels.json` of each cell
 # of one or more collection runs (`study.jl collect`, then `study.jl reduce`).
 #
-#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir> [compare=<dir>]]
+#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [revplain=<dir>] [timeline=<dir> [compare=<dir>]]
 #
 # Each <run dir> holds one directory per cell; the label names the GPU ("5090", "4080"). Writes
 # into <out dir>, each PNG next to its JSON sidecar (F3):
@@ -19,7 +19,8 @@
 # `targets.md`, every group above 5 % of a cell's kernel time ranked by its time per step. `plain=<dir>`
 # names `workload.jl` runs without ncu (`<case>-<eltype>-r<k>.toml`), whose step times the steps'
 # table sets beside the ones timed under ncu; without it, a `timeline=` scan's window nearest the
-# profiled one gives that column. The phase of a kernel group is a match on its name
+# profiled one gives that column. For the reverse cells, `revplain=<dir>` names `reverse.jl` runs
+# without ncu (`<dir>/<case>/reverse.toml`). The phase of a kernel group is a match on its name
 # (`PHASES`); a group no pattern matches is `other`.
 #
 # A cell that also has `memory.json` (`study.jl`'s `traffic` and `analyse` passes, GPUDiagnostics
@@ -444,6 +445,22 @@ function plain_from_timeline(tls, cells)
     return out, label
 end
 
+"""
+The reverse cells' step time without ncu from `reverse.jl` runs (`revplain=`): per `<dir>/<case>/reverse.toml`,
+the median of its timed reverse passes per step, as the cell `<case>-rev`.
+"""
+function plain_from_reverse(dir)
+    out, label = Dict{String,Vector{Float64}}(), Dict{String,String}()
+    for c in sort(readdir(dir))
+        f = joinpath(dir, c, "reverse.toml")
+        isfile(f) || continue
+        d = TOML.parsefile(f)
+        out["$c-rev"] = [d["reverse_seconds_per_step"]]
+        label["$c-rev"] = string("reverse.jl, median of ", length(d["reverse_seconds"]), " passes at step ", d["window_first_step"])
+    end
+    return out, label
+end
+
 "The windows of each cell's `timeline.json` in `dir`, as (cell, timeline)."
 load_timelines(dir) = [(c, JSON.parsefile(joinpath(dir, c, "timeline.json"))) for c in sort(readdir(dir)) if isfile(joinpath(dir, c, "timeline.json"))]
 
@@ -542,17 +559,23 @@ function timeline_compare(before, after; ntop = 6)
 end
 
 function main(args)
-    length(args) >= 2 || error("usage: report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir> [compare=<dir>]]")
+    length(args) >= 2 || error("usage: report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [revplain=<dir>] [timeline=<dir> [compare=<dir>]]")
     out = mkpath(abspath(args[1]))
     pairs_ = [String(first(split(a, "="; limit = 2))) => abspath(String(last(split(a, "="; limit = 2)))) for a in args[2:end]]
     plain = load_plain(something(get(Dict(pairs_), "plain", nothing), Some(nothing)))
-    runs = filter(p -> first(p) ∉ ("plain", "timeline", "compare"), pairs_)
+    runs = filter(p -> first(p) ∉ ("plain", "revplain", "timeline", "compare"), pairs_)
     tldir = get(Dict(pairs_), "timeline", nothing)
     cells = load_cells(runs)
     isempty(cells) && error("report.jl: no kernels.json under $(last.(runs))")
     plain_label = Dict{String,String}()
     if isempty(plain) && tldir !== nothing
         plain, plain_label = plain_from_timeline(load_timelines(tldir), cells)
+    end
+    rpdir = get(Dict(pairs_), "revplain", nothing)
+    if rpdir !== nothing
+        rp, rl = plain_from_reverse(rpdir)
+        merge!(plain, rp)
+        merge!(plain_label, rl)
     end
     for (name, f) in (("shares", shares_figure), ("sol", sol_figure), ("stalls", stalls_figure), ("occupancy", occupancy_figure))
         fig, side = f(cells)
