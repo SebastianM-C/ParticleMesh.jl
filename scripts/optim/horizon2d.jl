@@ -70,12 +70,10 @@ const UX_TRAPPED = Float64(TCASE.rise[1])
 
 job_id(parts...) = join(string.(parts), "-")
 
-"The backend of a job: the CPU, or CUDA (loaded on first use)."
+"The backend of a job, `cpu` or `cuda` (`RunManifests.backend_named`; common.jl loads CUDACore)."
 function job_backend(name)
-    name == "cpu" && return CPU()
-    name == "cuda" || error("a job's backend is cpu or cuda, got $name")
-    @eval Main using CUDACore: CUDACore, CUDABackend
-    return Base.invokelatest(() -> Main.CUDABackend())
+    name in ("cpu", "cuda") || error("a job's backend is cpu or cuda, got $name")
+    return backend_named(name)
 end
 
 """
@@ -304,11 +302,8 @@ function main_batch(dir, args)
            batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = opt(args, "only", ""))
     params = Dict{String,Any}("kind" => kind, "configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
                               "every" => every, "float" => float, "backend" => backend, "jobs" => length(jobs), "point" => "TCASE.x0, a0E 1.9")
-    extra = backend == "cuda" ? Dict{String,Any}("gpu" => (job_backend("cuda"); Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device())))) :
-            Dict{String,Any}()
     isfile(joinpath(dir, "manifest.toml")) ||
-        run_dir("horizon2d", @__FILE__; params, work_package = "WP-104", prefix = "optim", dir,
-                backend = backend == "cuda" ? "KernelAbstractions CUDA" : "KernelAbstractions CPU", extra,
+        run_dir("horizon2d", @__FILE__; params, work_package = "WP-104", prefix = "optim", dir, backend = job_backend(backend),
                 extra_inputs = [joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
                                 joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml"),
                                 joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl")])
@@ -324,19 +319,18 @@ function main_batch(dir, args)
     return dir
 end
 
+include(joinpath(@__DIR__, "horizon2d_report.jl"))   # the analysis behind `report`, `summary` and `pulse`
+
 if abspath(PROGRAM_FILE) == @__FILE__
     cmd = isempty(ARGS) ? "" : ARGS[1]
     if cmd == "batch"
         main_batch(ARGS[2], ARGS[3:end])
     elseif cmd == "report"
-        include(joinpath(@__DIR__, "horizon2d_report.jl"))
-        Base.invokelatest(isfile(joinpath(ARGS[3], "pavg-dual-1.json")) ? main_remedy_report : main_report, ARGS[2], ARGS[3])
+        (isfile(joinpath(ARGS[3], "pavg-dual-1.json")) ? main_remedy_report : main_report)(ARGS[2], ARGS[3])
     elseif cmd == "pulse"
-        include(joinpath(@__DIR__, "horizon2d_report.jl"))
-        Base.invokelatest(main_pulse_steps, ARGS[2], ARGS[3])
+        main_pulse_steps(ARGS[2], ARGS[3])
     elseif cmd == "summary"
-        include(joinpath(@__DIR__, "horizon2d_report.jl"))
-        Base.invokelatest(main_summary, ARGS[2], ARGS[3:end]...)
+        main_summary(ARGS[2], ARGS[3:end]...)
     else
         error("usage: horizon2d.jl batch <dir> [options] | report <out dir> <batch dir> | summary <out dir> <batch dir>... | pulse <out dir> <pulse2d_opt run dir>")
     end

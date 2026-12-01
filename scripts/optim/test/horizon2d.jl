@@ -7,8 +7,7 @@ using Test
 using JSON
 using ForwardDiff: ForwardDiff
 using TOML
-include(joinpath(@__DIR__, "..", "horizon2d.jl"))
-include(joinpath(@__DIR__, "..", "horizon2d_report.jl"))
+include(joinpath(@__DIR__, "..", "horizon2d.jl"))          # with horizon2d_report.jl
 
 "A dual run's row for directions `names`, with tangent statistics the analysis reads (90th percentile `p90`)."
 row(names, t, J, dJ; p90 = 2.0) = merge(Dict{String,Any}("t" => t, "J" => J, "dJ" => dJ, "n_trapped" => 0),

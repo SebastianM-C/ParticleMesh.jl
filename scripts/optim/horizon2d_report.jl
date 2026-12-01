@@ -1,4 +1,4 @@
-# WP-104: the report of a horizon2d.jl batch. Included by `horizon2d.jl report <out dir> <batch dir>`.
+# WP-104: the analysis of horizon2d.jl batches, included by horizon2d.jl for its `report`, `summary` and `pulse` commands.
 #
 # Per configuration and direction, at every read time t: the dual's d J/d ln θ, the central
 # differences at each step 2^-k, their relative difference, and the largest step whose difference

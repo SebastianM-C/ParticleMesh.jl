@@ -28,7 +28,7 @@
 
 isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE) || include(joinpath(@__DIR__, "pulse2d_case.jl"))
-using Wakefields: BORN_CASE
+using Wakefields: PULSE_CASE
 
 """
     PulseCoords()
@@ -93,8 +93,8 @@ problem.
 """
 function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
                          grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), phase = nothing,
-                         law::AbstractString = BORN_CASE.dopant.law, ppc::NTuple{2,Int} = BORN_CASE.plasma.particles_per_cell,
-                         ion_ppc::NTuple{2,Int} = BORN_CASE.dopant.particles_per_cell,
+                         law::AbstractString = PULSE_CASE.dopant.law, ppc::NTuple{2,Int} = PULSE_CASE.plasma.particles_per_cell,
+                         ion_ppc::NTuple{2,Int} = PULSE_CASE.dopant.particles_per_cell,
                          capacity::Integer = trapped_capacity(ppl, ny) * prod(ion_ppc), kw...)
     F = float
     n = length(x) + (phase === nothing ? 0 : 1)
@@ -244,8 +244,8 @@ function main_pulse_check(dir, o)
     println("check done: $cdir")
 end
 
-const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference", law = BORN_CASE.dopant.law,
-                              ppc = BORN_CASE.plasma.particles_per_cell[1], ion_ppc = BORN_CASE.dopant.particles_per_cell[1], grad = 1)
+const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference", law = PULSE_CASE.dopant.law,
+                              ppc = PULSE_CASE.plasma.particles_per_cell[1], ion_ppc = PULSE_CASE.dopant.particles_per_cell[1], grad = 1)
 
 const PULSE_USAGE = "usage: pulse2d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE_USAGE)
