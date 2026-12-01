@@ -104,7 +104,6 @@ end
 
 function window_report()
     dir = run_dir("moving-window", @__FILE__; work_package = "WP-028", prefix = "em2d",
-                  extra_inputs = [joinpath(EM_TEST, "window_cases.jl")],
                   params = Dict{String,Any}("case" => "window_lwfa", "cells" => [64, 16], "cells_per_wavelength" => 8,
                                             "courant" => 0.95, "steps" => 200, "type" => "Float64", "mode" => "Reference"))
     vac = vacuum_rows()

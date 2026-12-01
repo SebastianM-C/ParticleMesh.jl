@@ -26,20 +26,20 @@ using ForwardDiff: ForwardDiff
 using JSON, Dates, Base64, TOML
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
-using RunManifests: write_manifest
+using RunManifests: write_manifest, backend_named, hardware
+# `backend cuda` runs on CUDA: CUDACore loads here, at the top level, so that its methods are older
+# than the run's calls; the other commands do not load it.
+if get(ARGS, 1, "") == "backend" && get(ARGS, 2, "") == "cuda"
+    using CUDACore: CUDACore
+end
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "slab.jl"))
 include(joinpath(@__DIR__, "witness2d_case.jl"))
 
-const INPUTS = [@__FILE__, joinpath(@__DIR__, "wake2d_case.jl"), joinpath(@__DIR__, "slab.jl"), joinpath(@__DIR__, "witness2d_case.jl"),
-                joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")]
-
-function out_dir(tag, mode, params)
+function out_dir(tag, mode, params; backend = CPU())
     dir = joinpath(REPO, "scripts", "runs", "optim-snapshots-$tag")
     mkpath(dir)
-    write_manifest(dir; root = REPO, inputs = INPUTS,
-                   extra = Dict{String,Any}("run_id" => basename(dir), "mode" => mode, "parameters" => params, "julia" => string(VERSION),
-                                            "threads" => Threads.nthreads(), "cpu" => Sys.cpu_info()[1].model))
+    write_manifest(dir; root = REPO, backend, extra = Dict{String,Any}("run_id" => basename(dir), "mode" => mode, "parameters" => params))
     return dir
 end
 
@@ -298,14 +298,10 @@ function wake_amplitude_on(be, τ, focus; mode = Reference(), kw...)
 end
 
 function backend_mode(name, tag)
-    be = if name == "cuda"
-        @eval using CUDACore: CUDACore
-        @eval CUDACore.CUDABackend()
-    else
-        CPU()
-    end
-    device = name == "cuda" ? string(@eval CUDACore.name(CUDACore.device())) : Sys.cpu_info()[1].model
-    dir = out_dir(tag, "backend-$name", Dict{String,Any}("backend" => name, "device" => device))
+    be = backend_named(name)
+    hw = hardware(be)
+    device = get(hw, "gpu", hw["cpu"])
+    dir = out_dir(tag, "backend-$name", Dict{String,Any}("backend" => name, "device" => device); backend = be)
     out = Dict{String,Any}("backend" => name, "device" => device, "threads" => Threads.nthreads(), "runs" => Any[])
     save() = open(io -> JSON.print(io, out), joinpath(dir, "backend-$name.json"), "w")
     τ, focus = 7.742271854441553, 112.96457420993261         # WP-045's optimum
@@ -320,10 +316,9 @@ function backend_mode(name, tag)
         r = Dict{String,Any}("ppl" => ppl, "dy_cells" => dy_cells, "type" => string(T), "kind" => kind, "mode" => string(nameof(typeof(mode))), "nsteps" => nsteps,
                              "cells" => [14ppl, 16ppl ÷ dy_cells])
         try
-            # invokelatest: CUDACore is loaded inside this function, after the world it was compiled in
-            (ppl, dy_cells) == grids[1] && Base.invokelatest(f)   # compile on the small grid
+            (ppl, dy_cells) == grids[1] && f()   # compile on the small grid
             t0 = time()
-            v = Base.invokelatest(f)
+            v = f()
             r["seconds"] = time() - t0
             r["J"] = Float64(ForwardDiff.value(v))
             kind == "gradient" && (r["grad"] = Float64.(collect(ForwardDiff.partials(v))))

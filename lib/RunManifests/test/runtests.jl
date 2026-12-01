@@ -1,6 +1,7 @@
 using Test
 using RunManifests
 using TOML: TOML
+using KernelAbstractions: CPU
 
 @testset "T-1240 a manifest records SHA-256 test vectors, relative inputs and keeps earlier entries [A6, WP-092]" begin
     mktempdir() do d
@@ -51,6 +52,128 @@ using TOML: TOML
         @test h["../nl.txt"] == "sha256:edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb"
         @test h[sibling] == "sha256:" * file_hash(sibling) && !haskey(h, "../run2/x.txt")
         @test h["case.toml"] == m["inputs"]["case.toml"]
+    end
+end
+
+"Run `git` in `dir` with a fixed identity, quietly."
+git_in(dir, args...) = run(pipeline(`git -C $dir -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false $args`; stdout = devnull, stderr = devnull))
+
+@testset "T-1440 a manifest hashes only the inputs the commit does not fix, and every tracked file that changed [A6, WP-111]" begin
+    mktempdir() do top
+        repo = joinpath(top, "repo")
+        mkpath(joinpath(repo, "src"))
+        write(joinpath(repo, "src", "a.jl"), "a = 1\n")
+        write(joinpath(repo, "src", "b.jl"), "b = 2\n")
+        write(joinpath(repo, "src", "gone.jl"), "gone = 3\n")
+        write(joinpath(repo, "case.toml"), "n = 4\n")
+        git_in(repo, "init", "-q")
+        git_in(repo, "add", "src", "case.toml")
+        git_in(repo, "commit", "-q", "-m", "first")
+        run_dir = joinpath(repo, "runs", "r1")                 # an untracked run directory inside the checkout
+        mkpath(run_dir)
+        write(joinpath(run_dir, "request.toml"), "seed = 7\n")
+        write(joinpath(repo, "extra.toml"), "untracked = true\n")
+        outside = joinpath(top, "data.bin")
+        write(outside, "abc")
+        # a clean tree: tracked inputs are left to the commit, the others are hashed, and nothing changed
+        write_manifest(run_dir; root = repo, inputs = [joinpath(repo, "src", "a.jl"), joinpath(repo, "case.toml"), "request.toml",
+                                                        joinpath(repo, "extra.toml"), outside])
+        m = read_manifest(run_dir)
+        c = git_commit(repo)
+        @test m["commit"] == c.commit && m["dirty"] === false && m["changed"] == Dict{String,Any}()
+        @test sort(collect(keys(m["inputs"]))) == sort(["request.toml", "extra.toml", outside])
+        @test m["inputs"]["request.toml"] == "sha256:" * file_hash(joinpath(run_dir, "request.toml"))
+        @test m["inputs"]["extra.toml"] == "sha256:" * file_hash(joinpath(repo, "extra.toml"))      # relative to the checkout
+        @test m["inputs"][outside] == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        # edit a tracked file, delete one, rename one: the tree is dirty, the three show up under
+        # `changed` with their hashes, and the edited input is hashed as an input again
+        write(joinpath(repo, "src", "a.jl"), "a = 10\n")
+        rm(joinpath(repo, "src", "gone.jl"))
+        git_in(repo, "mv", "src/b.jl", "src/c.jl")
+        rm(joinpath(run_dir, "manifest.toml"))
+        write_manifest(run_dir; root = repo, inputs = [joinpath(repo, "src", "a.jl"), joinpath(repo, "case.toml")])
+        m = read_manifest(run_dir)
+        @test m["dirty"] === true
+        @test m["changed"] == Dict{String,Any}("src/a.jl" => "sha256:" * file_hash(joinpath(repo, "src", "a.jl")), "src/gone.jl" => "deleted",
+                                               "src/b.jl" => "deleted", "src/c.jl" => "sha256:" * file_hash(joinpath(repo, "src", "c.jl")))
+        @test m["inputs"] == Dict{String,Any}("src/a.jl" => "sha256:" * file_hash(joinpath(repo, "src", "a.jl")))
+        # the same checkout reached through a symbolic link: git names its real path, the inputs still match
+        link = joinpath(top, "link")
+        symlink(repo, link)
+        d2 = mktempdir()
+        write_manifest(d2; root = link, inputs = [joinpath(link, "case.toml"), joinpath(link, "src", "a.jl")])
+        m2 = read_manifest(d2)
+        @test collect(keys(m2["inputs"])) == ["src/a.jl"] && m2["changed"] == m["changed"]
+        # a subdirectory of the checkout as `root`: the same files are tracked, and an untracked file
+        # at the top that shares a tracked file's path under `root` is still hashed
+        write(joinpath(repo, "a.jl"), "untracked\n")
+        d4 = mktempdir()
+        write_manifest(d4; root = joinpath(repo, "src"), inputs = [joinpath(repo, "a.jl"), joinpath(repo, "case.toml"), joinpath(repo, "src", "c.jl")])
+        m4 = read_manifest(d4)
+        @test m4["inputs"] == Dict{String,Any}(joinpath(repo, "a.jl") => "sha256:" * file_hash(joinpath(repo, "a.jl")),
+                                               "c.jl" => "sha256:" * file_hash(joinpath(repo, "src", "c.jl")))
+        @test m4["changed"] == m["changed"]
+        rm(joinpath(repo, "a.jl"))
+        # changes that are all staged leave the tree dirty
+        git_in(repo, "add", "-A")
+        @test git_commit(repo).dirty === true
+        git_in(repo, "commit", "-q", "-m", "second")
+        @test git_commit(repo).dirty === false
+        write(joinpath(repo, "src", "a.jl"), "a = 11\n")
+        git_in(repo, "add", "src/a.jl")
+        @test git_commit(repo).dirty === true
+        # without git (no `root`) every input is hashed, by the path given
+        d3 = mktempdir()
+        write_manifest(d3; inputs = [joinpath(repo, "case.toml")])
+        @test read_manifest(d3)["inputs"] == Dict{String,Any}(joinpath(repo, "case.toml") => "sha256:" * file_hash(joinpath(repo, "case.toml")))
+        @test !haskey(read_manifest(d3), "changed")
+        # a commit that git cannot see (PM_COMMIT in a container): every input is hashed and `changed` goes
+        mktempdir() do nogit
+            write(joinpath(nogit, "manifest.toml"), "changed = { \"x\" = \"deleted\" }\n")
+            write(joinpath(nogit, "in.txt"), "abc")
+            withenv("PM_COMMIT" => c.commit) do
+                write_manifest(nogit; root = nogit, inputs = ["in.txt"])
+            end
+            mn = read_manifest(nogit)
+            @test mn["commit_source"] == "PM_COMMIT" && !haskey(mn, "changed") && haskey(mn["inputs"], "in.txt")
+        end
+    end
+end
+
+@testset "T-1441 a script names its backend, and the manifest records that backend's hardware [A6, WP-111]" begin
+    @test RunManifests.backend_named("cpu") isa CPU
+    # CUDA needs CUDACore loaded at the script's top level (its extension), which this file does only after this testset
+    @test Base.get_extension(RunManifests, :RunManifestsCUDACoreExt) === nothing
+    @test_throws "using CUDACore" RunManifests.backend_named("cuda")
+    @test_throws "the backends are cpu and cuda" RunManifests.backend_named("rocm")
+    @test_throws ArgumentError RunManifests.backend_named("cuda")
+    @test_throws ArgumentError RunManifests.backend_named("rocm")
+    h = RunManifests.hardware(CPU())
+    @test h == Dict{String,Any}("backend" => "KernelAbstractions CPU", "cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(),
+                                "julia" => string(VERSION))
+    mktempdir() do d
+        write_manifest(d; backend = CPU(), extra = Dict{String,Any}("threads" => 99))
+        m = read_manifest(d)
+        @test all(m[k] == h[k] for k in ("backend", "cpu", "julia"))
+        @test m["threads"] == 99                             # `extra` has the last word
+    end
+end
+
+using CUDACore: CUDACore, CUDABackend
+@testset "T-1443 with CUDACore loaded, cuda is a functional GPU's backend and the manifest names that GPU [A6, WP-111]" begin
+    @test Base.get_extension(RunManifests, :RunManifestsCUDACoreExt) !== nothing
+    if CUDACore.functional()
+        be = RunManifests.backend_named("cuda")
+        @test be isa CUDABackend
+        h = RunManifests.hardware(be)
+        @test h["backend"] == "KernelAbstractions CUDA (CUDACore)" && h["gpu"] == CUDACore.name(CUDACore.device())
+        @test h["gpu_total_memory_bytes"] == CUDACore.totalmem(CUDACore.device()) && h["cudacore"] == string(pkgversion(CUDACore))
+        @test all(h[k] == v for (k, v) in RunManifests.host_hardware())
+    else
+        # a machine without a working GPU refuses cuda instead of running on the CPU
+        @test_throws "CUDA is not functional" RunManifests.backend_named("cuda")
+        @test_throws ArgumentError RunManifests.backend_named("cuda")
+        println("T-1443: CUDA is not functional here; the GPU's hardware entries are not checked")
     end
 end
 

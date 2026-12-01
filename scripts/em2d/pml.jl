@@ -116,7 +116,6 @@ end
 
 function pml_report()
     dir = run_dir("pml", @__FILE__; work_package = "WP-034", prefix = "em2d",
-                  extra_inputs = [joinpath(EM_TEST, "boundaries_cases.jl"), joinpath(EM_TEST, "pml_cases.jl")],
                   params = Dict{String,Any}("angles" => collect(ANGLES), "thickness" => collect(THICKNESS), "profile" => "PIConGPU",
                                             "type" => "Float64", "ncx" => 16, "ncy" => 8, "courant" => 0.95,
                                             "width_wavelengths" => "4/cos θ", "margin" => 8, "layer_strength_times_cells" => 32))

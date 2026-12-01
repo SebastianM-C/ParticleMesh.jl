@@ -13,14 +13,7 @@ include(joinpath(@__DIR__, "wake2d_case.jl"))
 using ForwardDiff: Dual
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-else
-    error("recorder_timing.jl: the argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)
 
 const HAS_OPTIONS = isdefined(ParticleMeshElectromagnetic, :RECORD_GROUPS)
 d2(T) = (Dual{Nothing}(T(7), one(T), zero(T)), Dual{Nothing}(T(100), zero(T), one(T)))
@@ -78,13 +71,10 @@ function timing_figure(rows, title)
 end
 
 function main()
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    dir = run_dir("recorder-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-062",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
+    gpu = get(hardware(BE), "gpu", nothing)
+    dir = run_dir("recorder-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-062", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "sizes" => [s for (s, _) in SIZES], "configs" => [c for (c, _) in CONFIGS],
-                                            "options" => HAS_OPTIONS),
-                  extra_inputs = [joinpath(@__DIR__, "wake2d_case.jl")], extra)
+                                            "options" => HAS_OPTIONS))
     rows = Dict{String,Any}[]
     for (size, skw) in SIZES, (label, x) in ELEMENTS, (config, kw) in CONFIGS
         prob = wake_problem(x...; skw...)

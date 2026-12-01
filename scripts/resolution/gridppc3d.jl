@@ -389,15 +389,7 @@ function run_campaign3(name, dir)
     jobs = campaign3_jobs(name)
     mkpath(dir)
     if !isfile(joinpath(dir, "manifest.toml"))
-        gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-        extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-        run_dir("gridppc3d-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir,
-                backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
-                extra_inputs = [joinpath(@__DIR__, "gridppc.jl"), joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"),
-                                joinpath(@__DIR__, "..", "optim", "born2d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl"),
-                                joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl"),
-                                joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases3d.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "case.jl"),
-                                joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "cases", "trapped-3d.toml")],
+        run_dir("gridppc3d-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir, backend = BE,
                 params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB3_DEFAULTS))
         open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     end
