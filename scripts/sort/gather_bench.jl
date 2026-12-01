@@ -32,16 +32,7 @@ using .PMC: Workspace, sort_by_cell!, resort_by_cell!, Species, NodeBins, Quadra
             ALIVE, FREE, launcher, species_arrays, gather_all_kernel!, copy_all_kernel!, gather_perm_kernel!
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-    gpu_name() = CUDACore.name(CUDACore.device())
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-    gpu_name() = "none"
-else
-    error("gather_bench.jl: the first argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)
 
 const SIZES = Dict("S" => (64, 56), "M" => (256, 224), "L" => (896, 256))
 const PPC = 16
@@ -220,7 +211,7 @@ function main()
     dir = run_dir("gather-$BACKEND_NAME", @__FILE__; prefix = "sort", work_package = "WP-041",
                   params = Dict{String,Any}("sizes" => SIZE_LIST, "types" => TYPE_LIST, "ppc" => PPC, "moved" => MOVED,
                                             "free_fraction" => FREE_FRACTION, "reps" => reps),
-                  backend = string(BE), extra = Dict{String,Any}("gpu" => gpu_name()))
+                  backend = BE)
     open(io -> JSON.print(io, Dict("unit" => "ms", "results" => results), 2), joinpath(dir, "gather.json"), "w")
     println("wrote ", dir)
 end

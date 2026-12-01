@@ -529,21 +529,12 @@ end
 
 # --- T-1027 ---------------------------------------------------------------------------------
 
-@testset "T-1027 the 3D step with an antenna is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-073]" begin
+@testset "T-1027 the 3D step with an antenna is bitwise across reruns and launch shapes in Reference mode [A4, WP-073]" begin
     ref = antenna3d_step_digests()
     @test length(ref) == 2 * length(TYPES) && allunique(last.(ref))
     @test antenna3d_step_digests() == ref
     for wgs in (32, 256)
         @test antenna3d_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        fields = split.(em3d_worker_lines(nt, "EM3DA "))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
 end
 

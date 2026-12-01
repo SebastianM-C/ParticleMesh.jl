@@ -43,6 +43,7 @@ export cumsum_periodic!
 export GaussianVelocity, GaussianMomentum, MaxwellJuttner, draws_momentum
 export SpectralWorkspace, inverse_laplacian_periodic!, gradient_periodic!
 export deposit_flux!, gather_flux!, flux_guard_width, flux_extras, old_cells, old_offsets, store_old_position!
+export PRECONDITIONS, PreconditionError, precondition_flags, check_preconditions, clear_preconditions!, flagged
 export pullback_quantity!, deposit_pullback!, gather_pullback!, flux_pullback!, sort_pullback!
 export philox4x32, uniform_open, box_muller
 export load_quiet!, quiet_particle, quiet_particle_2d
@@ -58,6 +59,7 @@ include("philox.jl")
 include("loading.jl")
 include("momenta.jl")
 include("sort.jl")
+include("checks.jl")
 include("resort.jl")
 include("transfers.jl")
 include("mesh_ops.jl")

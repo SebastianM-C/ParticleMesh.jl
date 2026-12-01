@@ -21,14 +21,7 @@ include(joinpath(@__DIR__, "common.jl"))
 const PME = ParticleMeshElectromagnetic
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-else
-    error("bench2d.jl: the first argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)
 
 const ONLY = filter(!isempty, split(get(ENV, "PM_BENCH_ONLY", ""), ","))
 wanted(name) = isempty(ONLY) || any(o -> occursin(o, name), ONLY)
@@ -44,6 +37,9 @@ d3(::Type{T}) where {T} = (Dual{Nothing}(T(7), one(T), zero(T), zero(T)), Dual{N
 const ELEMENTS = Dict("f32" => ("Float32", (7.0f0, 100.0f0)), "f64" => ("Float64", (7.0, 100.0)),
                       "d32" => ("Dual{Float32,2}", d2(Float32)), "d64" => ("Dual{Float64,2}", d2(Float64)),
                       "d32x3" => ("Dual{Float32,3}", d3(Float32)))
+
+# The patch kernel's last arguments on a tree with the precondition flags (WP-100): none, the bins, the bins per axis.
+patch_checks(ws, n) = isdefined(PMC, :PRECONDITIONS) ? (nothing, ws.bins, Int32.(PMC.nbins(ws.bins, Tuple(n)))) : ()
 
 "The module's push of one step, and the window's retirement after it (step.jl)."
 function push_once!(st)
@@ -123,16 +119,16 @@ function measure(size, label, x)
     timed!("engine: patch kernel alone") do
         PMC.item_launcher(PMC.flux_patch_kernel!, BE, nothing)(ws.flux_patch, s, seg..., shape, stg, frame, n, sx,
                                                                (PMC.NoQuantity(), PMC.NoQuantity(), qz), ws.flux_layout,
-                                                               PMC.closing(frame, Val(2)), Val(ranges); ndrange = prod(n))
+                                                               PMC.closing(frame, Val(2)), Val(ranges), patch_checks(ws, n)...; ndrange = prod(n))
     end
     # the engine's patch with fewer components per launch (WP-041's `components`; one per launch is the study's choice for duals)
     for c in (1, 2)
         variant!(a -> engine_flux!(Reference(), a, s, shape, stg, grid, ws, dt, qz; components = c), "engine: patch + reduce, $c per launch")
     end
     if has_bins()
-        # the engine's nearest-node bins: of the flux's shape and stagger on both axes (a periodic box), and with the cell on x, as
-        # the module bins the species of a moving window; each on a copy of the state sorted by its bins
-        for (tag, bins) in ((", node bins", PMC.NodeBins(shape, stg)), (", node bins on y", PMC.NodeBins(shape, (PME.cell_stagger(shape), stg[2]))))
+        # the engine's nearest-node bins: of the flux's shape and stagger on both axes (a periodic box), and open on x, as the
+        # module bins the species of a moving window (WP-041, #598); each on a copy of the state sorted by its bins
+        for (tag, bins) in ((", node bins", PMC.NodeBins(shape, stg)), (", node bins open on x", PMC.NodeBins(shape, stg; open = (true, false))))
             wanted("engine: patch + reduce" * tag) || continue
             sb = copy_species(s)
             wb = Workspace(sb, grid; flux = (shape, stg), bins)
@@ -280,14 +276,10 @@ end
 function main()
     sizes = length(ARGS) >= 2 ? split(ARGS[2], ",") : ["S"]
     elements = length(ARGS) >= 3 ? split(ARGS[3], ",") : ["f32", "f64", "d32", "d64"]
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    dir = run_dir("bench2d-$BACKEND_NAME", @__FILE__; prefix = "deposition", work_package = "deposition study",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
+    gpu = get(hardware(BE), "gpu", nothing)
+    dir = run_dir("bench2d-$BACKEND_NAME", @__FILE__; prefix = "deposition", work_package = "deposition study", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "sizes" => collect(String, sizes), "elements" => collect(String, elements),
-                                            "only" => collect(String, ONLY)),
-                  extra_inputs = [joinpath(@__DIR__, "..", "optim", "wake2d_case.jl"), joinpath(@__DIR__, "proto.jl"), joinpath(@__DIR__, "common.jl")],
-                  extra)
+                                            "only" => collect(String, ONLY)))
     rows = Dict{String,Any}[]
     for size in sizes, e in elements
         label, x = ELEMENTS[e]
@@ -303,4 +295,4 @@ function main()
     return dir
 end
 
-Base.invokelatest(main)
+main()

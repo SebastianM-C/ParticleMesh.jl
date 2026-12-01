@@ -17,14 +17,7 @@ include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 include(joinpath(@__DIR__, "common.jl"))
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-else
-    error("bench3d.jl: the first argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)
 
 const REPS = parse(Int, get(ENV, "PM_BENCH_REPS", "7"))
 const MAX_GIB = parse(Float64, get(ENV, "PM_BENCH_MAX_GIB", "3"))
@@ -219,13 +212,10 @@ function main()
     n = length(ARGS) >= 2 ? Tuple(parse.(Int, split(ARGS[2], "x"))) : (32, 32, 32)
     ppc = length(ARGS) >= 3 ? parse(Int, ARGS[3]) : 8
     elements = length(ARGS) >= 4 ? split(ARGS[4], ",") : ["f32", "f64", "d32"]
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    dir = run_dir("bench3d-$BACKEND_NAME", @__FILE__; prefix = "deposition", work_package = "deposition study",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
+    gpu = get(hardware(BE), "gpu", nothing)
+    dir = run_dir("bench3d-$BACKEND_NAME", @__FILE__; prefix = "deposition", work_package = "deposition study", backend = BE,
                   params = Dict{String,Any}("cells" => collect(n), "ppc" => ppc, "elements" => collect(String, elements), "reps" => REPS,
-                                            "max_buffer_gib" => MAX_GIB, "only" => collect(String, ONLY)),
-                  extra_inputs = [joinpath(@__DIR__, "proto.jl"), joinpath(@__DIR__, "common.jl")], extra)
+                                            "max_buffer_gib" => MAX_GIB, "only" => collect(String, ONLY)))
     rows = Dict{String,Any}[]
     for e in elements
         push!(rows, measure(ELEMENTS[e], n, ppc))
@@ -240,4 +230,4 @@ function main()
     return dir
 end
 
-Base.invokelatest(main)
+main()

@@ -327,6 +327,25 @@ trapped_small(x...; kw...) = trapped_objective(x...; ppl = 8, t_end = 190.0, cap
 # points and one L-BFGS-B step on the case at λ₀/8.
 include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
 
+@testset "T-1444 a driver's run directory: the commit, the backend's hardware, the script and the inputs git does not fix [A6, WP-111]" begin
+    mktempdir() do d
+        data = joinpath(d, "data.txt")
+        write(data, "abc")
+        dir = run_dir("t1444", joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"); prefix = "optim", work_package = "WP-111",
+                      dir = joinpath(d, "run"), params = Dict{String,Any}("n" => 3), backend = opt_backend("cpu"),
+                      extra_inputs = [data, joinpath(REPO, "scripts", "optim", "problem.jl")])
+        m = RunManifests.read_manifest(dir)
+        @test m["commit"] == RunManifests.git_commit(REPO).commit && haskey(m, "changed")
+        @test m["backend"] == "KernelAbstractions CPU" && m["cpu"] == Sys.cpu_info()[1].model && m["julia"] == string(VERSION)
+        @test m["script"] == joinpath("scripts", "optim", "trapped2d_opt.jl") && m["run_id"] == "run"
+        @test m["work_package"] == "WP-111" && m["parameters"] == Dict{String,Any}("n" => 3)
+        clean = !haskey(m["changed"], joinpath("scripts", "optim", "problem.jl"))
+        @test m["inputs"][data] == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        @test length(m["inputs"]) == (clean ? 1 : 2)                # a tracked input only when it differs from the commit
+    end
+    @test_throws ArgumentError opt_backend("metal")
+end
+
 @testset "T-970 the optimizer's box is WP-068's and holds the base point and the starts with z in [0.6, 1.5], and the delay stays at the base point's [WP-068]" begin
     base = [TCASE.x0[i] for i in TCASE.free]
     @test TRAPPED_BOX.scale == [TCASE.scale[i] for i in TCASE.free] == [6.0, 10.0, 80.0, 0.072]

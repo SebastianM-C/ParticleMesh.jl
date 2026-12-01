@@ -1,6 +1,6 @@
 # The computations of the WP-021 tests (T-310 to T-316: the periodic spectral inverse of the
 # discrete Laplacian and the forward-difference gradient), shared by spectral.jl and by
-# threads_worker.jl, which repeats the digests with 1 and 4 threads. Needs setup.jl, digest.jl,
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl, digest.jl,
 # engine_cases.jl (`WG_SIZES`, `varied`) and engine2d_cases.jl (`grid2`).
 
 "The interior source of T-310 and T-312 at node `j`: a smooth part, a constant (a nonzero mean) and a high-frequency part."

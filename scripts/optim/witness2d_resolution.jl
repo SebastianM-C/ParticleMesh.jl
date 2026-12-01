@@ -25,7 +25,6 @@ vertex(x, y) = (c = hcat(x .^ 2, x, ones(3)) \ y; -c[2] / (2c[1]))
 
 function main(τb = 4.9356, nb = 0.0720)
     dir = run_dir("witness2d-resolution", @__FILE__; prefix = "optim", work_package = "WP-052",
-                  extra_inputs = [joinpath(@__DIR__, "witness2d_case.jl")],
                   params = Dict{String,Any}("tau" => τb, "density" => nb))
     tend = WCASE.nsteps * Float64(witness_problem(τb, nb, 40.0).dt)
     variants = (("dx = lambda/16, dy = lambda/4 (base)", (;)),

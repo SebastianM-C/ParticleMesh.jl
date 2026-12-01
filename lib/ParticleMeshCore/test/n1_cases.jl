@@ -1,12 +1,13 @@
 # The N = 1 engine bits before the 2D port (WP-018), checked by T-260. Shared by
-# engine2d.jl and threads_worker.jl, which repeats them with 1 and 4 threads. Needs setup.jl,
+# engine2d.jl and the digest driver (scripts/digest/digest.jl). Needs setup.jl,
 # helpers.jl, digest.jl, engine_cases.jl and flux_cases.jl.
 #
-# `n1_lines()` computes `"kind|type|case|digest"` (FNV-1a, fixed by its definition) for every N = 1
+# `n1_digests()` computes `"kind|type|case|digest"` (FNV-1a, fixed by its definition) for every N = 1
 # engine entry point the port touches: `load_quiet!`, `sort_by_cell!` (permutation, segments,
 # count), `deposit!` in both modes for orders 1 and 2 and both staggers, `gather!`,
 # `fill_guards!`, `fold_guards!`, `advance` and `deposit_flux!` (Reference). Atomic `Fast()`
-# lines have the kind `depositfast`: their bits are an A4 claim on one thread only.
+# lines have the kind `depositfast`: their bits depend on the order of the atomic adds, so T-260
+# leaves them out.
 # `N1_RECORDED` holds the lines computed on the commit before the port (89fbe78, the WP-018 base),
 # on the CPU backend with Julia 1.13 at 1 and 4 threads (identical, the Fast lines included); its
 # `flux` lines are those of the one flux deposition over `N` (WP-097), which sums a node's flux
@@ -16,7 +17,7 @@
 struct N1Density end
 @inline (::N1Density)(x, p) = p[1] * (one(x) + p[2] * cos(p[3] * x))
 
-function n1_lines()
+function n1_digests()
     lines = String[]
     for T in TYPES
         L = type_label(T)

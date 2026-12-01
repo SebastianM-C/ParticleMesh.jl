@@ -370,7 +370,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         print(table(JSON.parsefile(ARGS[2])))
     elseif length(ARGS) >= 3 && ARGS[1] == "figures"
         include(joinpath(@__DIR__, "report_figures.jl"))   # CairoMakie, loaded only here
-        Base.invokelatest(figures, JSON.parsefile(ARGS[2]), ARGS[3])
+        figures(JSON.parsefile(ARGS[2]), ARGS[3])
     else
         println("usage: report.jl summary <runs dir> <summary.json> | table <summary.json> | figures <summary.json> <out dir>")
     end

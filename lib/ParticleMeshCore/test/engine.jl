@@ -1,7 +1,5 @@
 # The engine contracts of WP-011: T-171 to T-177.
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const INPROCESS_DIGESTS = thread_digests()
 
 @testset "T-171 the engine holds no physics [A9, WP-011]" begin
@@ -48,10 +46,6 @@ end
 
 @testset "T-172 cumsum_periodic! identities [A7, A8, WP-011]" begin
     body_T172(CPU())
-    # Thread counts: the subprocess digests at 1 and 4 threads equal the in-process ones.
-    for nt in (1, 4)
-        @test of_kind(worker_digests(nt), "scan") == of_kind(INPROCESS_DIGESTS, "scan")
-    end
 end
 
 "The extras-follow-the-sort part of T-173 on `be` (the scratch byte counts are the CPU testset's)."
@@ -89,19 +83,14 @@ end
     s, ws, grid = body_T173(CPU())
     @test ParticleMeshCore.scratch_bytes(Workspace(s, grid; swap = false)) ==
           ParticleMeshCore.scratch_bytes(Workspace(test_species(Float32, grid, 40), grid; swap = false)) + capacity(s) * (2 + 8)
-    for nt in (1, 4)
-        d = worker_digests(nt)
-        @test of_kind(d, "sort") == of_kind(INPROCESS_DIGESTS, "sort")
-        @test all(l -> endswith(l, "|true"), of_kind(d, "sortmatch"))
-    end
+    @test all(l -> endswith(l, "|true"), filter(startswith("sortmatch|"), INPROCESS_DIGESTS))
 end
 
 function body_T174(be)
     C = tolC("T-174")
     Cnode = tolC("T-135")
-    # The default quantity is the spike's q·w deposition, bitwise: Reference (and Fast for Dual,
-    # which falls back to it) in process; on the CPU, Fast with atomics on one thread, in the
-    # subprocess (the CPU testset).
+    # The default quantity is the spike's q·w deposition, bitwise in Reference mode (and Fast for
+    # Dual, which falls back to it).
     for T in TYPES, shape in SHAPES, stagger in STAGGERS, mode in (Reference(), Fast())
         effective_mode(mode, T) isa Reference || continue
         @test same_bits(deposit_case(T, mode, shape, stagger; be), deposit_case(T, mode, shape, stagger; spike = true, be))
@@ -137,9 +126,6 @@ end
 
 @testset "T-174 deposit! quantity [A4, A7, A8, WP-011]" begin
     body_T174(CPU())
-    fast = filter(startswith("FASTSPIKE|"), worker_lines(1))
-    @test length(fast) == 2 * length(SHAPES) * length(STAGGERS)
-    @test all(endswith("|true"), fast)
 end
 
 function body_T175(be)
@@ -263,10 +249,5 @@ end
     for (case, digests) in by_case(filter(l -> !startswith(l, "sortmatch"), INPROCESS_DIGESTS))
         @test length(digests) == length(WG_SIZES)
         @test allequal(digests)
-    end
-    # ...and at 1 and 4 threads.
-    for nt in (1, 4)
-        @test worker_lines(nt)[1] == "THREADS $nt"
-        @test worker_digests(nt) == INPROCESS_DIGESTS
     end
 end

@@ -48,13 +48,21 @@ file's tables (arrays become tuples, inline tables named tuples):
   `picongpu_devices`, the Monte Carlo dopant's `mc_particles_per_cell`). A case with `codes` is
   run in Smilei and PIConGPU too, so its grid and its time step are those of Float64 in every
   element type, the numbers the other codes take.
+- `pulse`, or `nothing`: a shaped pulse in place of the Gaussian (WP-087), whose parameters an
+  optimizer moves: a super-Gaussian near field (`radius`, `order`) through a lens of numerical
+  aperture `na`, with the `profile` `"pupil"` in 2D (Legendre `modes`, a pupil sum of `samples`
+  rays) or `"zernike"` in 3D (OSA Zernike `modes`, `radial` × `angular` samples, and the mode
+  `balance`d against defocus); the base point's `aberrations` of the modes (waves), and a Gaussian
+  spectrum of the laser's `duration` with its `gdd` and `tod`, on `spectral_samples` points. Its
+  a₀ is the one at which it carries the laser's `energy`, so such a case is built by
+  [`pulse_problem`](@ref) or [`pulse3_problem`](@ref), not by `EMProblem`.
 
 A study changes a case with Accessors' `@set`
 (`@set case.grid.cells_per_wavelength = 16`), and a dual set into the laser or the densities
 carries through to the problem (A3). [`EMProblem`](@ref) and [`EMNumerics`](@ref) of a case build
 its run.
 """
-struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K}
+struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K,S}
     dimensions::Val{N}
     name::String
     description::String
@@ -70,6 +78,7 @@ struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K}
     diagnostics::X
     comparison::C
     codes::K
+    pulse::S
 end
 
 const CASE_SCHEMA = "wakefields-1"
@@ -94,8 +103,10 @@ const CASE_TABLES = (
     diagnostics = (need = (), may = (spectrum_ekin = nothing, map_stride = nothing, map_outputs = nothing, wake_outputs = nothing), one = ()),
     comparison = (need = (), may = (smilei_field_ratio = nothing, picongpu_field_ratio = nothing), one = ()),
     codes = (need = (), may = (smilei_patches = nothing, picongpu_devices = nothing, mc_particles_per_cell = nothing), one = ()),
+    pulse = (need = ("profile", "na", "radius", "order", "spectral_samples", "modes", "aberrations", "gdd", "tod"),
+             may = (samples = nothing, radial = nothing, angular = nothing, balance = nothing), one = ()),
 )
-const OPTIONAL_TABLES = (:dopant, :objective, :optimization, :diagnostics, :comparison, :codes)
+const OPTIONAL_TABLES = (:dopant, :objective, :optimization, :diagnostics, :comparison, :codes, :pulse)
 
 # A TOML value as the case holds it: an array as a tuple, a table as a named tuple in key order.
 case_value(v::AbstractVector) = Tuple(map(case_value, v))
@@ -158,6 +169,7 @@ function parse_case(d::AbstractDict; source = "case")
     try
         c.dopant === nothing || case_law(c.dopant)
         case_gather(c)
+        c.pulse === nothing || check_pulse(c)
     catch err
         err isa ArgumentError ? throw(ArgumentError("$path: $(err.msg)")) : rethrow()
     end
@@ -165,6 +177,25 @@ function parse_case(d::AbstractDict; source = "case")
 end
 
 const LEGACY_SCHEMAS = ("lwfa-proposal-1", "lwfa-ionization-1")
+
+const PULSE_PROFILES = (pupil = 2, zernike = 3)
+
+# A case's shaped pulse: a profile of its dimensions, with that profile's samples, an aberration
+# for each mode, and in 3D a balanced mode among them.
+function check_pulse(c::LWFACase{N}) where {N}
+    u = c.pulse
+    get(PULSE_PROFILES, Symbol(u.profile), 0) == N ||
+        throw(ArgumentError("[pulse] profile = $(repr(u.profile)): a $(N)D case's is $(repr(String(findfirst(==(N), PULSE_PROFILES))))"))
+    for k in (N == 2 ? (:samples,) : (:radial, :angular))
+        haskey(u, k) || throw(ArgumentError("[pulse] needs `$k` for the profile $(repr(u.profile))"))
+    end
+    for k in (N == 2 ? (:radial, :angular, :balance) : (:samples,))
+        haskey(u, k) && throw(ArgumentError("[pulse] has no `$k` for the profile $(repr(u.profile))"))
+    end
+    length(u.aberrations) == length(u.modes) || throw(ArgumentError("[pulse] has $(length(u.modes)) modes and $(length(u.aberrations)) aberrations"))
+    !haskey(u, :balance) || u.balance in u.modes || throw(ArgumentError("[pulse] balance = $(u.balance) is not one of its modes"))
+    return nothing
+end
 
 # The cells of λ₀ of a spacing that is 2π/n in Float64.
 function cells_of(h, what)
@@ -464,6 +495,8 @@ end
 
 function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:AbstractFloat} = Float64, shape = nothing,
                                                plasma::Bool = true, dopant::Bool = true, levels = nothing, envelope = nothing)
+    case.pulse === nothing ||
+        throw(ArgumentError("the case $(case.name) has a shaped pulse, whose a₀ follows from its energy: pulse_problem (2D) or pulse3_problem (3D) builds it"))
     if case.codes === nothing
         plasma && dopant && levels === nothing && envelope === nothing ||
             throw(ArgumentError("the case $(case.name): `plasma`, `dopant`, `levels` and `envelope` are for a case run in other codes too (one with [codes])"))
