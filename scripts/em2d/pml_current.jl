@@ -111,7 +111,7 @@ function current_report()
                   params = Dict{String,Any}("type" => "Float64", "mode" => "Reference", "loop_steps" => LOOP_STEPS, "loop_every" => LOOP_EVERY,
                                             "loop_3d_steps" => 2^14, "plasma_steps" => 6000, "floor_steps" => 12000))
     lr = loop_rows()
-    fig = Figure(size = (1100, 430))
+    fig = Figure(size = (1100, 560))
     for (col, cases) in enumerate((("y layer, α = 0", "y layer, α_max = 0.2", "back edge, α_max = 0.2"),
                                    ("3D, y and z, α_max = 0.2", "3D, back, y and z, α_max = 0.2")))
         ax = Axis(fig[1, col]; yscale = log10, xlabel = "step", ylabel = "field energy",
@@ -122,27 +122,30 @@ function current_report()
             label = r["case"] * (length(r["plane"]) == 2 && col == 2 ? ", plane $(Tuple(r["plane"]))" : "")
             lines!(ax, r["steps"], r["W"]; label, linestyle = r["where"] == "interior" ? :dash : :solid)
         end
-        axislegend(ax; position = :rb, labelsize = 9, merge = true, unique = true)
+        Legend(fig[2, col], ax; labelsize = 10, merge = true, unique = true, nbanks = 2, framevisible = false)
     end
     println("wrote ", save_plot(dir, "pml_current_loop", fig, Dict("runs" => lr, "cpu" => cpu_model(), "threads" => Threads.nthreads())))
     pr = plasma_rows()
-    fig2 = Figure(size = (1000, 430))
+    fig2 = Figure(size = (1000, 520))
     for (col, (key, what)) in enumerate((("W_free", "off the layer"), ("W_layer", "on the layer rows")))
         ax2 = Axis(fig2[1, col]; yscale = log10, xlabel = "step", ylabel = "field energy $what", title = "#343's drifting plasma, $what")
         for r in pr
             lines!(ax2, r["steps"], r[key]; label = r["absorber"])
         end
-        axislegend(ax2; position = :rb, labelsize = 9)
     end
+    Legend(fig2[2, 1:2], fig2.content[1]; labelsize = 10, orientation = :horizontal, nbanks = 2, framevisible = false)
     println("wrote ", save_plot(dir, "pml_current_plasma", fig2, Dict("runs" => pr, "cpu" => cpu_model(), "threads" => Threads.nthreads())))
     fr = floor_rows()
-    fig3 = Figure(size = (720, 460))
+    fig3 = Figure(size = (980, 460))
     ax3 = Axis(fig3[1, 1]; yscale = log10, xlabel = "t (1/ω₀)", ylabel = "field energy over its start",
                title = "random fields, static window, 8-cell back edge")
     for r in fr
-        lines!(ax3, r["t"], r["W_over_W0"]; label = r["edge"])
+        e = r["edge"]
+        color = startswith(e, "α_max = 0.2") ? :seagreen : startswith(e, "α_max = 1") ? :darkorange : e == "α = 0" ? :gray45 : :black
+        linestyle = occursin("α_min = 0,", e * ",") ? :dot : occursin("default", e) || !startswith(e, "α_max") ? :solid : :dash
+        lines!(ax3, r["t"], r["W_over_W0"]; label = e, color, linestyle)
     end
-    axislegend(ax3; position = :lt, labelsize = 9)
+    Legend(fig3[1, 2], ax3; labelsize = 10, framevisible = false)
     println("wrote ", save_plot(dir, "pml_alpha_floor", fig3, Dict("runs" => fr, "cpu" => cpu_model(), "threads" => Threads.nthreads())))
     return lr, pr, fr
 end
