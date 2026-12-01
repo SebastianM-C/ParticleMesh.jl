@@ -638,6 +638,7 @@ function read_picongpu_bench(dir)
                            "full_seconds" => log.full, "compile_seconds" => container_seconds(dir, "# compile start: ", "# compile end: "),
                            "wall_seconds" => container_seconds(dir, "# start: ", "# end: "), "marks" => [[m[1], m[2]] for m in log.marks],
                            "ranks" => Int(ent["ranks"]))
+    haskey(ent, "plasma_edge_cells") && (out["plasma_edge_cells"] = Int(ent["plasma_edge_cells"]))
     if kind == "uniform"
         u = uniform_entry(case, ent)
         s = steady_step(log.marks, u.warmup)
@@ -688,6 +689,41 @@ function read_picongpu_bench(dir)
 end
 
 # --- prepare ------------------------------------------------------------------------------------
+
+"""
+    picongpu_plasma_edge!(files, case, cells) -> files
+
+Keep the plasma electrons of PIConGPU's 3D LWFA deck (`files` of `picongpu_ion_param_files`) out
+of the outer `cells` cells of both transverse axes, where its absorber sits (`pml_cells` of the
+case): their density is zero there. PIConGPU's absorber damps the weight of particles at rest in it
+by a fixed factor per step, which in Float32 runs the fields non-finite within a few tens of steps
+(reports/wp-090-gpu-benchmark-picongpu-3d.md). The dopant lies within `half_rows` of the axis.
+"""
+function picongpu_plasma_edge!(files, case, cells)
+    d = ion_derived(case)
+    d.N == 3 || error("a plasma edge is for the 3D deck, got $(d.N)D")
+    0 < cells < min(d.ny, d.nz) ÷ 2 || error("a plasma edge of $cells cells in $(d.ny) × $(d.nz) transverse cells")
+    f, cf, e = files["density.param"], PIConGPUDeck.cfloat, PIC_SPECIES
+    head, body = "struct ProfileFunctor_$e\n", "float_64 s = (x - VACUUM) / RAMP;\n"
+    count(head, f) == 1 && count(body, f) == 1 || error("density.param: no single electron profile to edge")
+    ind(t) = (m = match(Regex("\n( *)\\Q$t\\E"), f); m === nothing ? error("density.param: no line $t") : m.captures[1])
+    a, b = ind(head), ind(body)
+    f = replace(f, a * head => """
+        $(a)/* no plasma in the outer EDGE cells of either transverse axis (the absorber), at the cell
+        $(a) * centre counted in cells from the box's low side */
+        $(a)constexpr float_64 EDGE = $(cf(Float64(cells)));
+        $(a)constexpr float_64 ROWS_X = $(cf(Float64(d.ny)));
+        $(a)constexpr float_64 ROWS_Z = $(cf(Float64(d.nz)));
+        $(a)$(head)""")
+    f = replace(f, b * body => """
+        $(b)const float_64 cx = position_SI.x() / cellSize_SI.x();
+        $(b)const float_64 cz = position_SI.z() / cellSize_SI.z();
+        $(b)if(cx <= EDGE || cx >= ROWS_X - EDGE || cz <= EDGE || cz >= ROWS_Z - EDGE)
+        $(b)    return 0.0_X;
+        $(b)$(body)""")
+    files["density.param"] = f
+    return files
+end
 
 """
     prepare_bench(case_path, tag) -> root
@@ -741,14 +777,21 @@ function prepare_bench(case_path, tag)
         lcase_path = joinpath(REPO, Lw["case"])
         lcase = read_case(lcase_path)
         d = ion_derived(lcase)
+        edge = Int(get(Lw, "plasma_edge_cells", 0))
+        # ParticleMesh loads particles in every cell and puts the profile into their weights (A3), so
+        # an edge there would change weights only; its deck has no such option, so a case with an edge
+        # is PIConGPU's alone
+        edge > 0 && !isempty(Lw["modes"]) && error("plasma_edge_cells is for PIConGPU's deck alone: leave modes empty")
         for kind in Lw["kinds"]
             common = Dict{String,Any}("kind" => "lwfa", "float" => Lw["float"], "warmup" => Int(Lw["warmup"]), "block" => Int(Lw["block"]))
+            edge > 0 && kind != "vacuum" && (common["plasma_edge_cells"] = edge)
             for m in Lw["modes"]
                 make("pm-lwfa-$kind-$m", "ParticleMesh", merge(common, Dict{String,Any}("mode" => m)); kind, case_file = lcase_path)
             end
             lab = picongpu_ion_lab(lcase)
             p = picongpu_parameters(lab; plasma = kind != "vacuum", precision = Lw["float"])
             files = picongpu_ion_param_files(lcase; kind, seed = 1, precision = Lw["float"])
+            edge > 0 && kind != "vacuum" && picongpu_plasma_edge!(files, lcase, edge)
             args = picongpu_bench_lwfa_arguments(picongpu_ion_arguments(lcase, p), d.steps; count_every = kind == "vacuum" ? nothing : Int(Lw["block"]),
                                                  species = kind == "plasma" ? (PIC_SPECIES, PIC_BORN) : (PIC_SPECIES,),
                                                  energy_every = Int(get(Lw, "energy_every", d.steps)))
@@ -883,6 +926,7 @@ function bench_table(c)
             loop = l == "picongpu" ? r["loop_seconds"] : r["loop_after_first_seconds"]   # PIConGPU's loop has no compilation in its first step
             bad = get(get(r, "check", Dict()), "first_nonfinite_step", nothing)
             bad === nothing || (name = "$name (fields non-finite by step $bad)")
+            haskey(r, "plasma_edge_cells") && (name = "$name (no plasma in the outer $(r["plasma_edge_cells"]) transverse cells)")
             println(io, "| $(g["entry"]) | $(r["float"]) | $name | $(join(r["cells"], " × ")) | $(fmt(get(st, "mean_particles", nothing))) | $(fmt(1e3 * st["seconds_per_step"])) | ",
                     "$(fmt(loop)) | $(fmt(st["ns_per_cell_step"])) | $(fmt(get(st, "ns_per_particle_step", nothing))) | $ratio |")
         end

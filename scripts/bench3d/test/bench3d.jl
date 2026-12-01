@@ -125,6 +125,40 @@ end
     # the words kept are WP-082's, in order
     kept = split(a)
     @test all(w -> w in kept, split(b)[1:(end - 2)])
+    # the plasma edge: the electrons' profile is zero in the outer 12 cells of both transverse axes,
+    # and nothing else of the deck changes (the dopant's profile included)
+    for kind in ("plasma", "plasma-nodopant")
+        f = picongpu_ion_param_files(lcase; kind, seed = 1, precision = "Float32")
+        g = picongpu_plasma_edge!(deepcopy(f), lcase, 12)
+        @test all(g[n] == f[n] for n in keys(f) if n != "density.param")
+        @test occursin("constexpr float_64 EDGE = 12.0;", g["density.param"]) && occursin("ROWS_X = $(Float64(d.ny));", g["density.param"])
+        @test occursin("ROWS_Z = $(Float64(d.nz));", g["density.param"])
+        @test count("if(cx <= EDGE || cx >= ROWS_X - EDGE || cz <= EDGE || cz >= ROWS_Z - EDGE)", g["density.param"]) == 1
+        e = g["density.param"][findfirst("struct ProfileFunctor_e", g["density.param"])[1]:end]
+        @test findfirst("return 0.0_X;", e)[1] < findfirst("float_64 s = (x - VACUUM) / RAMP;", e)[1]
+        # dropping the added lines gives the deck back
+        dropped = join(filter(l -> !any(k -> occursin(k, l), ("EDGE", "ROWS_X", "ROWS_Z", "const float_64 cx", "const float_64 cz", "return 0.0_X;", " * centre counted")),
+                              split(g["density.param"], "\n")), "\n")
+        @test dropped == join(filter(l -> !occursin("return 0.0_X;", l), split(f["density.param"], "\n")), "\n")
+        @test_throws ErrorException picongpu_plasma_edge!(deepcopy(f), lcase, 64)
+    end
+    edge = TOML.parsefile(joinpath(REPO, "scripts", "bench3d", "cases", "gpu-3d-lwfa32-edge.toml"))
+    root = prepare_bench(joinpath(REPO, "scripts", "bench3d", "cases", "gpu-3d-lwfa32-edge.toml"), "t1201-$(getpid())")
+    try
+        @test readlines(joinpath(root, "runs.txt")) == ["picongpu-lwfa-plasma-nodopant", "picongpu-lwfa-plasma"]
+        for kind in ("plasma-nodopant", "plasma")
+            dir = joinpath(root, "picongpu-lwfa-$kind")
+            @test TOML.parsefile(joinpath(dir, "entry.toml"))["plasma_edge_cells"] == 12
+            @test read(joinpath(dir, "params", "density.param"), String) ==
+                  picongpu_plasma_edge!(picongpu_ion_param_files(lcase; kind, seed = 1, precision = "Float32"), lcase, 12)["density.param"]
+        end
+        bad = joinpath(root, "bad.toml")
+        edge["lwfa"]["modes"] = ["reference"]
+        open(io -> TOML.print(io, edge), bad, "w")
+        @test_throws ErrorException prepare_bench(bad, "t1201b-$(getpid())")
+    finally
+        rm(root; recursive = true)
+    end
 end
 
 @testset "T-1202 PIConGPU's log: its durations, initialization and loop times, progress points, and the steady time per step from timing points [A5, WP-090]" begin
@@ -305,5 +339,17 @@ ParticleMeshElectromagnetic.step!(st::CountingState, p, k::Integer) = (push!(st.
         # the same run twice is refused
         cp(joinpath(dir, "runs64"), joinpath(dir, "runs64b"))
         @test_throws ErrorException compare_bench([joinpath(dir, "runs64"), joinpath(dir, "runs64b")], joinpath(dir, "cmp2"))
+        # a deck with a plasma edge (gpu-3d-lwfa32-edge.toml): the reader carries it, the table says it
+        @test !haskey(r, "plasma_edge_cells")
+        open(io -> TOML.print(io, Dict("kind" => "lwfa", "float" => "Float32", "warmup" => 765, "block" => 85, "ranks" => 2, "plasma_edge_cells" => 12)),
+             joinpath(dir, "entry.toml"), "w")
+        write(joinpath(dir, "fields_energy.dat"), "#step total Bx By Bz Ex Ey Ez
+0 0 0 0 0 0 0 0
+1704 $(10J) $(J) 0 0 $(2J) $(7J) 0
+")
+        r = read_picongpu_bench(dir)
+        @test r["plasma_edge_cells"] == 12 && r["check"]["first_nonfinite_step"] === nothing
+        tab = bench_table(Dict("groups" => Dict("lwfa/plasma" => Dict("kind" => "lwfa", "entry" => "plasma", "rows" => Dict("picongpu" => r)))))
+        @test occursin("| plasma | Float32 | PIConGPU 0.8.0 (no plasma in the outer 12 transverse cells) | 1104 × 128 × 128 |", tab)
     end
 end

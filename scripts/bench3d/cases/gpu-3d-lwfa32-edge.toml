@@ -1,0 +1,18 @@
+# PIConGPU's Float32 deck of WP-082's LWFA case with no plasma in the outer 12 cells of either
+# transverse axis, where its absorber sits (`pml_cells` of the case): its absorber damps the weight
+# of particles at rest in it, and in Float32 that runs the fields non-finite by step 22
+# (reports/wp-090-gpu-benchmark-picongpu-3d.md). PIConGPU alone: ParticleMesh loads particles in
+# every cell with the profile in their weights (A3), so its Float32 runs of the case stand as they are.
+
+schema = "bench3d-1"
+name = "gpu-3d-lwfa32-edge"
+lambda0_um = 0.8
+
+[lwfa]
+case = "scripts/lwfa/cases/ionization-3d.toml"
+kinds = ["plasma-nodopant", "plasma"]
+modes = []
+float = "Float32"
+warmup = 765
+block = 85
+plasma_edge_cells = 12
