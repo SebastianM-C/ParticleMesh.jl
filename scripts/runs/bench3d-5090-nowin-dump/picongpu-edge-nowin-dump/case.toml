@@ -1,0 +1,88 @@
+# The ionization-injection case of WP-064 and WP-065 (Wakefields' `born-2d.toml` at a₀ = 1.9) in
+# 3D, run in ParticleMesh, Smilei and PIConGPU (WP-082, `scripts/lwfa/ionization.jl`):
+# `ionization-2d.toml` with z as a second transverse axis like y, one plasma electron per cell and
+# the Monte Carlo dopant on a 4 × 4 × 4 lattice, to keep the Smilei runs to hours on 16 cores.
+#
+# Units of A1 throughout: lengths c/ω₀, times 1/ω₀, densities n_c, fields mₑcω₀/e. x is the box
+# coordinate of born-2d.toml: x = 0 at the back of ParticleMesh's window at t = 0, the antenna
+# plane the antenna's columns into it. Smilei's xmin is x = 0; PIConGPU's Huygens plane sits a
+# quarter cell behind the antenna plane (scripts/lwfa/picongpu.jl).
+
+schema = "wakefields-1"
+name = "ionization-3d"
+description = "3D Cartesian ionization injection (WP-064/065 in 3D): a0 = 1.9, w0 = 10, tau = 6 (1/e field), n0 = 0.072 n_c behind a 64 vacuum and a 40 sin² ramp, N⁵⁺ → N⁷⁺ dopant at 1 % in x = 108–132, dx = λ0/32, dy = dz = π/4, moving window from t = 108, open (PML) in y and z"
+dimensions = 3
+
+[grid]
+cells_per_wavelength = 32         # Δx = λ₀/32 = 2π/32
+y_cells_per_wavelength = 8        # Δy = π/4 = 4·Δx
+z_cells_per_wavelength = 8        # Δz as Δy
+length_wavelengths = 14           # 448 cells; multiples of 8 (PIConGPU's supercell)
+rows = 128                        # 100.5 c/ω₀ along y
+z_rows = 128                      # and along z
+transverse = "open"               # y and z; ParticleMesh: PML; Smilei: Silver–Müller; PIConGPU: its PML
+
+[time]
+courant = 0.95                    # dt = courant / sqrt(1/dx² + 1/dy² + 1/dz²)
+t_end = 300.0                     # the read-out time of WP-064 and WP-065, rounded to the outputs: every = round(ceil(t_end/dt)/outputs)
+outputs = 12
+
+[laser]
+a0 = 1.9
+waist = 10.0
+duration = 6.0                    # 1/e half width of the field envelope
+delay = 54.0                      # envelope peak on the antenna plane
+focus = 80.0                      # box x of the focus
+polarization = "y"
+envelope = "wavefront"            # along the curved wavefront, as Smilei and PIConGPU launch it; ParticleMesh's run `plasma-axis` has
+                                  # WP-064's AxisTime pulse
+wavelength = 0.8e-6               # for the ionization rates and the other codes' SI inputs
+antenna = {cells = 12, cells_per_wavelength = 32}  # the antenna plane at x = 2.356 (born-2d.toml's at λ₀/32)
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0
+ramp = 40.0                       # sin² up-ramp from x = 64 to 104
+particles_per_cell = [1, 1, 1]    # 2 × 2 in 2D; one per cell keeps Smilei in hours (a cold regular lattice with quadratic shapes)
+seed = 1
+
+[dopant]
+element = "N"
+charge = 5                        # loaded as N⁵⁺: the L shell is ionized by the pulse's foot, its electrons are in the plasma's density
+levels = [6, 7]                   # the K shell, N⁵⁺ → N⁶⁺ → N⁷⁺
+density = 0.00072                 # 1 % of the plasma's
+section = {start = 108.0, stop = 132.0, ramp = 4.0}  # born-2d.toml's DopantSection
+half_rows = 18                    # the dopant covers the 36 × 36 rows around the axis
+cutoff = 24.0                     # ParticleMesh's ADK cutoff in field/(3E)
+particles_per_cell = [1, 1, 1]    # ParticleMesh's macro-atoms (expected-value ionization, no random numbers)
+capacity = 16_000_000             # ParticleMesh's born-electron slots; the 2D run kept 21 591 born electrons in its window at the read-out, and 3D has 36 times its macro-atoms
+every = 1
+
+[objective]
+fade = [12.0, 24.0]               # born-2d.toml's position weight in window x
+rise = [3.0, 5.0]                 # trapped-2d.toml's trapping weight in u_x
+u_fast = 5.0
+
+[numerics]
+mode = "reference"
+pml_cells = 12                    # the transverse PML in ParticleMesh and PIConGPU
+back_pml_wavelengths = 0.25       # ParticleMesh's PML at the window's back: 8 cells
+
+[diagnostics]
+spectrum_ekin = [0.0, 40.0, 200]  # born-electron kinetic-energy histogram, mₑc²
+
+[comparison]
+# The other codes' launched pulses over ParticleMesh's: the peak of |E_y|'s envelope on the axis in the vacuum
+# runs where the pulse crosses the dopant (t = 150 and 175; runs ion3d-5090 and ion3d-smilei-vacuum): Smilei
+# 1.0094 and 1.0043, PIConGPU 0.9947 and 0.9947. ParticleMesh's runs `plasma-rates-<code>-a0` take that code's
+# rate and a₀ times its ratio.
+smilei_field_ratio = 1.0069
+picongpu_field_ratio = 0.9947
+
+[codes]
+smilei_patches = [32, 4, 4]       # 14 × 32 × 32 cells per patch
+picongpu_devices = 2
+mc_particles_per_cell = [4, 4, 4] # Smilei's and PIConGPU's Monte Carlo dopant

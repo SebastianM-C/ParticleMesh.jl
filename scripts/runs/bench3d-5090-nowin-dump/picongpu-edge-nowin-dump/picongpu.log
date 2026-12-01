@@ -1,0 +1,34 @@
+PIConGPUVerbose PHYSICS(1) | Sliding Window is OFF
+PIConGPUVerbose PHYSICS(1) | used Random Number Generator: RNGProvider3XorMin seed: 1
+PIConGPUVerbose PHYSICS(1) | Field solver condition: c * dt <= 1.05263 ? (c * dt = 1)
+PIConGPUVerbose PHYSICS(1) | Incident field "GaussianPulse_with_GaussianPulse" numerical dispersion: v_phase = 0.999681 * c
+PIConGPUVerbose PHYSICS(1) | Resolving plasma oscillations?
+   Estimates are based on DensityRatio to BASE_DENSITY of each species
+   (see: density.param, speciesDefinition.param).
+   It does not cover other forms of initialization
+PIConGPUVerbose PHYSICS(1) | species e: omega_p * dt <= 0.1 ? (omega_p * dt = 0.175864)
+PIConGPUVerbose PHYSICS(1) | macro particles per device: 9043968
+PIConGPUVerbose PHYSICS(1) | typical macro particle weighting: 435490
+PIConGPUVerbose PHYSICS(1) | sim.unit.speed() 2.99792e+08
+PIConGPUVerbose PHYSICS(1) | sim.unit.time() 7.46907e-17
+PIConGPUVerbose PHYSICS(1) | sim.unit.length() 2.23917e-08
+PIConGPUVerbose PHYSICS(1) | sim.unit.mass() 3.96704e-25
+PIConGPUVerbose PHYSICS(1) | sim.unit.charge() 6.97732e-14
+PIConGPUVerbose PHYSICS(1) | sim.unit.eField() 2.28209e+13
+PIConGPUVerbose PHYSICS(1) | sim.unit.bField() 76122.3
+PIConGPUVerbose PHYSICS(1) | sim.unit.energy() 3.5654e-08
+PIConGPUVerbose PHYSICS(1) | Resolving Debye length for species "e"?
+PIConGPUVerbose PHYSICS(1) | Estimate used momentum variance in 35308 supercells with at least 10 macroparticles each
+PIConGPUVerbose PHYSICS(1) | 35308 (100 %) supercells had local Debye length estimate not resolved by a single cell
+PIConGPUVerbose PHYSICS(1) | Estimated weighted average temperature 0 keV and corresponding Debye length 0 m.
+   The grid has 0 cells per average Debye length
+initialization time:  3sec 483msec = 3.483 sec
+  0 % =        0 | time elapsed:             2sec 475msec | avg time per step:   0msec
+ 16 % =        1 | time elapsed:             2sec 567msec | avg time per step:  92msec
+ 33 % =        2 | time elapsed:             2sec 577msec | avg time per step:   6msec
+ 50 % =        3 | time elapsed:             2sec 588msec | avg time per step:   7msec
+ 66 % =        4 | time elapsed:             2sec 598msec | avg time per step:   6msec
+ 83 % =        5 | time elapsed:             2sec 609msec | avg time per step:   7msec
+100 % =        6 | time elapsed:             3sec 255msec | avg time per step:   7msec
+calculation  simulation time:  3sec 259msec = 3.259 sec
+full simulation time:  7sec 477msec = 7.477 sec
