@@ -195,3 +195,79 @@ function main_remedy_report(outdir, dir)
     open(io -> JSON.print(io, a, 2), joinpath(outdir, "remedy.json"), "w")
     println("wrote ", outdir)
 end
+
+# ---- the report's summary over several batches (`horizon2d.jl summary <out dir> <batch dir>...`) ----
+
+"""
+    main_summary(outdir, dirs...)
+
+The WP-104 report's figure and table from the ladder batches and the remedy batch among `dirs`:
+`horizon2d-steps.png` (d J/d ln θ at the last read against the step 2^-k per direction and
+configuration, the dual at the right, the phase-averaged slope as a band in the delay's panel),
+`horizon2d-scale.png` (the largest step that agrees with the dual within `AGREE`, against t) with
+their JSON sidecars, and `summary.md`.
+"""
+function main_summary(outdir, dirs...)
+    mkpath(outdir)
+    ladders = Dict{String,Dict{String,Any}}()
+    remedy = nothing
+    for d in dirs
+        if isfile(joinpath(d, "pavg-dual-1.json"))
+            remedy = remedy_analysis(d)
+        else
+            for (c, r) in analyse(load_batch(d))
+                cfg = get!(ladders, c, Dict{String,Any}("t" => r["t"], "J" => r["J"]))
+                for (k, v) in r
+                    k in ("t", "J") || (cfg[k] = v)
+                end
+            end
+        end
+    end
+    configs = sort(collect(keys(ladders)))
+    directions = [n for n in ("delay", "phase", "envelope", "density") if any(c -> haskey(ladders[c], n), configs)]
+    io = IOBuffer()
+    t_last = ladders[first(configs)]["t"][end]
+    println(io, "d J/d ln θ at t = $(round(t_last; digits = 1)): the dual, central differences at 2^-6 and 2^-9, and the largest step agreeing with the dual within $(AGREE) at t = 200, 250 and $(round(Int, t_last))\n")
+    println(io, "| direction | configuration | dual | difference 2^-6 | difference 2^-9 | agrees from (t = 200, 250, $(round(Int, t_last))) |")
+    println(io, "|---|---|---|---|---|---|")
+    side = Dict{String,Any}()
+    fig = Figure(; size = (1100, 800))
+    fig2 = Figure(; size = (1100, 300))
+    for (n, name) in enumerate(directions)
+        ax = Axis(fig[(n - 1) ÷ 2 + 1, (n - 1) % 2 + 1]; title = name, xlabel = "step 2^-k (k); the dual at the right", ylabel = "d J/d ln θ at t = $(round(Int, t_last))",
+                  yscale = Makie.pseudolog10)
+        ax2 = Axis(fig2[1, n]; title = name, xlabel = "t (1/ω₀)", ylabel = "largest agreeing k")
+        if name == "delay" && remedy !== nothing
+            m, se = remedy["rows"][end]["pavg_fd_6"]
+            band!(ax, [4.0, 28.0], [m - 2se, m - 2se], [m + 2se, m + 2se]; color = (:gray, 0.3), label = "phase-averaged slope ± 2 s.e.")
+        end
+        for c in configs
+            haskey(ladders[c], name) || continue
+            r = ladders[c][name]
+            ks = r["powers"]
+            vals = [r["fd"][string(k)][end] for k in ks]
+            sl = scatterlines!(ax, Float64.(ks), vals; label = c)
+            scatter!(ax, [27.0], [r["dual"][end]]; color = sl.color, marker = :star5, markersize = 14)
+            agree = r["agree_from_power"]
+            scatterlines!(ax2, ladders[c]["t"], [k === nothing ? NaN : Float64(k) for k in agree]; label = c)
+            side["$(name)_$(c)"] = Dict("powers" => ks, "differences" => vals, "dual" => r["dual"][end], "t" => ladders[c]["t"], "agree_from_power" => agree)
+            at(tt) = (i = argmin(abs.(ladders[c]["t"] .- tt)); agree[i] === nothing ? "none" : "2^-$(agree[i])")
+            println(io, "| ", name, " | ", c, " | ", fmt(r["dual"][end]), " | ", fmt(r["fd"]["6"][end]), " | ", fmt(r["fd"]["9"][end]), " | ",
+                    at(200.0), ", ", at(250.0), ", ", at(t_last), " |")
+        end
+        axislegend(ax; position = :lt, labelsize = 9)
+        n == 1 && axislegend(ax2; position = :lt, labelsize = 9)
+    end
+    if remedy !== nothing
+        r = remedy["rows"][end]
+        println(io, "\nThe remedies at t = $(round(Int, r["t"])), K = $(remedy["K"]) (d J/d ln delay, ± standard error): the mean of the duals over the carrier phases ",
+                pm(r["pavg_delay"]), " against the phase average's difference at 2^-6 ", pm(r["pavg_fd_6"]), " and at 2^-9 ", pm(r["pavg_fd_9"]),
+                "; over a cloud of delays at phase 0, the mean of the duals ", pm(r["cloud_6_dual"]), " (σ = 2^-6) and ", pm(r["cloud_9_dual"]),
+                " (σ = 2^-9) against J's regression slope ", fmt(r["cloud_6_regression"]), " and ", fmt(r["cloud_9_regression"]), ".")
+        side["remedy"] = remedy
+    end
+    save_plot(outdir, "horizon2d-steps", fig, side)
+    save_plot(outdir, "horizon2d-scale", fig2, side)
+    write(joinpath(outdir, "summary.md"), String(take!(io)))
+    println("wrote ", outdir)
+end

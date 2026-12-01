@@ -17,6 +17,8 @@
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> kind=remedy [K=16] [configs=q2] [every=50] ...
 #       the two remedies at the base point (`remedy_jobs`)
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl report <out dir> <batch dir>
+#   julia +1.13 --project=scripts scripts/optim/horizon2d.jl summary <out dir> <batch dir>...
+#       the WP-104 report's figures and table over the ladder batches and the remedy batch (`main_summary`)
 #
 # The report writes horizon2d.png + .json and tables.md into <out dir>.
 
@@ -285,7 +287,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
     elseif cmd == "report"
         include(joinpath(@__DIR__, "horizon2d_report.jl"))
         Base.invokelatest(isfile(joinpath(ARGS[3], "pavg-dual-1.json")) ? main_remedy_report : main_report, ARGS[2], ARGS[3])
+    elseif cmd == "summary"
+        include(joinpath(@__DIR__, "horizon2d_report.jl"))
+        Base.invokelatest(main_summary, ARGS[2], ARGS[3:end]...)
     else
-        error("usage: horizon2d.jl batch <dir> [options] | report <out dir> <batch dir>")
+        error("usage: horizon2d.jl batch <dir> [options] | report <out dir> <batch dir> | summary <out dir> <batch dir>...")
     end
 end
