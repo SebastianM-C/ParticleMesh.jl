@@ -11,7 +11,7 @@
 | | |
 |---|---|
 | Work package | WP-104 (`trace/wp/WP-104-long-horizon-gradients.md`); goals A0, A7 |
-| Code | `scripts/optim/horizon2d.jl` (`batch`, `report`, `summary`) and `scripts/optim/horizon2d_report.jl` at this pull request's head; the case keyword `phase` and the numerics keyword `particle_shape` in `lib/Wakefields/src/case.jl` and `cases2d.jl`; test T-1370 (`lib/Wakefields/test/cases2d.jl`) |
+| Code | `scripts/optim/horizon2d.jl` (`batch`, `report`, `summary`, `pulse`) and `scripts/optim/horizon2d_report.jl` at this pull request's head; the case keyword `phase` and the numerics keyword `particle_shape` in `lib/Wakefields/src/case.jl` and `cases2d.jl`; test T-1370 (`lib/Wakefields/test/cases2d.jl`) |
 | Commits | `0a67beab` (ladder), `133bab94` (phase and envelope), `b5c34911` (remedies): the CPU box's request commits on the run branches `runs/wp104-cpu-{a,b,c}`, each a child of this branch's commit at its submission, `dirty = false`; batch c's 16 phases span a full cycle, where `remedy_jobs` at this pull request's head spreads them over half a cycle |
 | Runs | `wp104-pulse2d-steps` (the checks at 2⁻⁵, 2⁻⁷, 2⁻¹⁰ and 2⁻¹³ of WP-087's 2D best point, request commit `f223d30c`; record `wp-104-long-horizon-gradients/box-wp104-pulse2d-steps/`); `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, 16 phases over a full cycle of which 8 are distinct, and 16 cloud points per width, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
 | Input hashes | the SHA-256 of every input in each `manifest.toml` and of every output in each `published.toml` |
