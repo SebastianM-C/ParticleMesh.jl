@@ -1,7 +1,7 @@
 # Figures and tables of the hardware-counter study (WP-091) from the `kernels.json` of each cell
 # of one or more collection runs (`study.jl collect`, then `study.jl reduce`).
 #
-#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir>]
+#   julia +1.13 --project=scripts scripts/counters/report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir> [compare=<dir>]]
 #
 # Each <run dir> holds one directory per cell; the label names the GPU ("5090", "4080"). Writes
 # into <out dir>, each PNG next to its JSON sidecar (F3):
@@ -28,7 +28,8 @@
 # did with the local loads and how many local-store sectors went on to L2, the kept allocas, and the
 # source lines with the most local accesses. `timeline=<dir>` names a `study.jl timeline` run
 # (`timeline.json` per cell) and adds `timeline.png` (the busiest kernels' device time per step
-# at each window of the run) and `timeline.md`.
+# at each window of the run) and `timeline.md`. `compare=<dir>` names a second scan of the same
+# cells, at another commit, and adds `compare.md` (`timeline_compare`), that scan against the first.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 using Statistics: median
 
@@ -206,7 +207,7 @@ function step_summary(d; plain = Dict{String,Any}())
     kt = d["total_time_s_unflushed"] / ns
     nd = sum(r -> something(r["dispatches_time"], 0), d["rows"]) / ns
     p = get(plain, d["cell"], Float64[])
-    return (; kernel_s = kt, ncu_s = get(w, "seconds_per_step", NaN), plain_s = isempty(p) ? NaN : median(p),
+    return (; kernel_s = kt, ncu_s = get(w, "seconds_per_step", get(w, "reverse_seconds_per_step", NaN)), plain_s = isempty(p) ? NaN : median(p),
             plain_n = length(p), dispatches = nd, alive = get(w, "particles_alive", NaN))
 end
 
@@ -309,10 +310,11 @@ function memory_groups(m)
     g = Dict{String,Dict{String,Any}}()
     for k in m["kernels"]
         n = kname(k["name"])
-        d = get!(() -> Dict{String,Any}("specializations" => 0, "joined" => 0, "ms" => 0.0, "allocas" => Any[], "sites" => Any[], "registers" => 0,
-                                        "stack_frame_bytes" => 0, "errors" => String[]), g, n)
+        d = get!(() -> Dict{String,Any}("specializations" => 0, "joined" => 0, "ms" => 0.0, "joined_ms" => 0.0, "allocas" => Any[], "sites" => Any[],
+                                        "registers" => 0, "stack_frame_bytes" => 0, "errors" => String[]), g, n)
         d["specializations"] += 1
-        d["ms"] += 1e3 * get(tbyentry, k["entry"], 0.0) / steps
+        ms = 1e3 * get(tbyentry, k["entry"], 0.0) / steps
+        d["ms"] += ms
         res = get(k, "resources", Dict())
         d["registers"] = max(d["registers"], get(res, "registers", 0))
         d["stack_frame_bytes"] = max(d["stack_frame_bytes"], get(res, "isa_stack_frame_bytes", 0))
@@ -321,6 +323,7 @@ function memory_groups(m)
         t = get(k, "traffic", nothing)
         t === nothing && continue
         d["joined"] += 1
+        d["joined_ms"] += ms
         for (f, v) in t
             startswith(f, "traffic_") && v isa Number && !(v isa Bool) && (d[f] = get(d, f, 0) + v)
         end
@@ -344,7 +347,31 @@ function local_split(d)
             (get(d, "traffic_local_generic_load", 0) + get(d, "traffic_local_generic_store", 0)) / ex)
 end
 
-"`memory.md`: per cell, the kernels with local accesses, then each one's top source lines."
+"""
+The measured local sites of a group, one row per source line: the specializations' rows of the same
+line summed, and the share taken of the group's executed instructions.
+"""
+function merged_sites(d)
+    by = Dict{String,Dict{String,Any}}()
+    for s in d["sites"]
+        r = get!(() -> Dict{String,Any}("site" => s["site"], "executed" => 0, "loads" => 0, "stores" => 0, "spills" => 0, "local_sectors" => 0), by, s["site"])
+        for f in ("executed", "loads", "stores", "spills")
+            r[f] += something(s[f], 0)
+        end
+        r["local_sectors"] = s["local_sectors"] === nothing || r["local_sectors"] === nothing ? nothing : r["local_sectors"] + s["local_sectors"]
+    end
+    ex = get(d, "traffic_executed", 0)
+    for r in values(by)
+        r["share"] = ex > 0 ? r["executed"] / ex : NaN
+    end
+    return sort(collect(values(by)); by = r -> -r["executed"])
+end
+
+"""
+`memory.md`: per cell, the kernels with local accesses, then each one's top source lines. A kernel
+group's measured columns sum the specializations the join matched; the second column says how
+many of them and how much of the group's time they hold.
+"""
 function memory_tables(runs)
     io = IOBuffer()
     for (label, dir) in runs, c in sort(readdir(dir))
@@ -355,31 +382,36 @@ function memory_tables(runs)
         kt = get(m, "kernel_times", Dict())
         steps = get(get(m, "meta", Dict()), "window_steps", 1)
         println(io, "### $label $c\n")
+        nj, nk = sum(d -> d["joined"], values(g); init = 0), sum(d -> d["specializations"], values(g); init = 0)
+        tj, tk = sum(d -> d["joined_ms"], values(g); init = 0.0), sum(d -> d["ms"], values(g); init = 0.0)
         isempty(kt) || println(io, "Kernel time without a profiler (CUPTI launch records): ", fmt(1e3 * something(kt["kernel_s"], NaN) / steps),
                                " ms per step, kernels busy ", fmt(1e3 * something(kt["busy_s"], NaN) / steps), " ms per step. ",
-                               count(d -> d["joined"] > 0, values(g)), " of ", length(g), " kernels joined to their per-instruction counters",
-                               m["measured"] ? "." : " (no traffic collection).", "\n")
+                               m["measured"] ? string(nj, " of ", nk, " compiled kernels joined to their per-instruction counters, holding ",
+                                                      pct(tj / tk), " % of the kernel time.") : "No traffic collection.", "\n")
         rows = sort([(n, d) for (n, d) in g if first(local_split(d)) > 0 || !isempty(d["allocas"])]; by = x -> -x[2]["ms"])
         if isempty(rows)
             println(io, "No kernel executed a local-memory access or kept an alloca.\n")
             continue
         end
-        println(io, "| kernel | specializations | ms per step | registers | stack frame B | local accesses % of executed | tagged spills % | through a generic address % | local-load sectors served by L1 % | local-store MB per step to L2 | DRAM MB per step read / written | kept allocas (bytes; reasons) |")
-        println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|")
+        dram = any(d -> haskey(d, "caches_dram_read_bytes"), values(g))     # absent from the export on some cards
+        println(io, "| kernel | specializations, joined (% of its time) | ms per step | registers | stack frame B | local accesses % of executed | tagged spills % | through a generic address % | local-load sectors served by L1 % | local-store MB per step to L2 | ",
+                dram ? "DRAM MB per step read / written | " : "", "kept allocas (bytes; reasons) |")
+        println(io, "|---|---|---|---|---|---|---|---|---|---|", dram ? "---|" : "", "---|")
         for (n, d) in rows
             loc, sp, gen = local_split(d)
             req, hit = get(d, "caches_requested_local_load", 0), get(d, "caches_l1_hits_local_load", 0)
             st = get(d, "caches_requested_local_store", NaN) * 32 / steps / 1e6
             al = join(unique(["$(something(a["bytes"], "?")) B; $(isempty(a["reasons"]) ? "constant offsets" : join(a["reasons"], ", "))" for a in d["allocas"]]), "<br>")
-            println(io, "| ", n, " | ", d["specializations"], " | ", fmt(d["ms"]), " | ", d["registers"], " | ", d["stack_frame_bytes"], " | ", pct(loc), " | ", pct(sp),
-                    " | ", pct(gen), " | ", req > 0 ? pct(hit / req) : "–", " | ", fmt(st; d = 1), " | ",
-                    fmt(get(d, "caches_dram_read_bytes", NaN) / steps / 1e6; d = 1), " / ", fmt(get(d, "caches_dram_write_bytes", NaN) / steps / 1e6; d = 1),
-                    " | ", isempty(al) ? "–" : al, " |")
+            println(io, "| ", n, " | ", d["specializations"], ", ", d["joined"], " (", pct(d["joined_ms"] / d["ms"]), ") | ", fmt(d["ms"]), " | ", d["registers"], " | ",
+                    d["stack_frame_bytes"], " | ", pct(loc), " | ", pct(sp), " | ", pct(gen), " | ", req > 0 ? pct(hit / req) : "–", " | ", fmt(st; d = 1), " | ",
+                    dram ? string(fmt(get(d, "caches_dram_read_bytes", NaN) / steps / 1e6; d = 1), " / ",
+                                  fmt(get(d, "caches_dram_write_bytes", NaN) / steps / 1e6; d = 1), " | ") : "",
+                    isempty(al) ? "–" : al, " |")
         end
         println(io)
         for (n, d) in rows
             first(local_split(d)) >= 0.01 || continue
-            sites = sort(d["sites"]; by = s -> -s["executed"])
+            sites = merged_sites(d)
             isempty(sites) && continue
             println(io, "**$n**, local accesses by source line (executions summed over its launches; the line is where the access is, see GPUDiagnostics' limits):\n")
             println(io, "| line | executed | loads / stores | tagged spills | share of the kernel's executed % | L2 sectors addressed |")
@@ -472,12 +504,49 @@ function timeline_tables(tls; ntop = 5)
     return String(take!(io))
 end
 
+"""
+`compare.md`: per cell in both scans, each busiest kernel's device ms per step before and after (the
+mean over the scan's windows), the busy time and the timed step, then the particles alive at the
+last window of each (a change to the code may change the bits of a CUDA run and so its particles).
+"""
+function timeline_compare(before, after; ntop = 6)
+    io = IOBuffer()
+    a = Dict(after)
+    mean_(v) = sum(v) / length(v)
+    for (c, tb) in before
+        haskey(a, c) || continue
+        ta = a[c]
+        xb, msb, busyb = timeline_series(tb)
+        xa, msa, busya = timeline_series(ta)
+        xb == xa || (println(io, "### $c\n\nThe two scans' windows differ; not compared.\n"); continue)
+        rev = get(tb, "mode", "") == "reverse-timeline"
+        stepkey = rev ? "plain_seconds_per_step" : "seconds_per_step"
+        top = first(sort(collect(keys(msb)); by = n -> -sum(msb[n])), ntop)
+        moved(n) = haskey(msa, n) && (d = abs(mean_(msa[n]) - mean_(msb[n])); d > 0.02 && d > 0.05 * mean_(msb[n]))
+        append!(top, sort([n for n in keys(msb) if n ∉ top && moved(n)]; by = n -> -sum(msb[n])))
+        println(io, "### $c\n")
+        println(io, "| kernel (the busiest, then any other that moved by more than 5 % and 0.02 ms) | ms per step before | ms per step after | after / before |")
+        println(io, "|---|---|---|---|")
+        row(n, b, x) = println(io, "| ", n, " | ", fmt(b), " | ", fmt(x), " | ", fmt(x / b; d = 3), " |")
+        row(rev ? "reverse kernels busy" : "kernels busy", mean_(busyb), mean_(busya))
+        # the first window holds the compilation: the timed step is taken from the others
+        row(rev ? "plain step, timed (windows 2 on)" : "step, timed (windows 2 on)", 1e3 * mean_([w[stepkey] for w in tb["windows"][2:end]]),
+            1e3 * mean_([w[stepkey] for w in ta["windows"][2:end]]))
+        for n in top
+            row(n, mean_(msb[n]), haskey(msa, n) ? mean_(msa[n]) : NaN)
+        end
+        println(io, "\nParticles alive per species at step ", last(tb["windows"])["first_step"], ": ", join(last(tb["windows"])["alive"], " / "),
+                " before, ", join(last(ta["windows"])["alive"], " / "), " after.\n")
+    end
+    return String(take!(io))
+end
+
 function main(args)
-    length(args) >= 2 || error("usage: report.jl <out dir> <label>=<run dir> ... [plain=<dir>]")
+    length(args) >= 2 || error("usage: report.jl <out dir> <label>=<run dir> ... [plain=<dir>] [timeline=<dir> [compare=<dir>]]")
     out = mkpath(abspath(args[1]))
     pairs_ = [String(first(split(a, "="; limit = 2))) => abspath(String(last(split(a, "="; limit = 2)))) for a in args[2:end]]
     plain = load_plain(something(get(Dict(pairs_), "plain", nothing), Some(nothing)))
-    runs = filter(p -> first(p) ∉ ("plain", "timeline"), pairs_)
+    runs = filter(p -> first(p) ∉ ("plain", "timeline", "compare"), pairs_)
     tldir = get(Dict(pairs_), "timeline", nothing)
     cells = load_cells(runs)
     isempty(cells) && error("report.jl: no kernels.json under $(last.(runs))")
@@ -498,6 +567,8 @@ function main(args)
         fig, side = timeline_figure(tls)
         save_plot(out, "timeline", fig, Dict("run" => relpath(tldir, REPO), "data" => side))
         write(joinpath(out, "timeline.md"), timeline_tables(tls))
+        cmpdir = get(Dict(pairs_), "compare", nothing)
+        cmpdir === nothing || write(joinpath(out, "compare.md"), timeline_compare(tls, load_timelines(cmpdir)))
     end
     println("report.jl: wrote ", out)
 end
