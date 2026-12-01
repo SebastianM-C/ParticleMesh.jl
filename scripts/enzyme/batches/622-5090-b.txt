@@ -1,0 +1,8 @@
+# #622 on the RTX 5090, second batch. At the base point the C = 20 reverse sits outside the gradient's
+# roundoff floor and C = 40 inside it, and segcheck's replay from step 1500 through 40 steps ends 1.0 off
+# the stored primal somewhere (an integer, the other gaps being ≤ 1.5e-5). Name that array, and see
+# whether the C = 20 gradient comes back inside the floor with short replays (inner=1, inner=5) or C = 10.
+trapped.jl segcheck s0=1500 ns=20,40 ckpt=host wp=WP-088
+trapped.jl grad C=20 ckpt=device inner=1 wp=WP-088
+trapped.jl grad C=20 ckpt=device inner=5 wp=WP-088
+trapped.jl grad C=10 ckpt=device wp=WP-088

@@ -639,8 +639,10 @@ function main_segcheck()
         t = @elapsed dp1 = reverse_steps!(d1, st, p, s0 + N - n, n)
         A1 = snapshot_leaves(d1); d1 = nothing; reclaim()
         # the primal replay of the one call must end on the stored final state
-        replay = maximum((Float64(maximum(abs.(Array(a) .- Array(final[k])); init = zero(eltype(a)))) for (k, a) in all_arrays(st)
-                          if haskey(final, k) && eltype(a) <: Real && size(a) == size(final[k])); init = 0.0)
+        # (#622: per array, the largest |Δ| and the entries that differ, so a flipped integer shows by name)
+        gaps = sort!([(k, Float64(maximum(abs.(Float64.(Array(a)) .- Float64.(Array(final[k]))); init = 0.0)), count(Array(a) .!= Array(final[k])))
+                      for (k, a) in all_arrays(st) if haskey(final, k) && eltype(a) <: Real && size(a) == size(final[k])]; by = r -> -r[2])
+        replay = isempty(gaps) ? 0.0 : gaps[1][2]
         Ac, dpc = chain[n]
         cmp = compare_leaves(A1, Ac)
         sc1 = Dict(k => Float64(v) for (k, v) in scalars(dp1))
@@ -649,6 +651,9 @@ function main_segcheck()
         worst = isempty(cmp) ? 0.0 : cmp[1][2]
         @printf("n = %2d: one call %.1f s; replay gap %.3g; largest relative difference of the start adjoint %.3e (%s); of the parameters' %.3e (%s)\n",
                 n, t, replay, worst, isempty(cmp) ? "-" : cmp[1][1], isempty(dprows) ? 0.0 : dprows[1][2], isempty(dprows) ? "-" : dprows[1][1])
+        for r in filter(r -> r[3] > 0, gaps)[1:min(end, 6)]
+            @printf("    replay %-53s max |Δ| %.3e  entries differing %d\n", r...)
+        end
         for r in cmp[1:min(end, 8)]
             @printf("    %-60s rel %.3e  |chain| %.3e  entries differing %d\n", r...)
         end
@@ -656,7 +661,8 @@ function main_segcheck()
             @printf("    param %-54s rel %.3e  chain %+.6e  one call %+.6e\n", r...)
         end
         flush(stdout)
-        push!(rows, Dict("n" => n, "seconds" => t, "replay_gap" => replay, "worst_array" => isempty(cmp) ? "" : cmp[1][1], "worst_relative" => worst,
+        push!(rows, Dict("n" => n, "seconds" => t, "replay_gap" => replay,
+                         "replay" => [Dict("path" => r[1], "max_abs" => r[2], "differing" => r[3]) for r in filter(r -> r[3] > 0, gaps)[1:min(end, 20)]], "worst_array" => isempty(cmp) ? "" : cmp[1][1], "worst_relative" => worst,
                          "arrays" => [Dict("path" => r[1], "relative" => r[2], "norm_chain" => r[3], "differing" => r[4]) for r in cmp[1:min(end, 20)]],
                          "params" => [Dict("path" => r[1], "relative" => r[2], "chain" => r[3], "one_call" => r[4]) for r in dprows[1:min(end, 20)]]))
     end
