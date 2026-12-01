@@ -82,7 +82,7 @@ status = "proposed; bound (WP-037) on |relative error − relative_error.gamma|:
 quantity = "Landau damping rate γ/ω_p of the field amplitude, observable damping_rate_ensemble of scripts/crosscode/cases/landau.toml"
 case = "kλ_D = 1/2, α = 1/100, 64 cells, 8 seeds × 50 000 electrons per cell, Δt = 0.0093266/ω₀, 2681 steps, quadratic; the module in Reference mode, Float64 (scripts/em1d/crosscode.jl)"
 expected = { gamma = 0.1533594669096052, omega = 1.4156618886045358 }
-expected_source = "linear theory, scripts/crosscode/theory.jl (T-160)"
+expected_source = "linear theory, LinearModes.Theory (lib/LinearModes, T-160)"
 ensemble_stderr = { smilei_jackknife = 0.0144, particlemesh_jackknife = 0.0069, synthetic_spread_smilei = [0.0124, 0.0161], synthetic_spread_particlemesh = [0.0122, 0.0160] }
 ensemble_stderr_models = "synthetic spreads for the initial and the modal amplitude; the modal one is the closer model of the runs"
 ensemble_stderr_note = "the ParticleMesh jackknife is probably an underestimate (its leave-one-out fits never change their number of maxima); the synthetic spread is the better single number"
@@ -96,14 +96,14 @@ status = "proposed: the A5 expected value with the measured ensemble spread, and
 quantity = "cold two-stream growth rate γ/ω_p of the field amplitude, observable growth_rate of scripts/crosscode/cases/two-stream.toml and two-stream-256.toml"
 case = "k v₀ = √(3/8) ω_p, v₀ = 0.1 c, 2 × 1000 electrons per cell, 128 and 256 cells; the module in Reference mode, Float64"
 expected = { gamma = 0.35087576924479724 }
-expected_source = "cold-fluid dispersion relation with the longitudinal mass γ₀³m, scripts/crosscode/theory.jl (T-160); both codes push relativistically"
+expected_source = "cold-fluid dispersion relation with the longitudinal mass γ₀³m, LinearModes.Theory (lib/LinearModes, T-160); both codes push relativistically"
 offset_from_theory = { smilei_128 = -0.0150, smilei_256 = -0.0141, particlemesh_128 = -0.0142, particlemesh_256 = -0.0139 }
 noise_floor_smilei = { seed_spread = "none by construction (cold, regular loading); not measured", fit_residual_stderr = 0.0009 }
 measured = { smilei_128 = 0.34561, smilei_256 = 0.34593, particlemesh_128 = 0.34590, particlemesh_256 = 0.34599 }
 status = "proposed: the theory with the measured common offset of the fit window (#168); no seed spread (cold); agreement threshold pending the Smilei–PIConGPU spread"
 
 ["T-216"]
-quantity = "Weibel growth rate of the Bz energy against the cold-fluid relation of test/theory.jl: (measured − theory)/theory; A5's proposed expected value"
+quantity = "Weibel growth rate of the Bz energy against the cold-fluid relation of LinearModes.Theory (weibel_cold_growth): (measured − theory)/theory; A5's proposed expected value"
 case = "weibel.toml as is: 128 cells, 64 particles per cell per beam, Δt = 0.023317, 1716 steps, quadratic, Reference, Float64; the case's window fit [1e-4, 1e-2] of max U(Bz)"
 theory = { gamma = 0.2637254682112319 }
 measured = { gamma = 0.261130734463431 }
@@ -365,6 +365,13 @@ C = 12
 C_energy = 1
 measured = { Float32 = 4.74, Float64 = 3.56, "Dual{Float32,3}" = 4.74 }
 measured_energy = { Float32 = 0.26, Float64 = 0.255, "Dual{Float32,3}" = 0.26 }
+status = "proposed"
+
+["T-1421"]
+quantity = "the recorded 1D kinetic energy against a serial sum of m·w·(γ − 1)·Δx on the host over every species, at the first entry and after six steps"
+scale = "terms·|sum| (alive particles of all species)"
+C = 1
+measured = { Float32 = 0.0131, Float64 = 0.00653, "Dual{Float32,3}" = 0.0131 }
 status = "proposed"
 
 ["T-355"]
@@ -1481,13 +1488,6 @@ measured_tail = { Float32 = 0.35, Float64 = 0.863, "Dual{Float32,3}" = 0.35 }
 measured_device = { "Float32 on CUDABackend" = 0.0973, "Float64 on CUDABackend" = 0.113, "Dual{Float32,3} on CUDABackend" = 0.0629 }
 effect = "on the absorbers' rows the same ratio is 2.5e4 (Float32) to 2.8e13 (Float64), and the test asserts more than 1e4 there; 735 to 768 of 2880 particles leave at N = 2 and 3604 to 3843 of 16128 at N = 3"
 status = "proposed; the largest over N, the absorbers and the modes (Fast's moves from run to run at more than one thread). tail: of a leaving particle's current, the component along the open axis on the two faces after its last one, relative to eps(T)·max|component| (the Reference deposit's roundoff sum of the weight changes, T-840; exact zeros in Fast with atomics). measured_device is T-1259 on an RTX 4080 SUPER at 368e8db, without the tail, which runs on the CPU only"
-
-["T-1257"]
-quantity = "the 1D step without current, Reference against Fast after 30 steps of the two beams in their initial field: the kinetic energy density K, folded, the largest difference over the cells"
-scale = "eps(T)·max|K| (the momenta are the same bits in both modes, so the difference is the order of the deposit's sums; 8 particles per cell)"
-C = 16
-measured = { Float64 = 4.27 }
-status = "proposed; in Reference mode K is also the bits of a sort and a new deposit, which the test asserts; Fast's sums move from run to run at more than one thread"
 
 ["T-1260"]
 quantity = "a 3D witness in a uniform Ex: |u_x − (u₀ₓ + n·(q/m)·Ex·Δt)| after n pushes, the largest over the bunch (C); the gain and the weighted mean against m·(γ − γ₀) of that momentum, in the same units; weights: the largest |w − exp(−Σ z_d²/2)|/w over the lattice, in eps(T)"

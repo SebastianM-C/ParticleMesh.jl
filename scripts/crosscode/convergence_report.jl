@@ -14,6 +14,10 @@ using ..Convergence
 using ..Convergence: Observables, Theory, SmileiDeck, write_manifest, file_hash, git_commit, ROOT
 using .Observables: growth_from_window, linear_fit
 
+"The code of a report, recorded with its hashes in the report's manifest."
+const REPORT_CODE = (joinpath(ROOT, "scripts", "crosscode", "convergence.jl"), joinpath(ROOT, "scripts", "crosscode", "convergence_report.jl"),
+                     joinpath(ROOT, "lib", "LinearModes", "src", "theory.jl"), joinpath(ROOT, "lib", "LinearModes", "src", "observables.jl"))
+
 "A point's record: its derived case, its summary and its axes (Δx of the first axis, Δt)."
 function load_point(sumdir, p)
     case = TOML.parsefile(joinpath(sumdir, "cases", p * ".toml"))
@@ -226,8 +230,7 @@ function report(sumdir, out; box_status = nothing)
     inputs = [joinpath(sumdir, f) for f in readdir(sumdir) if endswith(f, ".json") || endswith(f, ".toml")]
     append!(inputs, [joinpath(sumdir, "cases", f) for f in readdir(joinpath(sumdir, "cases"))])
     extra = Dict{String,Any}("report" => "scripts/crosscode/convergence.jl report",
-        "report_inputs" => Dict("scripts/crosscode/" * f => "sha256:" * file_hash(joinpath(ROOT, "scripts", "crosscode", f))
-                                for f in ("convergence.jl", "convergence_report.jl", "theory.jl", "analysis.jl")))
+        "report_inputs" => Dict(relpath(f, ROOT) => "sha256:" * file_hash(f) for f in REPORT_CODE))
     if box_status !== nothing
         b = TOML.parsefile(box_status)
         extra["box"] = Dict{String,Any}(k => b[k] for k in ("branch", "request_commit", "started", "finished", "ok", "hardware", "image") if haskey(b, k))
@@ -371,8 +374,7 @@ function compare_codes(ref_sumdir, other_sumdir, out; key = "growth_rate")
     end
     extra = Dict{String,Any}("report" => "scripts/crosscode/convergence.jl compare", "points" => names, "key" => key,
         "commit" => c0.commit, "dirty" => coalesce(c0.dirty, "unknown"),
-        "report_inputs" => Dict("scripts/crosscode/" * f => "sha256:" * file_hash(joinpath(ROOT, "scripts", "crosscode", f))
-                                for f in ("convergence.jl", "convergence_report.jl", "theory.jl", "analysis.jl")))
+        "report_inputs" => Dict(relpath(f, ROOT) => "sha256:" * file_hash(f) for f in REPORT_CODE))
     write_manifest(out; inputs = [relpath(abspath(f), abspath(out)) for f in inputs], extra)
     return res
 end

@@ -16,8 +16,7 @@
 # Reads seed-coefficients.json and case.toml of each run (written by analyze.jl); writes
 # <out dir>/subensembles.png, its sidecar subensembles.json, and manifest.toml.
 
-@isdefined(Observables) || include(joinpath(@__DIR__, "analysis.jl"))   # the test suite has them already
-@isdefined(Ensemble) || include(joinpath(@__DIR__, "ensemble.jl"))
+using LinearModes: Observables, Ensemble
 using .Observables, .Ensemble, RunManifests
 using CairoMakie, JSON, TOML
 using Statistics: mean, std, median, quantile
@@ -182,8 +181,8 @@ function subensembles(a, b, out)
         joinpath(out, "subensembles.json"), "w")
     root = dirname(dirname(@__DIR__))
     write_manifest(out; root, extra = Dict{String,Any}("inputs" => merge(
-        Dict{String,Any}(relpath(joinpath(@__DIR__, f), root) => "sha256:" * file_hash(joinpath(@__DIR__, f))
-                         for f in ("subensembles.jl", "ensemble.jl", "analysis.jl")),
+        Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f)
+                         for f in (joinpath(@__DIR__, "subensembles.jl"), joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"), joinpath(root, "lib", "LinearModes", "src", "observables.jl"))),
         Dict{String,Any}(n * "/seed-coefficients.json" => "sha256:" * file_hash(joinpath(d, "seed-coefficients.json"))
                          for (n, d) in zip(names, (a, b)))),
         "runs" => collect(names), "work_package" => "WP-025", "kind" => "post-hoc check", "julia" => string(VERSION)))

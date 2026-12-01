@@ -984,7 +984,7 @@ workspace's bins where the engine has bins (WP-041's nearest-node bins), the cel
 """
 function engine_keys!(ws, s::PMC.Species, grid; workgroupsize = nothing)
     cap = Int64(PMC.capacity(s))
-    keys! = PMC.launcher(PMC.sort_key_nd_kernel!, get_backend(s), workgroupsize)
+    keys! = PMC.launcher(PMC.sort_key_kernel!, get_backend(s), workgroupsize)
     if isdefined(PMC, :CellBins)
         keys!(ws.key, s, ws.bins, Int64.(grid.n), Int64(prod(grid.n)), cap; ndrange = cap)
     else

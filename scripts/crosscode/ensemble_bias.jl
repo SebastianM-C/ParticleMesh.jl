@@ -15,8 +15,7 @@
 # T-180), stationary in time, with no early non-modal transient in the signal; not the PIC noise
 # itself. Each run gets its own random numbers.
 
-@isdefined(Observables) || include(joinpath(@__DIR__, "analysis.jl"))
-@isdefined(Ensemble) || include(joinpath(@__DIR__, "ensemble.jl"))
+using LinearModes: Observables, Ensemble
 using .Observables, .Ensemble, RunManifests
 using CairoMakie, JSON, TOML
 using Random: Xoshiro, rand, randn
@@ -91,8 +90,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     root = dirname(dirname(@__DIR__))
     write_manifest(out; root,
         extra = Dict{String,Any}("inputs" => merge(
-            Dict{String,Any}(relpath(joinpath(@__DIR__, f), root) => "sha256:" * file_hash(joinpath(@__DIR__, f))
-                             for f in ("ensemble_bias.jl", "ensemble.jl", "analysis.jl")),
+            Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f)
+                             for f in (joinpath(@__DIR__, "ensemble_bias.jl"), joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"), joinpath(root, "lib", "LinearModes", "src", "observables.jl"))),
             Dict{String,Any}(basename(normpath(r)) * "/" * f => "sha256:" * file_hash(joinpath(r, f))
                              for r in runs for f in ("observables.json", "ensemble-series.json")))))
     write_manifest(out;

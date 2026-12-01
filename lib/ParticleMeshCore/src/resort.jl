@@ -285,11 +285,7 @@ function check_resort(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace, r::Re
     nb = nbins(ws.bins, grid.n)
     ncell = prod(nb)
     launch(k) = launcher(k, backend, workgroupsize)
-    if N == 1
-        launch(sort_key_kernel!)(ws.key, s, ws.bins, Int64(ncell), Int64(cap); ndrange = cap)
-    else
-        launch(sort_key_nd_kernel!)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap); ndrange = cap)
-    end
+    launch(sort_key_kernel!)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap); ndrange = cap)
     AK.sort!(ws.key; alg = ws.ak.plan.alg, workspace = ws.ak)
     start_full = KernelAbstractions.ones(backend, Int32, ncell)
     stop_full = KernelAbstractions.zeros(backend, Int32, ncell)

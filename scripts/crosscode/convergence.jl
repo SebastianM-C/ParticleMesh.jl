@@ -29,10 +29,8 @@ using TOML
 using JSON
 using Statistics: mean
 
-include(joinpath(@__DIR__, "smilei.jl"))
-include(joinpath(@__DIR__, "read.jl"))
-include(joinpath(@__DIR__, "analysis.jl"))
-include(joinpath(@__DIR__, "theory.jl"))
+using CrossCode: SmileiDeck, SmileiRead
+using LinearModes: Observables, Theory
 using .SmileiDeck, .SmileiRead, .Observables, .Theory
 using RunManifests: write_manifest, file_hash, git_commit, stamp_interval
 
@@ -234,8 +232,10 @@ function summarize_scan(dir)
     c = git_commit(ROOT)
     write_manifest(sumdir; extra = Dict{String,Any}("summarized" => done, "missing" => missing_,
         "summarize_commit" => c.commit, "summarize_dirty" => coalesce(c.dirty, "unknown"),
-        "summarize_inputs" => Dict("scripts/crosscode/" * f => "sha256:" * file_hash(joinpath(CROSSCODE, f))
-                                   for f in ("convergence.jl", "read.jl", "analysis.jl", "smilei.jl"))))
+        "summarize_inputs" => Dict(relpath(f, ROOT) => "sha256:" * file_hash(f)
+                                   for f in (joinpath(CROSSCODE, "convergence.jl"), joinpath(ROOT, "lib", "CrossCode", "src", "read.jl"),
+                                             joinpath(ROOT, "lib", "LinearModes", "src", "observables.jl"),
+                                             joinpath(ROOT, "lib", "CrossCode", "src", "smilei.jl")))))
     return done
 end
 

@@ -1,5 +1,5 @@
-# Tests of the oblique seed extension (WP-025). Included by runtests.jl after picongpu.jl, which
-# defines CC and loads SmileiDeck and PIConGPUDeck.
+# Tests of the oblique seed extension (WP-025): the case and the post hoc checks (the run scripts
+# are CrossCode's test, the relativistic theory LinearModes'). Included by runtests.jl.
 
 const REPORTS = normpath(joinpath(CC, "..", "..", "reports"))
 
@@ -22,121 +22,8 @@ const REPORTS = normpath(joinpath(CC, "..", "..", "reports"))
     @test count(s -> occursin("random_seed = $s,", namelist(c; seed = s)), seeds) == 32
 end
 
-# A fake command for the run scripts: records its call in calls.txt and sleeps `secs` seconds.
-function fake_command(bin, name, body)
-    f = joinpath(bin, name)
-    write(f, "#!/usr/bin/env bash\n" * body * "\n")
-    chmod(f, 0o755)
-end
-
-@testset "T-391 a seeded run.sh skips finished seeds and starts none after its budget [A5, WP-025]" begin
-    seeds = [11, 22, 33]
-    runjob(dir, bin, env...) = read(addenv(`bash $(joinpath(dir, "run.sh"))`, "PM_RUN_DIR" => dir,
-        "PATH" => bin * ":" * ENV["PATH"], env...), String)
-    # Smilei: seed 11 finished in an earlier job; budget 2 s, each run 3 s
-    mktempdir() do dir
-        bin = mkpath(joinpath(dir, "bin"))
-        fake_command(bin, "smilei", "echo \"\$(basename \"\$PWD\")\" >> \"\$PM_RUN_DIR/calls.txt\"; sleep 3")
-        for s in seeds
-            mkpath(joinpath(dir, "seed-$s"))
-        end
-        write(joinpath(dir, "seed-11", "container.txt"), "# start: x\n# end: y\n")
-        p = SmileiDeck.smilei_parameters(load_case("landau-oblique-2d"))
-        write(joinpath(dir, "run.sh"), SmileiDeck.run_script(p; seeds, budget = 2))
-        out1 = runjob(dir, bin)
-        @test readlines(joinpath(dir, "calls.txt")) == ["seed-22"]
-        @test occursin("# seeds remaining after the budget: 33", out1)
-        @test count(l -> startswith(l, "# end:"), readlines(joinpath(dir, "seed-22", "container.txt"))) == 1
-        out2 = runjob(dir, bin)                         # the next job runs what is left
-        @test readlines(joinpath(dir, "calls.txt")) == ["seed-22", "seed-33"]
-        @test occursin("# all seeds done", out2)
-        runjob(dir, bin)                                # and a third one runs nothing
-        @test length(readlines(joinpath(dir, "calls.txt"))) == 2
-        # without a budget every pending seed runs in one job
-        write(joinpath(dir, "run.sh"), SmileiDeck.run_script(p; seeds))
-        rm(joinpath(dir, "seed-33", "container.txt"))
-        rm(joinpath(dir, "seed-22", "container.txt"))
-        runjob(dir, bin)
-        @test readlines(joinpath(dir, "calls.txt")) == ["seed-22", "seed-33", "seed-22", "seed-33"]
-    end
-    # PIConGPU: one compile per job that has work, the end lines in the top container.txt
-    mktempdir() do dir
-        bin = mkpath(joinpath(dir, "bin"))
-        fake_command(bin, "pm-versions", "echo 'fake = true'")
-        fake_command(bin, "pic-create", "mkdir -p \"\$2/include/picongpu/param\"")
-        fake_command(bin, "pic-build", "mkdir -p bin; echo built >> \"\$PM_RUN_DIR/calls.txt\"")
-        fake_command(bin, "mpiexec", "echo \"seed \$PIC_SEED in \$(basename \"\$PWD\")\" >> \"\$PM_RUN_DIR/calls.txt\"; sleep 3")
-        mkpath(joinpath(dir, "params"))
-        write(joinpath(dir, "params", "x.param"), "")
-        for s in seeds
-            mkpath(joinpath(dir, "seed-$s"))
-        end
-        write(joinpath(dir, "container.txt"), "# run seed-11 seed 11 start: x\n# run seed-11 seed 11 end: y\n")
-        p = merge(PIConGPUDeck.picongpu_parameters(load_case("landau-oblique-2d")), (; seeds))
-        write(joinpath(dir, "run.sh"), PIConGPUDeck.run_script(p; budget = 2))
-        env = ("PIC_EXAMPLES" => dir, "PICONGPU_TAG" => "t", "PICONGPU_COMMIT" => "c", "PIC_BACKEND" => "b")
-        out1 = runjob(dir, bin, env...)
-        @test readlines(joinpath(dir, "calls.txt")) == ["built", "seed 22 in seed-22"]
-        @test occursin("# seeds remaining after the budget: 33", out1)
-        out2 = runjob(dir, bin, env...)
-        @test readlines(joinpath(dir, "calls.txt")) == ["built", "seed 22 in seed-22", "built", "seed 33 in seed-33"]
-        @test occursin("# all seeds done", out2)
-        out3 = runjob(dir, bin, env...)                 # nothing left: no compile
-        @test length(readlines(joinpath(dir, "calls.txt"))) == 4 && occursin("# all seeds done", out3)
-        lines = readlines(joinpath(dir, "container.txt"))
-        for s in seeds                                  # each seed started and ended once
-            @test count(==("# run seed-$s seed $s end"), [l[1:findfirst(':', l)-1] for l in lines if startswith(l, "# run ")]) == 1
-        end
-        @test count(l -> startswith(l, "# compile start:"), lines) == 2   # appended, not overwritten
-    end
-    # a killed seed (a start line, no end) runs again; a finished one after it does not; the
-    # budget lists every seed it did not start, in order, and only those
-    for code in (:smilei, :picongpu)
-        mktempdir() do dir
-            five = [11, 22, 33, 44, 55]
-            bin = mkpath(joinpath(dir, "bin"))
-            for s in five
-                mkpath(joinpath(dir, "seed-$s"))
-            end
-            if code === :smilei
-                fake_command(bin, "smilei", "echo \"\$(basename \"\$PWD\")\" >> \"\$PM_RUN_DIR/calls.txt\"; sleep 3")
-                write(joinpath(dir, "seed-11", "container.txt"), "# start: x\n")
-                write(joinpath(dir, "seed-44", "container.txt"), "# start: x\n# end: y\n")
-                write(joinpath(dir, "run.sh"), SmileiDeck.run_script(SmileiDeck.smilei_parameters(load_case("landau-oblique-2d")); seeds = five, budget = 2))
-                env = ()
-            else
-                fake_command(bin, "pm-versions", "echo 'fake = true'")
-                fake_command(bin, "pic-create", "mkdir -p \"\$2/include/picongpu/param\"")
-                fake_command(bin, "pic-build", "mkdir -p bin")
-                fake_command(bin, "mpiexec", "echo \"seed-\$PIC_SEED\" >> \"\$PM_RUN_DIR/calls.txt\"; sleep 3")
-                mkpath(joinpath(dir, "params")); write(joinpath(dir, "params", "x.param"), "")
-                write(joinpath(dir, "container.txt"), "# run seed-11 seed 11 start: x\n# run seed-44 seed 44 start: x\n# run seed-44 seed 44 end: y\n")
-                p = merge(PIConGPUDeck.picongpu_parameters(load_case("landau-oblique-2d")), (; seeds = five))
-                write(joinpath(dir, "run.sh"), PIConGPUDeck.run_script(p; budget = 2))
-                env = ("PIC_EXAMPLES" => dir, "PICONGPU_TAG" => "t", "PICONGPU_COMMIT" => "c", "PIC_BACKEND" => "b")
-            end
-            out = runjob(dir, bin, env...)
-            @test readlines(joinpath(dir, "calls.txt")) == ["seed-11"]
-            @test occursin("# seeds remaining after the budget: 22 33 55\n", out)
-        end
-    end
-    # prepare_run passes the budget into run.sh in both codes, and leaves it empty without one
-    mktempdir() do runs
-        for (prep, name) in ((SmileiDeck.prepare_run, "s"), (PIConGPUDeck.prepare_run, "p"))
-            @test occursin("\nbudget=5400\n", read(joinpath(prep("landau-oblique-2d"; tag = name * "1", runs, budget = 5400), "run.sh"), String))
-            @test occursin("\nbudget=\n", read(joinpath(prep("landau-oblique-2d"; tag = name * "2", runs), "run.sh"), String))
-        end
-    end
-    # the command line: flags anywhere, positional arguments in order
-    @test SmileiDeck.cli_options(["case", "--budget", "60", "tag"], ("--budget",)) == (["case", "tag"], Dict("--budget" => "60"))
-    @test SmileiDeck.cli_options(["--precision", "Float32", "case", "--budget", "7"], ("--precision", "--budget")) ==
-          (["case"], Dict("--precision" => "Float32", "--budget" => "7"))
-    @test_throws ErrorException SmileiDeck.cli_options(["case", "--budget"], ("--budget",))
-end
-
 include(joinpath(CC, "subensembles.jl"))
 include(joinpath(CC, "landau_relativistic.jl"))
-@isdefined(Theory) || include(joinpath(CC, "theory.jl"))
 using .Theory: landau_root, landau_rate_relativistic, thermal_load
 using JSON
 using Random: Xoshiro
@@ -210,38 +97,6 @@ end
     @test w[end]["gamma"] == e.gamma
     @test w[end]["jackknife_stderr"] ≈ e.jackknife.stderr rtol = 1e-12
     @test e.jackknife.stderr > 1e-4                    # not the trivial 0 = 0
-end
-
-@testset "T-394 Landau damping with a relativistic push: the non-relativistic limit, the loads, the T scaling [A5, A7, WP-025, WP-033]" begin
-    T, kλ = 0.0025, 0.5
-    k = kλ / sqrt(T)
-    root = landau_root(kλ)
-    nr = landau_rate_relativistic(k, T; relativistic = false)
-    @test abs(nr.gamma + imag(root)) < 1e-4          # the time-domain solution finds the dispersion root
-    @test abs(nr.omega - real(root)) < 1e-3
-    # the loads: normalized, and their mean kinetic energy ⟨γ − 1⟩ (3/2 T exactly for the
-    # classical energy; the series 3T/2 (1 − 5T/4 + 35T²/8) for the Maxwellian in momentum)
-    ps = range(1e-9, 14 * sqrt(T); length = 200_001)
-    # (for the Maxwellian in velocity, ⟨γ − 1⟩ = ⟨v²/2 + 3v⁴/8 + 5v⁶/16⟩ = 3T/2 (1 + 15T/4 + 175T²/8);
-    # for Maxwell–Jüttner, ⟨γ⟩ = K₁(1/T)/K₂(1/T) + 3T, whose large-argument series of the Bessel
-    # functions gives ⟨γ − 1⟩ = 3T/2 (1 + 5T/4 − 5T²/4), WP-033)
-    for (kind, ke) in ((:momentum_maxwellian, 1.5T * (1 - 1.25T + 4.375T^2)), (:classical_energy, 1.5T),
-                       (:velocity_maxwellian, 1.5T * (1 + 3.75T + 21.875T^2)), (:maxwell_juttner, 1.5T * (1 + 1.25T - 1.25T^2)))
-        f = thermal_load(kind, T)
-        w = 4π .* ps .^ 2 .* f.(ps) .* step(ps)
-        @test sum(w) ≈ 1 rtol = 1e-6
-        @test sum(w .* (sqrt.(1 .+ ps .^ 2) .- 1)) ≈ ke rtol = 1e-5
-    end
-    pc = landau_rate_relativistic(k, T; load = :momentum_maxwellian)
-    sm = landau_rate_relativistic(k, T; load = :classical_energy)
-    pm = landau_rate_relativistic(k, T; load = :velocity_maxwellian)
-    mj = landau_rate_relativistic(k, T; load = :maxwell_juttner)
-    @test pc.gamma < sm.gamma < mj.gamma < pm.gamma < nr.gamma   # slower resonant electrons, less damping
-    # a relativistic correction: the deficit scales with T at fixed kλ_D (here within 15 %)
-    T4 = T / 4
-    k4 = kλ / sqrt(T4)
-    d(T_, k_) = landau_rate_relativistic(k_, T_; relativistic = false).gamma - landau_rate_relativistic(k_, T_).gamma
-    @test d(T, k) / d(T4, k4) ≈ 4 rtol = 0.15
 end
 
 # Two parsed JSON records equal up to floating-point summation order: numbers to `rtol`, all

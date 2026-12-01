@@ -1,9 +1,9 @@
 # The module at N ≥ 2: what the 2D and 3D states have of their own. The step and `initialize!` are
-# step.jl's, one method each over N; here are the state's constructor, one method over N ≥ 2, with
-# its field modifiers, the kinetic energy as sums over chunks of particle slots, and the initial
-# field by the periodic spectral solve (WP-024, WP-023, WP-042).
+# step.jl's, one method each over N; here are the kinetic energy as sums over chunks of particle
+# slots (at every N), the state's constructor, one method over N ≥ 2, with its field modifiers, and
+# the initial field by the periodic spectral solve (WP-024, WP-023, WP-042).
 
-"Particle slots per chunk of the 2D kinetic-energy reduction (the chunks fix its association order)."
+"Particle slots per chunk of the kinetic-energy reduction (the chunks fix its association order)."
 const KINETIC_CHUNK = 256
 
 # One work item per chunk of `chunk` slots: the kinetic energy m·w·(γ − 1) of its alive
@@ -162,7 +162,7 @@ antenna_modifier(::Tuple{}, window) = ()
 antenna_modifier(planes::Tuple, window) = (AntennaPlanes(planes, WindowClock(window)),)
 edges_of(::Nothing) = nothing
 
-"The kinetic energy of every chunk of particle slots at the current momenta, into `st.K` (deterministic, no deposition); N ≥ 2."
+"The kinetic energy of every chunk of particle slots at the current momenta, into `st.K` (deterministic, no deposition, no sort)."
 function kinetic!(st::EMState)
     wgs = st.numerics.workgroupsize
     first = 1
