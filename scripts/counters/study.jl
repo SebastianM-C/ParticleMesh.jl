@@ -44,8 +44,13 @@
 # profiled window's shares depend on where in the run it sits (`timeline.json`). `stage` copies what may be published (the reduced files, the
 # workload records, the collection logs, the manifest) into another directory for
 # `run-data.sh publish`: the raw exports and the analysis log carry the machine's paths.
+#
+# On a machine with a GPU queue, start it outside the queue with
+# PM_GPU_HOLD="~/gpu-queue/gpu-run --hold -t <tag>": each workload then compiles on a small case
+# before it takes the GPU (`with_turn` of `workload.jl`), and the known-count run takes its own turn.
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 include(joinpath(@__DIR__, "memory_view.jl"))
+include(joinpath(@__DIR__, "..", "..", "lib", "ParticleMeshCore", "test", "gpu_switch.jl"))
 
 "The study's cells: name => (case, element type, workload keys). `steps` is the profiled window."
 const CELLS = [
@@ -206,7 +211,7 @@ function known(dir)
     kdir = mkpath(joinpath(dir, "known"))
     cmd = hw_counter_command(NsightCompute(), julia_cmd(joinpath(@__DIR__, "probe_kernel.jl")); set = :fp64, dir = kdir, name = "probe",
                              kernel = "counter_probe", launch_skip = 1, launch_count = 2, timeout_s = 600)
-    ok = success(pipeline(cmd; stdout = joinpath(kdir, "probe.log"), stderr = joinpath(kdir, "probe.log")))
+    ok = gpu_turn(() -> success(pipeline(cmd; stdout = joinpath(kdir, "probe.log"), stderr = joinpath(kdir, "probe.log"))))
     println("study.jl known: known-count run ", ok ? "ran" : "FAILED (see $(joinpath(kdir, "probe.log")) and probe_ncu.csv)")
     if ok
         hc = hw_counters(kdir; name = "probe", kernel = "counter_probe", slots = 4096 * 32,

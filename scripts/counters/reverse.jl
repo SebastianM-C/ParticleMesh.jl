@@ -29,7 +29,9 @@
 #
 # <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
 # timed), the parameters' adjoint of each timed pass, the device memory around them, the KA rule's
-# switches and the device's name.
+# switches and the device's name. With PM_GPU_HOLD set, a reverse pass on `workload.jl`'s small case
+# compiles first, without the GPU turn (`with_turn`, `warm_up_seconds`), and the compiling pass of
+# the cell then compiles only what the small case did not launch.
 include(joinpath(@__DIR__, "..", "enzyme", "common.jl"))
 include(joinpath(@__DIR__, "..", "enzyme", "contract.jl"))
 include(joinpath(@__DIR__, "workload.jl"))
@@ -116,11 +118,31 @@ function reverse_timeline(st, p, prob, keys; shared)
     return pts
 end
 
+"The small case of `small_keys` to the cell's window, then one reverse pass there: compiles the augmented forward and reverse kernels of the cell's steps."
+function reverse_warm_up(case, keys; shared)
+    st, p, prob = case_start(case, "f32", small_keys(case, keys))
+    k = parse(Int, get(keys, "steps", "1"))
+    kw = max(1, round(Int, parse(Float64, get(keys, "at", "0.6")) * prob.nsteps))
+    kw + k - 1 <= prob.nsteps || return nothing
+    run!(st, p, kw - 1)
+    run!(deepcopy(st), p, k; first = kw)
+    sync()
+    reverse_window!(st, p, kw, k; shared)
+    return nothing
+end
+
 function reverse_main(args)
     length(args) >= 2 || error("usage: reverse.jl <case> <out.toml> [key=value ...]")
     case, out = args[1], args[2]
     keys = parse_keys(args[3:end])
     shared = get(keys, "shadow", "shared") == "shared"
+    info, t_warm = with_turn(() -> reverse_warm_up(case, keys; shared), () -> reverse_cell(case, out, keys; shared))
+    t_warm === nothing || (info["warm_up_seconds"] = t_warm; open(io -> TOML.print(io, info), out, "w"))
+    return info
+end
+
+"The cell's run: the reverse timeline, or the run to the window, the plain and reverse passes timed and the window; writes <out.toml>."
+function reverse_cell(case, out, keys; shared)
     st, p, prob = case_start(case, "f32", keys)
     if get(keys, "mode", "profile") == "timeline"
         ON_GPU || error("reverse.jl: the timeline needs the GPU (Enzyme's reverse fails on the CPU backend, #509)")
