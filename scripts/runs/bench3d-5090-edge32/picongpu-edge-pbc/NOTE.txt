@@ -1,0 +1,6 @@
+Copied with cp -a from picongpu-lwfa-plasma-nodopant (same build, same params/, same case) and rerun alone through the GPU queue on the RTX 5090. Files copied from that run and not rewritten here: arguments.txt, build.*, case.toml, entry.toml, kind.txt, manifest.toml, read.log, runner-build.log, runner-run.log, timing.json, versions.toml (they describe picongpu-lwfa-plasma-nodopant, not this run); container.txt has this run appended. This run writes picongpu.log, fields_energy.dat, e_energy_all.dat and e_macroParticlesCount.dat.
+Purpose: find where the Float32 LWFA deck goes non-finite (WP-090).
+Changes to the picongpu command line in run.sh, against run.sh as prepared:
+- --fields_energy.period 1704 -> --fields_energy.period 1
+- added --e_energy.period 1 --e_energy.filter all
+- added --e_boundary absorbing absorbing absorbing --e_boundaryOffset 12 0 12 (electrons deleted 12 cells inside the transverse x and z boundaries, and at the y boundaries)

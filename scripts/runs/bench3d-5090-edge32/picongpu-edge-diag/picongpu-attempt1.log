@@ -1,0 +1,15 @@
+PIConGPUVerbose PHYSICS(1) | Sliding Window is ON
+full simulation time: 685msec = 0.685 sec
+Unhandled exception of type 'St13runtime_error' with message 'EnergyParticles: parameter filter and period are not used the same number of times', terminating
+Unhandled exception of type 'St13runtime_error' with message 'EnergyParticles: parameter filter and period are not used the same number of times', terminating
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[3275,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------

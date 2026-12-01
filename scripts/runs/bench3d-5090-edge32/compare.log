@@ -1,0 +1,15 @@
+ERROR: LoadError: no usable timing.json under ~/pm-wp090/scripts/runs/bench3d-5090-edge32
+Stacktrace:
+ [1] error(s::String)
+   @ Base ./error.jl:44
+ [2] compare_bench(runs::Vector{String}, out::String)
+   @ Main ~/pm-wp090/scripts/bench3d/bench3d.jl:838
+ [3] top-level scope
+   @ ~/pm-wp090/scripts/bench3d/bench3d.jl:966
+ [4] include(mod::Module, _path::String)
+   @ Base ./Base.jl:309
+ [5] exec_options(opts::Base.JLOptions)
+   @ Base ./client.jl:344
+ [6] _start()
+   @ Base ./client.jl:577
+in expression starting at ~/pm-wp090/scripts/bench3d/bench3d.jl:954

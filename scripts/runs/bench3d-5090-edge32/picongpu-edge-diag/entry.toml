@@ -1,0 +1,6 @@
+block = 85
+float = "Float32"
+kind = "lwfa"
+plasma_edge_cells = 12
+ranks = 2
+warmup = 765
