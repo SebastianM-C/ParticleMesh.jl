@@ -482,17 +482,45 @@ end
 case_label(c) = "$(c.law == "adk" ? "ADK" : c.law == "tong-lin" ? "Tong–Lin" : c.law), $(c.ppc)×$(c.ppc) plasma and $(c.ion_ppc)×$(c.ion_ppc) dopant particles per cell"
 case_key(c) = "$(c.law)-ppc$(c.ppc)-ion$(c.ion_ppc)"
 
+"A case's short label for the overview: the law and the plasma's and the dopant's particles per cell."
+case_short(c) = "$(c.law == "adk" ? "ADK" : c.law == "tong-lin" ? "Tong–Lin" : c.law), $(c.ppc)×$(c.ppc) and $(c.ion_ppc)×$(c.ion_ppc)"
+
+"""
+    pulse_overview(io, side, cases; power = 7)
+
+Per point (`best`, `reference`) one table over the `cases` of [`main_pulse_steps`](@ref)'s
+sidecar `side`: J and, per knob, the dual and in brackets the central difference at 2^-`power`.
+"""
+function pulse_overview(io, side, cases; power = 7)
+    for point in ("best", "reference")
+        rows = [(c, side[case_key(c)][point]) for c in cases if haskey(get(side, case_key(c), Dict()), point)]
+        isempty(rows) && continue
+        idx = Dict(k => v["index"] for (_, s) in rows for (k, v) in s if v isa AbstractDict)
+        knobs = sort(collect(keys(idx)); by = k -> idx[k])
+        cell(s, k) = haskey(s, k) ? "$(fmt(get(s[k], "dual", nothing))) ($(fmt(get(s[k]["steps"], string(power), nothing))))" : "none"
+        println(io, "Every case at WP-087's 2D $point point (rate law, plasma and dopant particles per cell): J and dJ/dz, the dual and in brackets the central difference at 2^-$power\n")
+        println(io, "| case | J | ", join(knobs, " | "), " |")
+        println(io, "|---|---|", join(fill("---", length(knobs)), "|"), "|")
+        for (c, s) in rows
+            println(io, "| $(case_short(c)) | $(fmt(get(s, "J", nothing))) | ", join([cell(s, k) for k in knobs], " | "), " |")
+        end
+        println(io)
+    end
+end
+
 """
     main_pulse_steps(outdir, rundir)
 
 `pulse-steps.md` and `pulse-steps.json` in `outdir`: [`pulse_steps`](@ref) for every case of the
-run directory's checks and each point (`best`, `reference`) they ran, one table each.
+run directory's checks and each point (`best`, `reference`) they ran, one table each, after
+[`pulse_overview`](@ref)'s tables over the cases when there are several.
 """
 function main_pulse_steps(outdir, rundir)
     mkpath(outdir)
     io = IOBuffer()
     side = Dict{String,Any}()
-    for c in pulse_cases(rundir), point in ("best", "reference")
+    cases = pulse_cases(rundir)
+    for c in cases, point in ("best", "reference")
         s = pulse_steps(rundir; point, case = c)
         knobs = sort([k for k in keys(s) if s[k] isa AbstractDict]; by = k -> s[k]["index"])
         isempty(knobs) && continue
@@ -506,7 +534,13 @@ function main_pulse_steps(outdir, rundir)
         end
         println(io)
     end
-    write(joinpath(outdir, "pulse-steps.md"), String(take!(io)))
+    text = String(take!(io))
+    if length(side) > 1
+        ov = IOBuffer()
+        pulse_overview(ov, side, cases)
+        text = String(take!(ov)) * text
+    end
+    write(joinpath(outdir, "pulse-steps.md"), text)
     open(io -> JSON.print(io, side, 2), joinpath(outdir, "pulse-steps.json"), "w")
     println("wrote ", outdir)
 end

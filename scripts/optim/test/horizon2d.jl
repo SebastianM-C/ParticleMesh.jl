@@ -188,6 +188,9 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     md = read(joinpath(run, "pulse-steps.md"), String)
     @test occursin("| gdd | 0.5 | 0.32 | 0.192 |", md) && occursin("| gdd | 1.0 | 0.0256 |", md) && occursin("| focus | 80.0 | none |", md)
     @test occursin("Tong–Lin, 4×4 plasma and 2×2 dopant particles per cell", md)
+    # With two cases the file opens with the overview: per case J and each knob's dual (difference at 2^-7).
+    @test startswith(md, "Every case at WP-087's 2D best point") && occursin("| case | J | focus | gdd |", md)
+    @test occursin("| ADK, 2×2 and 1×1 | 0.3 | none | 0.5 (0.192) |", md) && occursin("| Tong–Lin, 4×4 and 2×2 | 0.25 | 80.0 (none) | 1.0 (0.0256) |", md)
     @test JSON.parsefile(joinpath(run, "pulse-steps.json"))["tong-lin-ppc4-ion2"]["best"]["J"] == 0.25
     rm(run; recursive = true)
 end
