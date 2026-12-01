@@ -1,6 +1,6 @@
 # ParticleMesh on the cross-code case files (scripts/crosscode/cases/*.toml), through the
 # electromagnetic module (the 1D edge cases, no transverse fields), fitted with the cross-code
-# analysis (scripts/crosscode/analysis.jl, and ensemble.jl for a seeded case) so that the numbers
+# analysis (LinearModes' Observables, and its Ensemble for a seeded case) so that the numbers
 # compare with Smilei's, and an overlay with a finished Smilei run.
 #   julia +1.13 --project=scripts -t 16 scripts/em1d/crosscode.jl run landau|two-stream|two-stream-256
 #   julia +1.13 --project=scripts scripts/em1d/crosscode.jl analyze <pm run dir>     # recompute the ensemble
@@ -9,9 +9,8 @@
 # velocity draws (`problem_from_case`'s `seed`), into seed-<seed>/ subdirectories; the ensemble
 # observable goes into the top one.
 include(joinpath(@__DIR__, "common.jl"))
-include(joinpath(REPO, "scripts", "crosscode", "read.jl"))
-include(joinpath(REPO, "scripts", "crosscode", "smilei.jl"))
-include(joinpath(REPO, "scripts", "crosscode", "ensemble.jl"))
+using CrossCode: SmileiRead, SmileiDeck
+using LinearModes: Ensemble
 include(joinpath(REPO, "scripts", "crosscode", "ensemble_report.jl"))
 using .Observables: local_maxima, checked_fit
 using .SmileiRead
@@ -158,9 +157,7 @@ function run_case(name)
     path = joinpath(CASES, "$name.toml")
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    inputs = joinpath.(CROSSCODE, ["ensemble.jl", "ensemble_report.jl", "smilei.jl", "read.jl"])
-    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-012", extra_inputs = inputs,
-        params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
+    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-012", params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "momenta_at" => string(MOMENTA_AT),
                                   "density_at" => string(DENSITY_AT)))
     cp(path, joinpath(dir, "case.toml"))

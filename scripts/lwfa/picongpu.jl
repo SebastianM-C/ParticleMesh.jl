@@ -73,7 +73,7 @@
 #   flush added after the datasets are declared, so every rank creates them there, in one order;
 #   it refuses to build if the line it extends is not found.
 
-include(joinpath(REPO, "scripts", "crosscode", "picongpu.jl"))
+using CrossCode: PIConGPUDeck
 using .PIConGPUDeck: reference_units
 
 const PIC_KINDS = ("picongpu-vacuum", "picongpu-plasma")

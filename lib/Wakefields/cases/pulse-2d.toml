@@ -1,0 +1,112 @@
+# The 2D pulse-shape case of WP-087: WP-065's trapped-electron case (`trapped-2d.toml`) with the
+# plasma and the laser energy fixed and the pulse's shape free. The pulse is a ShapedLaser
+# (WP-066): a fixed super-Gaussian near field focused by a lens of fixed numerical aperture, with a
+# wavefront of Legendre aberration modes, and a Gaussian spectrum with a spectral phase. Its five
+# parameters are the focus, the coma-like and the spherical-like modes P₃ and P₄ (in waves), the
+# GDD and the TOD. Everything the optimizer moves is a phase (the focus moves the lens), so the
+# pulse carries the same energy at every point and a₀ is a constant of the case (`pulse_a0`).
+#
+# The problem is `born-2d.toml`'s, as `pulse_problem` builds it (`born_problem` with the shaped
+# pulse at its a₀): every value not named in a comment here is born-2d.toml's (a test checks that).
+# Units of A1.
+
+schema = "wakefields-1"
+name = "pulse2d"
+description = "2D pulse-shape case (WP-087): born2d's case with the plasma at its base density, the dopant at 1 % of it, and a shaped pulse at the energy of the a0 = 1.9 Gaussian: an order-4 super-Gaussian near field through a lens of NA 0.325556, Legendre modes P3 and P4, GDD and TOD"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 32
+y_cells_per_wavelength = 8
+length_wavelengths = 14
+rows = 128
+y_refine = 1
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 300.0
+
+[laser]
+# In place of a₀: the energy budget, `trapped-2d.toml`'s (the base Gaussian's at a₀ = 1.9). The
+# shaped pulse's a₀ follows from its own energy (`pulse_a0`, 1.898 at the base point); `waist` is
+# the Gaussian's and unused by the shaped pulse; `duration` is the spectrum's transform-limited one.
+energy = 170.96782840284672
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0
+ramp = 40.0
+particles_per_cell = [2, 2]
+
+[dopant]
+element = "N"
+levels = [6, 7]
+fraction = 0.01                 # in place of a density: trapped-2d.toml's 1 % of the plasma's
+section = {start = 108.0, stop = 132.0, ramp = 4.0}
+half_rows = 18
+cutoff = 24.0
+particles_per_cell = [1, 1]
+capacity = 400_000              # at λ₀/32; `trapped_capacity` gives the slots at another resolution
+every = 1
+
+[objective]
+fade = [12.0, 24.0]
+u_fast = 5.0
+rise = [3.0, 5.0]               # trapped-2d.toml's: J is WP-065's trapped energy
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
+gather = "plain"                # the grid's fields, as the 2D pilot's runs had (`pulse_state`)
+
+[pulse]
+# The near field is `SuperGaussianPupil(; radius, order)` across a lens of numerical aperture `na`,
+# summed over `samples` rays (`PupilBeam`). Its amplitude at the aperture's edge is
+# exp(−(1/radius)^(2·order)) ≈ 5·10⁻⁵, and `na` puts the unaberrated focus's intensity FWHM at the
+# base Gaussian's, 10·√(2 ln 2) ≈ 11.8 c/ω₀ (T-1180). Of the unaberrated pulse's power, 0.4 % (focus
+# at 64) to 1.4 % (at 110) falls outside the rows inside the y absorbers at the antenna plane, and
+# up to 3.5 % at the box's corners (`launched_fraction`).
+profile = "pupil"
+na = 0.325556
+radius = 0.75
+order = 4
+samples = 128
+# The spectrum is Gaussian with the laser's transform-limited duration, through `SpectralEnvelope`
+# with `spectral_samples` points.
+spectral_samples = 512
+# The Legendre modes the optimizer moves, at the base point's aberrations (waves): P₁ (tilt) and P₂
+# (defocus) stay at zero, since tilt steers the beam off the axis and defocus moves the focus, which
+# `focus` already does. P₃ is odd in y, P₄ even.
+modes = [3, 4]
+aberrations = [0.0, 0.0]
+gdd = 0.0
+tod = 0.0
+
+[optimization]
+# The five parameters, the base point being the values above (the unaberrated, transform-limited
+# pulse focused at 80), with the scale of z = x ./ scale in problem.jl.
+parameters = ["focus", "aberration3", "aberration4", "gdd", "tod"]
+scale = [80.0, 0.25, 0.25, 10.0, 25.0]
+free = ["focus", "aberration3", "aberration4", "gdd", "tod"]
+# The optimizer's box: the focus over WP-068's 64 to 110, each mode within ±0.3 waves (an rms
+# wavefront error of 0.3/√(2n + 1), 0.11 waves for P₃ and 0.10 for P₄), the GDD within ±12 and the
+# TOD within ±30 (1/ω₀² and 1/ω₀³). At the corners of the spectral phase the pulse still starts
+# after t = 0 and ends before the window passes the antenna (`check_pulse_time`, T-1180). The
+# modes' bound keeps the power the antenna's interior rows launch above 96 % at every corner
+# (T-1181): at ±0.4 the worst corner, focused at 110, loses 6 %.
+lo = [64.0, -0.3, -0.3, -12.0, -30.0]
+hi = [110.0, 0.3, 0.3, 12.0, 30.0]
+budgets = [1.9]

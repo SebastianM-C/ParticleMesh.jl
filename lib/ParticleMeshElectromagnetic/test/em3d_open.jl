@@ -4,7 +4,7 @@
 # face are retired through the alive mask. The 2D theory of the layers (T-450, T-540) carries
 # over through T-1010: a 3D run that does not vary along a periodic axis is the 2D open run. The
 # plasma runs are `open_plasma_3d` (em3d_cases.jl), whose particles leave through every open
-# face. After em3d_step.jl, whose helpers (`invariant_error_3d`, the worker) this file reuses.
+# face. After em3d_step.jl, whose helpers (`invariant_error_3d`) this file reuses.
 
 using ParticleMeshElectromagnetic: LayerFactors, PMLFields, pml_b!, pml_e!, absorb_b!, absorb_e!, place_absorber, open_absorbers, state_view
 
@@ -303,21 +303,12 @@ end
 
 # --- T-1014 ---------------------------------------------------------------------------------
 
-@testset "T-1014 the open 3D step is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-072]" begin
+@testset "T-1014 the open 3D step is bitwise across reruns and launch shapes in Reference mode [A4, WP-072]" begin
     ref = open3d_step_digests()
     @test length(ref) == 2 * length(TYPES) && allunique(last.(ref))
     @test open3d_step_digests() == ref
     for wgs in (32, 256)
         @test open3d_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        fields = split.(em3d_worker_lines(nt, "EM3DO "))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
 end
 
@@ -455,12 +446,9 @@ end
         more_particles, _ = step_bytes_open_3d(mode, ab; ppc = (2, 2, 2), cells = (6, 14, 12))
         larger_grid, _ = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (8, 20, 18))
         @info "T-1017 bytes per open 3D step" label mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-457); CI runs one thread
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 

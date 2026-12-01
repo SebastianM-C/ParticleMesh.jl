@@ -15,48 +15,37 @@ const EM_TEST = joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "test")
 const CASES = joinpath(REPO, "scripts", "crosscode", "cases")
 
 using RunManifests
-using RunManifests: write_manifest
-include(joinpath(REPO, "scripts", "crosscode", "analysis.jl"))
+using RunManifests: write_manifest, backend_named, hardware
+# CUDACore at the top level, before any function of a script runs: `backend_named("cuda")` and the
+# backend's methods are then older than every call that uses them. It loads on a machine without
+# a GPU too, where `backend_named("cuda")` refuses.
+using CUDACore: CUDACore, CUDABackend
+using LinearModes: Observables, Theory
 using .Observables: damping_from_peaks, growth_from_window
-include(joinpath(EM_TEST, "theory.jl"))             # Theory (Landau, two-stream) and weibel_cold_growth; reads REPO
+using .Theory: landau_root, two_stream_cold_growth, landau_rate_relativistic, weibel_cold_growth, weibel_dispersion
 
 load_case(name) = TOML.parsefile(joinpath(CASES, "$name.toml"))
-
-"Files whose content defines a run: the engine and module sources, the case (if any), the theory, the scripts, the manifests."
-function input_files(script, case_name)
-    files = String[]
-    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic")
-        for (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
-            endswith(f, ".jl") && push!(files, joinpath(root, f))
-        end
-    end
-    case_name === nothing || push!(files, joinpath(CASES, "$case_name.toml"))
-    append!(files, [joinpath(EM_TEST, "theory.jl"),
-                    joinpath(REPO, "scripts", "crosscode", "theory.jl"), joinpath(REPO, "scripts", "crosscode", "analysis.jl"),
-                    joinpath(@__DIR__, "common.jl"), script,
-                    joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
-    return sort(files)
-end
 
 """
     run_dir(name, script, case_name; params, work_package = "WP-014", extra_inputs = String[], backend, extra, prefix = "em1d") -> dir
 
-Create `scripts/runs/<prefix>-<name>-<timestamp>/` and write its `manifest.toml` (F3): the commit
-and dirty flag, the SHA-256 of every input (the case file among them unless `case_name` is
-`nothing`, and the files in `extra_inputs`), the parameters, the work package, Julia version,
-thread count, CPU model and backend, plus `extra` (the GPU model of a CUDA run).
+Create `scripts/runs/<prefix>-<name>-<timestamp>/` and write its `manifest.toml` (F3,
+`RunManifests.write_manifest`): the commit and the hashes of the tracked files that differ from
+it, the hardware of `backend` (a KernelAbstractions backend, the CPU by default), the script and
+the case (relative to the repository; `case_name` may be `nothing`), the parameters and the
+work package, plus `extra`; `extra_inputs` are files the run reads, hashed when git does not
+fix them.
 """
 function run_dir(name, script, case_name; params = Dict{String,Any}(), work_package = "WP-014", extra_inputs = String[],
-                 backend = "KernelAbstractions CPU", extra = Dict{String,Any}(), prefix = "em1d")
+                 backend = CPU(), extra = Dict{String,Any}(), prefix = "em1d")
     stamp = Dates.format(now(UTC), "yyyymmddTHHMMSS")
     dir = joinpath(REPO, "scripts", "runs", "$prefix-$name-$stamp")
     mkpath(dir)
-    # input paths relative to the repository root: absolute paths would carry the machine's home directory
-    inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in sort(unique([input_files(script, case_name); extra_inputs])))
-    write_manifest(dir; root = REPO,
-                   extra = merge(Dict{String,Any}("inputs" => inputs, "run_id" => basename(dir), "work_package" => work_package,
-                                                  "parameters" => params, "julia" => string(VERSION), "threads" => Threads.nthreads(),
-                                                  "cpu" => Sys.cpu_info()[1].model, "backend" => backend), extra))
+    case = case_name === nothing ? String[] : [joinpath(CASES, "$case_name.toml")]
+    write_manifest(dir; root = REPO, backend, inputs = [case; extra_inputs],
+                   extra = merge(Dict{String,Any}("run_id" => basename(dir), "work_package" => work_package, "parameters" => params,
+                                                  "script" => relpath(script, REPO),
+                                                  "case" => case_name === nothing ? "none" : relpath(only(case), REPO)), extra))
     return dir
 end
 

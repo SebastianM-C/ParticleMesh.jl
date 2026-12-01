@@ -2,7 +2,7 @@
 # each particle's move, for N = 1, 2 and 3 (WP-071).
 
 """
-    gather_flux!(ox, oy, oz, Ex, Ey, Ez, species, shape, stagger, grid; dt, workgroupsize = nothing)
+    gather_flux!(ox, oy, oz, Ex, Ey, Ez, species, shape, stagger, grid; dt, workgroupsize = nothing, flags = nothing)
 
 The transpose of `deposit_flux!` with the same `shape`, ρ's `stagger` (one per axis, as
 `deposit_flux!` takes it: at `N = 1` the `Stagger` itself or a 1-tuple) and `dt`: for every alive particle `i`, `ox[i]`, `oy[i]`, `oz[i]` are the fields `Ex`, `Ey`, `Ez`
@@ -36,15 +36,20 @@ mode, and its bits do not depend on the launch shape. It covers the dependence o
 quantity (where parameters enter, A3), not the one on the positions.
 
 Preconditions are `deposit_flux!`'s: the old position in the extras of `flux_extras(T, N)`, a
-move of less than one cell per axis (not detected) and at least
+move of less than one cell per axis (with `flags`, a device vector of [`precondition_flags`](@ref)
+such as a workspace's `ws.flags`, a particle more than one cell from its old position's cell on an
+axis sets the flag `:short_move`, read with [`check_preconditions`](@ref); without, it is not
+detected) and at least
 `maximum(flux_guard_width(shape, stagger))` guard cells (checked; a grid needs at least two guard
 widths of cells per axis, so at least 4); the guards of `Ex`, `Ey`,
 `Ez` filled (`fill_guards!`, the transpose of the fold). Dead slots are left as they are.
 """
 function gather_flux!(ox::AbstractVector, oy::AbstractVector, oz::AbstractVector, Ex::AbstractArray{<:Any,N},
                       Ey::AbstractArray{<:Any,N}, Ez::AbstractArray{<:Any,N}, s::Species{N}, shape::Shape, stagger,
-                      grid::PeriodicGrid{N}; dt, workgroupsize = nothing) where {N}
+                      grid::PeriodicGrid{N}; dt, workgroupsize = nothing, flags = nothing) where {N}
     st = flux_staggers(stagger, Val(N))
+    flags === nothing || length(flags) == length(PRECONDITIONS) ||
+        throw(ArgumentError("gather_flux!: flags has $(length(flags)) entries, not $(length(PRECONDITIONS)) (precondition_flags)"))
     has_flux_extras(s) ||
         throw(ArgumentError("gather_flux! reads the old position from the extras of flux_extras(T, $N): $(keys(flux_extras(eltype(s), N)))"))
     gw = maximum(flux_guard_width(shape, st))
@@ -52,13 +57,14 @@ function gather_flux!(ox::AbstractVector, oy::AbstractVector, oz::AbstractVector
         throw(ArgumentError("gather_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))
     sx = map(h -> h / dt, Tuple(cellsize(grid)))              # as deposit_flux! forms it
     launcher(flux_gather_kernel!, get_backend(s), workgroupsize)(ox, oy, oz, Ex, Ey, Ez, s, shape, N == 1 ? st[1] : st, Int32.(Tuple(ncells(grid))),
-                                                                Int32(guards(grid)), sx; ndrange = capacity(s))
+                                                                Int32(guards(grid)), sx, flags; ndrange = capacity(s))
     return ox, oy, oz
 end
 
-@kernel function flux_gather_kernel!(ox, oy, oz, @Const(Ex), @Const(Ey), @Const(Ez), s, shape, stagger, n, g::Int32, sx)
+@kernel function flux_gather_kernel!(ox, oy, oz, @Const(Ex), @Const(Ey), @Const(Ez), s, shape, stagger, n, g::Int32, sx, flags)
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
+        flag_long_move!(flags, s, i, n)
         x, y, z = flux_gather_particle(s, i, Ex, Ey, Ez, shape, stagger, n, g, sx)
         ox[i] = x
         oy[i] = y

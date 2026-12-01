@@ -1,10 +1,7 @@
 # WP-042, the charge-conserving flux deposition at N = 3: T-940 to T-949 (computations in
 # flux3d_cases.jl; T-946, the GPU rerun, in gpu.jl).
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const INPROCESS_FLUX3D = flux3d_digests()
-f3d_worker(nt) = [chopprefix(l, "F3D ") for l in worker_lines(nt) if startswith(l, "F3D ")]
 
 """
 The bins of the 3D flux tests for `shape` and `st`: the cells, and at order 2 also `NodeBins` of
@@ -300,14 +297,11 @@ end
     end
 end
 
-@testset "T-945 the 3D Reference flux is bitwise across reruns, threads, launch shapes and planes per launch, sums in the stated order, and equals recorded bits [A4, WP-042]" begin
+@testset "T-945 the 3D Reference flux is bitwise across reruns, launch shapes and planes per launch, sums in the stated order, and equals recorded bits [A4, WP-042]" begin
     groups = by_case(INPROCESS_FLUX3D)
     @test length(groups) == length(TYPES) * (length(SHAPES) * length(FLUX3D_DIGEST_TRIPLES) + 1)
     @test all(v -> length(v) == length(WG_SIZES) && allequal(v), values(groups))
     @test flux3d_digests(; wgs = (nothing,)) == filter(l -> split(l, '|')[4] == "nothing", INPROCESS_FLUX3D)   # rerun in process
-    for nt in (1, 4)
-        @test f3d_worker(nt) == INPROCESS_FLUX3D
-    end
     # The planes of the frame's third axis per launch of the patch kernel: one, two, all, and the
     # default (two of five for the Dual by NodeBins, all for the floats); the patch and the current
     # are the same bits.

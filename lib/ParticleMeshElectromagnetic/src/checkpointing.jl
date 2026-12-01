@@ -1,17 +1,16 @@
-# Checkpointed reverse mode (WP-080, WP-086): Enzyme's reverse pass over a run of many steps
-# through Checkpointing.jl's `Revolve` scheme, with checkpoints that hold the evolved arrays of the
-# states the loop steps, not copies of the whole loop body, and (with a `StepBody` as the loop body)
-# a working copy for the reverse sweep that holds the evolved arrays alone too. The storage type and
-# the working copy's methods live in the extension on Checkpointing
+# Checkpointed reverse mode (WP-080, WP-086, WP-114): Enzyme's reverse pass over a run of many
+# steps through Checkpointing.jl's `Revolve` scheme, over a `StepBody` loop body, with checkpoints
+# and a working copy for the reverse sweep that hold the evolved arrays of its state alone. The
+# storage type and the working copy's methods live in the extension on Checkpointing
 # (`ParticleMeshElectromagneticCheckpointingExt`), so this package does not depend on Checkpointing
 # or Enzyme.
 
 """
     checkpoint_storage(; host = false)
 
-The storage to hand to a Checkpointing.jl scheme, `Revolve(c; storage = checkpoint_storage())`,
-when its loop steps `EMState`s: a checkpoint holds copies of the [`evolved`](@ref) arrays of every
-state the loop body captures (on the state's backend, or in host memory with `host = true`), and a
+The storage to hand to a Checkpointing.jl scheme over a [`StepBody`](@ref),
+`Revolve(c; storage = checkpoint_storage())`: a checkpoint holds copies of the [`evolved`](@ref)
+arrays of the body's state (on the state's backend, or in host memory with `host = true`), and a
 restore writes them back with [`restore!`](@ref). Defined once Checkpointing is loaded.
 
     using Checkpointing, Enzyme
@@ -21,9 +20,6 @@ restore writes them back with [`restore!`](@ref). Defined once Checkpointing is 
     end
     scheme = Revolve(8; storage = checkpoint_storage())
 
-(`@ad_checkpoint scheme for k in 1:n step!(st, pr[], k; observer = ()) end` is the same loop with a
-closure as its body, which gets the whole-body working copy described below.)
-
 Enzyme's reverse pass of `run_steps!` with `Duplicated(st, dst)` then keeps at most 8 checkpoints
 and the tape of one step, and recomputes the rest of the run from the checkpoints, as the scheme
 schedules it. Checkpointing.jl differentiates the loop one step per Enzyme call, so the state's
@@ -31,27 +27,28 @@ adjoint is carried from step to step in its shadow `dst`; the parameters' adjoin
 the shadow of a `Ref` (`pr = Ref(p)`, `Duplicated(pr, Ref(Enzyme.make_zero(p)))`), as a captured
 immutable value could not hold it.
 
-What the checkpoints are: each holds `sum(sizeof, evolved(state))` bytes per captured state (the
-particles, the fields, the PMLs' convolution fields, the window's counters, the witness bunch, the
-ionization), against the whole state that Checkpointing.jl's default `ArrayStorage` copies
-(workspaces and scratch included). On top of them Checkpointing.jl copies the loop body once (at
-`Revolve`'s first u-turn, at the end of `Periodic`'s forward sweep) for the reverse sweep's working state (`Checkpointing.checkpoint_alloc`): of a
-[`StepBody`](@ref) that copy is [`working_state`](@ref)'s, the evolved arrays and the kinetic-energy
-cache, sharing the configuration and the scratch with the stepped state (WP-086); of any other
-body, such as the closure that `@ad_checkpoint` makes, a `deepcopy` of every state it captures,
-scratch and workspaces included. A restore is [`restore!`](@ref)'s: in
-`Reference()` mode the recomputed steps are those of the first forward run bit for bit, so the
-reverse pass reads the states the forward pass produced (A4); in `Fast()` mode they differ at the
-atomics' roundoff.
+What the checkpoints are: each holds `sum(sizeof, evolved(state))` bytes (the particles, the
+fields, the PMLs' convolution fields, the window's counters, the witness bunch, the ionization),
+copied at a store and nothing else done. On top of them Checkpointing.jl copies the loop body once
+(at `Revolve`'s first u-turn, at the end of `Periodic`'s forward sweep) for the reverse sweep's
+working state (`Checkpointing.checkpoint_alloc`): [`working_state`](@ref)'s, the evolved arrays and
+the kinetic-energy cache, sharing the configuration and the scratch with the stepped state
+(WP-086). A restore is [`restore!`](@ref)'s: in `Reference()` mode the recomputed steps are those
+of the first forward run bit for bit, so the reverse pass reads the states the forward pass
+produced (A4); in `Fast()` mode they differ at the atomics' roundoff.
 
-Only `Revolve` keeps all its checkpoints in this storage. Checkpointing.jl 0.13's `Periodic`
-takes it for the period's boundaries but holds the steps inside a period in its own `ArrayStorage`,
-whose slots are copies of the loop body: of a `StepBody` working copies (evolved arrays), of any
-other body `deepcopy`s. `Online_r2` calls its body without a step index and takes no `StepBody`.
+Checkpointing.jl's own `ArrayStorage`, the schemes' default, holds working copies of the body per
+slot, and its stores are `restore!`s into them: the same bits (T-1170), with a kinetic-energy cache
+and a recorder per slot and a refresh of the slot's cache at every store (with `resort = true`, as
+the slots share the state's workspaces, also a full sort at the step after each store).
+`checkpoint_storage` copies the arrays alone, on the device or, with `host = true`, into host
+memory, where `ArrayStorage` cannot keep them. `Periodic` takes it for the period's boundaries and holds the steps inside a period in
+its own `ArrayStorage`. `Online_r2` calls its body without a step index and takes no `StepBody`.
 
-The loop body must evolve nothing but the captured states: another array it writes is neither
-saved nor restored. A body that captures no `EMState` is refused when the first checkpoint is
-taken.
+Any other loop body, such as the closure that `@ad_checkpoint` makes, is refused when the scheme
+is instantiated for it, which Enzyme's reverse pass does before the first step (a run outside
+Enzyme takes no checkpoints and steps the loop as it is); such a body takes Checkpointing.jl's
+default storage, whose slots and working copy are `deepcopy`s of the whole body.
 """
 function checkpoint_storage end
 
@@ -79,6 +76,7 @@ struct StepBody{F,S<:EMState,P} <: Function
 end
 StepBody(st::EMState, pr::Ref) = StepBody(step_params_ref!, st, pr)
 (b::StepBody)(k) = (b.f(b.state, b.params, k); nothing)
+(b::StepBody)() = throw(ArgumentError("a StepBody steps with a step index, `body(k)`; Checkpointing.jl's Online_r2 calls its loop body without one and takes no StepBody"))
 
 "`step!(state, pr[], k; observer = ())`, the default step of a [`StepBody`](@ref)."
 step_params_ref!(st, pr, k) = step!(st, pr[], k; observer = ())

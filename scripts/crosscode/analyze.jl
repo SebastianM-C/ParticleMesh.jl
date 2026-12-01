@@ -12,10 +12,8 @@
 # Schema-2 cases (2D) go through `analyze_2d`, which evaluates every pre-registered observable of
 # the case file and also records the wall time and the particle-steps of the run.
 
-include(joinpath(@__DIR__, "read.jl"))
-include(joinpath(@__DIR__, "analysis.jl"))
-include(joinpath(@__DIR__, "theory.jl"))
-include(joinpath(@__DIR__, "ensemble.jl"))
+using CrossCode: SmileiRead, PIConGPURead
+using LinearModes: Observables, Theory, Ensemble
 include(joinpath(@__DIR__, "ensemble_report.jl"))
 using .SmileiRead, .PIConGPURead, .Observables, RunManifests, .Theory, .Ensemble, .EnsembleReport
 using Statistics: median, mean
@@ -67,8 +65,10 @@ code, recorded in the run's manifest next to the preparation commit.
 function analysis_record()
     root = dirname(dirname(@__DIR__))
     c = git_commit(root)
-    files = ("analyze.jl", "analysis.jl", "ensemble.jl", "ensemble_report.jl", "read.jl")
-    inputs = Dict{String,Any}("scripts/crosscode/" * f => "sha256:" * file_hash(joinpath(@__DIR__, f)) for f in files)
+    files = (joinpath(@__DIR__, "analyze.jl"), joinpath(root, "lib", "LinearModes", "src", "observables.jl"),
+             joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"), joinpath(@__DIR__, "ensemble_report.jl"),
+             joinpath(root, "lib", "CrossCode", "src", "read.jl"))
+    inputs = Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f) for f in files)
     inputs[relpath(pathof(RunManifests), root)] = "sha256:" * file_hash(pathof(RunManifests))
     return Dict{String,Any}("commit" => c.commit, "dirty" => coalesce(c.dirty, "unknown"), "inputs" => inputs)
 end

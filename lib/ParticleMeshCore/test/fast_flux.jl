@@ -85,7 +85,7 @@ function counted_fast_flux(s::Species{N}, shape, st, grid, sx, quantities) where
     T = eltype(s)
     J = ntuple(_ -> AddCounter(Array(field(backend, T, grid))), 3)
     n = ntuple(d -> Int32(ncells(grid)[d]), Val(N))
-    PMC_.flux_atomic_kernel!(CPU())(J..., s, shape, st, n, Int32(guards(grid)), sx, quantities; ndrange = capacity(s))
+    PMC_.flux_atomic_kernel!(CPU())(J..., s, shape, st, n, Int32(guards(grid)), sx, quantities, nothing; ndrange = capacity(s))
     return J
 end
 

@@ -268,8 +268,6 @@ end
 
 function ionization_report()
     dir = run_dir("ionization", @__FILE__; work_package = "WP-059", prefix = "ionization",
-                  extra_inputs = [joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "test", "fbpic_reference.toml"),
-                                  joinpath(EM_TEST, "ionization_cases.jl")],
                   params = Dict{String,Any}("wavelength_m" => WAVELENGTH, "type" => "Float64", "mode" => "Reference",
                                             "atomic_data" => atomic_record(unique(lv["element"] for lv in TOML.parsefile(joinpath(REPO, "lib", "Wakefields", "test", "fbpic_reference.toml"))["levels"])),
                                             "vacuum" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(VAC)),

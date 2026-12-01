@@ -345,7 +345,7 @@ function EMState(problem::EMProblem{1,T}, numerics::EMNumerics; backend = CPU(),
         Species(backend, T, n * d.ppc; q = d.charge, m = d.mass, extras = flux_extras(T, 1))
     end
     flux = numerics.current isa Esirkepov ? (numerics.shape, rho_stagger(Val(1))) : nothing
-    ws = map(s -> Workspace(s, grid; flux, append = sort_append(numerics, 0), bins = sort_bins(numerics, Val(1))), species)
+    ws = map(s -> Workspace(s, grid; flux, append = sort_append(numerics, 0), bins = sort_bins(numerics, Val(1)), checks = checks_on(numerics)), species)
     recorder = HistoryRecorder(backend, T, grid, problem.length, problem.kmode, problem.nsteps; workgroupsize = numerics.workgroupsize, every,
                                record)
     check_gather(numerics.gather, numerics.shape, grid)
@@ -361,6 +361,10 @@ deposit_mode(st::EMState, s) = effective_mode(st.numerics.mode, eltype(s))
 # The `append` of a species' workspace: the most particles added behind its count between two
 # sorts (`resort_by_cell!`'s tail), or `nothing` for the full sort of every step.
 sort_append(numerics::EMNumerics, k::Integer) = numerics.resort ? Int(k) : nothing
+# Whether the state's kernels carry the precondition flags (`EMNumerics`' `checks`, WP-100), and
+# whether the step checks the sort from the last order against the full sort (`:step`).
+checks_on(numerics::EMNumerics) = numerics.checks !== :off
+resort_check(st::EMState) = st.numerics.checks === :step
 
 # The bins of a species' sort (`EMNumerics(; node_bins)`): the first node of the particles' stencil
 # with the numerics' shape and ρ's stagger, or the cell. A node bin is wrapped periodically, which
@@ -562,6 +566,7 @@ function initialize!(st::EMState{N}, p::EMParams; momenta_at::Symbol = :t0, dens
     T = eltype(st.ρ)
     wgs = numerics.workgroupsize
     foreach(forget_order!, deposited_workspaces(st))     # a state that ran before: its sorts' orders are of other particles
+    clear_preconditions!(st)                             # and its flags are of another run
     for (i, (s, ps, setup)) in enumerate(zip(st.species, p.species, st.setup))
         fill!(s.status, ParticleMeshCore.FREE)
         window === nothing || (load_window_species!(window, i, s, grid, wgs, window_load(setup, ps, p), setup.name); continue)
@@ -616,7 +621,7 @@ transverse_currents(::Val{3}) = (;)
 current!(::NoCurrent, st::EMState) = st
 function current!(::NoCurrent, st::EMState{1})
     map(deposited_species(st), deposited_workspaces(st)) do s, ws
-        sorts(st, s) && resort_by_cell!(s, st.grid, ws; workgroupsize = st.numerics.workgroupsize)
+        sorts(st, s) && resort_by_cell!(s, st.grid, ws; workgroupsize = st.numerics.workgroupsize, check = resort_check(st))
         return nothing
     end
     return st
@@ -636,7 +641,7 @@ function current!(::Esirkepov, st::EMState{N}) where {N}
     # tuples is a fold over their `zip`): Enzyme's reverse pass of the 3D step fails its type
     # analysis on `for` loops over them (#384; WP-084, WP-086)
     map(deposited_species(st), deposited_workspaces(st)) do s, ws
-        sorts(st, s) && resort_by_cell!(s, grid, ws; workgroupsize = wgs)
+        sorts(st, s) && resort_by_cell!(s, grid, ws; workgroupsize = wgs, check = resort_check(st))
         return nothing
     end
     fill!(fields.Jx, zero(T))
@@ -735,6 +740,19 @@ run's fields and particles are the same under every observer), and `k` enters on
 the window's position, the witness bunch's injection step and `Fast()`'s sort period: no step is special, so a run
 continues from any step of a saved state ([`restore!`](@ref)).
 
+The kernels that already read what a precondition of the engine or the module concerns flag it
+when it breaks (WP-100: a segment of the Reference current that is not sorted, a move of more than
+one cell, a broken precondition of the sort from the last order, a dopant level past its rate
+maximum), at no measurable cost and with no change of bits; with the numerics' `checks = :step` the
+step reads the flags at its end (a device sync) and throws a `PreconditionError`
+([`check_preconditions`](@ref)), with `:run` (the default) [`run!`](@ref) reads them once after its
+loop, and with `:off` the kernels carry no flags.
+
+Under Enzyme the time step is a constant: the engine's rules take `dt` as a constant keyword
+(`EnzymeRules.inactive_kwarg`), so a derivative with respect to the state's `dt` comes back as
+exactly zero, not as a partial gradient that looks right (#535). `dt` is configuration, not a
+parameter (A3); differentiate with respect to a parameter of [`EMParams`](@ref).
+
 Three pieces of the step are per N by dispatch, because each gives other bits than its
 counterpart: the kinetic energy (`kinetic!`: a deposited density at N = 1, sums over fixed chunks
 of particle slots at N = 2 and 3), in `initialize!` the initial field, and the move of a particle
@@ -770,6 +788,7 @@ function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     # after the window's shift, which moves, retires and refills particles: once per step, and
     # only where the observer reads it at the next step (the mesh solve reads no particle)
     reads_kinetic(observer, k + 1) && kinetic!(st)
+    st.numerics.checks === :step && check_preconditions(st; step = k)
     return st
 end
 
@@ -778,11 +797,14 @@ end
 
 The plain loop: `step!` with `observer` for `k = first:first+nsteps-1`. Call
 [`initialize!`](@ref) once before, or [`restore!`](@ref) a snapshot and continue with
-`first = snapshot.k + 1`.
+`first = snapshot.k + 1`. With the numerics' `checks = :run` (the default) it then reads the
+state's precondition flags once and throws a `PreconditionError` naming what broke
+([`check_preconditions`](@ref)); with `:step` the step has read them already.
 """
 function run!(st::EMState, p::EMParams, nsteps::Integer; first::Integer = 1, observer = st.recorder)
     for k in first:(first + nsteps - 1)
         step!(st, p, k; observer)
     end
+    st.numerics.checks === :run && check_preconditions(st)
     return st
 end

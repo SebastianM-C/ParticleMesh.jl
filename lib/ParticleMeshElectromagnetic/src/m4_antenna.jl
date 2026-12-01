@@ -127,13 +127,11 @@ function m4_b_source!(a::Antenna{<:Any,<:Any,N}, f, c, src, wgs) where {N}
     return nothing
 end
 
-b_source!(a::Antenna{<:GaussianLaser,<:Any,2,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, t, wgs)
-b_source!(a::Antenna{<:GaussianLaser,<:Any,3,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, t, wgs)
+b_source!(a::Antenna{<:GaussianLaser,<:Any,<:Any,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, t, wgs)
 # A ShapedLaser's time factors on the columns ia − 1, ia and ia + 1 at the time t: the incident
 # wave on the column ia + m is that of the plane a time m·kΔx later.
 function column_time_factors(a::Antenna{<:ShapedLaser}, t::T) where {T}
     l = a.laser
     return ntuple(i -> time_factor(l, t - l.delay - T(i - 2) * 2 * a.ht), 3)
 end
-b_source!(a::Antenna{<:ShapedLaser,<:Any,2,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, column_time_factors(a, t), wgs)
-b_source!(a::Antenna{<:ShapedLaser,<:Any,3,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, column_time_factors(a, t), wgs)
+b_source!(a::Antenna{<:ShapedLaser,<:Any,<:Any,<:M4Stencil}, f, c, t, wgs) = m4_b_source!(a, f, c, column_time_factors(a, t), wgs)

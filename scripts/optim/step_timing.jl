@@ -30,14 +30,8 @@ const PMC = ParticleMesh.ParticleMeshCore
 const PHASES = (:push, :sort, :deposit, :window, :fields, :other)
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME in ("cpu", "compare")
-    const BE = CPU()
-else
-    error("step_timing.jl: the first argument is cpu, cuda or compare, got $BACKEND_NAME")
-end
+BACKEND_NAME in ("cpu", "cuda", "compare") || error("step_timing.jl: the first argument is cpu, cuda or compare, got $BACKEND_NAME")
+const BE = backend_named(BACKEND_NAME == "compare" ? "cpu" : BACKEND_NAME)
 
 "The element types of the run: the label and the case's two free parameters (duration, focus) in that type."
 function element_cases()
@@ -148,6 +142,8 @@ function deposition_kernels(st)
                       (fields.Jx, fields.Jy, fields.Jz, ws.flux_patch, n, Int32(guards(grid)), reach(ws)..., Int32.(widths(ws)))
     patch_launch = isdefined(PMC, :item_launcher) ? PMC.item_launcher : PMC.launcher
     unified = isdefined(PMC, :flux_patch_kernel!)     # a tree with the one flux deposition over N (WP-097)
+    # the patch kernel's last arguments on a tree with the precondition flags (WP-100): none, the bins, the bins per axis
+    patch_checks(ws) = isdefined(PMC, :PRECONDITIONS) ? (nothing, ws.bins, Int32.(PMC.nbins(ws.bins, n))) : ()
     # the launches of that tree's Reference driver: all three components in one patch launch and in one reduce launch
     function unified_patch(ws, launch, g)
         dims = PMC.flux_patch_dims(shape, stg, ws.bins)
@@ -155,7 +151,7 @@ function deposition_kernels(st)
         fr = PMC.bin_frame(ws.bins)
         R = ntuple(C -> (C, offsets[C], 0, prod(dims[C])), 3)
         launch(PMC.flux_patch_kernel!, BE, g)(ws.flux_patch, s, ws.seg_start, ws.seg_stop, shape, stg, fr, n, sx, (PMC.NoQuantity(), PMC.NoQuantity(), qz),
-                                              ws.flux_layout, PMC.closing(fr, Val(2)), Val(R); ndrange = prod(n))
+                                              ws.flux_layout, PMC.closing(fr, Val(2)), Val(R), patch_checks(ws)...; ndrange = prod(n))
     end
     function unified_reduce(ws)
         dims = PMC.flux_patch_dims(shape, stg, ws.bins)
@@ -299,13 +295,10 @@ end
 function main()
     fast = "fast" in ARGS
     resort = "resort" in ARGS
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-061",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
+    gpu = get(hardware(BE), "gpu", nothing)
+    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-061", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "cells" => collect(CASE.cells), "ppc" => collect(CASE.ppc),
-                                            "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort),
-                  extra_inputs = [joinpath(@__DIR__, "wake2d_case.jl")], extra)
+                                            "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort))
     rows = Dict{String,Any}[]
     for (label, x) in element_cases()
         push!(rows, measure(label, x, Reference(); resort))
@@ -397,9 +390,9 @@ function compare(args)
              r.data["gpu"] == first_["gpu"], runs) || error("step_timing.jl compare: the runs are of different machines, backends or thread counts")
     sidecars = [joinpath(r.dir, f) for r in runs for f in ("step_timing.json", "manifest.toml")]
     dir = run_dir("step-timing-compare", @__FILE__; prefix = "optim", work_package = "WP-061",
-                  backend = first_["backend"] == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
                   params = Dict{String,Any}("runs" => [Dict("label" => r.label, "run_id" => r.manifest["run_id"], "commit" => r.manifest["commit"],
-                                                            "dirty" => r.manifest["dirty"]) for r in runs]),
+                                                            "dirty" => r.manifest["dirty"]) for r in runs],
+                                            "backend" => first_["backend"], "gpu" => something(first_["gpu"], "none")),
                   extra_inputs = filter(f -> startswith(f, REPO), sidecars))
     where_ = first_["gpu"] === nothing ? "$(first_["threads"]) threads, $(first_["cpu"])" : first_["gpu"]
     nsteps = first_["rows"][1]["steps"]

@@ -253,6 +253,14 @@ types, which an index by a closure's argument would not infer.
     (axis_frame(fr, shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1], 1), axis_frame(fr, shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2], 2),
      axis_frame(fr, shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3], 3))
 
+# Flag particle `i` whose cell is more than one cell from its old position's cell on an axis
+# (`long_move`, `FLAG_SHORT_MOVE`): the flux stencil takes the old cell as -1, 0 or 1 from the new.
+@inline function flag_long_move!(flags, s::Species{N}, i, n::NTuple{N,Int32}) where {N}
+    flags === nothing && return nothing
+    flag!(flags, FLAG_SHORT_MOVE, long_move(particle_cell(s, i, Val(N)), old_position(s, i)[1], n))
+    return nothing
+end
+
 "The flux stencil's axes of particle `i` of a species in `frame` (`flux_axes` at its current and old position)."
 @inline function particle_axes(frame, s::Species{N}, i, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}) where {N}
     c0, δ0 = old_position(s, i)
@@ -525,9 +533,11 @@ end
 # construction (`fast_flux_kept`): 3(W - 1)³ at N = 3 (81) when it crosses no node boundary of its
 # stencil, the usual case below the Courant limit (WP-106; the 3D step 1.4 to 1.9 times faster on an
 # RTX 5090, `scripts/fast3d/fast3d.jl`).
-@kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
+@kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities,
+                                     flags) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
+        flag_long_move!(flags, s, i, n)
         ax = particle_axes(ParticleFrame(), s, i, shape, st, n)
         full = particle_full(s, i, shape, st, n)
         b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
@@ -568,8 +578,9 @@ axes is the flux of more with no move along the others (T-304, T-942). The flux 
 weights (A3), with exact `Dual` partials (T-114, T-305, T-948).
 
 Preconditions: every particle moved less than one cell per axis since the old position was
-stored, seams, edges and corners included (displacements of a cell or more are outside the
-contract and not detected); at least 3 cells per axis; at least
+stored, seams, edges and corners included (a displacement of a cell or more is outside the
+contract; one that ends more than one cell from the old cell, which the stencil cannot hold, sets
+the workspace's `:short_move` flag, [`PRECONDITIONS`](@ref)); at least 3 cells per axis; at least
 `maximum(flux_guard_width(shape, stagger))` guard cells (checked). The guard convention is
 `deposit!`'s: the contributions that cross a seam land in the guards, and `fold_guards!` on each
 of the three fields moves them into the interior.
@@ -584,7 +595,8 @@ particle that crosses no node boundary of its stencil (T-1390). For element type
 `effective_mode(mode, T)`.
 
 `Reference()` needs `sort_by_cell!` after the move (the segments are by the current bin,
-`ws.bins`; the extras follow the sort) and a workspace built with `Workspace(species, grid; flux =
+`ws.bins`; the extras follow the sort; a segment's slot that is not alive or not in the segment's
+bin sets the workspace's `:sorted` flag) and a workspace built with `Workspace(species, grid; flux =
 (shape, stagger))`. It is one algorithm at every `N`, bitwise across reruns, thread counts, launch
 shapes, patch layouts and the split into launches (T-113, T-303, T-945, T-1312): one work item per
 bin sums the values of its particles' stencils in the bin's frame (`BinFrame`) in slot order, from
@@ -636,7 +648,7 @@ function flux_quantities(::Val{N}, quantity_y, quantity_z) where {N}
 end
 
 function _deposit_flux!(::Fast, J, s::Species{N}, shape, st, grid, ws, sx, quantities, workgroupsize, components, planes) where {N}
-    launcher(flux_atomic_kernel!, get_backend(s), workgroupsize)(J..., s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities;
-                                                                ndrange = capacity(s))
+    launcher(flux_atomic_kernel!, get_backend(s), workgroupsize)(J..., s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities,
+                                                                ws.flags; ndrange = capacity(s))
     return J
 end

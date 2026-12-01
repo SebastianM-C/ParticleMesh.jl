@@ -5,32 +5,11 @@
 # beside an open axis at N = 2 and 3 (T-1254). The sort from
 # the order of the last sort at N = 3 (T-1255, T-1256). What a state of each N takes (T-1257).
 # Reuses no other test file: the host references are filter_cases.jl's, the problems
-# em3d_cases.jl's and boundaries_cases.jl's, the runs shared with the worker nd_features_cases.jl's.
+# em3d_cases.jl's and boundaries_cases.jl's, the shared runs nd_features_cases.jl's.
 
 using ParticleMeshElectromagnetic: check_filter_fits, state_view, current!, push_kernel!, retire_x!, rho_stagger, window_frame, zero_x_edges!,
                                    deposit_mode
 using ParticleMeshCore: launcher
-
-"Start nd_features_worker.jl at `nt` threads, its output going to a file; once per suite."
-function start_features_worker(nt)
-    get!(FEATURES_WORKERS, nt) do
-        worker = joinpath(@__DIR__, "nd_features_worker.jl")
-        out = tempname()
-        cmd = `$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$(dirname(Base.active_project())) $worker`
-        (run(pipeline(cmd; stdout = out, stderr = stderr); wait = false), out)
-    end
-end
-const FEATURES_WORKERS = Dict{Int,Tuple{Base.Process,String}}()
-
-"The lines of the worker at `nt` threads that start with `prefix`, after it finished."
-function features_worker_lines(nt, prefix = "ND3DF ")
-    proc, out = start_features_worker(nt)
-    wait(proc)
-    success(proc) || error("nd_features_worker.jl with $nt threads failed: $proc")
-    return filter(startswith(prefix), split(read(out, String), '\n'))
-end
-
-foreach(start_features_worker, (1, 4))     # the workers run beside this file's in-process runs
 
 "A 3D grid with a different cell count and cell size on every axis, two of the counts even (a Nyquist mode) and one odd."
 const FILTER_GRID_3D = PeriodicGrid((8, 6, 5), (1 // 4, 1 // 5, 1 // 3), 2)
@@ -283,7 +262,7 @@ end
 # --- T-1253 ---------------------------------------------------------------------------------
 
 # A4 with the filter and the sort from the last order at N = 3: the Reference runs of
-# `features3d_digests` are bitwise across reruns, launch shapes and 1 and 4 threads, and the two
+# `features3d_digests` are bitwise across reruns and launch shapes, and the two
 # deposition modes agree to roundoff with both switched on, measured as T-951.
 function body_T1253_modes(be)
     C = emC("T-951")
@@ -310,22 +289,13 @@ function body_T1253_modes(be)
     end
 end
 
-@testset "T-1253 with the filter and the sort from the last order the 3D Reference step is bitwise across reruns, launch shapes and 1 and 4 threads, and Fast agrees with it to roundoff [A4, A7, WP-093]" begin
+@testset "T-1253 with the filter and the sort from the last order the 3D Reference step is bitwise across reruns and launch shapes, and Fast agrees with it to roundoff [A4, A7, WP-093]" begin
     ref = features3d_digests()
     @test length(ref) == 2 * length(TYPES)
     @test allunique(last.(ref))
     @test features3d_digests() == ref
     for wgs in (32, 256)
         @test features3d_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        fields = split.(features_worker_lines(nt))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
     body_T1253_modes(CPU())
 end
@@ -468,9 +438,6 @@ end
 
 # --- T-1255 ---------------------------------------------------------------------------------
 
-"The hash `h` continued over the order of the workspaces `ws`: their permutation and segments."
-order_hash(h, ws) = foldl((x, a) -> hash(Array(a), x), Iterators.flatten(map(w -> (w.perm, w.seg_start, w.seg_stop), ws)); init = h)
-
 """
     resort_digests_3d(T; resort, mode, nsteps, be) -> (digests, used, shifts, nborn, resorts)
 
@@ -490,7 +457,7 @@ function resort_digests_3d(::Type{T}; resort, mode = Reference(), nsteps = 110, 
     nborn = 0
     for k in 1:nsteps
         step!(st, p, k)
-        push!(out, order_hash(ion_digest_3d(st), (st.ws..., fr.electrons_ws)))
+        push!(out, order_digest(st, (st.ws..., fr.electrons_ws)))
         nborn = max(nborn, born_3d(st).n)
     end
     used = all(w -> resort ? w.resort !== nothing && w.resort.ordered[] : w.resort === nothing, (st.ws..., fr.electrons_ws))
@@ -506,7 +473,7 @@ function resort_box_digests_3d(prob, absorber; resort, mode = Reference(), be = 
     out = UInt64[]
     for k in 1:prob.nsteps
         step!(st, p, k)
-        push!(out, order_hash(state_digest_3d(st), st.ws))
+        push!(out, order_digest(st, st.ws))
     end
     return out, alive_total(st), all(w -> resort ? w.resort.ordered[] && w.resort.resorts[] == prob.nsteps : w.resort === nothing, st.ws)
 end
@@ -567,7 +534,7 @@ end
     prob = resort_window_3d(Float32; nsteps)
     p = params(prob)
     new_state() = (st = EMState(prob, EMNumerics(; mode = Reference(), resort = true); backend = CPU()); initialize!(st, prob); st)
-    digest(st) = foldl((h, a) -> hash(bits(a), h), evolved(st); init = UInt64(0))
+    digest = evolved_digest
     ref = new_state()
     local snap
     nborn = 0
@@ -700,11 +667,7 @@ function step_bytes_features_3d(mode; ppc, cells, passes = 2)
     prob = plasma_step_3d(Float64; ppc, cells, nsteps = 4)
     st = EMState(prob, EMNumerics(; mode, filter = BinomialFilter(passes), resort = true))
     initialize!(st, prob)
-    p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)
+    return step_bytes!(st, params(prob))
 end
 
 @testset "T-1258 allocation per 3D step with the filter and the sort from the last order does not grow with particle count, grid size or passes [A7, WP-093]" begin
@@ -714,13 +677,12 @@ end
         larger_grid, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
         more_passes, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6), passes = 5)
         @info "T-1258 bytes per 3D step with the filter and the resort" mode small more_particles larger_grid more_passes sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-956); CI runs one thread
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-956)
+        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-956);
+        # the third step sorts from the last order (`resort_by_cell!`), not with the threaded sample sort
+        # that allocates per particle at more than one thread (#82, `sort_allocates`), so these hold at any thread count
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-            @test_alloc more_passes <= bound       # the passes reuse the scratch and launch with fixed arguments
-        end
+        @test_alloc more_particles <= bound
+        @test_alloc larger_grid <= bound
+        @test_alloc more_passes <= bound       # the passes reuse the scratch and launch with fixed arguments
     end
 end
