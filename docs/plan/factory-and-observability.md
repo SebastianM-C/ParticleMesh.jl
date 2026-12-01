@@ -101,7 +101,7 @@ Premise: the human reviewer cannot read every line, and frequent approval reques
 - The owner's planning and review, outside the repository.
 - The dashboard: goal coverage, work-package status, the plot sets, review precision and defect statistics.
 - The Claude project's chat: directions are given in natural language and turned into threads, edits of the goals and answers.
-- PR comments for the rare line-level remark; tier-2 approvals from the phone as they come; a weekly hour for the goals.
+- PR comments for the rare line-level remark; approvals of the factory app's tier-2 PRs from the phone as they come; a weekly hour for the goals.
 
 **Trust calibration.** The dashboard tracks agent-review precision (findings confirmed versus refuted), defects found after merge by CI or the nightly loop, and reverted PRs, per tier. Tiers loosen on evidence (a package type moves from tier 1 to tier 0 after N clean merges) and tighten on a defect. Start strict.
 
