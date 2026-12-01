@@ -1,11 +1,11 @@
 # WP-018, the engine at N = 2 on the CPU backend: T-260 to T-269.
 
 @testset "T-260 the port keeps N = 1 bit for bit [A0, A4, WP-018]" begin
-    # The N = 1 engine digests recorded before the port (n1_digests.jl), but for the atomic
+    # The N = 1 engine digests recorded before the port (n1_cases.jl), but for the atomic
     # Fast() lines, whose bits depend on the order of the adds.
     nonatomic(lines) = filter(l -> !startswith(l, "depositfast|"), lines)
     @test length(N1_RECORDED) == 81
-    @test nonatomic(n1_lines()) == nonatomic(N1_RECORDED)
+    @test nonatomic(n1_digests()) == nonatomic(N1_RECORDED)
 end
 
 # The 2D tests run on the non-square grids of engine2d_cases.jl: 16 × 12 cells of 1/4 × 3/8,

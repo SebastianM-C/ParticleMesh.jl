@@ -66,23 +66,45 @@ function run(io::IO, suites, be; only = String[])
     end
 end
 
-function main(args = ARGS; io = stdout)
+"The backend (`cpu` or `cuda`) and the family names of the command line `args`."
+function parse_args(args)
     where = isempty(args) ? "cpu" : args[1]
     where in ("cpu", "cuda") || error("digest.jl: the backend is cpu or cuda, not $(repr(where))")
     only = length(args) >= 2 ? String.(split(args[2], ',')) : String[]
-    tree = active_tree()
+    return where, only
+end
+
+"Both suites of the tree `tree`, each loaded into a module of its own under this one: `name => module`."
+function load_suites(tree = active_tree())
     isfile(joinpath(tree, SUITES[2][2], "cases.jl")) || error("digest.jl: $tree has no test/cases.jl (a tree from before WP-108)")
-    suites = [name => load_suite(@__MODULE__, Symbol(name, "_suite"), joinpath(tree, dir)) for (name, dir) in SUITES]
-    em = last(suites[2])
+    return [name => load_suite(@__MODULE__, Symbol(name, "_suite"), joinpath(tree, dir)) for (name, dir) in SUITES]
+end
+
+"""
+    main(suites, args = ARGS; io = stdout)
+
+Run the command line `args` on the loaded `suites` (`load_suites`). It reads the suite modules'
+bindings, so it runs in a top-level statement after the one that loaded them: a function that
+made the modules and read them in one call would run in the world before them.
+"""
+function main(suites, args = ARGS; io = stdout)
+    where, only = parse_args(args)
+    em = Dict(suites)["em"]
     be = where == "cpu" ? em.CPU() : em.GPU_BACKEND
     be === nothing && error("digest.jl: no GPU: ", em.GPU_SWITCH.reason)
     names = Set(string(nameof(f)) for (_, m) in suites for f in families(m, be, String[]))
     unknown = setdiff(only, names)
     isempty(unknown) || error("digest.jl: no family named $(join(unknown, ", "))")
-    println(stderr, "digest.jl: ", tree, " on ", where, " with ", Threads.nthreads(), " thread(s)")
+    println(stderr, "digest.jl: on ", where, " with ", Threads.nthreads(), " thread(s)")
     run(io, suites, be; only)
 end
 
+"The suites the command line loaded, for its second statement."
+const LOADED = Ref{Any}()
+
 end
 
-abspath(PROGRAM_FILE) == @__FILE__() && DigestDriver.main()
+# The command line, in two top-level statements: the first checks the arguments and loads the
+# suites of the active tree, the second runs in the world that has their modules.
+abspath(PROGRAM_FILE) == @__FILE__() && (DigestDriver.parse_args(ARGS); DigestDriver.LOADED[] = DigestDriver.load_suites())
+abspath(PROGRAM_FILE) == @__FILE__() && DigestDriver.main(DigestDriver.LOADED[])

@@ -27,9 +27,10 @@ function digest_states()
     return (("2d window ionization", sa), ("2d back PML", sb), ("3d window PML", sc))
 end
 
-# The digest reads everything a state evolves, the species' extras, K and the histories: one flipped
-# bit in any one of those arrays (taken here from the state, not from the digest's own list) changes
-# it, and flipping the bit back restores it.
+# The digest reads every byte of everything a state evolves (the restart's list, `evolved`), the
+# species' extras, K and the histories: one flipped bit at the first, the middle or the last byte of
+# any one of those arrays, the lowest or the highest bit (a sign bit at the last byte of a Float64
+# array), changes it, and flipping the bit back restores it.
 @testset "T-1412 state_digest changes with one bit of any evolved array, extra, K or history, and only then [A4, WP-108]" begin
     for (label, st) in digest_states()
         arrays = (evolved(st)..., (a for s in st.species for a in values(s.extras))..., st.K, values(st.recorder.hist)...)
@@ -40,11 +41,12 @@ end
         for a in arrays
             v = reinterpret(UInt8, vec(a))
             isempty(v) && continue
-            k = cld(length(v), 2)
-            v[k] ⊻= 0x01
-            changed = state_digest(st) != d
-            v[k] ⊻= 0x01
-            @test changed
+            for k in unique((1, cld(length(v), 2), length(v))), bit in (0x01, 0x80)
+                v[k] ⊻= bit
+                changed = state_digest(st) != d
+                v[k] ⊻= bit
+                @test changed
+            end
             seen += 1
         end
         @test state_digest(st) == d
@@ -53,19 +55,20 @@ end
 end
 
 # The driver loads a suite's cases.jl into a module of its own and prints a family's result as one
-# line each, `<suite> <family> <fields>`, the digest last: here the module's back-edge PML family,
-# whose digest is the one this process computes, and ParticleMeshCore's 1D flux family, whose lines
-# are the engine's `kind|type|case|launch shape|digest`.
+# line each, `<suite> <family> <fields>`, the digest last: here ParticleMeshCore's spectral family and
+# the module's back-edge PML family, each line the one this process computes. Its command line
+# (`main`) takes the backend and a list of families, and refuses another backend or an unknown family.
 @testset "T-1413 the digest driver prints a family of either suite from its cases.jl, with this process' bits [A4, WP-108]" begin
-    em = DigestDriver.load_suite(@__MODULE__, :EMDigestSuite, @__DIR__)
-    core = DigestDriver.load_suite(@__MODULE__, :CoreDigestSuite, CORE_TEST)
+    suites = DigestDriver.load_suites(REPO)
+    core, em = last.(suites)
     io = IOBuffer()
-    DigestDriver.run(io, ("core" => core, "em" => em), CPU(); only = ["flux_digests", "back_digests"])
+    DigestDriver.main(suites, ["cpu", "spectral_digests,back_digests"]; io)
     lines = split(String(take!(io)), '\n'; keepempty = false)
-    @test lines[end] == "em back_digests Float64 $(only(back_digests())[2])"
-    flux = lines[1:(end - 1)]
-    @test !isempty(flux) && all(l -> occursin(r"^core flux_digests [a-z0-9]+\|[^|]+\|[^|]+\|[^|]+\|\d+$", l), flux)
-    @test length(flux) == length(core.flux_digests(CPU()))
+    @test lines == ["core spectral_digests " .* core.spectral_digests(); "em back_digests Float64 $(only(back_digests())[2])"]
     @test Set(nameof.(DigestDriver.families(core, CPU(), String[]))) ==
           Set(nameof.((core.DIGEST_FAMILIES..., core.CPU_DIGEST_FAMILIES...)))
+    @test Set(nameof.(DigestDriver.families(em, CPU(), String[]))) == Set(nameof.(em.DIGEST_FAMILIES))
+    @test DigestDriver.parse_args(String[]) == ("cpu", String[])
+    @test_throws "cpu or cuda" DigestDriver.parse_args(["rocm"])
+    @test_throws "no family named nosuch" DigestDriver.main(suites, ["cpu", "back_digests,nosuch"]; io)
 end

@@ -9,7 +9,7 @@ include("helpers.jl")
 include("digest.jl")
 include("engine_cases.jl")
 include("flux_cases.jl")
-include("n1_digests.jl")
+include("n1_cases.jl")
 include("engine2d_cases.jl")
 include("flux2d_cases.jl")
 include("recorded_2d.jl")     # WP-037: the 2D Reference digests recorded on a commit (T-266, T-303)
@@ -27,4 +27,4 @@ The digest driver (scripts/digest/digest.jl) prints them all; T-1410 checks that
 `*_digests` function of the cases files is here.
 """
 const DIGEST_FAMILIES = (thread_digests, flux_digests, engine2d_digests, flux2d_digests, momenta_digests, engine3d_digests, flux3d_digests)
-const CPU_DIGEST_FAMILIES = (n1_lines, spectral_digests)
+const CPU_DIGEST_FAMILIES = (n1_digests, spectral_digests)

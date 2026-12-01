@@ -2,7 +2,7 @@
 # engine2d.jl and the digest driver (scripts/digest/digest.jl). Needs setup.jl,
 # helpers.jl, digest.jl, engine_cases.jl and flux_cases.jl.
 #
-# `n1_lines()` computes `"kind|type|case|digest"` (FNV-1a, fixed by its definition) for every N = 1
+# `n1_digests()` computes `"kind|type|case|digest"` (FNV-1a, fixed by its definition) for every N = 1
 # engine entry point the port touches: `load_quiet!`, `sort_by_cell!` (permutation, segments,
 # count), `deposit!` in both modes for orders 1 and 2 and both staggers, `gather!`,
 # `fill_guards!`, `fold_guards!`, `advance` and `deposit_flux!` (Reference). Atomic `Fast()`
@@ -17,7 +17,7 @@
 struct N1Density end
 @inline (::N1Density)(x, p) = p[1] * (one(x) + p[2] * cos(p[3] * x))
 
-function n1_lines()
+function n1_digests()
     lines = String[]
     for T in TYPES
         L = type_label(T)
