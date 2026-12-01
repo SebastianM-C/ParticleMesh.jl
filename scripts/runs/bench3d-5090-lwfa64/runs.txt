@@ -1,0 +1,6 @@
+pm-lwfa-plasma-nodopant-reference
+pm-lwfa-plasma-nodopant-fast
+picongpu-lwfa-plasma-nodopant
+pm-lwfa-plasma-reference
+pm-lwfa-plasma-fast
+picongpu-lwfa-plasma

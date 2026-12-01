@@ -1,0 +1,5 @@
+block = 85
+float = "Float64"
+kind = "lwfa"
+mode = "reference"
+warmup = 765
