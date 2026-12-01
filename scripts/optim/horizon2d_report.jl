@@ -228,19 +228,73 @@ end
 
 "The read time from which the summary measures the delay dual's error."
 const RMS_FROM = 235.0
+"The last read time of the summary's second window for the delay dual's error."
+const RMS_MID = 270.0
+"The read time from which the summary compares the delay's difference with J's rate of change."
+const GAP_FROM = 220.0
 "The read time from which the summary measures the growth of the tangents."
 const GROWTH_FROM = 200.0
 
 """
-    delay_dual_rms(ladders; t0 = RMS_FROM)
+    delay_dual_rms(ladders; t0 = RMS_FROM, t1 = Inf)
 
-Per configuration with a delay ladder, the root mean square over the read times from `t0` on of
-the delay's dual minus its central difference at 2^-6 (both d J/d ln delay): `config => rms`.
+Per configuration with a delay ladder, the root mean square over the read times from `t0` to `t1`
+of the delay's dual minus its central difference at 2^-6 (both d J/d ln delay): `config => rms`.
 """
-delay_dual_rms(ladders; t0 = RMS_FROM) =
-    [c => (late = findall(>=(t0), ladders[c]["t"]);
+delay_dual_rms(ladders; t0 = RMS_FROM, t1 = Inf) =
+    [c => (late = findall(t -> t0 <= t <= t1, ladders[c]["t"]);
            sqrt(sum(abs2, ladders[c]["delay"]["dual"][late] .- ladders[c]["delay"]["fd"]["6"][late]) / length(late)))
      for c in sort(collect(keys(ladders))) if haskey(ladders[c], "delay")]
+
+"""
+    delay_time_gap(ladders; t0 = GAP_FROM)
+
+Per configuration with a delay ladder, the largest gap from `t0` on between the delay's central
+difference at 2^-6 and −θ·dJ/dt (θ the delay's scale), with dJ/dt from the dual run's reads of J
+(central between neighbours, backward at the last read): a run launched Δ later reads at t the J
+of the base run at t − Δ (`symmetry_analysis`). `config => gap`.
+"""
+function delay_time_gap(ladders; t0 = GAP_FROM)
+    θ = DIRECTIONS["delay"].s
+    out = Pair{String,Float64}[]
+    for c in sort(collect(keys(ladders)))
+        haskey(ladders[c], "delay") || continue
+        t, J, fd = ladders[c]["t"], ladders[c]["J"], ladders[c]["delay"]["fd"]["6"]
+        n = length(t)
+        rate(i) = i == n ? (J[n] - J[n - 1]) / (t[n] - t[n - 1]) : (J[i + 1] - J[i - 1]) / (t[i + 1] - t[i - 1])
+        push!(out, c => maximum(i -> abs(fd[i] + θ * rate(i)), findall(>=(t0), t)))
+    end
+    return out
+end
+
+"""
+    symmetry_analysis(dir) -> Dict
+
+A `kind=symmetry` batch (`symmetry_jobs`), compared step by step with its base run, relatively to
+J's largest value: `both_max`, the run M steps later read M steps later; `window_max`, either
+window shift; `delay_max`, each delay shift against the base run M steps earlier or later. Then
+per step the delay's slope over ±M steps (d J/d ln delay) and −θ·dJ/dt from the base run over the
+same ±M steps, and `slope_max` their largest gap relative to the largest −θ·dJ/dt.
+"""
+function symmetry_analysis(dir)
+    rec(id) = JSON.parsefile(joinpath(dir, id * ".json"))
+    bystep(r) = Dict(Int(row["step"]) => Float64(row["J"]) for row in r["rows"])
+    base = rec("sym-base")
+    M, dt = Int(base["M"]), Float64(base["dt"])
+    B = bystep(base)
+    scale = maximum(abs, values(B))
+    gap(R, off) = maximum(k -> abs(R[k + off] - B[k]) / scale, [k for k in keys(B) if haskey(R, k + off)])
+    θ = DIRECTIONS["delay"].s
+    Dp, Dm = bystep(rec("sym-delay-p")), bystep(rec("sym-delay-m"))
+    ks = sort([k for k in keys(B) if haskey(Dp, k) && haskey(Dm, k) && haskey(B, k - M) && haskey(B, k + M)])
+    fd = [(Dp[k] - Dm[k]) / (2 * M * dt) * θ for k in ks]
+    tr = [-(B[k + M] - B[k - M]) / (2 * M * dt) * θ for k in ks]
+    return Dict{String,Any}("M" => M, "dt" => dt, "shift" => M * dt, "from" => minimum(keys(B)) * dt,
+                            "both_max" => gap(bystep(rec("sym-both")), M),
+                            "window_max" => max(gap(bystep(rec("sym-window-p")), 0), gap(bystep(rec("sym-window-m")), 0)),
+                            "delay_max" => max(gap(Dp, M), gap(Dm, -M)),
+                            "t" => ks .* dt, "slope_fd" => fd, "slope_time" => tr, "slope_max" => maximum(abs, fd .- tr) / maximum(abs, tr))
+end
 
 """
     tangent_growth(ladders; t0 = GROWTH_FROM, t1 = 300)
@@ -273,9 +327,11 @@ their JSON sidecars, and `summary.md`.
 function main_summary(outdir, dirs...)
     mkpath(outdir)
     ladders = Dict{String,Dict{String,Any}}()
-    remedy = nothing
+    remedy = sym = nothing
     for d in dirs
-        if isfile(joinpath(d, "pavg-dual-1.json"))
+        if isfile(joinpath(d, "sym-base.json"))
+            sym = symmetry_analysis(d)
+        elseif isfile(joinpath(d, "pavg-dual-1.json"))
             remedy = remedy_analysis(d)
         else
             for (c, r) in analyse(load_batch(d))
@@ -335,10 +391,26 @@ function main_summary(outdir, dirs...)
         side["phase_swing"] = Dict("lo" => sw.lo, "hi" => sw.hi, "n" => sw.n, "repeat" => sw.repeat)
     end
     errs = delay_dual_rms(ladders)
-    t_from = ladders[first(configs)]["t"][findfirst(>=(RMS_FROM), ladders[first(configs)]["t"])]
+    errs_mid = delay_dual_rms(ladders; t1 = RMS_MID)
+    ts = ladders[first(configs)]["t"]
+    t_from, t_mid = ts[findfirst(>=(RMS_FROM), ts)], ts[findlast(<=(RMS_MID), ts)]
     println(io, "\nRoot mean square of the delay's dual minus its difference at 2^-6 over t = ", round(Int, t_from), " to ", round(Int, t_last), ": ",
-            join(["$(c) $(fmt(e))" for (c, e) in errs], ", "), ".")
+            join(["$(c) $(fmt(e))" for (c, e) in errs], ", "), "; over t = ", round(Int, t_from), " to ", round(Int, t_mid), ": ",
+            join(["$(c) $(fmt(e))" for (c, e) in errs_mid], ", "), ".")
     side["delay_dual_rms"] = Dict(errs)
+    side["delay_dual_rms_to_$(round(Int, t_mid))"] = Dict(errs_mid)
+    gaps = delay_time_gap(ladders)
+    println(io, "\nThe delay's difference at 2^-6 minus −θ·dJ/dt (J's change between reads of the dual run, θ = 54), largest over t = ",
+            round(Int, GAP_FROM), " to ", round(Int, t_last), ": ", join(["$(c) $(fmt(e))" for (c, e) in gaps], ", "), ".")
+    side["delay_time_gap"] = Dict(gaps)
+    if sym !== nothing
+        println(io, "\nThe whole run $(sym["M"]) steps later (delay and window start moved by $(fmt(sym["shift"]))) gives the base run's J at every step from t = ",
+                round(Int, sym["from"]), " to within ", fmt(sym["both_max"]), " relatively; the window's start alone moved by as much changes J by at most ",
+                fmt(sym["window_max"]), "; the delay alone by as much gives the base run's J that many steps earlier or later to ", fmt(sym["delay_max"]),
+                ", so its slope over ±$(sym["M"]) steps is −θ·dJ/dt to ", fmt(sym["slope_max"]), " (d J/d ln delay; at t = ", round(Int, sym["t"][end]), ": ",
+                fmt(sym["slope_fd"][end]), " against ", fmt(sym["slope_time"][end]), ").")
+        side["symmetry"] = sym
+    end
     g = tangent_growth(ladders; t1 = t_last)
     println(io, "\nThe trapped electrons' u_x tangent (90th percentile) grows from t = $(round(Int, GROWTH_FROM)) to $(round(Int, t_last)) by a factor of ", fmt(g.lo), " to ", fmt(g.hi),
             " over every configuration and direction.")

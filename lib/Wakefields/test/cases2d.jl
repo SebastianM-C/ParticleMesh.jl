@@ -431,7 +431,7 @@ end
     @test trapped_capacity(16, 1) == BCASE.capacity && trapped_capacity(64, 4) == 2_560_000
 end
 
-@testset "T-1370 the case's particle counts, particle shape and carrier phase as keywords, the defaults unchanged [A2, WP-104]" begin
+@testset "T-1370 the case's particle counts, particle shape, carrier phase and window start as keywords, the defaults unchanged [A2, WP-104]" begin
     x = TCASE.x0
     base = trapped_problem(x...; ppl = 8, t_end = 1.0)
     more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), ion_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
@@ -462,4 +462,8 @@ end
              envelope = SpectralEnvelope(; duration = 6.0, gdd = 0.5, tod = 0.0, samples = 256))
     @test_throws ArgumentError trapped_problem(x...; ppl = 8, t_end = 1.0, shape, phase = 0.5)
     @test trapped_problem(x...; ppl = 8, t_end = 1.0, shape = (; shape..., phase = 0.5)).lasers[1].phase == 0.5
+    # the window's start, which with the delay shifts the whole run in time
+    @test base.window.start == Wakefields.TRAPPED_CASE.window.start
+    later = trapped_problem(x...; ppl = 8, t_end = 1.0, window_start = Wakefields.TRAPPED_CASE.window.start + 1)
+    @test later.window.start == base.window.start + 1 && later.lasers[1].delay == base.lasers[1].delay && later.dt == base.dt
 end

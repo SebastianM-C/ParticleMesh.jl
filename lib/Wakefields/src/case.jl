@@ -247,7 +247,7 @@ const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration 
                        ppc = (:plasma, :particles_per_cell), dopant = (:dopant, :density), section = (:dopant, :section),
                        capacity = (:dopant, :capacity), law = (:dopant, :law), every = (:dopant, :every), ion_ppc = (:dopant, :particles_per_cell),
                        ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine), rows = (:grid, :rows), z_rows = (:grid, :z_rows),
-                       extend = (:grid, :extend_wavelengths), courant = (:time, :courant), t_end = (:time, :t_end))
+                       extend = (:grid, :extend_wavelengths), courant = (:time, :courant), t_end = (:time, :t_end), window_start = (:window, :start))
 
 # The laser's a₀ and its energy are alternatives: setting one drops the other.
 const CASE_ALTERNATIVES = (a0 = :energy, energy = :a0)

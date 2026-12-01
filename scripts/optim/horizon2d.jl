@@ -12,10 +12,13 @@
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> [configs=q2,l2,q4,l4] [ppl=16] [ny=1]
 #         [powers=6,9,12,15,18,21,24] [dirs=delay,density] [t_end=300] [every=10] [float=64] [backend=cuda] [only=dual]
 #       dirs: of DIRECTIONS (delay, density, phase, envelope, duration, waist, focus);
-#       configs: q2, q4 (quadratic shape; 2×2 plasma and 1×1 dopant particles per cell, or 4×4 and 2×2), l2, l4 (linear shape);
+#       configs: q2, q4 (quadratic shape; 2×2 plasma and 1×1 dopant particles per cell, or 4×4 and 2×2), l2, l4 (linear shape),
+#         q2d (2×2 and 2×2), q4p (4×4 and 1×1);
 #       powers: the central differences' relative steps 2^-k; only=dual runs the dual jobs alone
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> kind=remedy [K=16] [configs=q2] [every=50] ...
 #       the two remedies at the base point (`remedy_jobs`)
+#   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> kind=symmetry [configs=q2] [M=3] [from=250] ...
+#       plain runs shifted in time by M steps (`symmetry_jobs`), J read at every step from `from`
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl report <out dir> <batch dir>
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl summary <out dir> <batch dir>...
 #       the WP-104 report's figures and table over the ladder batches and the remedy batch (`main_summary`)
@@ -24,7 +27,7 @@
 
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 include(joinpath(@__DIR__, "trapped2d_case.jl"))
-using Wakefields: start_of, budget, TCASE, trapped_problem, trapped_parts, trapped_capacity
+using Wakefields: start_of, budget, TCASE, trapped_problem, trapped_parts, trapped_capacity, TRAPPED_CASE
 using ParticleMeshElectromagnetic: ionization_electrons, ionization_lost
 using ParticleMeshElectromagnetic.ParticleMeshCore: Linear, Quadratic
 using SpecialFunctions: erfinv
@@ -32,10 +35,12 @@ using SpecialFunctions: erfinv
 """
 The batch's configurations: the particles per cell of the plasma and of the dopant (whose born
 electrons make J at the base point), and the particles' shape (`nothing`: the module's
-`Quadratic`). The `4` configurations have four times the particles of both species.
+`Quadratic`). The `4` configurations have four times the particles of both species; `q2d` four
+times the dopant's alone and `q4p` four times the plasma's alone.
 """
 const CONFIGS = Dict("q2" => (ppc = (2, 2), ion_ppc = (1, 1), shape = nothing), "q4" => (ppc = (4, 4), ion_ppc = (2, 2), shape = nothing),
-                     "l2" => (ppc = (2, 2), ion_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), ion_ppc = (2, 2), shape = Linear))
+                     "l2" => (ppc = (2, 2), ion_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), ion_ppc = (2, 2), shape = Linear),
+                     "q2d" => (ppc = (2, 2), ion_ppc = (2, 2), shape = nothing), "q4p" => (ppc = (4, 4), ion_ppc = (1, 1), shape = nothing))
 """
 The parameters a job sets: the case's five (`TCASE.names`) and the carrier-envelope `phase` of
 the laser (0 in the case), at the base point `X0`.
@@ -159,7 +164,9 @@ end
 
 One run of the case from its start to `t_end`, reading J (its two parts, and with duals their
 partials along the job's directions) and, with duals, the tangents' statistics every `every`
-c/ω₀ from t = 100.
+c/ω₀ from t = 100, or at every step from `every_step_from` when the job names it. A job may
+shift the delay and the window's start by whole steps (`delay_shift`, `window_shift`) and its
+reads by `read_shift` steps (`symmetry_jobs`).
 """
 function run_series(job)
     F = job["float"] == 32 ? Float32 : Float64
@@ -172,11 +179,19 @@ function run_series(job)
     phase, args = args[6], args[1:5]
     ppl, ny = Int(job["ppl"]), Int(job["ny"])
     capacity = trapped_capacity(ppl, ny) * prod(cfg.ion_ppc)
-    prob = trapped_problem(args...; energy, phase, ppl, ny, float = F, ppc = cfg.ppc, ion_ppc = cfg.ion_ppc, capacity, t_end = Float64(job["t_end"]))
+    build(delay, window_start) = trapped_problem(args[1:3]..., delay, args[5]; energy, phase, ppl, ny, float = F, ppc = cfg.ppc, ion_ppc = cfg.ion_ppc,
+                                                capacity, t_end = Float64(job["t_end"]), window_start)
+    prob = build(args[4], TRAPPED_CASE.window.start)
+    Md, Mw = Int(get(job, "delay_shift", 0)), Int(get(job, "window_shift", 0))
+    if Md != 0 || Mw != 0
+        Δ = Float64(ForwardDiff.value(prob.dt))
+        prob = build(args[4] + F(Md * Δ), TRAPPED_CASE.window.start + Mw * Δ)
+    end
     st, p, _ = start_of(prob; ppl, ny, backend, particle_shape = cfg.shape)
     dt = Float64(ForwardDiff.value(st.dt))
     reads = collect(100.0:Float64(job["every"]):Float64(job["t_end"]))
-    steps = unique(clamp.(round.(Int, reads ./ dt), 1, prob.nsteps))
+    steps = haskey(job, "every_step_from") ? collect(round(Int, job["every_step_from"] / dt):prob.nsteps) : round.(Int, reads ./ dt)
+    steps = unique(clamp.(steps .+ Int(get(job, "read_shift", 0)), 1, prob.nsteps))
     rows = Dict{String,Any}[]
     done = 0
     t = @elapsed for k in steps
@@ -249,6 +264,23 @@ function remedy_jobs(; K, config, ppl, ny, t_end, every, float, backend)
     return jobs
 end
 
+"""
+    symmetry_jobs(; config, M, from, t_end, ppl, ny, every, float, backend) -> Vector{Dict}
+
+Plain runs at the base point that test what sees the delay, each reading J at every step from
+`from` to `t_end` + 2: `sym-base`; `sym-both`, the whole run M steps later (the delay and the
+window's start each moved by M·dt and the reads by M steps); `sym-window-p` and `-m`, the window's
+start alone moved by ±M·dt; `sym-delay-p` and `-m`, the delay alone moved by ±M·dt. Nothing in the
+case moves before the pulse arrives, so `sym-both` is the base run shifted in time.
+"""
+function symmetry_jobs(; config, M, from, t_end, ppl, ny, every, float, backend)
+    common = Dict{String,Any}("ppl" => ppl, "ny" => ny, "t_end" => t_end + 2, "every" => every, "float" => float, "backend" => backend,
+                              "a0E" => 1.9, "config" => config, "x" => X0, "dirs" => String[], "every_step_from" => from, "group" => "symmetry", "M" => M)
+    shifts = ("sym-base" => (0, 0, 0), "sym-both" => (M, M, M), "sym-window-p" => (0, M, 0), "sym-window-m" => (0, -M, 0),
+              "sym-delay-p" => (M, 0, 0), "sym-delay-m" => (-M, 0, 0))
+    return [merge(common, Dict{String,Any}("id" => id, "delay_shift" => d, "window_shift" => w, "read_shift" => r)) for (id, (d, w, r)) in shifts]
+end
+
 function opt(args, key, default)
     for a in args
         startswith(a, key * "=") && return split(a, "=", limit = 2)[2]
@@ -266,6 +298,9 @@ function main_batch(dir, args)
     kind = opt(args, "kind", "ladder")
     jobs = kind == "remedy" ?
            remedy_jobs(; K = parse(Int, opt(args, "K", "16")), config = first(configs), ppl, ny, t_end, every, float, backend) :
+           kind == "symmetry" ?
+           symmetry_jobs(; config = first(configs), M = parse(Int, opt(args, "M", "3")), from = parse(Float64, opt(args, "from", "250")), t_end,
+                         ppl, ny, every, float, backend) :
            batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = opt(args, "only", ""))
     params = Dict{String,Any}("kind" => kind, "configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
                               "every" => every, "float" => float, "backend" => backend, "jobs" => length(jobs), "point" => "TCASE.x0, a0E 1.9")

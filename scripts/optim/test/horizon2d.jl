@@ -30,8 +30,15 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     # each direction's scale is its own parameter at X0, and the delay's for the delay's two parts
     @test [DIRECTIONS[d].s for d in ("duration", "waist", "focus", "delay", "density", "phase", "envelope")] == X0[[1, 2, 3, 4, 5, 4, 4]]
     # two particle counts (the dopant's a quarter of the electrons'), each with the quadratic (`nothing`) and the linear shape
-    @test [(CONFIGS[c].ppc, CONFIGS[c].ion_ppc, CONFIGS[c].shape) for c in ("q2", "q4", "l2", "l4")] ==
-          [((2, 2), (1, 1), nothing), ((4, 4), (2, 2), nothing), ((2, 2), (1, 1), Linear), ((4, 4), (2, 2), Linear)]
+    @test [(CONFIGS[c].ppc, CONFIGS[c].ion_ppc, CONFIGS[c].shape) for c in ("q2", "q4", "l2", "l4", "q2d", "q4p")] ==
+          [((2, 2), (1, 1), nothing), ((4, 4), (2, 2), nothing), ((2, 2), (1, 1), Linear), ((4, 4), (2, 2), Linear),
+           ((2, 2), (2, 2), nothing), ((4, 4), (1, 1), nothing)]
+    # the time shifts: the whole run, the window's start alone and the delay alone, by M steps
+    sj = symmetry_jobs(; config = "q2", M = 3, from = 250.0, t_end = 300.0, ppl = 16, ny = 1, every = 10.0, float = 64, backend = "cpu")
+    @test Dict(j["id"] => (j["delay_shift"], j["window_shift"], j["read_shift"]) for j in sj) ==
+          Dict("sym-base" => (0, 0, 0), "sym-both" => (3, 3, 3), "sym-window-p" => (0, 3, 0), "sym-window-m" => (0, -3, 0),
+               "sym-delay-p" => (3, 0, 0), "sym-delay-m" => (-3, 0, 0))
+    @test all(j -> j["x"] == X0 && isempty(j["dirs"]) && j["every_step_from"] == 250 && j["t_end"] == 302, sj)
     @test seeded(X0, String[], Float32) == Float32.(X0) && eltype(seeded(X0, dirs, Float32)) <: ForwardDiff.Dual{Nothing,Float32}
 
     # The ladder: one dual run per configuration and a pair per direction and step, at X0 ± θ·2^-k·v.
@@ -84,6 +91,15 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     @test delay_dual_rms(ladders) == ["q2" => sqrt((4 + 9) / 2)]           # from t = 235: the reads at 250 and 300
     @test tangent_growth(ladders) == (lo = 3.0, hi = 3.0)
     @test mean_se([1.0, 2.0, 3.0, 4.0]) == (2.5, sqrt(5 / 3 / 4))
+    @test delay_dual_rms(ladders; t1 = 270) == ["q2" => 2.0]           # the read at 250 alone
+    # J grows by 0.5 per 50 from t = 200 to 300, so −θ·dJ/dt is −0.54 at t = 250 and 300; the
+    # differences at 2^-6 sit 0.04 above it at t = 250 and 0.1 below it at t = 300
+    ladders["q2"]["J"] = [0, 0, 1, 1.5, 2.0]
+    ladders["q2"]["delay"]["fd"]["6"] = [0, 0, -0.54, -0.50, -0.64]
+    g220 = only(delay_time_gap(ladders; t0 = 220))
+    @test g220[1] == "q2" && g220[2] ≈ 0.1
+    @test only(delay_time_gap(ladders))[2] ≈ 0.1                           # GAP_FROM = 220
+    @test only(delay_time_gap(ladders; t0 = 200))[2] ≈ 0.27                # at t = 200, −θ·1.5/100 = −0.81
 
     # The remedies: K = 4 carrier phases over a full cycle with J(φ + π) = J(φ), so only two are
     # distinct, and a cloud of 3 delays on which J is linear in the delay.
@@ -121,6 +137,24 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     rm(joinpath(dir, "pavg-dual-3.json")); rm(joinpath(dir, "pavg-dual-4.json"))
     @test remedy_analysis(dir)["half_cycle_repeat"] === nothing
     rm(dir; recursive = true)
+
+    # A symmetry batch whose runs obey the time shift exactly, J(t) = exp(t/100) on steps of 0.5,
+    # but for the window shifts, which move J by 1e-9 of its largest value.
+    sd = mktempdir()
+    f(k) = exp(k * 0.5 / 100)
+    put_sym(id, ks, J) = open(io -> JSON.print(io, Dict("M" => 2, "dt" => 0.5, "rows" => [Dict("step" => k, "t" => k * 0.5, "J" => J(k)) for k in ks])),
+                              joinpath(sd, id * ".json"), "w")
+    put_sym("sym-base", 500:600, f)
+    put_sym("sym-both", 502:602, k -> f(k - 2))
+    put_sym("sym-window-p", 500:600, k -> f(k) + 1e-9 * f(600))
+    put_sym("sym-window-m", 500:600, k -> f(k) - 1e-9 * f(600))
+    put_sym("sym-delay-p", 500:600, k -> f(k - 2))
+    put_sym("sym-delay-m", 500:600, k -> f(k + 2))
+    sy = symmetry_analysis(sd)
+    @test sy["both_max"] == 0 && sy["delay_max"] == 0 && isapprox(sy["window_max"], 1e-9; rtol = 1e-5) && sy["shift"] == 1.0 && sy["from"] == 250
+    @test sy["t"] == (502:598) .* 0.5 && sy["slope_max"] < 1e-12
+    @test sy["slope_time"][1] ≈ -X0[4] * (f(504) - f(500)) / 2 && sy["slope_fd"] ≈ sy["slope_time"]
+    rm(sd; recursive = true)
 
     # WP-087's optimum: per knob the dual in units of the knob's scale against each step's central difference.
     run = mktempdir()
