@@ -1,0 +1,55 @@
+## step 0 (julia): exit 0 after 714s
+best-f64-grad: J = 0.22629715319237484 in 226.2 s
+best-fd-focus-p: J = 0.22752187788478623 in 54.8 s
+best-fd-focus-m: J = 0.2239137924358973 in 45.2 s
+best-fd-aberration3-p: J = 0.22620635350989493 in 45.1 s
+best-fd-aberration3-m: J = 0.22628382666960886 in 45.3 s
+best-fd-aberration4-p: J = 0.2260750864937348 in 45.2 s
+best-fd-aberration4-m: J = 0.22603032897010222 in 45.0 s
+best-fd-gdd-p: J = 0.2260291296815291 in 45.3 s
+best-fd-gdd-m: J = 0.22635663395781358 in 45.2 s
+best-fd-tod-p: J = 0.22604655431598655 in 45.1 s
+best-fd-tod-m: J = 0.2265153561867663 in 45.4 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p5
+
+## step 1 (julia): exit 0 after 705s
+best-f64-grad: J = 0.22629715319237484 in 224.7 s
+best-fd-focus-p: J = 0.226698159840606 in 55.7 s
+best-fd-focus-m: J = 0.22593176775754728 in 45.8 s
+best-fd-aberration3-p: J = 0.22629294132604363 in 45.3 s
+best-fd-aberration3-m: J = 0.22636549290779379 in 45.5 s
+best-fd-aberration4-p: J = 0.2262797439916314 in 45.3 s
+best-fd-aberration4-m: J = 0.2262549056411473 in 45.3 s
+best-fd-gdd-p: J = 0.22628140056819593 in 45.2 s
+best-fd-gdd-m: J = 0.2263628402437793 in 45.2 s
+best-fd-tod-p: J = 0.2262444536487083 in 45.3 s
+best-fd-tod-m: J = 0.22634940345398186 in 46.2 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p7
+
+## step 2 (julia): exit 0 after 704s
+best-f64-grad: J = 0.22629715319237484 in 224.1 s
+best-fd-focus-p: J = 0.22636770246625565 in 54.8 s
+best-fd-focus-m: J = 0.2262297572223971 in 45.5 s
+best-fd-aberration3-p: J = 0.2262813641290305 in 45.5 s
+best-fd-aberration3-m: J = 0.22628725729329202 in 45.4 s
+best-fd-aberration4-p: J = 0.22628580564271025 in 45.4 s
+best-fd-aberration4-m: J = 0.22629124565294156 in 45.5 s
+best-fd-gdd-p: J = 0.22628699913738806 in 45.5 s
+best-fd-gdd-m: J = 0.22628856238272377 in 45.7 s
+best-fd-tod-p: J = 0.2262867850313976 in 45.4 s
+best-fd-tod-m: J = 0.22628636807174157 in 45.7 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p10
+
+## step 3 (julia): exit 0 after 700s
+best-f64-grad: J = 0.22629715319237484 in 223.0 s
+best-fd-focus-p: J = 0.22629378282079787 in 54.7 s
+best-fd-focus-m: J = 0.22628192315385495 in 45.3 s
+best-fd-aberration3-p: J = 0.22629016993726883 in 45.2 s
+best-fd-aberration3-m: J = 0.22629695719665247 in 45.2 s
+best-fd-aberration4-p: J = 0.2262967068311832 in 44.9 s
+best-fd-aberration4-m: J = 0.2262970937806772 in 45.3 s
+best-fd-gdd-p: J = 0.22628340146851542 in 44.9 s
+best-fd-gdd-m: J = 0.22629094891796162 in 45.3 s
+best-fd-tod-p: J = 0.22629458270570516 in 45.0 s
+best-fd-tod-m: J = 0.22629757061735972 in 45.5 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check
