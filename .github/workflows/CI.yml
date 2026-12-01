@@ -78,7 +78,7 @@ jobs:
             scripts=true
           fi
           # The long tests and the 3D pulse driver they test; the weekly run covers every other change.
-          if grep -qE '^scripts/optim/(pulse3d_[a-z_]+|trapped3d_case|test/pulse3d)\.jl$|^lib/Wakefields/src/cases3d\.jl$' <<< "$files"; then
+          if grep -qE '^scripts/optim/(pulse3d_[a-z_]+|trapped3d_case|test/pulse3d)\.jl$|^lib/Wakefields/src/(cases3d|pulses)\.jl$|^lib/Wakefields/cases/(trapped|pulse)-3d\.toml$' <<< "$files"; then
             long=true
           fi
           if grep -qE '(^|/)(Project|Manifest(-v[0-9.]+)?)\.toml$|^\.github/workflows/CI\.yml$' <<< "$files"; then

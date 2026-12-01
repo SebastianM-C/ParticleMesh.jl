@@ -1,0 +1,192 @@
+branch = "runs/counters-5090-v2"
+commit = "fdedf983f4815c87dd1ac072f3ed07eb33594fee"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/detail.log"
+bytes = 665
+sha256 = "0b02f5643ea4d03621a490e8253db19f938639a91653f8241f57e9d273a481b0"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/kernels.json"
+bytes = 2401157
+sha256 = "203bad5f666917b26aaabfc570c5fbb4d2398b6b32300995d4e713c5bcfeed7d"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/memory.json"
+bytes = 544380
+sha256 = "dcbaa9c60cdf1cc93dcc32abe7513a2066dd8175b9de99efec7ed6a524071a11"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/time.log"
+bytes = 665
+sha256 = "f3c8c9b99f78b2fa9882adc4c9fde8ea4373a3515114e3d451a4a5592baaaa03"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/traffic.log"
+bytes = 665
+sha256 = "cf397c67260431d32534377e9ffaac466e7f03e6156496d486ccf22e597bf546"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/workload-analyse.toml"
+bytes = 271
+sha256 = "2aa2d3687bf1c982f091106e17da8a687f1dcfbd3380fad0b152a9b721695f35"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/workload-detail.toml"
+bytes = 262
+sha256 = "7068176bd572bbdfbf01685a8a6f4fa589a4224033ab83ff13c64770d8f252db"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/workload-time.toml"
+bytes = 254
+sha256 = "1536a56362c1ec222543519b92d7ca7a54f58d3094ab4f1cee9d2c97ed18acb3"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-dual4/workload-traffic.toml"
+bytes = 255
+sha256 = "84380a4e5c15e44c6177b81bf0a22da9f3a8055feaddc18c9c68d545067930c8"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/detail.log"
+bytes = 663
+sha256 = "5b8a93235f103030e8a8c0655b7a50c3d0ebcccd422894d04049e1f9ead9fe3e"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/kernels.json"
+bytes = 2319471
+sha256 = "4e1bd4cac7e9d2d502162df4caa55715e8f2fe9140341cf6e8cf4a5613418bfd"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/memory.json"
+bytes = 379142
+sha256 = "d0d8c693facc2872c803f316a0be0a662b67e4698d4a17b6550626866fcc7291"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/time.log"
+bytes = 663
+sha256 = "88cc3956f407e1d44bf569edcdf58fef7847d61fb190761a11b23186e158a062"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/traffic.log"
+bytes = 662
+sha256 = "af6e04a350014e1206ee38deb9ff0dfcf4f61e438b27e7f67fc9023acd2b1771"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/workload-analyse.toml"
+bytes = 278
+sha256 = "780cbaca5774c5852e84e6208495424b9977625152fbc3a410a4cc8c8815c8b7"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/workload-detail.toml"
+bytes = 252
+sha256 = "2ad8a0a4d53d03273bea4816ba779236e355174d923995bbd7e2dc00f7be159a"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/workload-time.toml"
+bytes = 253
+sha256 = "0c233f0d52b3e6d69e81547286c5df673b12b4b970915e68d00588170fde6e94"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/2d-f32/workload-traffic.toml"
+bytes = 253
+sha256 = "4f962893ab7e121d1ea99ed045fc2806b7b58ad3766600be0c1eed488f4f0df6"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/detail.log"
+bytes = 663
+sha256 = "13d458fdff1be0acc50b29f1505551bbdbd3ec46e71a6f29f14cbe1a47b989bd"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/kernels.json"
+bytes = 2738818
+sha256 = "76d18c5d1121c9b9b3f03ccf2c440e2d92f5e3fd46a030b657ed4862637e0cde"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/memory.json"
+bytes = 1796213
+sha256 = "0020dfcb638aac3ceab86c25697544215ec568b2f492c026532a74135a7b1b6a"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/time.log"
+bytes = 661
+sha256 = "609b6d5400f7950146fadd8a033d15a6ac85bbc019573ab919c7cce58eb21635"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/traffic.log"
+bytes = 663
+sha256 = "45738687ffe9cbf6835cba25b674ca4afdd8a235b08ae558ced625d0d5e93578"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/workload-analyse.toml"
+bytes = 285
+sha256 = "203b3eb8201d6d57fbd0a6d95196c0448d3d0d1451a9d644cd181a9ca18bc718"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/workload-detail.toml"
+bytes = 269
+sha256 = "c51b6ba61d5bb23558f20ce548d4076cf4ef04671d75079068f1cb0d80e39625"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/workload-time.toml"
+bytes = 269
+sha256 = "689b7e41718285dce2d2825d5f1b96fe2270b15b5ef8764d3419d2a9bfe1b809"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-dual4/workload-traffic.toml"
+bytes = 269
+sha256 = "553b801465919404791600db8b06c5b7208adbad1c92b65a6f9fb1811bd4a39a"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/detail.log"
+bytes = 660
+sha256 = "a405d5572919189058b76dc20d547faf9c54f1bd277d8cf80fa7a1c0a06087d3"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/kernels.json"
+bytes = 2640980
+sha256 = "4751e7e00b105c5362aa23dabab1b0ad6d738a4c63a401f9f9804b40a60f100c"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/memory.json"
+bytes = 559919
+sha256 = "e7b6c6e1125238c050f226f9d2dccfbb6adfbc64bfd30cd476f38799e7856891"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/time.log"
+bytes = 660
+sha256 = "08a3bc41bd0ceebe451a082fad2a8cfa49025f34cc07c0cb8090a65e6ff3122d"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/traffic.log"
+bytes = 660
+sha256 = "4bdfb5f92132c3163cc26f1f7e65123c193702b005cd8866b9221e49a10ba6f5"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/workload-analyse.toml"
+bytes = 294
+sha256 = "39efbbc3d1913bc36ad8c1d6cd83b6b5ddbd0ebfdfd85a2ded48e023ab57732c"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/workload-detail.toml"
+bytes = 277
+sha256 = "56297d00b4d4dfd63a700738f427dd9ba30dc3eab4d7dcdb5bdd0f3d3d99e901"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/workload-time.toml"
+bytes = 277
+sha256 = "a1ba1ae1aa38b0a0b7b345112726f75e53bee0099a17ea866d55c09f479bdb47"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/3d-f32/workload-traffic.toml"
+bytes = 277
+sha256 = "04d259d2891b1d77067bb83e7bf10d3f71b78f8eed371e064e4fa9b297da1aba"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/known/known.toml"
+bytes = 67
+sha256 = "03c411a72ab2699ed0987a5af3198f11f88779689924a07afea4cbb35fb8aafc"
+
+[[files]]
+path = "scripts/runs/counters-5090-v2/manifest.toml"
+bytes = 9422
+sha256 = "421aed466836fe1555c311dae359ce09fcbf82bd81fe2067ffbf16d2bcfd35a8"

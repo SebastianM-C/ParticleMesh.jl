@@ -12,13 +12,21 @@
 #           optimization's gradient runs).
 # keys      at = the window's first step as a fraction of the run's steps (default 0.6), steps =
 #           steps in the window (2), tsteps = timed steps before it (20), ppl, ny (2D), nt (3D),
-#           point = born (WP-068's born-only optimum, default) or base (TCASE.x0).
+#           point = born (WP-068's born-only optimum, default) or base (TCASE.x0); mode = profile
+#           (default: the window for ncu) or analyse (no window: the window's steps run inside
+#           GPUDiagnostics' `compiled_kernels` with launch records, and `memory_view.jl` writes
+#           `memory.json` next to <out.toml> from them and from the cell's `traffic` collection)
+#           or timeline (no window and no profiler: at `points` windows spread over the run, default
+#           10, at the middles of its tenths, `tsteps` steps (default 5) are timed and the next `steps`
+#           (default 3) run inside GPUDiagnostics' `kernel_times`; `timeline.json` next to <out.toml>
+#           gets each window's step, particles alive per species, step time and kernel times).
 #
 # The window starts after the timed steps. <out.toml> gets the case, the steps, the seconds per
 # step of the timed steps and the device's name.
 include(joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"))
 using CUDA
-using GPUDiagnostics: hw_counter_window
+using GPUDiagnostics: hw_counter_window, compiled_kernels, kernel_times
+include(joinpath(@__DIR__, "memory_view.jl"))
 using ForwardDiff: ForwardDiff
 using TOML
 
@@ -55,11 +63,56 @@ function case_start(case, eltype, keys)
     error("workload.jl: the case is 2d or 3d, got $case")
 end
 
+"Particles alive in each species, the ionization electrons last."
+alive_per_species(st) = [count(==(ALIVE), Array(s.status)) for s in (st.species..., ionization_electrons(st))]
+
+"""
+The timeline mode: from the start of the run, at `points` windows centred in equal parts of it,
+`tsteps` steps timed and then `steps` steps inside `kernel_times`; returns the windows' records.
+"""
+function timeline(st, p, prob, keys)
+    npts = parse(Int, get(keys, "points", "10"))
+    steps = parse(Int, get(keys, "steps", "3"))
+    tsteps = parse(Int, get(keys, "tsteps", "5"))
+    sync() = KernelAbstractions.synchronize(BE)
+    done = 0
+    pts = Dict{String,Any}[]
+    for j in 1:npts
+        k0 = max(done + 1, round(Int, (j - 0.5) / npts * prob.nsteps))
+        k0 + tsteps + steps - 1 <= prob.nsteps || break
+        k0 > done + 1 && run!(st, p, k0 - 1 - done; first = done + 1)
+        sync()
+        t = @elapsed (run!(st, p, tsteps; first = k0); sync())
+        kw = k0 + tsteps
+        kt = ON_CPU ? nothing : kernel_times(BE) do
+            run!(st, p, steps; first = kw)
+        end
+        ON_CPU && run!(st, p, steps; first = kw)
+        done = kw + steps - 1
+        d = Dict{String,Any}("first_step" => kw, "steps" => steps, "fraction" => kw / prob.nsteps, "seconds_per_step" => t / tsteps,
+                             "alive" => alive_per_species(st))
+        kt === nothing || (d["kernel_times"] = times_per_step(kt, steps))
+        push!(pts, d)
+        println("workload.jl timeline: step ", kw, " of ", prob.nsteps, ": ", round(1e3 * t / tsteps; digits = 3), " ms per step, kernels busy ",
+                kt === nothing || kt.busy_s === missing ? "-" : round(1e3 * kt.busy_s / steps; digits = 3), " ms per step, alive ", d["alive"])
+    end
+    return pts
+end
+
 function main(args)
     length(args) >= 3 || error("usage: workload.jl <case> <eltype> <out.toml> [key=value ...]")
     case, eltype, out = args[1], args[2], args[3]
     keys = parse_keys(args[4:end])
     st, p, prob = case_start(case, eltype, keys)
+    if get(keys, "mode", "profile") == "timeline"
+        pts = timeline(st, p, prob, keys)
+        info = Dict{String,Any}("case" => case, "eltype" => eltype, "mode" => "timeline", "nsteps" => prob.nsteps, "points" => length(pts),
+                                "cells" => collect(st.grid.n), "gpu" => ON_CPU ? "none" : CUDA.name(CUDA.device()), "keys" => keys)
+        mkpath(dirname(abspath(out)))
+        open(io -> JSON.print(io, merge(info, Dict("windows" => pts)), 1), joinpath(dirname(abspath(out)), "timeline.json"), "w")
+        open(io -> TOML.print(io, info), out, "w")
+        return info
+    end
     at = parse(Float64, get(keys, "at", "0.6"))
     steps = parse(Int, get(keys, "steps", "2"))
     tsteps = parse(Int, get(keys, "tsteps", "20"))
@@ -72,8 +125,15 @@ function main(args)
         KernelAbstractions.synchronize(BE)
     end
     kw = k0 + tsteps
+    analyse = get(keys, "mode", "profile") == "analyse"
     if ON_CPU
         run!(st, p, steps; first = kw)
+    elseif analyse
+        cks = compiled_kernels(BE; launches = true) do
+            run!(st, p, steps; first = kw)
+        end
+        memory_view(cks, BE; dir = dirname(abspath(out)), meta = Dict{String,Any}("case" => case, "eltype" => eltype, "window_first_step" => kw,
+                                                                                  "window_steps" => steps, "seconds_per_step" => t / tsteps))
     else
         hw_counter_window(BE) do
             run!(st, p, steps; first = kw)

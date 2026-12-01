@@ -1,0 +1,3 @@
+dfma_per_launch = [131072.0, 131072.0]
+expected = 131072
+ok = true

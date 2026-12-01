@@ -98,11 +98,11 @@ end
 # spread, beats a recursive tuple loop nest, and is generic in N. Every loop below visits its box column-major, axis 1 fastest.
 
 "The tensor-product weight `w_1[k_1]·w_2[k_2]·…`, multiplied in axis order (`tensor_weights`' products)."
-@inline tensor_weight(fw::NTuple{N,Any}, k::NTuple{N,Int}) where {N} = prod(ntuple(d -> fw[d][2][k[d]], Val(N)))
+@inline tensor_weight(fw::NTuple{N,Any}, k::NTuple{N,Int}) where {N} = unrolled_prod(ntuple(d -> fw[d][2][k[d]], Val(N)))
 
 "As `pick` per axis: the tensor-product weight of node `j` for a particle in cell `c`, zero outside its stencil."
 @inline tensor_pick(fw::NTuple{N,Any}, j::NTuple{N,Int32}, c::NTuple{N,Int32}) where {N} =
-    prod(ntuple(d -> pick(fw[d][2], j[d] - c[d] - fw[d][1]), Val(N)))
+    unrolled_prod(ntuple(d -> pick(fw[d][2], j[d] - c[d] - fw[d][1]), Val(N)))
 
 @inline particle_offset(s, i, ::Val{N}) where {N} = @inbounds ntuple(d -> s.offset[d][i], Val(N))
 @inline particle_cell(s, i, ::Val{N}) where {N} = @inbounds ntuple(d -> s.cell[d][i], Val(N))
@@ -127,7 +127,7 @@ allocates device memory per work item and step (WP-050). The sum is the same bit
         idx = ntuple(d -> c[d] + fw[d][1] + g + Int32(k[d] - 1), Val(N))
         @inbounds tensor_weight(fw, k) * a[idx...]
     end
-    return foldl(+, terms; init = zero(T))
+    return unrolled_foldl(+, zero(T), terms)
 end
 
 """
@@ -141,7 +141,7 @@ staggered axes (WP-070).
 """
 @inline function gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape::NTuple{N,Shape}, stagger::NTuple{N,Stagger},
                            g::Int32) where {N,T}
-    fw = map((sh, s, x) -> shape_weights(sh, s, x), shape, stagger, δ)
+    fw = map((sh, s, x) -> (@inline; shape_weights(sh, s, x)), shape, stagger, δ)
     acc = zero(T)
     @inbounds for K in CartesianIndices(map(sh -> Base.OneTo(order(sh) + 1), shape))
         k = Tuple(K)
