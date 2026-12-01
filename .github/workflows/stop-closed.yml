@@ -1,0 +1,24 @@
+name: Stop CI of closed pull requests
+
+# A merged or closed pull request's CI run keeps its queued jobs, and they hold runners that open pull
+# requests wait for: the CI concurrency group cancels a run only when a newer run of the same pull
+# request joins it. This run joins CI's group when the pull request closes, which cancels CI's run;
+# main's push run tests what merged. The group name must stay the one CI.yml computes for a pull request.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  stop:
+    name: Stop CI of a closed pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "CI of pull request ${{ github.event.pull_request.number }} cancelled"

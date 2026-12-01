@@ -8,7 +8,7 @@ Premise (A0): a significant part of the implementation is done by autonomous age
 
 The owner's aims and decisions are files under `docs/goals/` (A0 to A10). Everything below them is derived by the factory: requirements and interfaces as prose in `docs/plan/`, work packages in `trace/wp/`, tests in the code. Git already holds the history, the diffs and content addresses; the trace layer adds only the links between those files and one check over them. The specification is `trace/README.md`.
 
-- **Links and checker**: `trace/README.md` (the two-sentence work packages, front matter and test tags, what happens when a goal changes, `scripts/trace/build.jl`).
+- **Links and checker**: `trace/README.md` (the two-sentence work packages, front matter and test tags, what happens when a goal changes, `lib/TraceCheck`).
 - **Runs and sessions.** A run hashes the inputs it reads that live outside git (F3). Agent sessions are measured by telemetry and hooks (section 3), not by records written by hand.
 
 ## 2. Compute topology for the agents
@@ -101,7 +101,7 @@ Premise: the human reviewer cannot read every line, and frequent approval reques
 - The owner's planning and review, outside the repository.
 - The dashboard: goal coverage, work-package status, the plot sets, review precision and defect statistics.
 - The Claude project's chat: directions are given in natural language and turned into threads, edits of the goals and answers.
-- PR comments for the rare line-level remark; tier-2 approvals from the phone as they come; a weekly hour for the goals.
+- PR comments for the rare line-level remark; approvals of the factory app's tier-2 PRs from the phone as they come; a weekly hour for the goals.
 
 **Trust calibration.** The dashboard tracks agent-review precision (findings confirmed versus refuted), defects found after merge by CI or the nightly loop, and reverted PRs, per tier. Tiers loosen on evidence (a package type moves from tier 1 to tier 0 after N clean merges) and tighten on a defect. Start strict.
 
