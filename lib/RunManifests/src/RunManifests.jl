@@ -95,14 +95,15 @@ The files that git tracks in the checkout at `root`, as absolute paths under its
 from it, deleted and renamed ones included; `nothing` when `git` cannot see a repository there.
 """
 function tracked_files(root)
+    # both from the top of the checkout, whose paths they then name: ls-files in a subdirectory
+    # would list only that directory's files, relative to it
     top, listed, status = try
-        (readchomp(pipeline(`git -C $root rev-parse --show-toplevel`; stderr = devnull)),
-         readchomp(pipeline(`git -C $root ls-files -z`; stderr = devnull)),
-         readchomp(pipeline(`git -C $root status --porcelain -z --untracked-files=no`; stderr = devnull)))
+        top = readchomp(pipeline(`git -C $root rev-parse --show-toplevel`; stderr = devnull))
+        (top, readchomp(pipeline(`git -C $top ls-files -z`; stderr = devnull)),
+         readchomp(pipeline(`git -C $top status --porcelain -z --untracked-files=no`; stderr = devnull)))
     catch
         return nothing
     end
-    # ls-files and status name paths relative to the top of the checkout
     tracked = Set(normpath(joinpath(top, f)) for f in split(listed, '\0'; keepempty = false))
     changed = Set{String}()
     entries = split(status, '\0'; keepempty = false)

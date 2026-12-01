@@ -104,6 +104,24 @@ git_in(dir, args...) = run(pipeline(`git -C $dir -c user.name=t -c user.email=t@
         write_manifest(d2; root = link, inputs = [joinpath(link, "case.toml"), joinpath(link, "src", "a.jl")])
         m2 = read_manifest(d2)
         @test collect(keys(m2["inputs"])) == ["src/a.jl"] && m2["changed"] == m["changed"]
+        # a subdirectory of the checkout as `root`: the same files are tracked, and an untracked file
+        # at the top that shares a tracked file's path under `root` is still hashed
+        write(joinpath(repo, "a.jl"), "untracked\n")
+        d4 = mktempdir()
+        write_manifest(d4; root = joinpath(repo, "src"), inputs = [joinpath(repo, "a.jl"), joinpath(repo, "case.toml"), joinpath(repo, "src", "c.jl")])
+        m4 = read_manifest(d4)
+        @test m4["inputs"] == Dict{String,Any}(joinpath(repo, "a.jl") => "sha256:" * file_hash(joinpath(repo, "a.jl")),
+                                               "c.jl" => "sha256:" * file_hash(joinpath(repo, "src", "c.jl")))
+        @test m4["changed"] == m["changed"]
+        rm(joinpath(repo, "a.jl"))
+        # changes that are all staged leave the tree dirty
+        git_in(repo, "add", "-A")
+        @test git_commit(repo).dirty === true
+        git_in(repo, "commit", "-q", "-m", "second")
+        @test git_commit(repo).dirty === false
+        write(joinpath(repo, "src", "a.jl"), "a = 11\n")
+        git_in(repo, "add", "src/a.jl")
+        @test git_commit(repo).dirty === true
         # without git (no `root`) every input is hashed, by the path given
         d3 = mktempdir()
         write_manifest(d3; inputs = [joinpath(repo, "case.toml")])
@@ -124,10 +142,12 @@ end
 
 @testset "T-1441 a script names its backend, and the manifest records that backend's hardware [A6, WP-111]" begin
     @test RunManifests.backend_named("cpu") isa CPU
-    # CUDA needs CUDACore loaded at the script's top level (its extension); this environment has no CUDACore
+    # CUDA needs CUDACore loaded at the script's top level (its extension), which this file does only after this testset
     @test Base.get_extension(RunManifests, :RunManifestsCUDACoreExt) === nothing
     @test_throws "using CUDACore" RunManifests.backend_named("cuda")
     @test_throws "the backends are cpu and cuda" RunManifests.backend_named("rocm")
+    @test_throws ArgumentError RunManifests.backend_named("cuda")
+    @test_throws ArgumentError RunManifests.backend_named("rocm")
     h = RunManifests.hardware(CPU())
     @test h == Dict{String,Any}("backend" => "KernelAbstractions CPU", "cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(),
                                 "julia" => string(VERSION))
@@ -136,6 +156,24 @@ end
         m = read_manifest(d)
         @test all(m[k] == h[k] for k in ("backend", "cpu", "julia"))
         @test m["threads"] == 99                             # `extra` has the last word
+    end
+end
+
+using CUDACore: CUDACore, CUDABackend
+@testset "T-1443 with CUDACore loaded, cuda is a functional GPU's backend and the manifest names that GPU [A6, WP-111]" begin
+    @test Base.get_extension(RunManifests, :RunManifestsCUDACoreExt) !== nothing
+    if CUDACore.functional()
+        be = RunManifests.backend_named("cuda")
+        @test be isa CUDABackend
+        h = RunManifests.hardware(be)
+        @test h["backend"] == "KernelAbstractions CUDA (CUDACore)" && h["gpu"] == CUDACore.name(CUDACore.device())
+        @test h["gpu_total_memory_bytes"] == CUDACore.totalmem(CUDACore.device()) && h["cudacore"] == string(pkgversion(CUDACore))
+        @test all(h[k] == v for (k, v) in RunManifests.host_hardware())
+    else
+        # a machine without a working GPU refuses cuda instead of running on the CPU
+        @test_throws "CUDA is not functional" RunManifests.backend_named("cuda")
+        @test_throws ArgumentError RunManifests.backend_named("cuda")
+        println("T-1443: CUDA is not functional here; the GPU's hardware entries are not checked")
     end
 end
 
