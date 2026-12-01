@@ -1,0 +1,10 @@
+┌ Warning: CUDA runtime library `libnvperf_target.so` was loaded from a system path, `/opt/nvidia/nsight-compute/2026.3.1/target/linux-desktop-glibc_2_11_3-x64/./libnvperf_target.so`.
+│ This may cause errors.
+│ 
+│ If you're running under a profiler, this situation is expected. Otherwise,
+│ ensure that your library path environment variable (e.g., `PATH` on Windows
+│ or `LD_LIBRARY_PATH` on Linux) does not include CUDA library paths.
+│ 
+│ In any other case, please file an issue.
+└ @ CUDACore ~/.julia/packages/CUDACore/gfTex/src/initialization.jl:208
+workload.jl: 2d dual4: 5.418 ms per step at step 1079 of 1799; window at steps 1099 to 1100
