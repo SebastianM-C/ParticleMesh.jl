@@ -1,0 +1,84 @@
+# The trapped-beam case of WP-065 in 3D (WP-084): `trapped-2d.toml`'s case on a 3D box, with the
+# first bucket's trapped electrons as the objective. The longitudinal geometry is the 2D case's (the
+# window of 14 λ₀, the vacuum, the ramp, the dopant's section, the pulse's place, focus and timing,
+# t = 300), and the transverse box is its y box along both y and z (128 cells of π/4 with 12 PML
+# cells at each open face); the beam is round and polarized along y, and the dopant fills a square
+# tube of the 2D case's 36 rows about the axis. Its five parameters and its box are the 2D case's.
+#
+# Every value not named in a comment here is trapped-2d.toml's (a test checks that). Units of A1.
+# `trapped3d_problem` builds this case with the five parameters as arguments, in Float32 by
+# default, the element type of its GPU runs.
+
+schema = "wakefields-1"
+name = "trapped3d"
+description = "3D LWFA at fixed laser energy (WP-084): trapped2d's case on a 3D box of 128 × 128 rows of π/4, a round pulse with a0 from the energy of a0 = 1.9 at tau = 6, w0 = 10, the dopant at 1 % of the density in a square tube of 36 rows, and the trapped energy in the first bucket as the objective"
+dimensions = 3
+
+[grid]
+cells_per_wavelength = 16       # λ₀/16, the GPU runs' resolution (the grid study's)
+y_cells_per_wavelength = 8
+z_cells_per_wavelength = 8      # Δz as Δy
+length_wavelengths = 14
+rows = 128
+z_rows = 128
+y_refine = 1                    # refines y and z alike
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 300.0
+
+[laser]
+# The energy that the round pulse carries through the antenna plane, `laser_energy` of the base
+# pulse at a₀ = 1.9, π·√(π/2)·a₀²·w²·τ/4 at w = 10, τ = 6 (`pulse_energy3(1.9, 6.0, 10.0)`, to the
+# last bit), so the base point has the 2D case's a₀ and peak intensity.
+energy = 2132.1034464021723
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0
+ramp = 40.0
+particles_per_cell = [2, 1, 1]  # 2 × 1 × 1, the grid study's GPU default
+
+[dopant]
+# ADK with FBPIC's conventions, as WP-084's runs and the 3D pulse-shape study (WP-087) had; the 2D
+# case moved to Tong and Lin's law in WP-101.
+law = "adk"
+element = "N"
+levels = [6, 7]
+fraction = 0.01
+section = {start = 108.0, stop = 132.0, ramp = 4.0}
+half_rows = 18                  # along y and along z
+cutoff = 24.0
+particles_per_cell = [1, 1, 1]
+capacity = 2_032_128            # at λ₀/16; `trapped3d_capacity` gives the slots at another resolution
+every = 1
+
+[objective]
+fade = [12.0, 24.0]
+u_fast = 5.0
+rise = [3.0, 5.0]
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
+
+[optimization]
+parameters = ["duration", "waist", "focus", "delay", "density"]
+scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+free = ["duration", "waist", "focus", "density"]
+lo = [4.0, 6.0, 64.0, 0.05]
+hi = [9.0, 14.0, 110.0, 0.10]
+budgets = [1.9, 2.175, 2.4]
