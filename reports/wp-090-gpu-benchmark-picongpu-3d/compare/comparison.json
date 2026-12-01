@@ -1,0 +1,2492 @@
+{
+  "excluded": [
+    {
+      "first_nonfinite_step": 1704,
+      "run": "bench3d-5090/picongpu-lwfa-plasma"
+    },
+    {
+      "first_nonfinite_step": 1704,
+      "run": "bench3d-5090/picongpu-lwfa-plasma-nodopant"
+    }
+  ],
+  "groups": {
+    "lwfa/plasma-nodopant/Float32": {
+      "entry": "plasma-nodopant",
+      "float": "Float32",
+      "kind": "lwfa",
+      "rows": {
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "capacity": 9175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831527,
+            "energy_end": {
+              "K": 110.98651488128402,
+              "WB": 794.8676184571424,
+              "WE": 909.8064478885134
+            },
+            "plasma_weight": 63617.865715051674
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290880
+            ],
+            [
+              510,
+              7290880
+            ],
+            [
+              595,
+              7290880
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311392
+            ],
+            [
+              935,
+              7310202
+            ],
+            [
+              1020,
+              7284543
+            ],
+            [
+              1105,
+              7289384
+            ],
+            [
+              1190,
+              7291732
+            ],
+            [
+              1275,
+              7293056
+            ],
+            [
+              1360,
+              7293446
+            ],
+            [
+              1445,
+              7294208
+            ],
+            [
+              1530,
+              7294330
+            ],
+            [
+              1615,
+              7294692
+            ],
+            [
+              1700,
+              7295118
+            ],
+            [
+              1704,
+              7295196
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma-nodopant",
+          "first_step_seconds": 1.472148127,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.3799130916595459,
+          "loop_after_first_seconds": 23.920417436,
+          "loop_seconds": 25.392565563,
+          "mode": "fast",
+          "run": "pm-lwfa-plasma-nodopant-fast",
+          "scripts_load_seconds": 12.34480094909668,
+          "setup_seconds": 13.12074899673462,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.296202798722045e6,
+            "ns_per_cell_step": 1.3651474330698397,
+            "ns_per_particle_step": 1.3733480441642272,
+            "seconds_per_step": 0.01002022584345048,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "capacity": 9175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.498315,
+            "energy_end": {
+              "K": 110.98651676225812,
+              "WB": 794.8676322911233,
+              "WE": 909.8064609271663
+            },
+            "plasma_weight": 63617.865715051674
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290806
+            ],
+            [
+              510,
+              7290502
+            ],
+            [
+              595,
+              7290312
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311392
+            ],
+            [
+              935,
+              7310202
+            ],
+            [
+              1020,
+              7284543
+            ],
+            [
+              1105,
+              7289384
+            ],
+            [
+              1190,
+              7291732
+            ],
+            [
+              1275,
+              7292884
+            ],
+            [
+              1360,
+              7293446
+            ],
+            [
+              1445,
+              7294208
+            ],
+            [
+              1530,
+              7294330
+            ],
+            [
+              1615,
+              7294692
+            ],
+            [
+              1700,
+              7295118
+            ],
+            [
+              1704,
+              7295196
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma-nodopant",
+          "first_step_seconds": 2.092710374,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.3818070888519287,
+          "loop_after_first_seconds": 43.367167221,
+          "loop_seconds": 45.459877595,
+          "mode": "reference",
+          "run": "pm-lwfa-plasma-nodopant-reference",
+          "scripts_load_seconds": 12.410923957824707,
+          "setup_seconds": 16.8190598487854,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.296187228966986e6,
+            "ns_per_cell_step": 3.5839424350935274,
+            "ns_per_particle_step": 3.6054793187467213,
+            "seconds_per_step": 0.026306252159744414,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        }
+      }
+    },
+    "lwfa/plasma-nodopant/Float64": {
+      "entry": "plasma-nodopant",
+      "float": "Float64",
+      "kind": "lwfa",
+      "picongpu_over_pm": {
+        "pm-fast": 2.2589759530374214,
+        "pm-reference": 0.7861684955073173
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            1104,
+            128,
+            128
+          ],
+          "check": {
+            "energy_end": {
+              "WB": 796.0701724576224,
+              "WE": 997.1352921585373
+            },
+            "fields_energy": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1704.0,
+                1793.2067275469042
+              ]
+            ],
+            "first_nonfinite_step": null
+          },
+          "code": "PIConGPU",
+          "compile_seconds": 71.992,
+          "computed_cells": 18087936,
+          "counts": [
+            [
+              0,
+              12664832
+            ],
+            [
+              85,
+              12664832
+            ],
+            [
+              170,
+              12664832
+            ],
+            [
+              255,
+              12664832
+            ],
+            [
+              340,
+              12664832
+            ],
+            [
+              425,
+              12664832
+            ],
+            [
+              510,
+              12664832
+            ],
+            [
+              595,
+              12664832
+            ],
+            [
+              680,
+              12664832
+            ],
+            [
+              765,
+              12664832
+            ],
+            [
+              850,
+              12664832
+            ],
+            [
+              935,
+              12664832
+            ],
+            [
+              1020,
+              12664832
+            ],
+            [
+              1105,
+              12664832
+            ],
+            [
+              1190,
+              12664832
+            ],
+            [
+              1275,
+              18079226
+            ],
+            [
+              1360,
+              18058100
+            ],
+            [
+              1445,
+              18032510
+            ],
+            [
+              1530,
+              18009672
+            ],
+            [
+              1615,
+              17999566
+            ],
+            [
+              1700,
+              17997558
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma-nodopant",
+          "float": "Float64",
+          "full_seconds": 78.998,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 3.185,
+          "kind": "lwfa",
+          "loop_seconds": 75.668,
+          "ranks": 2,
+          "run": "picongpu-lwfa-plasma-nodopant",
+          "steady": {
+            "from": 765,
+            "mean_particles": 1.5348584454545455e7,
+            "ns_per_cell_step": 2.606635887124119,
+            "ns_per_particle_step": 3.0718574238057044,
+            "seconds_per_step": 0.04714866310160428,
+            "to": 1700
+          },
+          "steps": 1704,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 79.717,
+          "window_cells": [
+            552,
+            128,
+            128
+          ]
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "capacity": 9175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831525316193087,
+            "energy_end": {
+              "K": 110.98649278523861,
+              "WB": 794.8674602602939,
+              "WE": 909.8062657535265
+            },
+            "plasma_weight": 63617.8684442085
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290880
+            ],
+            [
+              510,
+              7290880
+            ],
+            [
+              595,
+              7290880
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311390
+            ],
+            [
+              935,
+              7310202
+            ],
+            [
+              1020,
+              7284544
+            ],
+            [
+              1105,
+              7289384
+            ],
+            [
+              1190,
+              7291732
+            ],
+            [
+              1275,
+              7293056
+            ],
+            [
+              1360,
+              7293446
+            ],
+            [
+              1445,
+              7294208
+            ],
+            [
+              1530,
+              7294330
+            ],
+            [
+              1615,
+              7294692
+            ],
+            [
+              1700,
+              7295118
+            ],
+            [
+              1704,
+              7295196
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma-nodopant",
+          "first_step_seconds": 1.540599512,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.400432825088501,
+          "loop_after_first_seconds": 40.713612927,
+          "loop_seconds": 42.254212439,
+          "mode": "fast",
+          "run": "pm-lwfa-plasma-nodopant-fast",
+          "scripts_load_seconds": 12.57278323173523,
+          "setup_seconds": 13.903672933578491,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.296202708200213e6,
+            "ns_per_cell_step": 2.8435431419034787,
+            "ns_per_particle_step": 2.8606246961168367,
+            "seconds_per_step": 0.020871697654952077,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "capacity": 9175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.4983152531619303,
+            "energy_end": {
+              "K": 110.98649278523858,
+              "WB": 794.8674602602939,
+              "WE": 909.8062657535265
+            },
+            "plasma_weight": 63617.8684442085
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290806
+            ],
+            [
+              510,
+              7290502
+            ],
+            [
+              595,
+              7290312
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311390
+            ],
+            [
+              935,
+              7310202
+            ],
+            [
+              1020,
+              7284544
+            ],
+            [
+              1105,
+              7289384
+            ],
+            [
+              1190,
+              7291732
+            ],
+            [
+              1275,
+              7292884
+            ],
+            [
+              1360,
+              7293446
+            ],
+            [
+              1445,
+              7294208
+            ],
+            [
+              1530,
+              7294330
+            ],
+            [
+              1615,
+              7294692
+            ],
+            [
+              1700,
+              7295118
+            ],
+            [
+              1704,
+              7295196
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma-nodopant",
+          "first_step_seconds": 2.723764288,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.3977091312408447,
+          "loop_after_first_seconds": 99.91579424,
+          "loop_seconds": 102.639558528,
+          "mode": "reference",
+          "run": "pm-lwfa-plasma-nodopant-reference",
+          "scripts_load_seconds": 12.518326044082642,
+          "setup_seconds": 17.67889094352722,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.296187138445155e6,
+            "ns_per_cell_step": 8.17063468670203,
+            "ns_per_particle_step": 8.21973435202805,
+            "seconds_per_step": 0.059972720060702873,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        }
+      }
+    },
+    "lwfa/plasma/Float32": {
+      "entry": "plasma",
+      "float": "Float32",
+      "kind": "lwfa",
+      "rows": {
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "capacity": 25175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831387,
+            "born_weight": 0.002703574484149938,
+            "energy_end": {
+              "K": 110.98528720822284,
+              "WB": 794.8688478523484,
+              "WE": 909.8066121888314
+            },
+            "plasma_weight": 63617.856994536734
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7867600
+            ],
+            [
+              85,
+              7867600
+            ],
+            [
+              170,
+              7867600
+            ],
+            [
+              255,
+              7867600
+            ],
+            [
+              340,
+              7867600
+            ],
+            [
+              425,
+              7867600
+            ],
+            [
+              510,
+              7867600
+            ],
+            [
+              595,
+              7867600
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311392
+            ],
+            [
+              935,
+              7394068
+            ],
+            [
+              1020,
+              7673862
+            ],
+            [
+              1105,
+              7863658
+            ],
+            [
+              1190,
+              7866006
+            ],
+            [
+              1275,
+              8432902
+            ],
+            [
+              1360,
+              7745930
+            ],
+            [
+              1445,
+              7633568
+            ],
+            [
+              1530,
+              7519102
+            ],
+            [
+              1615,
+              7480340
+            ],
+            [
+              1700,
+              7446928
+            ],
+            [
+              1704,
+              7445546
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma",
+          "first_step_seconds": 3.664771528,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.38447999954223633,
+          "loop_after_first_seconds": 32.035364322,
+          "loop_seconds": 35.70013585,
+          "mode": "fast",
+          "run": "pm-lwfa-plasma-fast",
+          "scripts_load_seconds": 12.328274965286255,
+          "setup_seconds": 14.20354700088501,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.662531765708201e6,
+            "ns_per_cell_step": 2.366492375307534,
+            "ns_per_particle_step": 2.2668917132910438,
+            "seconds_per_step": 0.01737012976251331,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "capacity": 25175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831346,
+            "born_weight": 0.00270357363854464,
+            "energy_end": {
+              "K": 110.98527103538477,
+              "WB": 794.868857651088,
+              "WE": 909.8066081334622
+            },
+            "plasma_weight": 63617.856994536734
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290806
+            ],
+            [
+              510,
+              7290502
+            ],
+            [
+              595,
+              7290312
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311392
+            ],
+            [
+              935,
+              7394068
+            ],
+            [
+              1020,
+              7673861
+            ],
+            [
+              1105,
+              7863658
+            ],
+            [
+              1190,
+              7866006
+            ],
+            [
+              1275,
+              7855962
+            ],
+            [
+              1360,
+              7745930
+            ],
+            [
+              1445,
+              7633568
+            ],
+            [
+              1530,
+              7519102
+            ],
+            [
+              1615,
+              7480338
+            ],
+            [
+              1700,
+              7446928
+            ],
+            [
+              1704,
+              7445545
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma",
+          "first_step_seconds": 2.320576739,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.3751809597015381,
+          "loop_after_first_seconds": 80.975275264,
+          "loop_seconds": 83.29585200300001,
+          "mode": "reference",
+          "run": "pm-lwfa-plasma-reference",
+          "scripts_load_seconds": 12.391905069351196,
+          "setup_seconds": 17.858415842056274,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.610305826411076e6,
+            "ns_per_cell_step": 6.822348641239308,
+            "ns_per_particle_step": 6.580058473874547,
+            "seconds_per_step": 0.05007625734185304,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        }
+      }
+    },
+    "lwfa/plasma/Float64": {
+      "entry": "plasma",
+      "float": "Float64",
+      "kind": "lwfa",
+      "picongpu_over_pm": {
+        "pm-fast": 1.7629591667980302,
+        "pm-reference": 0.5027048165593526
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            1104,
+            128,
+            128
+          ],
+          "check": {
+            "energy_end": {
+              "WB": 796.0694828577501,
+              "WE": 997.1368887690792
+            },
+            "fields_energy": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1704.0,
+                1793.2065227940866
+              ]
+            ],
+            "first_nonfinite_step": null
+          },
+          "code": "PIConGPU",
+          "compile_seconds": 80.471,
+          "computed_cells": 18087936,
+          "counts": [
+            [
+              0,
+              12664832
+            ],
+            [
+              85,
+              12664832
+            ],
+            [
+              170,
+              12664832
+            ],
+            [
+              255,
+              12664832
+            ],
+            [
+              340,
+              12664832
+            ],
+            [
+              425,
+              12664832
+            ],
+            [
+              510,
+              12664832
+            ],
+            [
+              595,
+              12664832
+            ],
+            [
+              680,
+              12664832
+            ],
+            [
+              765,
+              12664832
+            ],
+            [
+              850,
+              12664832
+            ],
+            [
+              935,
+              12667013
+            ],
+            [
+              1020,
+              12671806
+            ],
+            [
+              1105,
+              12672242
+            ],
+            [
+              1190,
+              12672242
+            ],
+            [
+              1275,
+              18086636
+            ],
+            [
+              1360,
+              18065510
+            ],
+            [
+              1445,
+              18039896
+            ],
+            [
+              1530,
+              18016906
+            ],
+            [
+              1615,
+              18006105
+            ],
+            [
+              1700,
+              18003007
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma",
+          "float": "Float64",
+          "full_seconds": 92.444,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 3.25,
+          "kind": "lwfa",
+          "loop_seconds": 89.022,
+          "ranks": 2,
+          "run": "picongpu-lwfa-plasma",
+          "steady": {
+            "from": 765,
+            "mean_particles": 1.53542825e7,
+            "ns_per_cell_step": 3.0333096136799584,
+            "ns_per_particle_step": 3.573355522176162,
+            "seconds_per_step": 0.05486631016042781,
+            "to": 1700
+          },
+          "steps": 1704,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 93.15,
+          "window_cells": [
+            552,
+            128,
+            128
+          ]
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "capacity": 25175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831413593615814,
+            "born_weight": 0.0027034921786566715,
+            "energy_end": {
+              "K": 110.98519587290794,
+              "WB": 794.8686989500723,
+              "WE": 909.8064271900871
+            },
+            "plasma_weight": 63617.85100317786
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7867600
+            ],
+            [
+              85,
+              7867600
+            ],
+            [
+              170,
+              7867600
+            ],
+            [
+              255,
+              7867600
+            ],
+            [
+              340,
+              7867600
+            ],
+            [
+              425,
+              7867600
+            ],
+            [
+              510,
+              7867600
+            ],
+            [
+              595,
+              7867600
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311390
+            ],
+            [
+              935,
+              7394068
+            ],
+            [
+              1020,
+              7673860
+            ],
+            [
+              1105,
+              7863656
+            ],
+            [
+              1190,
+              7866004
+            ],
+            [
+              1275,
+              8432900
+            ],
+            [
+              1360,
+              7745928
+            ],
+            [
+              1445,
+              7633566
+            ],
+            [
+              1530,
+              7519102
+            ],
+            [
+              1615,
+              7480338
+            ],
+            [
+              1700,
+              7446928
+            ],
+            [
+              1704,
+              7445544
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma",
+          "first_step_seconds": 3.866588165,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.40333986282348633,
+          "loop_after_first_seconds": 52.843704646,
+          "loop_seconds": 56.710292811,
+          "mode": "fast",
+          "run": "pm-lwfa-plasma-fast",
+          "scripts_load_seconds": 12.520990133285522,
+          "setup_seconds": 15.148301839828491,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.662530313099042e6,
+            "ns_per_cell_step": 4.239996982785133,
+            "ns_per_particle_step": 4.061545241830101,
+            "seconds_per_step": 0.031121713533546324,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "capacity": 25175040,
+          "cells": [
+            448,
+            128,
+            128
+          ],
+          "check": {
+            "Ey_absmax": 0.49831413593615825,
+            "born_weight": 0.002703492178656672,
+            "energy_end": {
+              "K": 110.98519587290794,
+              "WB": 794.8686989500723,
+              "WE": 909.8064271900871
+            },
+            "plasma_weight": 63617.85100317786
+          },
+          "code": "ParticleMesh",
+          "computed_cells": 7340032,
+          "counts": [
+            [
+              1,
+              7290880
+            ],
+            [
+              85,
+              7290880
+            ],
+            [
+              170,
+              7290880
+            ],
+            [
+              255,
+              7290880
+            ],
+            [
+              340,
+              7290880
+            ],
+            [
+              425,
+              7290806
+            ],
+            [
+              510,
+              7290502
+            ],
+            [
+              595,
+              7290312
+            ],
+            [
+              680,
+              7304556
+            ],
+            [
+              765,
+              7307472
+            ],
+            [
+              850,
+              7311390
+            ],
+            [
+              935,
+              7394068
+            ],
+            [
+              1020,
+              7673860
+            ],
+            [
+              1105,
+              7863656
+            ],
+            [
+              1190,
+              7866004
+            ],
+            [
+              1275,
+              7855960
+            ],
+            [
+              1360,
+              7745928
+            ],
+            [
+              1445,
+              7633566
+            ],
+            [
+              1530,
+              7519102
+            ],
+            [
+              1615,
+              7480338
+            ],
+            [
+              1700,
+              7446928
+            ],
+            [
+              1704,
+              7445544
+            ]
+          ],
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "entry": "plasma",
+          "first_step_seconds": 3.029044624,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "lwfa",
+          "load_seconds": 0.423447847366333,
+          "loop_after_first_seconds": 177.487002043,
+          "loop_seconds": 180.51604666699998,
+          "mode": "reference",
+          "run": "pm-lwfa-plasma-reference",
+          "scripts_load_seconds": 12.493408203125,
+          "setup_seconds": 18.896756887435913,
+          "steady": {
+            "from": 765,
+            "mean_particles": 7.610304647497337e6,
+            "ns_per_cell_step": 14.869444854651595,
+            "ns_per_particle_step": 14.341370826891888,
+            "seconds_per_step": 0.10914220105537806,
+            "to": 1704
+          },
+          "steps": 1704,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c128-p1/Float32": {
+      "entry": "c128-p1",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.4810279080654207,
+        "pm-reference": 0.568910945393182
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 67.882,
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.19959969893921,
+            "WB": 0.0011858977666962876,
+            "WE": 0.08166112600761408
+          },
+          "energy_start": {
+            "K": 4.274585214149738,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c128-p1",
+          "float": "Float32",
+          "full_seconds": 8.579,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.632,
+          "kind": "uniform",
+          "loop_seconds": 2.861,
+          "particles": 2097152,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "ranks": 1,
+          "run": "picongpu-c128-p1",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 1.6546249389648433,
+            "ns_per_particle_step": 1.6546249389648433,
+            "seconds_per_step": 0.003469999999999999,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 9.304
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.224360780931206,
+            "WB": 0.001195249197984982,
+            "WE": 0.08176299709017121
+          },
+          "energy_start": {
+            "K": 4.299473809568347,
+            "WB": 0.0,
+            "WE": 1.6272037678488244e-12
+          },
+          "entry": "c128-p1",
+          "first_step_seconds": 0.767699854,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.38173604011535645,
+          "loop_after_first_seconds": 5.815803811,
+          "loop_seconds": 6.583503665,
+          "mode": "fast",
+          "particles": 2097152,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "run": "pm-c128-p1-fast",
+          "scripts_load_seconds": 9.588215112686157,
+          "setup_seconds": 14.233410835266113,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 3.439769109487534,
+            "ns_per_particle_step": 3.439769109487534,
+            "seconds_per_step": 0.007213718667500001,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.224360783252367,
+            "WB": 0.001195249087907985,
+            "WE": 0.08176298933945209
+          },
+          "energy_start": {
+            "K": 4.299473809568347,
+            "WB": 0.0,
+            "WE": 1.6272037678488244e-12
+          },
+          "entry": "c128-p1",
+          "first_step_seconds": 1.179279567,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 3.9687509536743164,
+          "loop_after_first_seconds": 4.894613555,
+          "loop_seconds": 6.073893122,
+          "mode": "reference",
+          "particles": 2097152,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "run": "pm-c128-p1-reference",
+          "scripts_load_seconds": 9.740264177322388,
+          "setup_seconds": 17.91408896446228,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 2.9084076380729673,
+            "ns_per_particle_step": 2.9084076380729673,
+            "seconds_per_step": 0.006099372895,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c128-p27/Float32": {
+      "entry": "c128-p27",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.06077404080954696,
+        "pm-reference": 0.2885467263883224
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 73.313,
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.270504591293729,
+            "WB": 4.418201838345001e-5,
+            "WE": 0.0030063429154447447
+          },
+          "energy_start": {
+            "K": 4.273239309838573,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c128-p27",
+          "float": "Float32",
+          "full_seconds": 15.556,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.675,
+          "kind": "uniform",
+          "loop_seconds": 9.797,
+          "particles": 56623104,
+          "ppc": [
+            3,
+            3,
+            3
+          ],
+          "ranks": 1,
+          "run": "picongpu-c128-p27",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 5.794763565063475,
+            "ns_per_particle_step": 0.2146208727801287,
+            "seconds_per_step": 0.012152499999999997,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 16.341
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.297181480528008,
+            "WB": 4.4923728725171694e-5,
+            "WE": 0.0030359319749708033
+          },
+          "energy_start": {
+            "K": 4.299946044173965,
+            "WB": 0.0,
+            "WE": 3.720903560481694e-12
+          },
+          "entry": "c128-p27",
+          "first_step_seconds": 0.84470173,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.37975096702575684,
+          "loop_after_first_seconds": 149.667025412,
+          "loop_seconds": 150.51172714199998,
+          "mode": "fast",
+          "particles": 56623104,
+          "ppc": [
+            3,
+            3,
+            3
+          ],
+          "run": "pm-c128-p27-fast",
+          "scripts_load_seconds": 9.618863105773926,
+          "setup_seconds": 15.553364038467407,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 95.34932164907454,
+            "ns_per_particle_step": 3.531456357373131,
+            "seconds_per_step": 0.19996202059499996,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.297181481084127,
+            "WB": 4.492373435318844e-5,
+            "WE": 0.0030359319577696183
+          },
+          "energy_start": {
+            "K": 4.299946044176881,
+            "WB": 0.0,
+            "WE": 4.5114419193957975e-12
+          },
+          "entry": "c128-p27",
+          "first_step_seconds": 1.212869372,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3851900100708008,
+          "loop_after_first_seconds": 33.631974327,
+          "loop_seconds": 34.844843699,
+          "mode": "reference",
+          "particles": 56623104,
+          "ppc": [
+            3,
+            3,
+            3
+          ],
+          "run": "pm-c128-p27-reference",
+          "scripts_load_seconds": 9.713452100753784,
+          "setup_seconds": 19.149465799331665,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 20.082582941055303,
+            "ns_per_particle_step": 0.7437993681872335,
+            "seconds_per_step": 0.04211622898000001,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c128-p8-f64/Float64": {
+      "entry": "c128-p8-f64",
+      "float": "Float64",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.36576941156666964,
+        "pm-reference": 0.5357705805691144
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 68.542,
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.2633037150551445,
+            "WB": 0.0001496010489589745,
+            "WE": 0.010191749380494247
+          },
+          "energy_start": {
+            "K": 4.2725597375754205,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c128-p8-f64",
+          "float": "Float64",
+          "full_seconds": 29.547,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.699,
+          "kind": "uniform",
+          "loop_seconds": 23.748,
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "ranks": 1,
+          "run": "picongpu-c128-p8-f64",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 14.101266860961912,
+            "ns_per_particle_step": 1.762658357620239,
+            "seconds_per_step": 0.029572499999999998,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 30.273
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.29026600288159,
+            "WB": 0.00014946209227378128,
+            "WE": 0.0101798653470737
+          },
+          "energy_start": {
+            "K": 4.299513613990782,
+            "WB": 0.0,
+            "WE": 1.0680387640523375e-29
+          },
+          "entry": "c128-p8-f64",
+          "first_step_seconds": 0.794782552,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3783600330352783,
+          "loop_after_first_seconds": 58.740382597,
+          "loop_seconds": 59.535165149,
+          "mode": "fast",
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "run": "pm-c128-p8-f64-fast",
+          "scripts_load_seconds": 9.612796068191528,
+          "setup_seconds": 15.00603699684143,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 38.55234039545059,
+            "ns_per_particle_step": 4.819042549431324,
+            "seconds_per_step": 0.080850117765,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.290266002881591,
+            "WB": 0.00014946209227378128,
+            "WE": 0.0101798653470737
+          },
+          "energy_start": {
+            "K": 4.299513613990782,
+            "WB": 0.0,
+            "WE": 9.149360298641974e-30
+          },
+          "entry": "c128-p8-f64",
+          "first_step_seconds": 1.23085258,
+          "float": "Float64",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3854250907897949,
+          "loop_after_first_seconds": 43.995925508,
+          "loop_seconds": 45.226778087999996,
+          "mode": "reference",
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "run": "pm-c128-p8-f64-reference",
+          "scripts_load_seconds": 9.665613889694214,
+          "setup_seconds": 18.702929973602295,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 26.31959904551506,
+            "ns_per_particle_step": 3.2899498806893823,
+            "seconds_per_step": 0.055196199777499996,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c128-p8-r2/Float32": {
+      "entry": "c128-p8-r2",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {},
+      "rows": {
+        "picongpu": {
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 72.142,
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.265342645548799,
+            "WB": 0.00014885641697857986,
+            "WE": 0.010185237247709502
+          },
+          "energy_start": {
+            "K": 4.27459428147904,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c128-p8-r2",
+          "float": "Float32",
+          "full_seconds": 17.411,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 3.19,
+          "kind": "uniform",
+          "loop_seconds": 14.139,
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "ranks": 2,
+          "run": "picongpu-c128-p8-r2",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 8.360147476196289,
+            "ns_per_particle_step": 1.0450184345245361,
+            "seconds_per_step": 0.0175325,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 18.093
+        }
+      }
+    },
+    "uniform/c128-p8/Float32": {
+      "entry": "c128-p8",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.08072749828675597,
+        "pm-reference": 0.430964993652015
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 68.866,
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.264255345687843,
+            "WB": 0.00014727916958580053,
+            "WE": 0.01019391669437879
+          },
+          "energy_start": {
+            "K": 4.273521593302121,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c128-p8",
+          "float": "Float32",
+          "full_seconds": 10.368,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.633,
+          "kind": "uniform",
+          "loop_seconds": 4.651,
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "ranks": 1,
+          "run": "picongpu-c128-p8",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 2.71916389465332,
+            "ns_per_particle_step": 0.339895486831665,
+            "seconds_per_step": 0.005702499999999999,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 11.113
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.290266689652847,
+            "WB": 0.0001494622658543927,
+            "WE": 0.010179840558404
+          },
+          "energy_start": {
+            "K": 4.299514278934385,
+            "WB": 0.0,
+            "WE": 1.6127508121692663e-12
+          },
+          "entry": "c128-p8",
+          "first_step_seconds": 0.751374031,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3800230026245117,
+          "loop_after_first_seconds": 51.965373701,
+          "loop_seconds": 52.716747731999995,
+          "mode": "fast",
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "run": "pm-c128-p8-fast",
+          "scripts_load_seconds": 9.597641944885254,
+          "setup_seconds": 14.645816087722778,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 33.68324241876602,
+            "ns_per_particle_step": 4.210405302345753,
+            "seconds_per_step": 0.07063887920499999,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            128,
+            128,
+            128
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 2097152,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 4.290266690947302,
+            "WB": 0.0001494622593656237,
+            "WE": 0.010179840383623002
+          },
+          "energy_start": {
+            "K": 4.299514278934017,
+            "WB": 0.0,
+            "WE": 1.7898108983739458e-12
+          },
+          "entry": "c128-p8",
+          "first_step_seconds": 1.27957904,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.37939000129699707,
+          "loop_after_first_seconds": 10.573399168,
+          "loop_seconds": 11.852978208,
+          "mode": "reference",
+          "particles": 16777216,
+          "ppc": [
+            2,
+            2,
+            2
+          ],
+          "run": "pm-c128-p8-reference",
+          "scripts_load_seconds": 9.696613073348999,
+          "setup_seconds": 18.350578784942627,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 6.309477416276931,
+            "ns_per_particle_step": 0.7886846770346164,
+            "seconds_per_step": 0.013231933182499999,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c256-p1/Float32": {
+      "entry": "c256-p1",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.12664964245645538,
+        "pm-reference": 0.20477812941087742
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 73.074,
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 33.594374383810646,
+            "WB": 0.009554392643297068,
+            "WE": 0.6507410893995293
+          },
+          "energy_start": {
+            "K": 34.192197370117356,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c256-p1",
+          "float": "Float32",
+          "full_seconds": 13.773,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.612,
+          "kind": "uniform",
+          "loop_seconds": 8.026,
+          "particles": 16777216,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "ranks": 1,
+          "run": "picongpu-c256-p1",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 0.5905330181121826,
+            "ns_per_particle_step": 0.5905330181121826,
+            "seconds_per_step": 0.0099075,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 14.501
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 33.791290272635905,
+            "WB": 0.009601856804604526,
+            "WE": 0.6524933535280043
+          },
+          "energy_start": {
+            "K": 34.39097229540806,
+            "WB": 0.0,
+            "WE": 2.0902344451606832e-11
+          },
+          "entry": "c256-p1",
+          "first_step_seconds": 0.764222843,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3817620277404785,
+          "loop_after_first_seconds": 57.304318374,
+          "loop_seconds": 58.068541216999996,
+          "mode": "fast",
+          "particles": 16777216,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "run": "pm-c256-p1-fast",
+          "scripts_load_seconds": 9.61433482170105,
+          "setup_seconds": 14.97529411315918,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 4.662729453146458,
+            "ns_per_particle_step": 4.662729453146458,
+            "seconds_per_step": 0.078227619185,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 33.79129032413735,
+            "WB": 0.00960185700562893,
+            "WE": 0.6524933188775153
+          },
+          "energy_start": {
+            "K": 34.39097229540807,
+            "WB": 0.0,
+            "WE": 2.0902344451606832e-11
+          },
+          "entry": "c256-p1",
+          "first_step_seconds": 1.20299509,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.37846899032592773,
+          "loop_after_first_seconds": 38.653968403,
+          "loop_seconds": 39.856963493,
+          "mode": "reference",
+          "particles": 16777216,
+          "ppc": [
+            1,
+            1,
+            1
+          ],
+          "run": "pm-c256-p1-reference",
+          "scripts_load_seconds": 9.722172975540161,
+          "setup_seconds": 18.668723821640015,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 2.8837699602544307,
+            "ns_per_particle_step": 2.8837699602544307,
+            "seconds_per_step": 0.048381631517499996,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    },
+    "uniform/c256-p4/Float32": {
+      "entry": "c256-p4",
+      "float": "Float32",
+      "kind": "uniform",
+      "picongpu_over_pm": {
+        "pm-fast": 0.06096624053579716,
+        "pm-reference": 0.20983041110671202
+      },
+      "rows": {
+        "picongpu": {
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "PIConGPU",
+          "compile_seconds": 74.047,
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 34.039323206039626,
+            "WB": 0.0023999909961538684,
+            "WE": 0.1629921952487357
+          },
+          "energy_start": {
+            "K": 34.18792235528963,
+            "WB": 0.0,
+            "WE": 0.0
+          },
+          "entry": "c256-p4",
+          "float": "Float32",
+          "full_seconds": 18.661,
+          "gpu": "NVIDIA GeForce RTX 5090, 615.71.09",
+          "init_seconds": 5.77,
+          "kind": "uniform",
+          "loop_seconds": 12.758,
+          "particles": 67108864,
+          "ppc": [
+            2,
+            2,
+            1
+          ],
+          "ranks": 1,
+          "run": "picongpu-c256-p4",
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 0.9435415267944336,
+            "ns_per_particle_step": 0.2358853816986084,
+            "seconds_per_step": 0.01583,
+            "to": 800
+          },
+          "steps": 800,
+          "versions": {
+            "boost": "1.83.0.1ubuntu2",
+            "cmake": "3.28.3",
+            "cuda_arch": "120",
+            "gcc": "13.3.0",
+            "hdf5": "1.10.10+repack-3.1ubuntu4",
+            "nvcc": "12.9.86",
+            "openmpi": "4.1.6",
+            "openpmd_api": "0.15.2",
+            "picongpu_commit": "6bb3470ee16dd5a3a93f24c85b111be3b8440d22",
+            "picongpu_tag": "0.8.0"
+          },
+          "wall_seconds": 19.403
+        },
+        "pm-fast": {
+          "backend": "CUDABackend",
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 34.245477288372484,
+            "WB": 0.002410686908878433,
+            "WE": 0.16327059847229325
+          },
+          "energy_start": {
+            "K": 34.394426469082916,
+            "WB": 0.0,
+            "WE": 1.4114388125909783e-11
+          },
+          "entry": "c256-p4",
+          "first_step_seconds": 0.809886081,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.3781111240386963,
+          "loop_after_first_seconds": 188.881113081,
+          "loop_seconds": 189.690999162,
+          "mode": "fast",
+          "particles": 67108864,
+          "ppc": [
+            2,
+            2,
+            1
+          ],
+          "run": "pm-c256-p4-fast",
+          "scripts_load_seconds": 9.611223936080933,
+          "setup_seconds": 16.179907083511353,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 15.476459078043696,
+            "ns_per_particle_step": 3.869114769510924,
+            "seconds_per_step": 0.25965189686749995,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        },
+        "pm-reference": {
+          "backend": "CUDABackend",
+          "cells": [
+            256,
+            256,
+            256
+          ],
+          "code": "ParticleMesh",
+          "computed_cells": 16777216,
+          "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+          "energy_end": {
+            "K": 34.24547727767238,
+            "WB": 0.0024106868818921947,
+            "WE": 0.16327060049525094
+          },
+          "energy_start": {
+            "K": 34.39442646908565,
+            "WB": 0.0,
+            "WE": 1.564885465161999e-11
+          },
+          "entry": "c256-p4",
+          "first_step_seconds": 1.212226174,
+          "float": "Float32",
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "julia": "1.13.4",
+          "kind": "uniform",
+          "load_seconds": 0.379986047744751,
+          "loop_after_first_seconds": 60.252311136,
+          "loop_seconds": 61.464537310000004,
+          "mode": "reference",
+          "particles": 67108864,
+          "ppc": [
+            2,
+            2,
+            1
+          ],
+          "run": "pm-c256-p4-reference",
+          "scripts_load_seconds": 9.687483072280884,
+          "setup_seconds": 19.901620864868164,
+          "steady": {
+            "from": 400,
+            "ns_per_cell_step": 4.496686261147261,
+            "ns_per_particle_step": 1.1241715652868152,
+            "seconds_per_step": 0.0754418766875,
+            "to": 800
+          },
+          "steps": 800,
+          "threads": 32
+        }
+      }
+    }
+  },
+  "runs": [
+    "bench3d-5090",
+    "bench3d-5090-r2",
+    "bench3d-5090-lwfa64"
+  ]
+}

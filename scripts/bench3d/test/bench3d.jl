@@ -101,7 +101,7 @@ param_number(text, key) = parse(Float64, match(Regex("\\b$key = ([-0-9.e]+)"), t
 end
 
 @testset "T-1201 WP-082's LWFA deck in Float32 and without outputs: precision32Bit and otherwise WP-082's files, the same grid, ranks and window [A5, WP-082, WP-090]" begin
-    lcase = TOML.parsefile(joinpath(REPO, "scripts", "lwfa", "cases", "ionization-3d.toml"))
+    lcase = read_case(joinpath(REPO, "scripts", "lwfa", "cases", "ionization-3d.toml"))
     d = ion_derived(lcase)
     for kind in ("plasma", "plasma-nodopant", "vacuum")
         f64 = picongpu_ion_param_files(lcase; kind, seed = 1)

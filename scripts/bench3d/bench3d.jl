@@ -219,7 +219,7 @@ output, the plasma's and the born electrons' alive counts at each timing point, 
 (`pm_ion_output`), the check against WP-082's run of the same kind.
 """
 function run_pm_lwfa(dir; backend = CPU())
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     ent = TOML.parsefile(joinpath(dir, "entry.toml"))
     kind = strip(read(joinpath(dir, "kind.txt"), String))
     T = ent["float"] == "Float32" ? Float32 : Float64
@@ -262,7 +262,7 @@ function write_timing(dir, out)
     write_manifest(dir; root = REPO, inputs = filter(f -> isfile(joinpath(dir, f)), ["case.toml", "entry.toml", "kind.txt"]),
                    extra = Dict{String,Any}("run_id" => basename(dirname(dir)) * "/" * basename(dir), "code" => out["code"],
                                             "work_package" => "WP-090", "generator" => "scripts/bench3d/bench3d.jl",
-                                            "outputs" => Dict("timing.json" => "sha256:" * RunManifest.file_hash(joinpath(dir, "timing.json"))),
+                                            "outputs" => Dict("timing.json" => "sha256:" * RunManifests.file_hash(joinpath(dir, "timing.json"))),
                                             (k => out[k] for k in ("backend", "gpu", "cpu", "threads", "julia", "float", "mode") if haskey(out, k))...))
 end
 
@@ -630,8 +630,8 @@ end
 
 "Read a PIConGPU directory (entry.toml, picongpu.log, the energy .dat files) into timing.json."
 function read_picongpu_bench(dir)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
     ent = TOML.parsefile(joinpath(dir, "entry.toml"))
+    case = ent["kind"] == "uniform" ? TOML.parsefile(joinpath(dir, "case.toml")) : read_case(joinpath(dir, "case.toml"))
     log = read_picongpu_log(read(joinpath(dir, "picongpu.log"), String))
     kind = ent["kind"]
     out = Dict{String,Any}("code" => "PIConGPU", "kind" => kind, "float" => ent["float"], "init_seconds" => log.init, "loop_seconds" => log.loop,
@@ -661,7 +661,7 @@ function read_picongpu_bench(dir)
         s = steady_step(log.marks, Int(ent["warmup"]))
         ncell = prod(lay.cells) * d.nz
         F = read_pic_dat(joinpath(dir, "fields_energy.dat"))
-        U = reference_units(Float64(case["lambda0_um"]) * 1e-6)
+        U = reference_units(Float64(case.laser.wavelength))
         J = U.energy * U.density * U.length^3
         counts = picongpu_counts(dir)
         np = isempty(counts) ? nothing : mean_count(counts, s.from, s.to)
@@ -739,7 +739,7 @@ function prepare_bench(case_path, tag)
     if haskey(case, "lwfa")
         Lw = case["lwfa"]
         lcase_path = joinpath(REPO, Lw["case"])
-        lcase = TOML.parsefile(lcase_path)
+        lcase = read_case(lcase_path)
         d = ion_derived(lcase)
         for kind in Lw["kinds"]
             common = Dict{String,Any}("kind" => "lwfa", "float" => Lw["float"], "warmup" => Int(Lw["warmup"]), "block" => Int(Lw["block"]))
@@ -783,7 +783,7 @@ function compare_bench(runs, out)
         isfile(f) || continue
         r = JSON.parsefile(f)
         r["run"] = basename(d)
-        inputs[basename(abspath(root)) * "/" * basename(d) * "/timing.json"] = "sha256:" * RunManifest.file_hash(f)
+        inputs[basename(abspath(root)) * "/" * basename(d) * "/timing.json"] = "sha256:" * RunManifests.file_hash(f)
         bad = get(get(r, "check", Dict()), "first_nonfinite_step", nothing)
         if bad !== nothing
             push!(excluded, Dict{String,Any}("run" => basename(abspath(root)) * "/" * basename(d), "first_nonfinite_step" => bad))
