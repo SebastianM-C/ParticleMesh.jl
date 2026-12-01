@@ -663,32 +663,37 @@ end
     @test_throws ArgumentError restore!(other_dt, load_snapshot(IOBuffer(bytes), other_dt))      # another time step: read, then refused by its units
 end
 
-# #428: at N = 1 a mode that sorts sorts what is restored into it (`refresh_caches!`), the identity
-# for arrays saved from such a mode. Arrays saved from a `Fast()` run are not sorted, so restored
-# into a `Reference()` state they are the same particles in another slot order: another run from
-# there on, as `restore!` says of a restart with other numerics.
-@testset "T-748 a Fast N = 1 snapshot restored into a Reference state is the same particles, sorted: another slot order [A4, WP-056]" begin
+# #428, WP-109: what is restored is the snapshot's slots as they are, at N = 1 as at every N, and
+# the kinetic energy is the chunk sums over them (`refresh_caches!`). Arrays saved from a `Fast()`
+# run are not sorted, so restored into a `Reference()` state they are those slots, with the bits of
+# `K` the Fast state left, and the first step's sort orders them: another run from there on, as
+# `restore!` says of a restart with other numerics.
+@testset "T-748 a Fast N = 1 snapshot restored into a Reference state is its slots as they are, with their kinetic energy, and the next step sorts them [A4, WP-056, WP-109]" begin
     T = Float64
     case = load_case("two-stream")
     prob = problem_from_case(case, T; HARNESS_KW...)
     fast = EMState(prob, numerics_from_case(case; mode = Fast()))
     initialize!(fast, prob)
-    run!(fast, params(prob), 40; observer = nothing)
+    p = params(prob)
+    @test prob.nsteps > 40
+    run!(fast, p, 40; observer = nothing)
     snap = snapshot(fast, 40)
     rows(s) = [(Array(s.cell[1])[i], Array(s.offset[1])[i], Array(s.u[1])[i], Array(s.u[2])[i], Array(s.u[3])[i], Array(s.w)[i])
                for i in findall(==(ParticleMeshCore.ALIVE), Array(s.status))]
-    for (mode, sorted) in ((Reference(), true), (Fast(), false))
+    sorted_by_bin(st, s, w) = issorted([ParticleMeshCore.particle_bin(w.bins, s, i, (Int32(st.grid.n[1]),))[1]
+                                        for i in findall(==(ParticleMeshCore.ALIVE), Array(s.status))])
+    @test !all(sorted_by_bin(fast, s, w) for (s, w) in zip(fast.species, fast.ws))   # what makes the case: the Fast slots are not in bin order
+    for mode in (Reference(), Fast())
         st = restore!(EMState(prob, numerics_from_case(case; mode)), snap)
-        for (s, f, w) in zip(st.species, fast.species, st.ws)
-            n = (Int32(st.grid.n[1]),)
-            bin(i) = ParticleMeshCore.particle_bin(w.bins, s, i, n)[1]
-            alive = findall(==(ParticleMeshCore.ALIVE), Array(s.status))
-            @test sort(rows(s)) == sort(rows(f))                                    # the same particles
-            @test issorted(bin.(alive)) == sorted                                   # sorted by bin exactly in the mode that sorts
-            @test (rows(s) == rows(f)) == !sorted                                   # so in another slot order there
+        for (s, f) in zip(st.species, fast.species)
+            @test rows(s) == rows(f)                                                # the same particles in the same slots
         end
         @test all(same_bits.(Array.(values(st.fields)), Array.(values(fast.fields))))
-        @test sum(Array(st.K)) ≈ sum(Array(fast.K)) rtol = 1e-12                    # the cache is of the restored particles
+        @test same_bits(Array(st.K), Array(fast.K))                                 # the chunk sums of the same slots
+        if mode isa Reference
+            step!(st, p, 41)
+            @test all(sorted_by_bin(st, s, w) for (s, w) in zip(st.species, st.ws))  # the step's sort orders them
+        end
     end
 end
 

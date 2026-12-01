@@ -147,17 +147,6 @@ function scratch_bytes(ws::Workspace)
            resort_bytes(ws.resort)
 end
 
-# Total order: alive particles by (cell, slot), free slots after all of them by slot. Keys are
-# unique, so every correct sort gives the same permutation on every backend and thread count.
-# The bin is read only for an alive slot: a free slot's offset is not state and may be anything.
-@kernel function sort_key_kernel!(key, s, bins, n::Int64, cap::Int64)
-    i = @index(Global, Linear)
-    @inbounds begin
-        c = s.status[i] == ALIVE ? Int64(particle_bin(bins, s, i, (Int32(n),))[1]) - 1 : n
-        key[i] = c * cap + (i - 1)
-    end
-end
-
 # The permutation from the sorted keys: each key ends in its slot (`key % cap` is `slot - 1`), so
 # sorting the keys alone gives `sortperm`'s permutation, the keys being unique.
 @kernel function perm_from_keys_kernel!(perm, @Const(key), cap::Int64)
@@ -291,12 +280,25 @@ function permute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize
     return s
 end
 
+# Total order: alive particles by (bin, slot), free slots after all of them by slot. The key is
+# `(linear bin - 1)·capacity + slot - 1`, free slots `prod(nb)·capacity + slot - 1`, with the
+# column-major linear bin of `linear_cell` on `nb` bins per axis. Keys are unique, so every correct
+# sort gives the same permutation on every backend and thread count (A4). The bin is read only for
+# an alive slot: a free slot's offset is not state and may be anything.
+@kernel function sort_key_kernel!(key, s, bins, n, ncell::Int64, cap::Int64)
+    i = @index(Global, Linear)
+    @inbounds begin
+        c = s.status[i] == ALIVE ? linear_cell(map(Int64, particle_bin(bins, s, i, map(Int32, n))), n) - 1 : ncell
+        key[i] = c * cap + (i - 1)
+    end
+end
+
 """
     sort_by_cell!(species, grid, ws; workgroupsize = nothing)
 
 Sort the particles in place by (bin, slot), with free slots last, the bin being the workspace's
 (`ws.bins`: the cell for `CellBins()`, the default, the first node of the stencil for
-`NodeBins`; `particle_bin`), and for N > 1 its column-major linear index of `linear_cell`; apply
+`NodeBins`; `particle_bin`), by its column-major linear index of `linear_cell`; apply
 the one permutation to every SoA array, the module's extras included (`ws.perm[i]` is the slot
 that slot `i` held before; with the workspace's spare set, a species that owns its arrays ends on
 the spare set and the workspace keeps its old arrays, see [`Workspace`](@ref)); write the per-bin segment bounds into `ws` and the alive count into
@@ -306,32 +308,6 @@ backend, the thread count or `workgroupsize` (A4; T-136, T-173, T-177). `workgro
 applies to the engine's own kernels; AcceleratedKernels' sort launches as its workspace plan
 says.
 """
-function sort_by_cell!(s::Species{1}, grid::PeriodicGrid{1}, ws::Workspace; workgroupsize = nothing)
-    check_workspace(ws, s, grid)
-    backend = get_backend(s)
-    cap = capacity(s)
-    n = nbins(ws.bins, ncells(grid))
-    launcher(sort_key_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, Int64(n), Int64(cap); ndrange = cap)
-    sort_keys!(ws, cap, backend, workgroupsize)
-    permute_species!(s, ws, workgroupsize)
-    launcher(reset_segments_kernel!, backend, workgroupsize)(ws.seg_start, ws.seg_stop, s.count; ndrange = n)
-    launcher(segments_from_keys_kernel!, backend, workgroupsize)(ws.seg_start, ws.seg_stop, s.count, ws.key, Int64(n),
-                                                                 Int64(cap); ndrange = cap)
-    note_sorted!(ws.resort, s)
-    return s
-end
-
-# N axes: the key is `(linear bin - 1)·capacity + slot - 1`, free slots `prod(nb)·capacity + slot - 1`,
-# with the column-major linear bin of `linear_cell` on `nb` bins per axis; unique, so the
-# permutation is fixed (A4).
-@kernel function sort_key_nd_kernel!(key, s, bins, n, ncell::Int64, cap::Int64)
-    i = @index(Global, Linear)
-    @inbounds begin
-        c = s.status[i] == ALIVE ? linear_cell(map(Int64, particle_bin(bins, s, i, map(Int32, n))), n) - 1 : ncell
-        key[i] = c * cap + (i - 1)
-    end
-end
-
 function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing) where {N}
     check_workspace(ws, s, grid)
     backend = get_backend(s)
@@ -340,7 +316,7 @@ function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; work
     ncell = prod(nb)
     ncell <= typemax(Int32) || throw(ArgumentError("$ncell bins exceed the Int32 segment index"))
     (Int128(ncell) + 1) * cap <= typemax(Int64) || throw(ArgumentError("sort key overflows Int64: $ncell bins × capacity $cap"))
-    launcher(sort_key_nd_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap);
+    launcher(sort_key_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap);
                                                           ndrange = cap)
     sort_keys!(ws, cap, backend, workgroupsize)
     permute_species!(s, ws, workgroupsize)

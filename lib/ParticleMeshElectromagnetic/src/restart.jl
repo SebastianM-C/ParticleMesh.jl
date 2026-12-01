@@ -8,7 +8,7 @@
 # Everything else in an `EMState` is configuration (fixed when the state is built), scratch (written
 # before it is read, within one call) or the one cache a step leaves for the next where the next
 # step's observer reads it (WP-062; the host flag `fresh` says whether it did): the kinetic
-# energy `K` at n − 1/2, a function of the evolved momenta, weights and status, with at N = 1 the sort's segment bounds its deposition reads
+# energy `K` at n − 1/2, a function of the evolved momenta, weights and status
 # (`refresh_caches!`). With `EMNumerics(; resort = true)` a step also leaves the order of its last
 # sort in each deposited workspace (the segments, the alive count, the arrays sorted), which the next
 # step's sort starts from (`resort_by_cell!`, WP-041); it belongs to the arrays it was taken on, so
@@ -214,8 +214,7 @@ computed from `arrays` ([`refresh_caches!`](@ref)), and its recorder is its own,
 the state's mode and length, unless one is given. So an observation of it reads the kinetic
 energy of its own particles, and a run continued from it records into its own histories. It
 shares the configuration and the scratch (workspaces, extras, `ρ`) with `state`: use one of them
-at a time. No copy of `arrays`; at N = 1 in a mode that sorts they are sorted, the identity for a
-state saved from such a mode. The view borrows `arrays`: they stay valid only as long as the
+at a time. No copy of `arrays`. The view borrows `arrays`: they stay valid only as long as the
 tuple does, until the next sort of the state they were taken from (see [`evolved`](@ref)).
 """
 function state_view(st::EMState, a::Tuple, recorder = empty_recorder(st.recorder))
@@ -235,19 +234,10 @@ the next step ([`reads_kinetic`](@ref): the default recorder, a function or `not
 step); whoever writes the evolved arrays otherwise calls this, through
 [`refresh_after_write!`](@ref) ([`restore!`](@ref) does, and the harness at the first step of a
 solve, whose `u0` its cache has not seen), and `observe!` calls
-it for an observer that reads a cache a step left stale. At N ≥ 2 `K` is
-the fixed chunks' sums over the slots as they are. At N = 1 it is a deposition, which in a mode
-that sorts reads the sort's segment bounds, so the species are sorted first: the identity
-permutation on the particles of a step's end or of `initialize!`, which are sorted, so the bits of
-`K` are those the step left.
+it for an observer that reads a cache a step left stale. `K` is the fixed chunks' sums over the
+slots as they are.
 """
 refresh_caches!(st::EMState) = kinetic!(st)
-function refresh_caches!(st::EMState{1})
-    for (s, ws) in zip(st.species, st.ws)
-        sorts(st, s) && sort_by_cell!(s, st.grid, ws; workgroupsize = st.numerics.workgroupsize)
-    end
-    return kinetic!(st)
-end
 
 """
     refresh_after_write!(state) -> state

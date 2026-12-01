@@ -11,11 +11,8 @@ using ParticleMeshCore: gather_at
 using ParticleMeshElectromagnetic: GalerkinRead, component_shape, read_shape, field_layout, em_fields, em_guard_width,
                                    ionization_frame, ionize_kernel!, push_kernel!
 
-"The module's layout at N with a bare stagger at N = 1, as `fields_at` reads it."
-galerkin_layout(N) = N == 1 ? FIELD_LAYOUT : field_layout(Val(N))
-
-"The engine's gather of `a` at cell `c` and offset `δ` (tuples of N) with `shape` (a `Shape` or a per-axis tuple), 1D on a bare stagger."
-galerkin_read(a, c, δ, shape, st, g) = length(c) == 1 ? gather_at(a, c[1], δ[1], shape, st, g) : gather_at(a, c, δ, shape, st, g)
+"The module's layout at N with one stagger per axis, as `fields_at` reads it."
+galerkin_layout(N) = ParticleMeshElectromagnetic.gather_layout(Val(N))
 
 "An interior of random values in [−1/3, 2/3) and its periodic guards, from `rng`."
 function random_field!(a, grid, rng, ::Type{T}) where {T}
@@ -88,8 +85,8 @@ function body_T991()
             Ei = interior_view(E, grid)
             work = sum(Jd .* Ei)
             st = L[(:Ex, :Ey, :Ez)[d]]
-            gal = galerkin_read(E, c, x, component_shape(GalerkinRead{P}(), st), st, g)
-            full = galerkin_read(E, c, x, shape, st, g)
+            gal = gather_at(E, c, x, component_shape(GalerkinRead{P}(), st), st, g)
+            full = gather_at(E, c, x, shape, st, g)
             scale = abs(s.w[1]) * grid.dx[d] / (T(1) / 4) * maximum(abs, Ei)     # |q w| Δx_d/Δt · max|E|, q = -1
             err = abs(work - sum(Jd) * gal) / (eps(T) * scale)
             worst = max(worst, err)
@@ -131,7 +128,7 @@ function body_T992()
         L = galerkin_layout(N)
         rd = galerkin ? GalerkinRead{P}() : shape
         g = Int32(guards(grid))
-        rd_at(k, c, δ) = galerkin_read(f[k], c, δ, component_shape(rd, L[k]), L[k], g)
+        rd_at(k, c, δ) = gather_at(f[k], c, δ, component_shape(rd, L[k]), L[k], g)
         pts = [(ntuple(_ -> Int32(rand(rng, 2:7)), N), ntuple(_ -> away_from_knots(rng, T, 1 / 20), N)) for _ in 1:30]
         curl = map(pts) do (c, δ)
             D = [j <= N ? ForwardDiff.derivative(t -> rd_at(k, c, ntuple(q -> δ[q] + (q == j ? t : zero(t)), N)), zero(T)) / h[j] : zero(T)
@@ -254,7 +251,7 @@ end
     hi(P) = Shape{P}()
     for P in 1:2
         r = GalerkinRead{P}()
-        want1 = (Ex = lo(P), Ey = hi(P), Ez = hi(P), Bx = hi(P), By = lo(P), Bz = lo(P))
+        want1 = map(s -> (s,), (Ex = lo(P), Ey = hi(P), Ez = hi(P), Bx = hi(P), By = lo(P), Bz = lo(P)))
         want2 = (Ex = (lo(P), hi(P)), Ey = (hi(P), lo(P)), Ez = (hi(P), hi(P)), Bx = (hi(P), lo(P)), By = (lo(P), hi(P)), Bz = (lo(P), lo(P)))
         want3 = (Ex = (lo(P), hi(P), hi(P)), Ey = (hi(P), lo(P), hi(P)), Ez = (hi(P), hi(P), lo(P)),
                  Bx = (hi(P), lo(P), lo(P)), By = (lo(P), hi(P), lo(P)), Bz = (lo(P), lo(P), hi(P)))
@@ -276,7 +273,7 @@ end
                 E, B = ParticleMeshElectromagnetic.fields_at(f, c, δ, r, g)
                 got = (E..., B...)
                 for (j, k) in enumerate(GATHER_NAMES)
-                    same &= got[j] === galerkin_read(f[k], c, δ, want[k], L[k], g)
+                    same &= got[j] === gather_at(f[k], c, δ, want[k], L[k], g)
                 end
             end
             @test same

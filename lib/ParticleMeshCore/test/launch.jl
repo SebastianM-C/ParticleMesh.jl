@@ -73,7 +73,7 @@ engine_refusal(err, wg, kernel) =
 end
 
 @testset "T-501 the launcher passes nothing through, refuses an oversized launch by name before it writes, and rewraps only ArgumentErrors about the work-group [A4, A9]" begin
-    k = ParticleMeshCore.fill_guards_kernel!
+    k = ParticleMeshCore.fill_guards_axis_kernel!
     @test ParticleMeshCore.launcher(k, backend, nothing) isa KernelAbstractions.Kernel
     @test ParticleMeshCore.launcher(k, backend, 7) isa ParticleMeshCore.SizedLaunch
     grid = PeriodicGrid(12, 0.5, 2)
@@ -87,7 +87,7 @@ end
     catch e
         e
     end
-    @test engine_refusal(err, 2wmax, :fill_guards_kernel!)
+    @test engine_refusal(err, 2wmax, :fill_guards_axis_kernel!)
     # KernelAbstractions' own message is kept. Which of its two checks refuses 2wmax depends on
     # the backend's per-dimension limit: POCL builds report either 4096 per dimension ("exceeds
     # the maximum of ... per dimension") or more ("has more than ... work-items, the maximum
@@ -106,7 +106,7 @@ end
     @test_throws unrelated stub(unrelated)(a; ndrange = 4)
     msg = "Work-group size (9,) has more than 8 work-items, the maximum for this kernel"
     r = try stub(ArgumentError(msg))(a; ndrange = 4) catch e e end
-    @test engine_refusal(r, 7, :fill_guards_kernel!) && occursin(": $msg.", r.msg)
+    @test engine_refusal(r, 7, :fill_guards_axis_kernel!) && occursin(": $msg.", r.msg)
 end
 
 @testset "T-502 the tuned workgroupsize runs the Dual{Float64,2} 2D quadratic flux over 1024 cells with the bits of a small one [A4, A8]" begin
