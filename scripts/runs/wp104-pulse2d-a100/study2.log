@@ -1,0 +1,139 @@
+best-f64-grad: J = 0.23974947207781924 in 128.5 s
+best-fd-focus-p: J = 0.2401487725811725 in 27.5 s
+best-fd-focus-m: J = 0.2392212238530939 in 9.7 s
+best-fd-aberration3-p: J = 0.2396953404807744 in 9.7 s
+best-fd-aberration3-m: J = 0.23973589570153114 in 9.6 s
+best-fd-aberration4-p: J = 0.23973124445298225 in 9.6 s
+best-fd-aberration4-m: J = 0.23974395927007455 in 9.7 s
+best-fd-gdd-p: J = 0.23973002302876906 in 9.7 s
+best-fd-gdd-m: J = 0.23974246726413131 in 9.7 s
+best-fd-tod-p: J = 0.23968241229317208 in 9.6 s
+best-fd-tod-m: J = 0.23979815579199823 in 9.6 s
+reference-f64-grad: J = 0.027920700124084073 in 52.8 s
+reference-fd-focus-p: J = 0.029207714977549246 in 8.3 s
+reference-fd-focus-m: J = 0.026663405264502307 in 8.3 s
+reference-fd-aberration3-p: J = 0.027930304871208553 in 8.3 s
+reference-fd-aberration3-m: J = 0.027906875026403235 in 8.3 s
+reference-fd-aberration4-p: J = 0.02708502781911494 in 8.2 s
+reference-fd-aberration4-m: J = 0.028765664687936378 in 8.3 s
+reference-fd-gdd-p: J = 0.028090983598899253 in 8.4 s
+reference-fd-gdd-m: J = 0.02775275135839467 in 8.4 s
+reference-fd-tod-p: J = 0.027930143620782534 in 8.4 s
+reference-fd-tod-m: J = 0.027911388241514123 in 8.3 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p7-tong-lin-ppc2-ion2
+setting ppc=2 ion_ppc=2 power=7 grad=1 done in 417.7 s
+best-fd-focus-p: J = 0.2398004447068323 in 9.7 s
+best-fd-focus-m: J = 0.23968175846243767 in 9.7 s
+best-fd-aberration3-p: J = 0.2397457748794577 in 9.7 s
+best-fd-aberration3-m: J = 0.23974395874868107 in 9.6 s
+best-fd-aberration4-p: J = 0.23974879667948454 in 9.6 s
+best-fd-aberration4-m: J = 0.23975282285495242 in 9.7 s
+best-fd-gdd-p: J = 0.23974725290793159 in 9.7 s
+best-fd-gdd-m: J = 0.23974865806377077 in 9.8 s
+best-fd-tod-p: J = 0.23974278272229957 in 9.7 s
+best-fd-tod-m: J = 0.23975947967355293 in 9.8 s
+reference-fd-focus-p: J = 0.028081298785719726 in 8.3 s
+reference-fd-focus-m: J = 0.027760346879173274 in 8.4 s
+reference-fd-aberration3-p: J = 0.02792270630459847 in 8.3 s
+reference-fd-aberration3-m: J = 0.027918790186785846 in 8.3 s
+reference-fd-aberration4-p: J = 0.02781606201098995 in 8.3 s
+reference-fd-aberration4-m: J = 0.028025589955312017 in 8.4 s
+reference-fd-gdd-p: J = 0.02794301087763282 in 8.3 s
+reference-fd-gdd-m: J = 0.027898369685416514 in 8.3 s
+reference-fd-tod-p: J = 0.027921845001503964 in 8.3 s
+reference-fd-tod-m: J = 0.027919560049135504 in 8.3 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p10-tong-lin-ppc2-ion2
+setting ppc=2 ion_ppc=2 power=10 grad=2 done in 183.9 s
+best-f64-grad: J = 0.23972778907994674 in 160.7 s
+best-fd-focus-p: J = 0.24014238278786634 in 25.7 s
+best-fd-focus-m: J = 0.23922456223563202 in 25.7 s
+best-fd-aberration3-p: J = 0.23973398605837573 in 25.7 s
+best-fd-aberration3-m: J = 0.23972895492341006 in 25.7 s
+best-fd-aberration4-p: J = 0.23969509034824008 in 25.7 s
+best-fd-aberration4-m: J = 0.23972107728058212 in 25.7 s
+best-fd-gdd-p: J = 0.23972251109613185 in 25.7 s
+best-fd-gdd-m: J = 0.23972444563495887 in 25.7 s
+best-fd-tod-p: J = 0.23967391195762397 in 25.7 s
+best-fd-tod-m: J = 0.23977452934692733 in 25.7 s
+reference-f64-grad: J = 0.02791959969285179 in 120.5 s
+reference-fd-focus-p: J = 0.02921136084017728 in 20.4 s
+reference-fd-focus-m: J = 0.026660358252106612 in 20.2 s
+reference-fd-aberration3-p: J = 0.02793093577862295 in 20.2 s
+reference-fd-aberration3-m: J = 0.027907042750125267 in 20.3 s
+reference-fd-aberration4-p: J = 0.027085828369107116 in 20.5 s
+reference-fd-aberration4-m: J = 0.028766148551782986 in 20.3 s
+reference-fd-gdd-p: J = 0.028089210995084737 in 20.2 s
+reference-fd-gdd-m: J = 0.027751365395117217 in 20.3 s
+reference-fd-tod-p: J = 0.027929557078680875 in 20.3 s
+reference-fd-tod-m: J = 0.027910342405390042 in 20.3 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p7-tong-lin-ppc2-ion4
+setting ppc=2 ion_ppc=4 power=7 grad=1 done in 757.1 s
+best-fd-focus-p: J = 0.23978588229725115 in 25.7 s
+best-fd-focus-m: J = 0.23967515188054608 in 25.7 s
+best-fd-aberration3-p: J = 0.2397259936247255 in 25.7 s
+best-fd-aberration3-m: J = 0.23972605665860242 in 25.7 s
+best-fd-aberration4-p: J = 0.23972442491701249 in 25.7 s
+best-fd-aberration4-m: J = 0.23972995556126378 in 25.7 s
+best-fd-gdd-p: J = 0.23972389217058374 in 25.7 s
+best-fd-gdd-m: J = 0.23972465366816284 in 25.7 s
+best-fd-tod-p: J = 0.23972034575104045 in 25.7 s
+best-fd-tod-m: J = 0.23973226949077936 in 25.7 s
+reference-fd-focus-p: J = 0.028079334810778 in 20.3 s
+reference-fd-focus-m: J = 0.027760699668241844 in 20.2 s
+reference-fd-aberration3-p: J = 0.027921131539642177 in 20.3 s
+reference-fd-aberration3-m: J = 0.027917787112918563 in 20.3 s
+reference-fd-aberration4-p: J = 0.027814757549797935 in 20.2 s
+reference-fd-aberration4-m: J = 0.02802445950185497 in 20.3 s
+reference-fd-gdd-p: J = 0.027940638802575645 in 20.3 s
+reference-fd-gdd-m: J = 0.027898070664124423 in 20.3 s
+reference-fd-tod-p: J = 0.02792079973035901 in 20.2 s
+reference-fd-tod-m: J = 0.027918400128736802 in 20.3 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p10-tong-lin-ppc2-ion4
+setting ppc=2 ion_ppc=4 power=10 grad=2 done in 469.4 s
+best-f64-grad: J = 0.2396832877756561 in 81.3 s
+best-fd-focus-p: J = 0.24011102933671635 in 10.4 s
+best-fd-focus-m: J = 0.23929158830318922 in 9.8 s
+best-fd-aberration3-p: J = 0.23966471180092036 in 9.8 s
+best-fd-aberration3-m: J = 0.2397747243032443 in 9.8 s
+best-fd-aberration4-p: J = 0.23963967028668898 in 9.7 s
+best-fd-aberration4-m: J = 0.23966171994055235 in 9.8 s
+best-fd-gdd-p: J = 0.23968043687121104 in 9.7 s
+best-fd-gdd-m: J = 0.23971832392357045 in 9.8 s
+best-fd-tod-p: J = 0.23960631702042332 in 9.8 s
+best-fd-tod-m: J = 0.2397346281999223 in 9.8 s
+reference-f64-grad: J = 0.0279226995368449 in 76.5 s
+reference-fd-focus-p: J = 0.02919759006043106 in 9.2 s
+reference-fd-focus-m: J = 0.026659040065201298 in 9.4 s
+reference-fd-aberration3-p: J = 0.02794636781397412 in 9.2 s
+reference-fd-aberration3-m: J = 0.027892177466902323 in 9.2 s
+reference-fd-aberration4-p: J = 0.027098585154896725 in 9.2 s
+reference-fd-aberration4-m: J = 0.028749054737465522 in 9.3 s
+reference-fd-gdd-p: J = 0.02807815858359454 in 9.2 s
+reference-fd-gdd-m: J = 0.02775385950473438 in 9.3 s
+reference-fd-tod-p: J = 0.027935743159407868 in 9.4 s
+reference-fd-tod-m: J = 0.027908735473542678 in 9.3 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p7-tong-lin-ppc4-ion1
+setting ppc=4 ion_ppc=1 power=7 grad=1 done in 356.1 s
+best-fd-focus-p: J = 0.23973599845215093 in 9.8 s
+best-fd-focus-m: J = 0.23961432683299633 in 9.8 s
+best-fd-aberration3-p: J = 0.2396562230883604 in 9.8 s
+best-fd-aberration3-m: J = 0.2396744594017036 in 9.8 s
+best-fd-aberration4-p: J = 0.23968269262039135 in 10.0 s
+best-fd-aberration4-m: J = 0.23968581230497982 in 9.8 s
+best-fd-gdd-p: J = 0.23968086050383455 in 9.8 s
+best-fd-gdd-m: J = 0.23966677069973547 in 9.8 s
+best-fd-tod-p: J = 0.2396761081279668 in 9.9 s
+best-fd-tod-m: J = 0.23968827820820146 in 9.8 s
+reference-fd-focus-p: J = 0.02807796490208166 in 9.3 s
+reference-fd-focus-m: J = 0.027765344020163858 in 9.3 s
+reference-fd-aberration3-p: J = 0.027926068036341747 in 9.2 s
+reference-fd-aberration3-m: J = 0.027919234979012067 in 9.3 s
+reference-fd-aberration4-p: J = 0.027819515050298622 in 9.3 s
+reference-fd-aberration4-m: J = 0.02802589487693168 in 9.2 s
+reference-fd-gdd-p: J = 0.027943919653298 in 9.3 s
+reference-fd-gdd-m: J = 0.027901048279164627 in 9.3 s
+reference-fd-tod-p: J = 0.02792416506448749 in 9.2 s
+reference-fd-tod-m: J = 0.02792122940741747 in 9.2 s
+check done: scripts/runs/optim-pulse2d-opt-4080/check-p10-tong-lin-ppc4-ion1
+setting ppc=4 ion_ppc=1 power=10 grad=2 done in 197.3 s
+STUDY2-DONE
