@@ -49,7 +49,7 @@ end
 # #343's run: two drifting species fill the box and its 4-cell y layers for 6000 steps. With the
 # plain current the largest field energy off the layer reached 238 at α = 0 and 3.5 at α_max = 0.2
 # (the matched absorbing layer's: 1.3); with the stretched current it stays below the matched layer's.
-@testset "T-1381 a drifting plasma inside the y PML keeps the field off the layer below the matched layer's, α = 0 and α_max = 0.2 [A2, WP-105, #343]" begin
+@testset "T-1381 a drifting plasma inside the y PML keeps the field off the layer below the matched layer's, α = 0 and α_max = 0.2 (#343) [A2, WP-105]" begin
     C = emC("T-1381")
     ref = plasma_layer_run(AbsorbingLayer(; cells = 4, strength = 1, order = 2))
     for pml in (PML(; cells = 4), PML(; cells = 4, alpha_max = 0.2))
@@ -65,7 +65,7 @@ end
 # α_max = 0.2 and 1. With α = 0 at the outer face (alpha_min = 0) the energy keeps rising (2.5 and
 # 8.3 times its start at 8000 steps); with the default α_min = α_max/10 it stays near its start and
 # ends at 0.4 of it.
-@testset "T-1382 the back-edge PML with α_max > 0 in a static window stays bounded with α_min > 0, and grows with α_min = 0 [A2, WP-105, #357]" begin
+@testset "T-1382 the back-edge PML with α_max > 0 in a static window stays bounded with α_min > 0, and grows with α_min = 0 (#357) [A2, WP-105]" begin
     C = emC("T-1382")
     n = 8000
     for am in (0.2, 1.0)
@@ -157,7 +157,7 @@ end
 
 # --- T-1385 ---------------------------------------------------------------------------------
 
-@testset "T-1385 α_min: the shift at the layer's outer face, α_max/10 by default, in the profile and the case file, refused outside [0, α_max] [A2, WP-105]" begin
+@testset "T-1385 α_min: the shift at the layer's outer face, α_max/10 by default, in the profile and the case file, refused outside 0 to α_max [A2, WP-105]" begin
     @test PML(; cells = 4).alpha_min == 0
     @test PML(; cells = 4, alpha_max = 0.3).alpha_min ≈ 0.03
     @test PML(; cells = 4, alpha_max = 0.3, alpha_min = 0).alpha_min == 0

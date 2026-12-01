@@ -1,0 +1,23 @@
+backend = "KernelAbstractions CPU"
+commit = "cdba3b924f8f6132248da5e8f7a62f2c5a46af0f"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+dirty = false
+julia = "1.13.4"
+run_id = "em2d-pml-current-20261201T171640"
+script = "scripts/em2d/pml_current.jl"
+threads = 2
+updated = "2026-12-01T17:16:41.269Z"
+work_package = "WP-105"
+
+[changed]
+
+[inputs]
+
+[parameters]
+floor_steps = 12000
+loop_3d_steps = 16384
+loop_every = 1000
+loop_steps = 100000
+mode = "Reference"
+plasma_steps = 6000
+type = "Float64"
