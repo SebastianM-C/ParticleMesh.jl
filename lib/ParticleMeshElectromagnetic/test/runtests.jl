@@ -56,6 +56,7 @@ const TEST_FILES = [
     "lwfa_gradient.jl",       # WP-043: T-580 to T-582, a gradient through a small LWFA run, after window.jl
     "witness.jl",             # WP-047: T-640 to T-645, the witness bunch and its mean energy gain, after lwfa_gradient.jl
     "tunables.jl",            # WP-060: T-790 to T-793, the parameters as one vector and as a SciML structure, after lwfa_gradient.jl (its case and T-581's gradient)
+    "checks.jl",              # WP-100: T-1355 to T-1357, the switchable safety checks, after shaped_antenna.jl (its helpers)
     "harness.jl",             # after gradient.jl: T-105 reuses its run
     "params.jl",              # WP-055: T-730 to T-735, the step as a function of the state and the parameters, after harness.jl
     "recorder.jl",            # WP-062: T-810 to T-812 and T-814, the recorder's cadence and selection; its own helpers

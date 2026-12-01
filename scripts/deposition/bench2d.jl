@@ -45,6 +45,9 @@ const ELEMENTS = Dict("f32" => ("Float32", (7.0f0, 100.0f0)), "f64" => ("Float64
                       "d32" => ("Dual{Float32,2}", d2(Float32)), "d64" => ("Dual{Float64,2}", d2(Float64)),
                       "d32x3" => ("Dual{Float32,3}", d3(Float32)))
 
+# The patch kernel's last arguments on a tree with the precondition flags (WP-100): none, the bins, the bins per axis.
+patch_checks(ws, n) = isdefined(PMC, :PRECONDITIONS) ? (nothing, ws.bins, Int32.(PMC.nbins(ws.bins, Tuple(n)))) : ()
+
 "The module's push of one step, and the window's retirement after it (step.jl)."
 function push_once!(st)
     (; numerics, grid, fields, dt) = st
@@ -123,7 +126,7 @@ function measure(size, label, x)
     timed!("engine: patch kernel alone") do
         PMC.item_launcher(PMC.flux_patch_kernel!, BE, nothing)(ws.flux_patch, s, seg..., shape, stg, frame, n, sx,
                                                                (PMC.NoQuantity(), PMC.NoQuantity(), qz), ws.flux_layout,
-                                                               PMC.closing(frame, Val(2)), Val(ranges); ndrange = prod(n))
+                                                               PMC.closing(frame, Val(2)), Val(ranges), patch_checks(ws, n)...; ndrange = prod(n))
     end
     # the engine's patch with fewer components per launch (WP-041's `components`; one per launch is the study's choice for duals)
     for c in (1, 2)

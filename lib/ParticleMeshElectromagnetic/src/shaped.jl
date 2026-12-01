@@ -133,6 +133,19 @@ end
     return real(u * g), real((u - uyy / 2 + uzz / 2) * g), real((u + uyy / 2 - uzz / 2) * g), real(uyz * g)
 end
 
+# The edge of a profile across the 2D box against its largest value on the plane's rows (`edge_ratio`).
+function edge_ratio(a::AntennaPlane{<:Any,2}, l::ShapedLaser, periodic = (true,))
+    ξ = l.position - l.focus
+    ly, hy = a.len[2], a.dx[2]
+    peak = maximum(j -> abs(first(profile(l.profile, ξ, (j - 1) * hy - ly / 2))), 1:Int(a.n[2]))
+    edge = max(abs(first(profile(l.profile, ξ, -ly / 2))), abs(first(profile(l.profile, ξ, ly / 2))))
+    return edge / peak
+end
+
+check_aperture(l::ShapedLaser) = check_aperture(l.profile)
+check_aperture(b::PupilBeam) =
+    (b.na <= NA_WARN || @warn "the laser's numerical aperture $(b.na) is above $(NA_WARN): the antenna's B (to order k_y², first omitted term na⁴/8) and the paraxial focus lose accuracy there"; nothing)
+
 function check_profile(a::AntennaPlane{<:Any,2}, l::ShapedLaser)
     aliasing_period(l.profile) >= 2 * a.len[2] ||
         throw(ArgumentError("the laser's profile repeats every $(aliasing_period(l.profile)) along y, less than twice the box height $(a.len[2]): raise its samples"))
