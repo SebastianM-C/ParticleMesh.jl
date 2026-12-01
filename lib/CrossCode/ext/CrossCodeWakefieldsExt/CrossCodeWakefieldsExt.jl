@@ -17,7 +17,8 @@ import CrossCode.LWFA: smilei_window_back, spectrum_region, smilei_laser, smilei
 using CrossCode: PIConGPUDeck
 using CrossCode.PIConGPUDeck: reference_units
 using Wakefields: Wakefields, read_case, parse_case, crosscode_layout as derived, ionization_layout as ion_derived, output_steps,
-                  PM_FRONT_FREE, pm_window_back, running_envelope, envelope_halfwidth, spectrum_edges
+                  PM_FRONT_FREE, pm_window_back, running_envelope, envelope_halfwidth, spectrum_edges,
+                  smooth_rise, electron_measures
 using HDF5
 using JSON
 

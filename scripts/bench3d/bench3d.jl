@@ -56,6 +56,8 @@ const T_START = time()
 using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 const T_PACKAGES = time()
 isdefined(@__MODULE__, :pm_ion_problem) || include(joinpath(@__DIR__, "..", "lwfa", "ionization.jl"))   # once, when the LWFA tests have it already
+using CrossCode: PIConGPUDeck
+using CrossCode.PIConGPUDeck: reference_units
 
 const BENCH = @__DIR__
 const PIC_BENCH_SUPERCELL = (8, 8, 4)

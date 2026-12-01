@@ -20,6 +20,20 @@ using TOML
     @test all(m -> m.module === LWFA, methods(write_summary)) && all(m -> m.module === LWFA, methods(container_seconds))
 end
 
+"Every `GlobalRef` in an expression of lowered code."
+globalrefs!(out, x) = (x isa GlobalRef && push!(out, x); x isa Expr && foreach(a -> globalrefs!(out, a), x.args); out)
+
+@testset "T-1466 every global name that a method of CrossCode.LWFA or its extension on Wakefields uses, closures included, is defined: the readers of the plasma runs, which no other test runs, find what the scripts' `using Wakefields` gave them [A5, WP-113]" begin
+    ext = Base.get_extension(CrossCode, :CrossCodeWakefieldsExt)
+    ms = Method[]
+    Base.visit(m -> (m.module === ext || m.module === LWFA) && push!(ms, m), Core.methodtable)
+    @test length(ms) >= 100
+    undefined = sort(unique([(string(m.name), string(g.name)) for m in ms
+                             for g in globalrefs!(GlobalRef[], Expr(:block, Base.uncompressed_ir(m).code...)) if !isdefined(g.mod, g.name)]))
+    @test isempty(undefined)
+    isempty(undefined) || @info "T-1466: undefined names (method, name)" undefined
+end
+
 "Every file of the prepared runs under `root` by SHA-256 under `key/`, and of each manifest the generator's keys (not the commit, the time or the machine)."
 function record_prepared!(out, key, root)
     for (dir, _, fs) in walkdir(root), f in fs
