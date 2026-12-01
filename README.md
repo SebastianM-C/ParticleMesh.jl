@@ -113,7 +113,7 @@ record in `docs/plan/` (start with `overview.md`) says where the project is goin
 | `benchmark/` | regression microbenchmarks, a workspace member |
 | `scripts/` | user code that produces results (benchmark cases, validation and cross-code runs, campaigns, figures); its own environment with a committed manifest |
 | `reports/` | Markdown reports with their figures, one directory per report |
-| `questions/` | assumptions agents made instead of asking |
+| `questions/` | assumptions earlier work packages made, cited from the code; no new ones |
 | `.claude/` | agent roles and settings used by the Claude Code sessions |
 
 ## License
