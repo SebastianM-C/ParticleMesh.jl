@@ -184,6 +184,7 @@ include("case.jl")
 include("cases2d.jl")
 include("cases3d.jl")
 include("pulses.jl")
+include("readouts.jl")
 include("rate_fidelity.jl")
 
 using Aqua
