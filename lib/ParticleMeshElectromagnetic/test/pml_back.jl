@@ -31,10 +31,11 @@ end
 # κ = 1 is the run without one bit for bit, fields and particles (120 steps, past the window's
 # start), and with an open y axis the y-PML's step and the matched layer's apply the same back-edge
 # corrections. Each correction on its own
-# changes only its two components on the layer columns, advancing its convolution fields only
+# changes only its two components on the layer columns (the E correction also the current along
+# the layer, Jy and Jz, WP-105), advancing its convolution fields only
 # where asked; a shift moves ψ one column back with the last column zero; no step zeroes ψ (they
 # are part of what a run evolves, WP-056), a snapshot of the start or `reset_convolution!` does.
-@testset "T-571 a zero-profile back-edge PML is the window's step bit for bit; corrections, shift and reset [A2, A4, A8, WP-034]" begin
+@testset "T-571 a zero-profile back-edge PML is the window's step bit for bit; corrections, shift and reset [A2, A4, A8, WP-034, WP-105]" begin
     for T in TYPES
         prob = back_lwfa(T; nsteps = 120)
         a = back_state(prob; back = PML(; cells = 6, sigma_max = 0, kappa_max = 1, alpha_max = 0))
@@ -64,10 +65,10 @@ end
     rows, cols = (g + 1):(g + n[2]), (g + 1):(g + 6)
     pml = PML(; cells = 6, kappa_max = 2, alpha_max = 0.1)
     for (fn, changed, ψs, adv) in ((back_b!, (:By, :Bz), (:By, :Bz), false), (back_b!, (:By, :Bz), (:By, :Bz), true),
-                                   (back_e!, (:Ey, :Ez), (:Ey, :Ez), true))
+                                   (back_e!, (:Ey, :Ez, :Jy, :Jz), (:Ey, :Ez, :Jy, :Jz), true))
         L = BackPMLFields(pml, st.grid, prob.dt; backend = CPU())
-        foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(23), size(getfield(L.ψ, c)))), (:By, :Bz, :Ey, :Ez))
-        ψ0 = map(c -> copy(getfield(L.ψ, c)), (By = :By, Bz = :Bz, Ey = :Ey, Ez = :Ez))
+        foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(23), size(getfield(L.ψ, c)))), (:By, :Bz, :Ey, :Ez, :Jy, :Jz))
+        ψ0 = map(c -> copy(getfield(L.ψ, c)), (By = :By, Bz = :Bz, Ey = :Ey, Ez = :Ez, Jy = :Jy, Jz = :Jz))
         f = map(copy, st.fields)
         fn === back_b! ? fn(L, f, st.grid, prob.dt / 2, adv, nothing) : fn(L, f, st.grid, prob.dt, nothing)
         for c in keys(f)
@@ -83,10 +84,10 @@ end
         end
     end
     L = back_absorber(st)
-    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(29), size(getfield(L.ψ, c)))), (:By, :Bz, :Ey, :Ez))
-    old = map(c -> copy(getfield(L.ψ, c)), (:By, :Bz, :Ey, :Ez))
+    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(29), size(getfield(L.ψ, c)))), keys(L.ψ))
+    old = map(c -> copy(getfield(L.ψ, c)), keys(L.ψ))
     shift_absorber!(L, nothing)
-    for (c, o) in zip((:By, :Bz, :Ey, :Ez), old)
+    for (c, o) in zip(keys(L.ψ), old)
         @test getfield(L.ψ, c)[1:5, :] == o[2:6, :] && all(iszero, getfield(L.ψ, c)[6, :])
     end
     # the convolution fields are part of what a run evolves (WP-056), so no step zeroes them: a state
@@ -95,7 +96,7 @@ end
     fresh = back_state(prob; back = pml)
     used = back_state(prob; back = pml)
     start = snapshot(used, 0)
-    stale!() = foreach(c -> (getfield(back_absorber(used).ψ, c) .= 1), (:By, :Bz, :Ey, :Ez))
+    stale!() = foreach(c -> (getfield(back_absorber(used).ψ, c) .= 1), keys(back_absorber(used).ψ))
     same_fields() = all(c -> bits(Array(getfield(fresh.fields, c))) == bits(Array(getfield(used.fields, c))), keys(fresh.fields))
     step!(fresh, params(prob), 1)
     stale!()

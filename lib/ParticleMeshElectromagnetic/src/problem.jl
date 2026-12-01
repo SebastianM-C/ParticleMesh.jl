@@ -253,7 +253,9 @@ struct Esirkepov end
 
 The current choice of an [`EMNumerics`](@ref) that deposits no current: the step pushes the
 particles through the fields and solves Maxwell's equations with J = 0. For prescribed-field
-runs and test particles, at every N.
+runs and test particles, at every N. A J set by hand is kept from step to step, except on a PML's
+layer rows, where each step writes back the stretched current it took (WP-105): a prescribed
+current there is convolved again every step and decays, instead of acting as a fixed source.
 """
 struct NoCurrent end
 
@@ -650,7 +652,7 @@ must be `"esirkepov"` ([`Esirkepov`](@ref), the engine's `deposit_flux!`); `filt
 anything else is an `ArgumentError`. With an open boundary in `grid.boundaries`, the table
 `[numerics.absorbing_layer]` gives the layer's `cells`, `strength` and optional `order`
 ([`AbsorbingLayer`](@ref), WP-027), or the table `[numerics.pml]` the PML's `cells` and optional
-`sigma_max`, `order`, `kappa_max`, `kappa_order`, `alpha_max` and `alpha_order` ([`PML`](@ref),
+`sigma_max`, `order`, `kappa_max`, `kappa_order`, `alpha_max`, `alpha_order` and `alpha_min` ([`PML`](@ref),
 WP-034), exactly one of the two; a periodic case must have neither. The mode, the pusher,
 the launch shape and the particles' `gather` are not in the case.
 """
@@ -678,7 +680,8 @@ function numerics_from_case(case::AbstractDict; mode = Reference(), pusher = Bor
             sm = getnum(pl, "sigma_max", nothing)
             absorber = PML(; cells = Int(pl["cells"]), sigma_max = sm === nothing ? nothing : Float64(sm), order,
                            kappa_max = Float64(getnum(pl, "kappa_max", 1)), kappa_order = Int(getnum(pl, "kappa_order", order)),
-                           alpha_max = Float64(getnum(pl, "alpha_max", 0)), alpha_order = Int(getnum(pl, "alpha_order", 1)))
+                           alpha_max = Float64(getnum(pl, "alpha_max", 0)), alpha_order = Int(getnum(pl, "alpha_order", 1)),
+                           alpha_min = Float64(getnum(pl, "alpha_min", getnum(pl, "alpha_max", 0) / 10)))
         end
     else
         has_al && throw(ArgumentError("[numerics.absorbing_layer] needs an open boundary"))

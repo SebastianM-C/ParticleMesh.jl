@@ -107,7 +107,7 @@ With the default α = 0, a plasma that fills the layer builds up a large field t
 | PML, 4 cells, α_max = 0.2 | 0.93 | 6.7 |
 | PML, 4 cells, α_max = 1 | 2.3 | 6.3 |
 
-The energy is still rising at the end of every PML run. The likely mechanism is the CPML's low-frequency limit: with α = 0, s_y = κ + σ/(iω) diverges at ω → 0, so a slow current in the layer meets no y-curl. The default stays PIConGPU's, for the comparison across codes. The docstring and the questions file say to set `alpha_max` or keep the plasma out of the layer. Damping the current in the layer is #343.
+The energy was still rising at the end of every PML run: the current deposited in the layer entered the E step unstretched, so with α = 0, where s_y = κ + σ/(iω) diverges at ω → 0, a slow current in the layer met no y-curl. WP-105 stretches the current in the layer as the curl is (#343): on this run the field off the layer now stays below the matched layer's at every α, while the field on the layer rows still rises slowly at α = 0 and α_max = 0.2 (`reports/wp-105-pml-current.md`, "Limits").
 
 ## 7. The moving window's back edge
 
@@ -149,15 +149,14 @@ The window's x-guards are its field-free outside (WP-028). In 2D a pulse leaves 
 **A long run** (T-575, `pml_back_long_run.png`). Random fields in the empty window of `back_lwfa` with an 8-cell back edge, 12000 steps.
 
 - **Static window, α = 0.** The energy ends at 0.39 of its start. The field-free outside alone stays at 1.16.
-- **Static window, α > 0.** With α_max = 0.2 it reaches 4.1 and with α_max = 1 it reaches 10.3, still rising. The growing part is a box-wide uniform Bz driven by the static part of E that is not divergence-free (#357).
+- **Static window, α > 0.** With α = 0 at the layer's outer face, α_max = 0.2 reached 4.1 and α_max = 1 reached 10.3, still rising: a box-wide uniform Bz driven by the static field of the outer face's node, where the static stretch is infinite (#357). WP-105's default α_min = α_max/10 bounds it (`reports/wp-105-pml-current.md`).
 - **Moving window.** Every profile ends at 0.020, as does the field-free outside: what does not travel with the window leaves through its back edge either way. That run checks that the moving layer is stable, not how much it absorbs.
 - **The test.** T-575 runs the default profile for 4000 steps, static and moving.
 
 **With plasma.**
 
 - **Moving window.** In the laser–plasma run of T-473 the back-edge PML shows no build-up like that of §6. Gauss's law holds across the shifts to roundoff off the layer columns and the antenna (T-572: 0.24 of T-473's constant in the three types and both modes). The physics breaker ran 2000 steps at 0.02 and 0.1 n_c and found Gauss's law off the layer at 0.04 to 0.36 of that constant.
-- **Static window.** With plasma filling the layer at α = 0, the layer builds up field as in §6. In the breaker's run at 0.1 n_c, the field energy in the layer reached 19 after 4000 steps, against 1.9 without the layer (#343). α_max = 0.2 or 1 avoids this, but in vacuum it grows the uniform Bz above.
-- **So no single α is safe for a long static phase.** In a moving window the default α = 0 is.
+- **Static window.** With plasma filling the layer at α = 0 and the plain current, the layer built up field as in §6: in the breaker's run at 0.1 n_c, the field energy in the layer reached 19 after 4000 steps, against 1.9 without the layer (#343). With WP-105's stretched current and α floor every α is bounded in both cases.
 
 **A zero profile** is the window's step bit for bit (T-571). With an open y axis, the y-PML's step and the matched layer's apply the same back-edge corrections.
 
@@ -215,9 +214,8 @@ The PML tests take about 9 min on 2 threads, most of it T-545's worker runs.
 
 ## 10. Open items
 
-- **The back edge in a long static phase.** With α_max > 0 a static window grows a uniform Bz from random fields (#357), and with plasma in the layer at α = 0 it builds up field (#343). Its thickness and profile for the LWFA case are not chosen yet.
+- **The back edge's thickness and profile** for the LWFA case are not chosen yet.
 - **No case-file key** for the back edge, since a case file cannot describe a moving window yet.
 - **No GPU run.** The kernels are elementwise and within §0.4, but CUDA is untested: this session has no GPU.
-- **Plasma inside the layer** at α = 0 (section 6, #343).
 - **Smilei's discretization** (uniaxial, bilinear time rule) is not implemented, only its grading.
 - **Comparing with the codes' own PMLs** (Smilei, PIConGPU) is not part of this package.

@@ -11,7 +11,7 @@ groups = [
     ["yee.jl", "yee_nd.jl", "m4.jl", "em3d.jl", "boris.jl", "pushers.jl", "pushers_sciml.jl", "pushers_resolution.jl", "gauss.jl",
      "fast_reference.jl", "physics.jl"],
     # the 2D step and its boundaries, each file after the ones whose helpers it uses
-    ["determinism.jl", "em2d.jl", "em2d_step.jl", "filter.jl", "boundaries.jl", "pml.jl"],
+    ["determinism.jl", "em2d.jl", "em2d_step.jl", "filter.jl", "boundaries.jl", "pml.jl", "pml_current.jl"],
     # the loads, the antenna, the moving window, the M4 solver in the 2D step and the LWFA gradient
     ["initialize.jl", "subluminal.jl", "momenta.jl", "antenna.jl", "shaped_antenna.jl", "antenna_enzyme.jl", "enzyme_device.jl", "window.jl", "pml_back.jl", "m4_step.jl", "lwfa_gradient.jl",
      "witness.jl", "tunables.jl", "checks.jl"],

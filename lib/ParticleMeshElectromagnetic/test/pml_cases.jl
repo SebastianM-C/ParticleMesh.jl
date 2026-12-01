@@ -11,7 +11,7 @@ slab_pml(geo; kw...) = PML(; cells = geo.cells, kw...)
 "σ, κ, α of `pml` at the half row `p` of the run's box (any integer: wrapped into the box), the kernel's profile in Float64."
 function pml_at(geo, pml, p::Integer)
     sm = pml_sigma_max(pml, Float64(geo.dy))
-    return pml_profile(sm, pml.kappa_max, pml.alpha_max, (pml.order, pml.kappa_order, pml.alpha_order), mod(p, 2 * geo.ny), geo.ny,
+    return pml_profile(sm, pml.kappa_max, pml.alpha_max, pml.alpha_min, (pml.order, pml.kappa_order, pml.alpha_order), mod(p, 2 * geo.ny), geo.ny,
                        geo.cells)
 end
 

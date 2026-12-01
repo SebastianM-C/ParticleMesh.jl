@@ -32,6 +32,7 @@ const TEST_FILES = [
     "pml.jl",                 # WP-034: T-540 to T-549, after boundaries.jl (its helpers)
     "window.jl",              # WP-028: T-470 to T-479
     "pml_back.jl",            # WP-034: T-570 to T-576, the PML on the window's back edge, after window.jl
+    "pml_current.jl",         # WP-105: T-1380 to T-1386, the PML's current in its layer and α at its outer face
     "m4_step.jl",             # WP-079: T-1085 to T-1093, the M4 solver in the 2D step, after antenna.jl, shaped_antenna.jl and pml_back.jl (their helpers)
     "lwfa_gradient.jl",       # WP-043: T-580 to T-582, a gradient through a small LWFA run, after window.jl
     "witness.jl",             # WP-047: T-640 to T-645, the witness bunch and its mean energy gain, after lwfa_gradient.jl
