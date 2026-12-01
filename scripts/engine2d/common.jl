@@ -15,40 +15,31 @@ const CORE_TEST = joinpath(REPO, "lib", "ParticleMeshCore", "test")
 const EM_TEST = joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "test")
 
 using RunManifests
-using RunManifests: write_manifest
-
-"Files whose content defines a run: the engine and module sources, the test support the run includes, these scripts, the manifests."
-function input_files(script; extra = String[])
-    files = String[]
-    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic")
-        for (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
-            endswith(f, ".jl") && push!(files, joinpath(root, f))
-        end
-    end
-    append!(files, extra)
-    append!(files, [joinpath(@__DIR__, "common.jl"), script, joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
-    return sort(unique(files))
-end
+using RunManifests: write_manifest, backend_named, hardware
+# CUDACore at the top level, before any function of a script runs: `backend_named("cuda")` and the
+# backend's methods are then older than every call that uses them. It loads on a machine without
+# a GPU too, where `backend_named("cuda")` refuses.
+using CUDACore: CUDACore, CUDABackend
 
 """
-    run_dir(name, script; params, extra_inputs, dir) -> dir
+    run_dir(name, script; params, work_package, backend, extra, extra_inputs, prefix, dir) -> dir
 
-Create `scripts/runs/<prefix>-<name>-<timestamp>/` (prefix `engine2d` by default) and write its `manifest.toml` (F3): the
-commit and dirty flag, the SHA-256 of every input (paths relative to the repository root), the
-parameters, Julia version, thread count, CPU model and backend, plus `extra` (the GPU model of
-a CUDA run). With `dir`, the manifest goes into that directory instead (one named in advance,
-such as a request of `scripts/cpu-box.sh`).
+Create `scripts/runs/<prefix>-<name>-<timestamp>/` (prefix `engine2d` by default) and write its
+`manifest.toml` (F3, `RunManifests.write_manifest`): the commit and the hashes of the tracked
+files that differ from it, the hardware of `backend` (a KernelAbstractions backend, the CPU by
+default), the script (relative to the repository), the parameters and the work package, plus
+`extra`; `extra_inputs` are files the run reads, hashed when git does not fix them. With `dir`,
+the manifest goes into that directory instead (one named in advance, such as a request of
+`scripts/cpu-box.sh`).
 """
 function run_dir(name, script; params = Dict{String,Any}(), extra_inputs = String[], work_package = "WP-018",
-                 backend = "KernelAbstractions CPU", extra = Dict{String,Any}(), prefix = "engine2d", dir = nothing)
+                 backend = CPU(), extra = Dict{String,Any}(), prefix = "engine2d", dir = nothing)
     stamp = Dates.format(now(UTC), "yyyymmddTHHMMSS")
     dir = dir === nothing ? joinpath(REPO, "scripts", "runs", "$prefix-$name-$stamp") : abspath(dir)
     mkpath(dir)
-    inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in input_files(script; extra = extra_inputs))
-    write_manifest(dir; root = REPO,
-                   extra = merge(Dict{String,Any}("inputs" => inputs, "run_id" => basename(dir), "work_package" => work_package,
-                                                  "parameters" => params, "julia" => string(VERSION), "threads" => Threads.nthreads(),
-                                                  "cpu" => Sys.cpu_info()[1].model, "backend" => backend), extra))
+    write_manifest(dir; root = REPO, backend, inputs = extra_inputs,
+                   extra = merge(Dict{String,Any}("run_id" => basename(dir), "work_package" => work_package, "parameters" => params,
+                                                  "script" => relpath(script, REPO)), extra))
     return dir
 end
 

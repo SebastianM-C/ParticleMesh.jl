@@ -410,8 +410,6 @@ end
 
 # Part 3: the proxy step on CUDA
 
-using CUDACore: CUDACore, CUDABackend
-
 const CUDA_CELLS = (128, 128)
 const CUDA_PPC = ((2, 2), (8, 8), (32, 32))
 
@@ -450,13 +448,11 @@ function proxy_row_device(be, ::Type{T}, mode, ppc; steps = 20) where {T}
 end
 
 function cuda()
-    CUDACore.functional() || error("timing.jl cuda: CUDA is not functional on this machine")
-    be = CUDABackend()
-    gpu = CUDACore.name(CUDACore.device())
+    be = backend_named("cuda")
+    gpu = hardware(be)["gpu"]
     dir = run_dir("cuda", @__FILE__; params = Dict{String,Any}("cells" => collect(CUDA_CELLS), "ppc" => [collect(p) for p in CUDA_PPC],
                                                                "timer" => "median of 5 synchronized runs of 20 steps, after one warm-up run"),
-                  work_package = "WP-013", backend = "KernelAbstractions CUDA (CUDACore)",
-                  extra = Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore))))
+                  work_package = "WP-013", backend = be)
     rows = Dict{String,Any}[]
     for T in (Float32, Float64), mode in (Reference(), Fast()), ppc in CUDA_PPC
         push!(rows, proxy_row_device(be, T, mode, ppc))

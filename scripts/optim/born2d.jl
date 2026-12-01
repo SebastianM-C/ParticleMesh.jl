@@ -85,9 +85,6 @@ function main(ppl)
     cfg["run"] = Dict{String,Any}("a0" => RUN.a0, "scan" => RUN.scan, "fine" => RUN.fine, "fine_step" => RUN.fine_step,
                                   "fd_powers" => collect(RUN.fd_powers), "box" => [BORN_BOX.lo[1], BORN_BOX.hi[1]])
     dir = run_dir("born2d", @__FILE__; prefix = "optim", work_package = "WP-064",
-                  extra_inputs = [joinpath(@__DIR__, "born2d_case.jl"), joinpath(@__DIR__, "problem.jl"),
-                                  joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
-                                  joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")],
                   params = cfg)
     out = Dict{String,Any}("case" => cfg, "threads" => Threads.nthreads())
     checks = Dict{String,Any}[]

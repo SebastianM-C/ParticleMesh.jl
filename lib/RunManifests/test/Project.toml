@@ -1,5 +1,6 @@
 [deps]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 RunManifests = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
@@ -9,6 +10,7 @@ RunManifests = {path = ".."}
 
 [compat]
 Aqua = "0.8"
+KernelAbstractions = "0.10.8"
 RunManifests = "0.1"
 TOML = "1"
 Test = "1"

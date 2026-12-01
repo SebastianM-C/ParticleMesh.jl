@@ -26,16 +26,7 @@ using .PMC: Workspace, sort_by_cell!, deposit_flux!, Species, NodeBins, Quadrati
             ALIVE, Reference, field
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-    gpu_name() = CUDACore.name(CUDACore.device())
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-    gpu_name() = "none"
-else
-    error("flux_split_bench.jl: the first argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)
 
 const SIZES = Dict("S" => ((224, 64), 4), "M" => ((448, 128), 16), "L" => ((448, 512), 16))
 const TYPES = Dict("Float32" => Float32, "Float64" => Float64, "Dual32x2" => Dual{Nothing,Float32,2},
@@ -136,7 +127,7 @@ function main()
     end
     dir = run_dir("flux-split-$BACKEND_NAME", @__FILE__; prefix = "sort", work_package = "WP-041",
                   params = Dict{String,Any}("sizes" => SIZE_LIST, "types" => TYPE_LIST, "reps" => reps),
-                  backend = string(BE), extra = Dict{String,Any}("gpu" => gpu_name()))
+                  backend = BE)
     open(io -> JSON.print(io, Dict("unit" => "ms", "results" => results), 2), joinpath(dir, "split.json"), "w")
     println("wrote ", dir)
 end

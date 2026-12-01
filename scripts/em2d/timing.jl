@@ -7,7 +7,6 @@
 #   julia +1.13 --project=scripts -t 16 scripts/em2d/timing.jl cpu [steps]
 # A measurement, no threshold (A7).
 include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
-using CUDACore: CUDACore, CUDABackend
 
 const CASES_2D = ("landau-oblique-2d", "weibel-2d")
 const TYPES = (Float64, Float32)
@@ -43,14 +42,10 @@ function time_case(name, ::Type{T}, mode, be; nsteps) where {T}
 end
 
 function main(which, nsteps)
-    be = which == "cuda" ? CUDABackend() : CPU()
-    which == "cuda" && (CUDACore.functional() || error("timing.jl cuda: CUDA is not functional on this machine"))
-    extra = which == "cuda" ? Dict{String,Any}("gpu" => CUDACore.name(CUDACore.device()),
-                                               "cudacore" => string(pkgversion(CUDACore))) : Dict{String,Any}()
+    be = backend_named(which)
     dir = run_dir("timing-$which", @__FILE__, nothing; prefix = "em2d", work_package = "WP-030",
                   params = Dict{String,Any}("cases" => collect(CASES_2D), "types" => collect(string.(TYPES)), "steps" => nsteps),
-                  extra_inputs = [joinpath(CASES, "$c.toml") for c in CASES_2D],
-                  backend = which == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra)
+                  backend = be)
     rows = Dict{String,Any}[]
     for name in CASES_2D, T in TYPES, mode in (Reference(), Fast())
         r = time_case(name, T, mode, be; nsteps)

@@ -128,7 +128,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         print(table(JSON.parsefile(ARGS[2])))
     elseif cmd == "figures" && length(ARGS) == 3
         include(joinpath(@__DIR__, "laws_figures.jl"))   # CairoMakie, loaded only here
-        Base.invokelatest(figures, JSON.parsefile(ARGS[2]), ARGS[3])
+        figures(JSON.parsefile(ARGS[2]), ARGS[3])
     else
         println(stderr, "usage: laws.jl summary <runs dir> <summary.json> | table <summary.json> | figures <summary.json> <out dir>")
         exit(2)

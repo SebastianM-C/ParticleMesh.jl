@@ -31,12 +31,7 @@ using ParticleMeshElectromagnetic: window_charge!, window_shifts, ionization_sta
 const BACKEND_NAME = let b = filter(a -> a in ("cpu", "cuda"), ARGS)
     isempty(b) ? "cpu" : b[end]
 end
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-else
-    const BE = CPU()
-end
+const BE = backend_named(BACKEND_NAME)
 
 "The directions of a gradient job, positions in x = (duration, waist, focus, delay, density)."
 const GRAD_DIRS = (1, 2, 3, 5)
@@ -715,13 +710,7 @@ end
 function campaign_manifest(name, dir, jobs)
     mkpath(dir)
     isfile(joinpath(dir, "manifest.toml")) && return dir
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    run_dir("gridppc-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir,
-            backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
-            extra_inputs = [joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"), joinpath(@__DIR__, "..", "optim", "born2d_case.jl"),
-                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl"),
-                            joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl")],
+    run_dir("gridppc-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir, backend = BE,
             params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB_DEFAULTS))
     open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     return dir

@@ -43,6 +43,22 @@ function host_record()
 end
 
 """
+The files whose content defines a request's run, hashed into its manifest. A request runs on the
+CPU box at a commit of its own (the request commit, which adds the request), so `merge` compares
+the code of two requests by these hashes, not by their commits.
+"""
+function code_files(script, case_file)
+    files = String[]
+    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic"), (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
+        endswith(f, ".jl") && push!(files, joinpath(root, f))
+    end
+    append!(files, [case_file, joinpath(EM_TEST, "theory.jl"), joinpath(CROSSCODE, "theory.jl"), joinpath(CROSSCODE, "analysis.jl"),
+                    joinpath(CROSSCODE, "ensemble.jl"), joinpath(CROSSCODE, "ensemble_report.jl"), joinpath(@__DIR__, "crosscode.jl"),
+                    joinpath(REPO, "scripts", "em1d", "common.jl"), script, joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
+    return sort(unique(files))
+end
+
+"""
     run_seeds(dir, case_file, seeds; ppc = nothing, cells = nothing, momenta_at = MOMENTA_AT, density_at = DENSITY_AT) -> dir
 
 Run each of `seeds` (each one of the case's seeds) of the case in `case_file` into
@@ -64,9 +80,7 @@ function run_seeds(dir, case_file, seeds; ppc = nothing, cells = nothing, moment
     mkpath(dir)
     cp(case_file, joinpath(dir, "case.toml"); force = true)
     script = @__FILE__
-    files = sort(unique([input_files(script, nothing); case_file;
-                         joinpath.(CROSSCODE, ["ensemble.jl", "ensemble_report.jl"]); joinpath(@__DIR__, "crosscode.jl")]))
-    inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in files)
+    inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in code_files(script, case_file))
     perf = Dict{String,Any}()
     record() = write_manifest(dir; root = REPO, extra = Dict{String,Any}("inputs" => inputs, "run_id" => basename(normpath(dir)),
         "work_package" => "WP-032", "julia" => string(VERSION), "threads" => Threads.nthreads(), "backend" => "KernelAbstractions CPU",

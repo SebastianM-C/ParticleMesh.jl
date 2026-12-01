@@ -2,12 +2,15 @@
     RunManifests
 
 The provenance of a run (F3): `manifest.toml` next to a run's outputs, with the commit it ran
-(and whether tracked files differed from it), the SHA-256 of every input, and whatever the
-caller adds (parameters, hardware, the container image, wall times). [`write_manifest`](@ref)
-writes or extends one, [`read_manifest`](@ref) reads it back, [`file_hash`](@ref) is the hash it
-records, [`git_commit`](@ref) the commit; [`image_from_header`](@ref) reads a run's container image
-from its log, and [`stamp_interval`](@ref) and [`stamp_intervals`](@ref) its wall times from the
-time stamps a container writes.
+(and the SHA-256 of every tracked file that differed from it), the SHA-256 of every input that
+the commit does not fix, the hardware of the backend it ran on, and whatever the caller adds
+(parameters, the container image, wall times). [`write_manifest`](@ref) writes or extends one,
+[`read_manifest`](@ref) reads it back, [`file_hash`](@ref) is the hash it records,
+[`git_commit`](@ref) the commit; [`backend_named`](@ref) is the KernelAbstractions backend a script's
+command line names and [`hardware`](@ref) what a manifest records about it;
+[`image_from_header`](@ref) reads a run's container image from its log, and
+[`stamp_interval`](@ref) and [`stamp_intervals`](@ref) its wall times from the time stamps a
+container writes.
 """
 module RunManifests
 
@@ -16,8 +19,40 @@ import Dates
 using SHA: sha256
 using TOML
 using Dates: now, UTC
+using KernelAbstractions: KernelAbstractions, CPU
 
 export file_hash, write_manifest, read_manifest, git_commit, image_from_header, stamp_interval, stamp_intervals
+
+"""
+    backend_named(name) -> KernelAbstractions backend
+
+The backend a script's command line names: `"cpu"` is `KernelAbstractions.CPU()`, `"cuda"` is
+`CUDACore.CUDABackend()` once CUDACore is loaded (the extension `RunManifestsCUDACoreExt` adds
+it, and refuses a machine where CUDA is not functional). A script that can run on CUDA loads
+CUDACore at its top level (`using CUDACore`), before any of its functions run, so that every
+method of the backend is older than the calls that use it. Not exported, like [`hardware`](@ref):
+scripts name them (`using RunManifests: backend_named, hardware`).
+"""
+backend_named(name::AbstractString) = backend_named(Val(Symbol(name)))
+backend_named(::Val{:cpu}) = CPU()
+backend_named(::Val{name}) where {name} =
+    throw(ArgumentError(name === :cuda ? "backend cuda: load CUDACore at the top level of the script (`using CUDACore`) first" :
+                        "backend $name: the backends are cpu and cuda"))
+
+"The host's part of [`hardware`](@ref): CPU model, thread count and Julia version."
+host_hardware() = Dict{String,Any}("cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(), "julia" => string(VERSION))
+
+"""
+    hardware(backend) -> Dict
+
+What a manifest records about the machine a run used on `backend`: `"backend"` (a label such as
+`"KernelAbstractions CPU"`), `"cpu"` (the host's CPU model), `"threads"` (Julia's thread count)
+and `"julia"` (its version), and for CUDA (from the extension) `"gpu"` (the device's name),
+`"gpu_total_memory_bytes"` and `"cudacore"` (CUDACore's version).
+"""
+hardware(be::KernelAbstractions.Backend) = merge!(host_hardware(), Dict{String,Any}("backend" => "KernelAbstractions " * string(nameof(typeof(be)))))
+# `CPU` names the POCL backend's type, whose own name says less than the label manifests have always had
+hardware(::CPU) = merge!(host_hardware(), Dict{String,Any}("backend" => "KernelAbstractions CPU"))
 
 """
     file_hash(path) -> String
@@ -53,30 +88,77 @@ function git_commit(root)
 end
 
 """
-    write_manifest(dir; inputs, extra) -> path
+    tracked_files(root) -> (; clean, changed, top) or nothing
 
-Write `dir/manifest.toml` with the commit, the hash of every file in `inputs` (paths relative
-to `dir` or absolute; recorded relative to `dir` when inside it) and the entries of `extra`
-(a dictionary, merged at the top level). Existing entries of a manifest in `dir` are kept
-unless overwritten, so the prepare and analyze steps add to one manifest.
+The files that git tracks in the checkout at `root`, as absolute paths under its top directory
+`top`: `clean` (a set) those whose content is the commit's, `changed` (sorted) those that differ
+from it, deleted and renamed ones included; `nothing` when `git` cannot see a repository there.
 """
-function write_manifest(dir; inputs = String[], extra = Dict{String,Any}(), root = nothing)
+function tracked_files(root)
+    top, listed, status = try
+        (readchomp(pipeline(`git -C $root rev-parse --show-toplevel`; stderr = devnull)),
+         readchomp(pipeline(`git -C $root ls-files -z`; stderr = devnull)),
+         readchomp(pipeline(`git -C $root status --porcelain -z --untracked-files=no`; stderr = devnull)))
+    catch
+        return nothing
+    end
+    # ls-files and status name paths relative to the top of the checkout
+    tracked = Set(normpath(joinpath(top, f)) for f in split(listed, '\0'; keepempty = false))
+    changed = Set{String}()
+    entries = split(status, '\0'; keepempty = false)
+    i = 1
+    while i <= length(entries)
+        e = entries[i]
+        push!(changed, normpath(joinpath(top, e[4:end])))
+        # a rename or copy is followed by the path it came from
+        e[1] in ('R', 'C') && (i += 1; push!(changed, normpath(joinpath(top, entries[i]))))
+        i += 1
+    end
+    return (; clean = setdiff(tracked, changed), changed = sort!(collect(changed)), top)
+end
+
+"""
+    write_manifest(dir; inputs, extra, root, backend) -> path
+
+Write `dir/manifest.toml` with the entries of `extra` (a dictionary, merged at the top level)
+and the hash of every file in `inputs` (paths relative to `dir` or absolute) that the commit
+does not fix. With `root`, the checkout a run's code comes from, the manifest records the commit
+([`git_commit`](@ref)) and, under `changed`, the hash of every tracked file that differs from it,
+and the inputs that git tracks unchanged are left out of `inputs`, since the commit fixes them;
+the other inputs are recorded relative to `dir` when inside it, else relative to `root` when
+inside that, else by the path given. Without `root`, or where git cannot see a repository, every
+input is hashed. With `backend`, the manifest records its [`hardware`](@ref). Existing entries of
+a manifest in `dir` are kept unless overwritten, so the prepare and analyze steps add to one
+manifest.
+"""
+function write_manifest(dir; inputs = String[], extra = Dict{String,Any}(), root = nothing, backend = nothing)
     path = joinpath(dir, "manifest.toml")
     m = isfile(path) ? TOML.parsefile(path) : Dict{String,Any}()
+    files = nothing
     if root !== nothing
         c = git_commit(root)
         m["commit"] = c.commit
         c.dirty === missing ? delete!(m, "dirty") : (m["dirty"] = c.dirty)
         c.commit_source == "git" ? delete!(m, "commit_source") : (m["commit_source"] = c.commit_source)
+        files = c.commit_source == "git" ? tracked_files(root) : nothing
+        if files === nothing
+            delete!(m, "changed")
+        else
+            m["changed"] = Dict{String,Any}(relpath(f, files.top) => (isfile(f) ? "sha256:" * file_hash(f) : "deleted") for f in files.changed)
+        end
     end
+    within(f, d) = startswith(f, joinpath(abspath(d), ""))
     hashes = get(m, "inputs", Dict{String,Any}())
     for p in inputs
-        full = isabspath(p) ? p : joinpath(dir, p)
-        rel = startswith(abspath(full), joinpath(abspath(dir), "")) ? relpath(full, dir) : p
+        full = normpath(isabspath(p) ? p : joinpath(dir, p))
+        # git names the checkout by its real path, which a symbolic link in `root` would hide
+        files === nothing || realpath(full) in files.clean && continue
+        rel = within(full, dir) ? relpath(full, dir) : root !== nothing && within(full, root) ? relpath(full, root) : p
         hashes[rel] = "sha256:" * file_hash(full)
     end
     m["inputs"] = hashes
     m["updated"] = string(now(UTC)) * "Z"
+    backend === nothing || merge!(m, hardware(backend))
     merge!(m, extra)
     open(io -> TOML.print(io, m; sorted = true), path, "w")
     return path

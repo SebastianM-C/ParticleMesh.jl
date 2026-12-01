@@ -30,14 +30,8 @@ const PMC = ParticleMesh.ParticleMeshCore
 const PHASES = (:push, :sort, :deposit, :window, :fields, :other)
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME in ("cpu", "compare")
-    const BE = CPU()
-else
-    error("step_timing.jl: the first argument is cpu, cuda or compare, got $BACKEND_NAME")
-end
+BACKEND_NAME in ("cpu", "cuda", "compare") || error("step_timing.jl: the first argument is cpu, cuda or compare, got $BACKEND_NAME")
+const BE = backend_named(BACKEND_NAME == "compare" ? "cpu" : BACKEND_NAME)
 
 "The element types of the run: the label and the case's two free parameters (duration, focus) in that type."
 function element_cases()
@@ -299,13 +293,10 @@ end
 function main()
     fast = "fast" in ARGS
     resort = "resort" in ARGS
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
-    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-061",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
+    gpu = get(hardware(BE), "gpu", nothing)
+    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-061", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "cells" => collect(CASE.cells), "ppc" => collect(CASE.ppc),
-                                            "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort),
-                  extra_inputs = [joinpath(@__DIR__, "wake2d_case.jl")], extra)
+                                            "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort))
     rows = Dict{String,Any}[]
     for (label, x) in element_cases()
         push!(rows, measure(label, x, Reference(); resort))
@@ -397,7 +388,6 @@ function compare(args)
              r.data["gpu"] == first_["gpu"], runs) || error("step_timing.jl compare: the runs are of different machines, backends or thread counts")
     sidecars = [joinpath(r.dir, f) for r in runs for f in ("step_timing.json", "manifest.toml")]
     dir = run_dir("step-timing-compare", @__FILE__; prefix = "optim", work_package = "WP-061",
-                  backend = first_["backend"] == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
                   params = Dict{String,Any}("runs" => [Dict("label" => r.label, "run_id" => r.manifest["run_id"], "commit" => r.manifest["commit"],
                                                             "dirty" => r.manifest["dirty"]) for r in runs]),
                   extra_inputs = filter(f -> startswith(f, REPO), sidecars))
