@@ -22,18 +22,24 @@
 #       GPU_QUEUE_GRACE seconds (default 30). --timeout SECS stops it once it has held the GPU for
 #       SECS (default GPU_QUEUE_TIMEOUT, 0: never). --stall SECS stops it once, for SECS, the GPU has
 #       been at 0 %, its process group has used under 1 % of a core and LOG has not grown (default
-#       GPU_QUEUE_STALL, 1200; 0: never), which a hung job shows and a compiling one does not. A
-#       stopped job finishes with exit 124, and LOG and the history line say why.
+#       GPU_QUEUE_STALL, 1800; 0: never): a job hung in a blocking wait shows that, a compiling one
+#       does not, and one that spins while hung (busy-polling MPI or CUDA) is caught only by its
+#       --timeout. A stopped job finishes with exit 124, and LOG and the history line say why.
+#       CMD sees GPU_QUEUE_JOB (its job id) and GPU_QUEUE_HOLDING=1. A container it starts sits
+#       outside its process group: start it with `podman run --init --label gpu-run.job=$GPU_QUEUE_JOB`,
+#       and a stop also stops the containers with that label.
 #   gpu-run --fill
 #       If nothing holds the GPU, waits for it or prepares for it, take the first file of the
 #       backlog (~/gpu-queue/backlog/, sorted by name; each file a bash script, taken once into
 #       backlog/taken/) and submit it detached at priority 9, tag fill-<file>, in $HOME, with a
 #       timeout of GPU_QUEUE_FILL_TIMEOUT (default 1800 s), so a real job waits at most that long
-#       behind it. Every finished job calls this, so the backlog keeps the card busy whenever the
+#       behind it, in a clean environment (HOME, PATH, USER, LANG and the GPU_QUEUE_* and
+#       PM_GPU_LOCK settings only). Every finished job, and every failed --prep, calls this, so the backlog keeps the card busy whenever the
 #       queue runs dry; call it by hand after adding to the backlog of an idle queue.
 #   gpu-run --hold [-p PRIO] [-t TAG]
 #       For a process that needs the GPU only in its last part (a test suite's gpu.jl): wait in the
 #       queue, print "granted" on stdout, keep the GPU until stdin closes (the caller exits).
+#       Inside a job that already holds the GPU (GPU_QUEUE_HOLDING=1) it answers "granted" at once.
 #   gpu-run --pid PID [-p PRIO] [-t TAG]
 #       Book the GPU for a job that is already running outside the queue, until PID exits.
 #   gpu-run --status        holder, waiting jobs in order, jobs in their PREP, nvidia-smi, the last finished jobs
@@ -77,7 +83,7 @@ group_cpu() {
 
 # The GPU's utilization in percent; 0 when it cannot be read.
 gpu_util() {
-  local u; u=$(bash -c "$UTIL_CMD" 2>/dev/null | head -n1 | tr -dc 0-9)
+  local u; u=$(timeout -k 2 10 bash -c "$UTIL_CMD" 2>/dev/null | head -n1 | tr -dc 0-9)
   echo "${u:-0}"
 }
 
@@ -87,8 +93,12 @@ stop_child() {
   g=$(sed 's/^.*) //' "/proc/$c/stat" 2>/dev/null | awk '{print $3}')
   target="$c"; [ "$g" = "$c" ] && target="-$c"
   kill -TERM -- "$target" 2>/dev/null
-  for ((i = 0; i < GRACE; i++)); do kill -0 "$c" 2>/dev/null || break; sleep 1; done
+  if command -v podman >/dev/null; then
+    podman ps -q --filter "label=gpu-run.job=$me" 2>/dev/null | xargs -r podman stop -t "$GRACE" >/dev/null 2>&1 &
+  fi
+  for ((i = 0; i < GRACE; i++)); do kill -0 -- "$target" 2>/dev/null || break; sleep 1; done
   kill -KILL -- "$target" 2>/dev/null
+  wait
 }
 
 # Run the job's process $1 to its end, stopping it on --timeout or --stall; returns its exit code,
@@ -97,7 +107,7 @@ supervise() {
   local c="$1" t t0 act chk=0 sz lsz=-1 cpu lcpu=-1 why=""
   t0=$(date +%s); act=$t0
   while kill -0 "$c" 2>/dev/null; do
-    sleep "$POLL"
+    sleep 0.5
     t=$(date +%s)
     if [ "$tmo" -gt 0 ] && [ $((t - t0)) -ge "$tmo" ]; then
       why="timeout: it held the GPU for ${tmo}s"; break
@@ -127,6 +137,7 @@ fill() {
   local b="$Q/backlog" f t g
   f=$(find "$b" -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort | head -n1)
   [ -n "$f" ] || return 0
+  case "${GPU_QUEUE_FILL_TIMEOUT:-1800}" in ''|*[!0-9]*) return 0 ;; esac
   [ -z "$(head_ticket)" ] || return 0
   [ -f "$Q/holder" ] && alive "$(field "$Q/holder" pid)" "$(field "$Q/holder" start)" && return 0
   for t in $(ls "$Q/prep" 2>/dev/null); do
@@ -137,7 +148,13 @@ fill() {
   mkdir -p "$b/taken"
   g="$b/taken/$f-$(date -u +%Y%m%dT%H%M%SZ)"
   mv "$b/$f" "$g" 2>/dev/null || return 0    # rename is atomic: two fills never take the same file
-  "$0" -d -p 9 -t "fill-$f" -C "$HOME" --timeout "${GPU_QUEUE_FILL_TIMEOUT:-1800}" -- bash "$g" >/dev/null
+  # A clean environment, so a backlog job does not inherit the last job's (PM_GPU_HOLD among it).
+  local keep=() v
+  for v in $(compgen -e); do
+    case "$v" in GPU_QUEUE_JOB | GPU_QUEUE_HOLDING) ;; GPU_QUEUE_* | PM_GPU_LOCK) keep+=("$v=${!v}") ;; esac
+  done
+  env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LOGNAME="${LOGNAME:-}" LANG="${LANG:-C.UTF-8}" "${keep[@]}" \
+    "$0" -d -p 9 -t "fill-$f" -C "$HOME" --timeout "${GPU_QUEUE_FILL_TIMEOUT:-1800}" -- bash "$g" >/dev/null 2>&1
 }
 
 # Record a finished job in the history and pass the line to the notify hook, if any.
@@ -190,7 +207,7 @@ status() {
 }
 
 mode=run prio=5 tag="" log="" dir="" wait=0 detach=0 target="" prep=""
-tmo="${GPU_QUEUE_TIMEOUT:-0}" stall="${GPU_QUEUE_STALL:-1200}" stopped=""
+tmo="${GPU_QUEUE_TIMEOUT:-0}" stall="${GPU_QUEUE_STALL:-1800}" stopped=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --status) status; exit 0 ;;
@@ -207,7 +224,8 @@ while [ $# -gt 0 ]; do
         kill "$(field "$Q/prep/$t" pid)" 2>/dev/null && echo "cancelled $2 in its prep (the prep command may still finish)"; rm -f "$Q/prep/$t"
       done
       exit 0 ;;
-    --hold) mode=hold; shift ;;
+    --hold) mode=hold; shift
+      if [ "${GPU_QUEUE_HOLDING:-}" = 1 ]; then echo granted; cat >/dev/null; exit 0; fi ;;
     --pid) mode=pid; target="$2"; shift 2 ;;
     -p) prio="$2"; shift 2 ;;
     -t) tag="$2"; shift 2 ;;
@@ -256,6 +274,7 @@ if [ -n "$prep" ]; then
   if [ "$prc" -ne 0 ]; then
     record "$(now) tag=$tag mode=prep prio=$prio exit=$prc prep=${prepsecs}s"
     echo "# gpu-run finished: exit $prc after 0s; waited 0s; prep failed after ${prepsecs}s, so the command did not run; log: $log"
+    fill
     exit "$prc"
   fi
   echo "# gpu-run $(now) prep done after ${prepsecs}s"
@@ -278,6 +297,9 @@ on_signal() {
     stop_child "$child"
     record "$(now) tag=$tag mode=$mode prio=$prio exit=143 waited=${waited}s ran=$(( $(date +%s) - t1 ))s prep=${prepsecs}s stopped=signal"
     echo "# gpu-run finished: exit 143 after $(( $(date +%s) - t1 ))s; waited ${waited}s; stopped by a signal; log: $log"
+    cleanup
+    exec 9>&-
+    fill
   fi
   exit 143
 }
@@ -306,7 +328,8 @@ case "$mode" in
   run)
     echo "# gpu-run $(now) got the GPU after waiting ${waited}s"
     # setsid makes CMD the leader of a process group of its own, so that a stop reaches all of it.
-    ( if [ -n "$dir" ]; then cd "$dir" || exit 2; fi; exec setsid "$@" ) 9>&- &
+    ( if [ -n "$dir" ]; then cd "$dir" || exit 2; fi
+      GPU_QUEUE_JOB="$me" GPU_QUEUE_HOLDING=1 exec setsid "$@" ) 9>&- <&0 &
     child=$!
     supervise "$child" || rc=$?
     child="" ;;
@@ -320,7 +343,7 @@ ran=$(( $(date +%s) - t1 ))
 record "$(now) tag=$tag mode=$mode prio=$prio exit=$rc waited=${waited}s ran=${ran}s prep=${prepsecs}s${stopped:+ stopped=$stopped}"
 [ "$mode" = run ] && echo "# gpu-run finished: exit $rc after ${ran}s; waited ${waited}s;${prep:+ prep ${prepsecs}s;} log: $log"
 # Release the GPU before looking at the backlog, which needs it free.
-exec 9>&-
 cleanup
+exec 9>&-
 fill
 exit "$rc"

@@ -141,38 +141,49 @@ end
         read(gq("-d", "-t", "K", "--", "sh", "-c", "echo after >> $order"), String)
         @test wait_for(() -> "after" in readlines(order))
         @test gpu_turn(() -> 1, "") == 1  # no command, no turn
+        # A turn inside a turn takes no second one, which would wait for the first forever.
+        @test gpu_turn(() -> gpu_turn(() -> 2, hold), hold) == 2
+        @test isempty(GPU_HOLD)
     end
 end
 
 @testset "T-1213 the queue stops a job on its timeout or when it stalls, with its whole process group [A6]" begin
     q, env, gq = queue_env()
     log(tag) = joinpath(q, "$tag.log")
+    # Sleep lengths no other run of this test on the machine uses, to look for them afterwards.
+    s1, s2, s3, s4 = string.(rand(10^6:10^7 - 1, 4))
     withenv(env...) do
         # A timeout stops the job and a child that ignores TERM, with exit 124 and the reason.
         p = run(ignorestatus(gq("-t", "to", "-l", log("to"), "--timeout", "1", "--",
-                                "sh", "-c", "sleep 87 & sh -c 'trap \"\" TERM; sleep 88'")))
+                                "sh", "-c", "sleep $s1 & sh -c 'trap \"\" TERM; sleep $s2'")))
         @test p.exitcode == 124
-        @test !running(["sleep", "87"]) && !running(["sleep", "88"])
+        @test !running(["sleep", s1]) && !running(["sleep", s2])
         lines = readlines(log("to"))
         @test any(contains("timeout: it held the GPU for 1s; stopping it"), lines)
         @test startswith(last(lines), "# gpu-run finished: exit 124 after ")
         # A job with no output, no CPU use and an idle GPU is stopped as stalled.
-        p = run(ignorestatus(gq("-t", "st", "-l", log("st"), "--stall", "2", "--", "sleep", "89")))
-        @test p.exitcode == 124 && !running(["sleep", "89"])
+        p = run(ignorestatus(gq("-t", "st", "-l", log("st"), "--stall", "2", "--", "sleep", s3)))
+        @test p.exitcode == 124 && !running(["sleep", s3])
         @test any(contains("stall: no GPU use, no CPU use and no output for "), readlines(log("st")))
         # One that computes in silence, as a compiling job does, is not.
         p = run(ignorestatus(gq("-t", "busy", "-l", log("busy"), "--stall", "2", "--",
                                 "sh", "-c", "end=\$((\$(date +%s) + 4)); while [ \$(date +%s) -lt \$end ]; do :; done; exit 7")))
         @test p.exitcode == 7
         # A signal to the queue stops the job too, and the log still ends with its finish line.
-        sig = run(gq("-t", "sig", "-l", log("sig"), "--", "sleep", "86"); wait = false)
+        sig = run(gq("-t", "sig", "-l", log("sig"), "--", "sleep", s4); wait = false)
         @test wait_for(() -> isfile(log("sig")) && any(contains("got the GPU"), readlines(log("sig"))))
         kill(sig, Base.SIGTERM)
         wait(sig)
-        @test sig.exitcode == 143 && !running(["sleep", "86"])
+        @test sig.exitcode == 143 && !running(["sleep", s4])
         @test startswith(last(readlines(log("sig"))), "# gpu-run finished: exit 143 ")
         hist = readlines(joinpath(q, "history.log"))
         @test endswith.(hist, [" stopped=timeout", " stopped=stall", "prep=0s", " stopped=signal"]) == trues(4)
+        # The job reads the caller's standard input, and a hold inside it is granted at once.
+        @test read(pipeline(`echo hello`, gq("-t", "in", "-l", log("in"), "--", "cat")), String) == ""
+        @test "hello" in readlines(log("in"))
+        run(gq("-t", "nest", "-l", log("nest"), "--timeout", "10", "--", "sh", "-c",
+               "echo | bash $(normpath(joinpath(@__DIR__, "..", "..", "..", "scripts", "gpu-queue.sh"))) --hold"))
+        @test "granted" in readlines(log("nest"))
     end
 end
 
@@ -195,10 +206,17 @@ end
         @test all(contains("prio=9"), filter(contains("tag=fill-"), readlines(joinpath(q, "history.log"))))
         # While a job holds the GPU, --fill leaves the backlog alone; it runs after that job.
         write(joinpath(backlog, "09-late"), "echo late >> $order\n")
-        read(gq("-d", "-t", "holder", "--", "sleep", "1"), String)
-        @test wait_for(() -> contains(read(gq("--status"), String), "running: tag=holder"))
+        read(gq("-d", "-t", "holder", "--", "sleep", "3"), String)
+        @test wait_for(() -> isfile(joinpath(q, "holder")) && contains(read(joinpath(q, "holder"), String), "tag=holder"))
         run(gq("--fill"))
         @test isfile(joinpath(backlog, "09-late"))
         @test wait_for(() -> last(readlines(order)) == "late")
+        # A backlog job starts in a clean environment, whatever the job before it had set,
+        # and a failed --prep starts the backlog too.
+        write(joinpath(backlog, "10-env"), "echo \"hold=\${PM_GPU_HOLD:-unset}\" >> $order\n")
+        withenv("PM_GPU_HOLD" => "inherited") do
+            run(ignorestatus(gq("-t", "badprep", "--prep", "exit 4", "--", "true")))
+        end
+        @test wait_for(() -> last(readlines(order)) == "hold=unset")
     end
 end
