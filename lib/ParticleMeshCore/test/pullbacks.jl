@@ -1,7 +1,7 @@
 # WP-077: the hand-written pullbacks of the transfers and the sort (T-1060 to T-1064), and
 # Enzyme's reverse mode through them (the reverse rules of ParticleMeshCoreEnzymeCoreExt); WP-080's
-# N = 3 flux pullback (T-1110, T-1111); WP-110's one flux pullback over N in Dual{Float32,3} and its
-# terms (T-1430, T-1431).
+# N = 3 flux pullback (T-1110, T-1111); WP-110's one flux pullback over N in Dual{Float32,3}, its terms
+# and Enzyme through the N = 1 rule (T-1430 to T-1432).
 #
 # The checks are chain-rule identities against forward-mode duals, near roundoff: for a direction
 # v of the species' floating-point arrays (and of the field, for the gather) and an adjoint ȳ of the
@@ -662,6 +662,42 @@ end
                     rd = sum(t -> PMC.dot_tuple(fs[t][d], rs[t][d]), eachindex(fs))
                     @test record!("T-1431", Float64, abs(rd - read) / (eps(Float64) * max(sum(abs.(Gb .* vals)), floatmin(Float64)))) <= C
                 end
+            end
+        end
+    end
+end
+
+function flux_loss_1d(mode, s, ws, J, J̄, shape, st, grid, overwrite)
+    effective_mode(mode, Float64) isa Reference && sort_by_cell!(s, grid, ws)
+    foreach(a -> fill!(a, 0.0), J)
+    deposit_flux!(mode, J..., s, shape, st, grid, ws; dt = 0.25, quantity_y = ChargeUy(), quantity_z = ChargeUz())
+    overwrite && overwrite_species!(s)
+    return inner3(J̄, J)
+end
+
+@testset "T-1432 Enzyme's reverse mode through the N = 1 flux rule in both modes, with the sort and the two transverse quantities [A4, A7, WP-110]" begin
+    C = tolC("T-1432")
+    for (shape, st) in ((Quadratic, Node()), (Linear, Center()))
+        grid = flux_grid_1d(Float64, shape, st)
+        s0 = moved_species(Float64, grid, 300; seed = 13, dead = (40, 41, 250))
+        J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 80 + k), 3)
+        for mode in (Fast(), Reference()), overwrite in (false, true)
+            s = deepcopy(s0)
+            ws = Workspace(s, grid; flux = (shape, st))
+            J = fields3(Float64, grid)
+            x̄ = zero_like(s)
+            autodiff(Reverse, flux_loss_1d, Active, Const(mode), Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄),
+                     Const(shape), Const(st), Const(grid), Const(overwrite))
+            for k in eachindex(float_arrays(s0))
+                v = direction(s0, k)
+                sD = dualize(s0, v)
+                JD = ntuple(_ -> field(backend, DP1, grid), 3)
+                deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = (shape, st)); dt = DP1(0.25),
+                              quantity_y = ChargeUy(), quantity_z = ChargeUz())
+                rhs, scale = jvp_pair(J̄, JD)
+                r = chain_ratio("T-1432", pair(x̄, v), rhs, scale)
+                r <= C || @info "T-1432" shape st mode overwrite float_arrays(s0)[k][1] r
+                @test r <= C
             end
         end
     end

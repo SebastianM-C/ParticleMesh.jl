@@ -590,6 +590,13 @@ C = 16
 measured = { Float64 = 2.58 }
 status = "proposed"
 
+["T-1432"]
+quantity = "chain rule of Enzyme's reverse mode through the N = 1 flux rule (deposit_flux! with quantity_y and quantity_z, the sort)"
+scale = "Σ|ȳ·J·v| over the output's entries"
+C = 16
+measured = { Float64 = 0.635 }
+status = "proposed"
+
 # WP-097: the one flux deposition over N (T-1310, T-1311).
 
 ["T-1310"]
