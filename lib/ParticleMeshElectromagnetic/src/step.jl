@@ -95,7 +95,7 @@ end
 # on the backend they run on.
 @inline function moved(c::NTuple{N}, δ::NTuple{N}, u, dt_dx, n) where {N}
     γ = lorentz_factor(u)
-    return advance(c, δ, ntuple(d -> u[d] / γ * dt_dx[d], Val(N)), n)
+    return advance(c, δ, ntuple(d -> (@inline; u[d] / γ * dt_dx[d]), Val(N)), n)
 end
 @inline function moved(c::NTuple{1}, δ::NTuple{1}, u, dt_dx, n)
     c′, δ′ = advance(c[1], δ[1], u[1] / lorentz_factor(u) * dt_dx[1], n[1])
