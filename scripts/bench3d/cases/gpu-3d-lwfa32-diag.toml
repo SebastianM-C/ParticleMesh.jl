@@ -1,0 +1,16 @@
+# Where PIConGPU's Float32 deck of WP-082's LWFA case goes non-finite (scripts/bench3d/bench3d.jl):
+# PIConGPU alone, the field energies every 5 steps; in vacuum (the laser, the absorber and the window
+# alone) and in the plasma without the dopant. Not timings: the energy plugin runs inside the loop.
+
+schema = "bench3d-1"
+name = "gpu-3d-lwfa32-diag"
+lambda0_um = 0.8
+
+[lwfa]
+case = "scripts/lwfa/cases/ionization-3d.toml"
+kinds = ["vacuum", "plasma-nodopant"]
+modes = []
+float = "Float32"
+warmup = 765
+block = 85
+energy_every = 5
