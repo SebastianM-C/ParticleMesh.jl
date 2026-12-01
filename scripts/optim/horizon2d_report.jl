@@ -44,9 +44,11 @@ function analyse(runs)
             end
             ks = sort(parse.(Int, collect(keys(fds))))
             rel = Dict(string(k) => abs.(fds[string(k)] .- dual) ./ max.(abs.(dual), eps()) for k in ks)
-            # the largest step from which on every smaller one agrees
+            # the largest step from which on every smaller one agrees; none while J is still zero
+            # (no electron trapped yet), where every difference agrees with the dual trivially
             scale = map(eachindex(t)) do i
                 kstar = nothing
+                res["J"][i] == 0 && return kstar
                 for k in reverse(ks)
                     rel[string(k)][i] <= AGREE || break
                     kstar = k

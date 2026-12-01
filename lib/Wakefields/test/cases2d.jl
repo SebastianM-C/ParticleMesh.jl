@@ -431,7 +431,7 @@ end
     @test trapped_capacity(16, 1) == BCASE.capacity && trapped_capacity(64, 4) == 2_560_000
 end
 
-@testset "T-1370 the case's particle counts and particle shape as keywords, the defaults unchanged [A2, WP-104]" begin
+@testset "T-1370 the case's particle counts, particle shape and carrier phase as keywords, the defaults unchanged [A2, WP-104]" begin
     x = TCASE.x0
     base = trapped_problem(x...; ppl = 8, t_end = 1.0)
     more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), dopant_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
@@ -451,4 +451,7 @@ end
     @test sl.numerics.shape === Linear && s1.numerics.shape === Quadratic
     @test EMNumerics(Wakefields.TRAPPED_CASE; particle_shape = Linear).shape === Linear
     @test EMNumerics(Wakefields.TRAPPED_CASE).shape === Quadratic
+    @test base.lasers[1].phase == 0                                                       # no phase in the case file
+    shifted = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = 0.5)
+    @test shifted.lasers[1].phase == 0.5 && shifted.lasers[1].delay == base.lasers[1].delay
 end
