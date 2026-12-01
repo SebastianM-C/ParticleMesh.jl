@@ -1,5 +1,5 @@
 # The three 1D cases through the module (A5): T-213 to T-217. Rates are measured with the
-# observables of the case files (scripts/crosscode/analysis.jl, the same fits the Smilei runs
+# observables of the case files (LinearModes.Observables, the same fits the Smilei runs
 # use). The cold cases, two-stream and Weibel, have no seed noise, and their rates are bounded
 # against theory (WP-037); Landau's single noise-limited run is recorded, with finiteness and
 # sign asserted (its rate is checked on ensembles: tolerances.toml's T-214.wp012).

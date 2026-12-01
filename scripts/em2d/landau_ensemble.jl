@@ -49,11 +49,10 @@ the code of two requests by these hashes, not by their commits.
 """
 function code_files(script, case_file)
     files = String[]
-    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic"), (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
+    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic", "LinearModes"), (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
         endswith(f, ".jl") && push!(files, joinpath(root, f))
     end
-    append!(files, [case_file, joinpath(EM_TEST, "theory.jl"), joinpath(CROSSCODE, "theory.jl"), joinpath(CROSSCODE, "analysis.jl"),
-                    joinpath(CROSSCODE, "ensemble.jl"), joinpath(CROSSCODE, "ensemble_report.jl"), joinpath(@__DIR__, "crosscode.jl"),
+    append!(files, [case_file, joinpath(CROSSCODE, "ensemble_report.jl"), joinpath(@__DIR__, "crosscode.jl"),
                     joinpath(REPO, "scripts", "em1d", "common.jl"), script, joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
     return sort(unique(files))
 end
