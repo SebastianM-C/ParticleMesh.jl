@@ -68,7 +68,7 @@ end
 function main()
     cfg = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(WCASE))
     dir = run_dir("witness2d", @__FILE__; prefix = "optim", work_package = "WP-052",
-                  extra_inputs = [joinpath(@__DIR__, "witness2d_case.jl"), joinpath(@__DIR__, "problem.jl")], params = cfg)
+                  params = cfg)
     out = Dict{String,Any}("case" => cfg, "scale" => collect(SCALE), "box" => [collect(b) for b in BOX])
     checks = Dict{String,Any}[]
     check(name, ok, detail) = (push!(checks, Dict("check" => name, "pass" => ok, "detail" => detail)); println(ok ? "PASS " : "FAIL ", name, ": ", detail); flush(stdout))

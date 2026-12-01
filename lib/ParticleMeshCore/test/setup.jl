@@ -1,4 +1,4 @@
-# Shared by runtests.jl and the subprocess workers: the backend, the A8 element-type matrix, the
+# Shared by runtests.jl and the digest driver (scripts/digest/digest.jl): the backend, the A8 element-type matrix, the
 # tolerances and the comparison helpers.
 
 using ParticleMeshCore

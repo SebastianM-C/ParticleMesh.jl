@@ -179,7 +179,7 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     dir = run_dir("born-orbits", @__FILE__; prefix = "pushers", work_package = "WP-094", dir = length(ARGS) >= 1 ? ARGS[1] : nothing,
-                  extra_inputs = [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl")], params = Dict{String,Any}("tau" => TAU))
+                  params = Dict{String,Any}("tau" => TAU))
     born_main(dir)
     println("wrote ", dir)
 end

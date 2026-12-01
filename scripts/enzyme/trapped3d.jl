@@ -21,9 +21,7 @@
 # factor, `trapped3d_capacity`) `t_end=300 a0E=1.9 theta=duration,waist,focus,density` (default the
 # base point); the reverse pass `c=<checkpoints>` (default 12) `host=0|1` (checkpoints on the device
 # or in host memory); the comparison `dual=1,2,3,4` (the parameters whose Dual{1} run is made, by
-# position; `dual=` for none) `dual4=0|1` (one Dual{4} run as well); `body=step|closure` (the loop
-# body: the engine's `StepBody`, whose working copy holds the evolved arrays, or the closure of
-# `@ad_checkpoint`, whose working copy is a `deepcopy` of the state, as in WP-084); `primal=1|0` (a plain run for
+# position; `dual=` for none) `dual4=0|1` (one Dual{4} run as well); `primal=1|0` (a plain run for
 # its time and memory); `warm=1|0` (first the whole sequence on a small box of the same types, so
 # that the timed calls do not compile; its own gradient check against Dual{4} is reported too;
 # `warm_t_end=300`); `run=0` stops after the warm-up; `strict_aliasing=0` turns off Enzyme's strict
@@ -49,7 +47,7 @@
 include(joinpath(@__DIR__, "common.jl"))
 include(joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"))
 include(joinpath(@__DIR__, "contract.jl"))
-using Checkpointing: Checkpointing, Revolve, @ad_checkpoint, checkpoint_for
+using Checkpointing: Checkpointing, Revolve, checkpoint_for
 using ParticleMeshElectromagnetic: ionization_electrons, ionization_lost, CompensatedGather, Yee
 
 const COMMAND = get(ARGS, 1, "grad")
@@ -124,17 +122,10 @@ summand_buffers(st) = (similar(st.species[1].w), similar(ionization_electrons(st
 
 """
 The `n` steps under Revolve's checkpointing, then J's summands of the plasma's electrons into `Je`
-and of the born electrons into `Jb`. The loop body is a `StepBody` (`Val(:step)`), or the closure
-that `@ad_checkpoint` makes (`Val(:closure)`, WP-084's).
+and of the born electrons into `Jb`. The loop body is a `StepBody`.
 """
-function run_J!(Je, Jb, st, pr, n, scheme, fade, rise, ::Val{B}) where {B}
-    if B === :closure
-        @ad_checkpoint scheme for k in 1:n
-            step!(st, pr[], k; observer = ())
-        end
-    else
-        checkpoint_for(StepBody(st, pr), scheme, 1:n)
-    end
+function run_J!(Je, Jb, st, pr, n, scheme, fade, rise)
+    checkpoint_for(StepBody(st, pr), scheme, 1:n)
     h1 = cellsize(st.grid)[1]
     summands!(Je, st.species[1], h1, fade, rise)
     summands!(Jb, ionization_electrons(st), h1, fade, rise)
@@ -168,7 +159,7 @@ The reverse pass of the whole run from the start `st` with `c` checkpoints (devi
 memory): the start's adjoint `dst`, the parameters' `dp` and J from the summands of the reverse
 pass's own forward sweep.
 """
-function reverse_run(st, p, n; c, host, body = :step, fade = TCASE.fade, rise = TCASE.rise)
+function reverse_run(st, p, n; c, host, fade = TCASE.fade, rise = TCASE.rise)
     Je, Jb = summand_buffers(st)
     fill!(Je, 0); fill!(Jb, 0)
     dJe, dJb = similar(Je), similar(Jb)
@@ -177,7 +168,7 @@ function reverse_run(st, p, n; c, host, body = :step, fade = TCASE.fade, rise = 
     pr, dpr = Ref(p), Ref(Enzyme.make_zero(p))
     scheme = Revolve(c; storage = checkpoint_storage(; host))
     Enzyme.autodiff(set_runtime_activity(Enzyme.Reverse), run_J!, Const, Duplicated(Je, dJe), Duplicated(Jb, dJb), Duplicated(st, dst),
-                    Duplicated(pr, dpr), Const(n), Const(scheme), Const(fade), Const(rise), Const(Val(body)))
+                    Duplicated(pr, dpr), Const(n), Const(scheme), Const(fade), Const(rise))
     sync()
     J = Float64(volume(st)) * (Float64(foldl(+, Array(Je))) + Float64(foldl(+, Array(Jb))))
     return (; dst, dp = dpr[], J, shadow_new_bytes)
@@ -224,11 +215,11 @@ end
 One pass of the whole sequence at the sizes `o`: the plain run, the Dual{1} runs of `duals`, the
 reverse pass and the gradient from it, Dual{4} with `dual4`. Returns a Dict of the results.
 """
-function sequence(o; c, host, duals, dual4, primal, label, body = :step)
+function sequence(o; c, host, duals, dual4, primal, label)
     res = Dict{String,Any}("case" => Dict{String,Any}("ppl" => o.ppl, "nt" => o.nt, "rows" => o.rows, "ppc" => collect(o.ppc), "ion_ppc" => collect(o.ion_ppc),
                                                       "capacity_factor" => o.cap, "t_end" => o.t_end, "a0E" => o.a0E, "theta" => THETA, "eltype" => string(F),
                                                       "gather" => "CompensatedGather(k = 1)", "solver" => "Yee", "mode" => "Reference"),
-                           "checkpoints" => c, "checkpoint_memory" => host ? "host" : "device", "loop_body" => string(body),
+                           "checkpoints" => c, "checkpoint_memory" => host ? "host" : "device",
                            "shadow" => SHARED_SCRATCH ? "shared scratch" : "full")
     d = describe(o)
     (; p, prob, n, v) = d
@@ -266,7 +257,7 @@ function sequence(o; c, host, duals, dual4, primal, label, body = :step)
     # the reverse pass; a failure is recorded with its backtrace
     g = fill(NaN, 4)
     try
-        r, t, peak, base = reverse_from(o, p, n; c, host, body)
+        r, t, peak, base = reverse_from(o, p, n; c, host)
         res["J_reverse_forward"] = r.J
         res["reverse"] = Dict{String,Any}("seconds" => t, "peak_bytes" => peak, "base_bytes" => base,
                                           "shadow_new_bytes" => r.shadow_new_bytes)
@@ -350,18 +341,16 @@ function main_grad()
     duals = parse_list(opt("dual", "1,2,3,4"))
     dual4 = opt("dual4", "0") == "1"
     primal = opt("primal", "1") == "1"
-    body = Symbol(opt("body", "step"))
-    body in (:step, :closure) || error("body=step|closure, got $body")
     mark("start: θ $THETA, keys $OPTS, backend $(backend())")
     result = Dict{String,Any}()
     # strict_aliasing=0: Enzyme's type analysis without strict aliasing (its advice on an IllegalTypeAnalysisException)
     opt("strict_aliasing", "1") == "0" && Enzyme.API.strictAliasing!(false)
     if opt("warm", "1") == "1"
         # the small box compiles every kernel and every reverse pass the run takes (the same types); its gradient is checked against Dual{4}
-        w = sequence(case_opts(; warm = true); c = 4, host, duals = Int[], dual4 = true, primal = true, label = "warm-up", body)
+        w = sequence(case_opts(; warm = true); c = 4, host, duals = Int[], dual4 = true, primal = true, label = "warm-up")
         result["warm"] = w
     end
-    opt("run", "1") == "1" && (result["run"] = sequence(case_opts(); c, host, duals, dual4, primal, label = "run", body))
+    opt("run", "1") == "1" && (result["run"] = sequence(case_opts(); c, host, duals, dual4, primal, label = "run"))
     write_run(result)
     # a reverse pass that failed for another reason than the card's memory exits non-zero, so that
     # run_trapped3d.sh retries it at a 1 GiB device heap (running out of memory is not retried: a

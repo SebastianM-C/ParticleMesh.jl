@@ -81,6 +81,8 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     back = numerics.back_absorber === nothing ? nothing : BackPMLFields(numerics.back_absorber, grid, problem.dt; backend, workgroupsize = wgs,
                                                                         solver = numerics.solver)
     planes = map(l -> AntennaPlane(l.position, grid, problem.dt, numerics.solver), problem.lasers)
+    periodic = ntuple(d -> problem.boundaries[d + 1] === :periodic, Val(N - 1))
+    foreach((a, l) -> check_laser_fit(a, l; periodic), planes, problem.lasers)
     window === nothing || check_window_antennas(window, back, map(Antenna, params(problem).lasers, planes))
     witness = problem.witness === nothing ? nothing : WitnessFrame(problem, grid, backend)
     ionization = problem.ionization === nothing ? nothing : IonizationFrame(problem, grid, backend, numerics, window)
@@ -92,7 +94,7 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     flux = numerics.current isa Esirkepov ? (numerics.shape, rho_stagger(Val(N))) : nothing
     # a window refills one column (the cells across it) of a species behind its count after each shift's sort
     ws = map((s, d) -> Workspace(s, grid; flux, append = sort_append(numerics, window === nothing ? 0 : column_cells(grid) * prod(d.ppc)),
-                                 bins = sort_bins(numerics, Val(N); window = window !== nothing)), species, problem.species)
+                                 bins = sort_bins(numerics, Val(N); window = window !== nothing), checks = checks_on(numerics)), species, problem.species)
     nK = sum(s -> cld(capacity(s), KINETIC_CHUNK), (species..., born_species(ionization)...); init = 0)
     recorder = HistoryRecorder(backend, T, grid, problem.length, problem.kmode, problem.nsteps; workgroupsize = wgs, every, record)
     aux = (spectral = SpectralWorkspace(backend, T, grid; workgroupsize = wgs), φ = field(backend, T, grid),

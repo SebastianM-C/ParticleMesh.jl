@@ -249,16 +249,6 @@ function pm_output(st, case, k, ρbuf, keep_map)
     return out
 end
 
-"The KernelAbstractions backend of a name: `cpu`, or `cuda` (CUDACore is loaded then, not before)."
-function backend_named(name)
-    name == "cpu" && return CPU()
-    name == "cuda" || error("backend $name: cpu or cuda")
-    @eval using CUDACore: CUDACore
-    return @eval CUDACore.CUDABackend()
-end
-
-backend_label(be) = be isa CPU ? "KernelAbstractions CPU" : string(nameof(typeof(be)))
-
 """
 Run the ParticleMesh column of the case in `dir` (its `case.toml` and `kind.txt`) into
 `summary.json` and `maps.h5`, in Reference mode on `backend` (the CPU by default; the command
@@ -286,13 +276,12 @@ function run_pm(dir; backend = CPU())
     end
     elapsed = time() - t0
     lost = isempty(st.species) ? Int[] : collect(ParticleMeshElectromagnetic.window_lost(st))
-    hardware = Dict{String,Any}("threads" => Threads.nthreads(), "cpu" => Sys.cpu_info()[1].model, "backend" => backend_label(backend))
-    backend isa CPU || (hardware["gpu"] = @eval CUDACore.name(CUDACore.device()))
+    hw = hardware(backend)
     write_summary(dir, outs; code = "ParticleMesh", stride = collect(Int, case.diagnostics.map_stride),
-                  extra = merge(hardware, Dict{String,Any}("seconds" => elapsed, "lost" => lost, "nsteps" => prob.nsteps,
+                  extra = merge(hw, Dict{String,Any}("seconds" => elapsed, "lost" => lost, "nsteps" => prob.nsteps,
                                                            "spectrum_edges" => spectrum_edges(case), "spectrum_covers" => "region",
                                                            "envelope" => get(case.laser, :envelope, "axis"))))
-    write_manifest(dir; root = REPO, extra = merge(hardware, Dict{String,Any}("run_seconds" => elapsed, "julia" => string(VERSION))))
+    write_manifest(dir; root = REPO, backend, extra = Dict{String,Any}("run_seconds" => elapsed))
     return dir
 end
 
@@ -1968,7 +1957,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         println(prepare(ARGS[2], ARGS[3]; media = isempty(media) ? ("vacuum", "plasma") : media, codes = isempty(codes) ? ("pm", "smilei", "picongpu") : codes))
     elseif cmd == "run-pm"
         be = backend_named(get(ARGS, 3, "cpu"))
-        Base.invokelatest(run_pm, ARGS[2]; backend = be)        # CUDACore's methods are newer than this call
+        run_pm(ARGS[2]; backend = be)
     elseif cmd == "summarize-smilei"
         summarize_smilei(ARGS[2])
     elseif cmd == "summarize-picongpu"

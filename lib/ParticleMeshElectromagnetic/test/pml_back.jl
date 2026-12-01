@@ -170,23 +170,11 @@ end
 
 # The window's step with the back-edge PML is bitwise across reruns and launch shapes in Reference
 # mode, the convolution fields included.
-function back_digest(; workgroupsize = nothing)
-    prob = back_lwfa(Float64; nsteps = 120)
-    st = back_state(prob; back = PML(; cells = 6, kappa_max = 2, alpha_max = 0.1), workgroupsize)
-    run!(st, params(prob), prob.nsteps)
-    h = state_digest_2d(st)
-    L = back_absorber(st)
-    for a in (L.ψ.By, L.ψ.Bz, L.ψ.Ey, L.ψ.Ez)
-        h = hash(bits(a), h)
-    end
-    return h
-end
-
 @testset "T-574 the window's step with the back-edge PML is bitwise across reruns and launch shapes in Reference mode [A4, WP-034]" begin
-    ref = back_digest()
-    @test back_digest() == ref
-    @test back_digest(; workgroupsize = 32) == ref
-    @test back_digest(; workgroupsize = 256) == ref
+    ref = back_digests()
+    @test back_digests() == ref
+    @test back_digests(; workgroupsize = 32) == ref
+    @test back_digests(; workgroupsize = 256) == ref
 end
 
 # --- T-575 ----------------------------------------------------------------------------------

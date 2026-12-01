@@ -110,7 +110,6 @@ end
 
 function layer_report()
     dir = run_dir("absorbing-layer", @__FILE__; work_package = "WP-027", prefix = "em2d",
-                  extra_inputs = [joinpath(EM_TEST, "boundaries_cases.jl")],
                   params = Dict{String,Any}("angles" => collect(ANGLES), "thickness" => collect(THICKNESS),
                                             "strength_times_cells" => NOMINAL, "order" => 2, "strengths" => collect(STRENGTHS),
                                             "type" => "Float64", "ncx" => 16, "ncy" => 8, "courant" => 0.95,

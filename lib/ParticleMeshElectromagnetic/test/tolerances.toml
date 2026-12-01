@@ -82,7 +82,7 @@ status = "proposed; bound (WP-037) on |relative error − relative_error.gamma|:
 quantity = "Landau damping rate γ/ω_p of the field amplitude, observable damping_rate_ensemble of scripts/crosscode/cases/landau.toml"
 case = "kλ_D = 1/2, α = 1/100, 64 cells, 8 seeds × 50 000 electrons per cell, Δt = 0.0093266/ω₀, 2681 steps, quadratic; the module in Reference mode, Float64 (scripts/em1d/crosscode.jl)"
 expected = { gamma = 0.1533594669096052, omega = 1.4156618886045358 }
-expected_source = "linear theory, scripts/crosscode/theory.jl (T-160)"
+expected_source = "linear theory, LinearModes.Theory (lib/LinearModes, T-160)"
 ensemble_stderr = { smilei_jackknife = 0.0144, particlemesh_jackknife = 0.0069, synthetic_spread_smilei = [0.0124, 0.0161], synthetic_spread_particlemesh = [0.0122, 0.0160] }
 ensemble_stderr_models = "synthetic spreads for the initial and the modal amplitude; the modal one is the closer model of the runs"
 ensemble_stderr_note = "the ParticleMesh jackknife is probably an underestimate (its leave-one-out fits never change their number of maxima); the synthetic spread is the better single number"
@@ -96,14 +96,14 @@ status = "proposed: the A5 expected value with the measured ensemble spread, and
 quantity = "cold two-stream growth rate γ/ω_p of the field amplitude, observable growth_rate of scripts/crosscode/cases/two-stream.toml and two-stream-256.toml"
 case = "k v₀ = √(3/8) ω_p, v₀ = 0.1 c, 2 × 1000 electrons per cell, 128 and 256 cells; the module in Reference mode, Float64"
 expected = { gamma = 0.35087576924479724 }
-expected_source = "cold-fluid dispersion relation with the longitudinal mass γ₀³m, scripts/crosscode/theory.jl (T-160); both codes push relativistically"
+expected_source = "cold-fluid dispersion relation with the longitudinal mass γ₀³m, LinearModes.Theory (lib/LinearModes, T-160); both codes push relativistically"
 offset_from_theory = { smilei_128 = -0.0150, smilei_256 = -0.0141, particlemesh_128 = -0.0142, particlemesh_256 = -0.0139 }
 noise_floor_smilei = { seed_spread = "none by construction (cold, regular loading); not measured", fit_residual_stderr = 0.0009 }
 measured = { smilei_128 = 0.34561, smilei_256 = 0.34593, particlemesh_128 = 0.34590, particlemesh_256 = 0.34599 }
 status = "proposed: the theory with the measured common offset of the fit window (#168); no seed spread (cold); agreement threshold pending the Smilei–PIConGPU spread"
 
 ["T-216"]
-quantity = "Weibel growth rate of the Bz energy against the cold-fluid relation of test/theory.jl: (measured − theory)/theory; A5's proposed expected value"
+quantity = "Weibel growth rate of the Bz energy against the cold-fluid relation of LinearModes.Theory (weibel_cold_growth): (measured − theory)/theory; A5's proposed expected value"
 case = "weibel.toml as is: 128 cells, 64 particles per cell per beam, Δt = 0.023317, 1716 steps, quadratic, Reference, Float64; the case's window fit [1e-4, 1e-2] of max U(Bz)"
 theory = { gamma = 0.2637254682112319 }
 measured = { gamma = 0.261130734463431 }
@@ -1374,11 +1374,11 @@ C_apart = 2
 measured = { Float32 = "apart 1, error 0.88", Float64 = "apart 1, error 0.72" }
 status = "proposed; KernelAbstractions' CPU backend (OpenCL builtins in PoCL), one thread"
 
-["T-1113"]
-quantity = "Enzyme's gradient through @ad_checkpoint with checkpoint_storage against the plain reverse pass of the same loop of transfers, max over the floating-point evolved arrays"
+["T-1171"]
+quantity = "Enzyme's gradient through checkpoint_for with a StepBody and checkpoint_storage against the plain reverse pass of the same loop of transfers, max over the floating-point evolved arrays"
 scale = "max|plain gradient| over those arrays"
 C = 16
-measured = { Float64 = 4.4 }
+measured = { Float64 = "2.5 to 12.8 over two runs, 4 threads" }
 status = "proposed"
 
 # WP-085: the Zernike pupil beam on the 3D antenna (T-1160 to T-1169). Measured on the CPU backend (Julia 1.13.4, 4 threads).

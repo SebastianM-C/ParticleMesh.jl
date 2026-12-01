@@ -298,3 +298,11 @@ function back_prediction(geo, pml, pol)
     end
     return num / den
 end
+
+"T-574: the window's step with the back-edge PML (120 steps, Float64), the convolution fields included."
+function back_digests(; workgroupsize = nothing, be = CPU())
+    prob = back_lwfa(Float64; nsteps = 120)
+    st = back_state(prob; back = PML(; cells = 6, kappa_max = 2, alpha_max = 0.1), workgroupsize, be)
+    run!(st, params(prob), prob.nsteps)
+    return [(Float64, state_digest(st))]
+end

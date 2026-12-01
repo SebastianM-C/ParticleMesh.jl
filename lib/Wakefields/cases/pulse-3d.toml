@@ -1,0 +1,117 @@
+# The 3D pulse-shape case of WP-087: WP-084's 3D trapped-beam case (`trapped-3d.toml`) with the
+# plasma and the laser energy fixed and the pulse's shape free. The pulse is a 3D ShapedLaser
+# (WP-085): a fixed round super-Gaussian near field focused by a lens of fixed numerical aperture,
+# with a wavefront of Zernike modes up to radial order 4, and a Gaussian spectrum with a spectral
+# phase. Its fourteen parameters are the focus, eleven Zernike modes (OSA j = 3 and 5 to 14, in
+# waves of unit rms: no piston, no tilts, no defocus, and the spherical mode balanced against
+# defocus), the GDD and the TOD. Everything the optimizer moves is a phase (the focus moves the
+# lens), so the pulse carries the same energy at every point and a₀ is a constant of the case
+# (`pulse3_a0`), as in the 2D pilot (`pulse-2d.toml`).
+#
+# The problem is `trapped-3d.toml`'s, as `pulse3_problem` builds it (`trapped3d_problem` with the
+# shaped pulse at its a₀): every value not named in a comment here is trapped-3d.toml's (a test
+# checks that). Units of A1.
+
+schema = "wakefields-1"
+name = "pulse3d"
+description = "3D pulse-shape case (WP-087): trapped3d's case at its base density with a shaped pulse at the energy of the round a0 = 1.9 Gaussian: an order-4 super-Gaussian near field through a lens of NA 0.371536, eleven Zernike modes (OSA j = 3, 5 to 14, j = 12 balanced against defocus), GDD and TOD"
+dimensions = 3
+
+[grid]
+cells_per_wavelength = 16
+y_cells_per_wavelength = 8
+z_cells_per_wavelength = 8
+length_wavelengths = 14
+rows = 128
+z_rows = 128
+y_refine = 1
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 300.0
+
+[laser]
+# The energy budget, trapped-3d.toml's; the shaped pulse's a₀ follows from its own energy
+# (`pulse3_a0`, 1.9434 at the base point), `waist` is the Gaussian's and unused by it.
+energy = 2132.1034464021723
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.072
+vacuum = 64.0
+ramp = 40.0
+particles_per_cell = [2, 1, 1]
+
+[dopant]
+law = "adk"
+element = "N"
+levels = [6, 7]
+fraction = 0.01
+section = {start = 108.0, stop = 132.0, ramp = 4.0}
+half_rows = 18
+cutoff = 24.0
+particles_per_cell = [1, 1, 1]
+capacity = 2_032_128
+every = 1
+
+[objective]
+fade = [12.0, 24.0]
+u_fast = 5.0
+rise = [3.0, 5.0]
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
+
+[pulse]
+# The near field is `SuperGaussianPupil(; radius, order)` across a lens of numerical aperture `na`,
+# the 2D pilot's near field made round: its amplitude at the rim is ≈ 5·10⁻⁵, and `na` puts the
+# unaberrated focus's intensity FWHM at the round base Gaussian's, 10·√(2 ln 2) ≈ 11.8 c/ω₀
+# (T-1230). The pupil sum has `radial` × `angular` samples (`ZernikeBeam`), enough to resolve the
+# beam over the box's whole cross-section at every point of the box (`quadrature_radius`, T-1230).
+profile = "zernike"
+na = 0.371536
+radius = 0.75
+order = 4
+radial = 64
+angular = 256
+spectral_samples = 512
+# The Zernike modes (OSA/ANSI j) the optimizer moves, at the base point's aberrations (waves rms).
+# j = 1, 2 (tilts) and 4 (defocus) are not free, since tilts steer the beam off the axis and defocus
+# moves the focus, which `focus` already does. `balance` is the spherical mode, balanced against
+# defocus (`spherical_balance`): j = 4 carries its balance and is zero otherwise. With E along y,
+# the modes with m < 0 (3, 6, 7, 10, 11) are odd under the mirror z → −z, which keeps the
+# polarization, so their gradient vanishes at an unaberrated pulse (T-1233); a mode odd under
+# y → −y is paired with the opposite carrier phase.
+modes = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+aberrations = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+balance = 12
+gdd = 0.0
+tod = 0.0
+
+[optimization]
+parameters = ["focus", "z3", "z5", "z6", "z7", "z8", "z9", "z10", "z11", "z12", "z13", "z14", "gdd", "tod"]
+scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+free = ["focus", "z3", "z5", "z6", "z7", "z8", "z9", "z10", "z11", "z12", "z13", "z14", "gdd", "tod"]
+# The optimizer's box: the focus over WP-068's 64 to 110, each Zernike mode within ±0.1 waves rms,
+# the GDD within ±12 and the TOD within ±30, the 2D pilot's spectral box. Eleven modes at their
+# bounds together are a wavefront of about a third of a wave rms, whose wings leave the box's
+# cross-section: the share of the energy driven inside the transverse absorbers is 99.2 % at the
+# unaberrated pulse (98 % at focus 110) and falls to 88.5 % at the worst of the box's corners
+# (`questions/wp-087-pulse-shape-study.md` §8, T-1231), so every point records its share
+# (`launched_share3`).
+lo = [64.0, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -12.0, -30.0]
+hi = [110.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 12.0, 30.0]
+budgets = [1.9]

@@ -1,6 +1,6 @@
 """
     Workspace(species, grid; flux = nothing, flux_layout = flux_patch_layout(backend), append = nothing,
-              bins = CellBins(), key_sort = key_sort_alg(backend, capacity(species)), swap = true)
+              bins = CellBins(), key_sort = key_sort_alg(backend, capacity(species)), swap = true, checks = true)
 
 Scratch for one species on one grid, allocated once: the sort keys and the `Int32` permutation, the
 AcceleratedKernels sort workspace, one permutation buffer per element type of the core SoA
@@ -41,8 +41,14 @@ component at a time), in the array `flux_patch`, stored in the order `flux_layou
 `StencilMajor()`, values × bins with one column per bin, or `CellMajor()`, bins × values; the
 default is the backend's (`flux_patch_layout`). Without `flux`, `flux_patch` is empty and costs
 nothing; `ws.flux` holds the pair with the stagger as a tuple.
+
+`checks = true` (the default) adds `flags`, one device `Int32` per precondition that the kernels
+which read the workspace check for free ([`PRECONDITIONS`](@ref): a segment that does not hold its
+bin's alive particles, a move of more than one cell, a broken precondition of `resort_by_cell!`),
+set in those kernels and read with [`check_preconditions`](@ref); with `checks = false` `flags` is
+`nothing` and the kernels are compiled without the checks.
 """
-struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FP,FS,FL,RS,B}
+struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FP,FS,FL,RS,B,FG}
     key::VK
     perm::VP
     ak::AW
@@ -58,6 +64,7 @@ struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FP,FS,FL,RS,B}
     flux_layout::FL
     resort::RS
     bins::B
+    flags::FG
 end
 
 """
@@ -73,7 +80,7 @@ key_sort_alg(backend, cap::Integer) = !(backend isa KernelAbstractions.CPU) && c
 
 function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = nothing,
                    flux_layout = flux_patch_layout(get_backend(s)), append = nothing, bins = CellBins(),
-                   key_sort = key_sort_alg(get_backend(s), capacity(s)), swap::Bool = true) where {N,T}
+                   key_sort = key_sort_alg(get_backend(s), capacity(s)), swap::Bool = true, checks::Bool = true) where {N,T}
     flux === nothing || flux isa Tuple{Shape,NTuple{N,Stagger}} || N == 1 && flux isa Tuple{Shape,Stagger} ||
         throw(ArgumentError("flux = (shape, stagger) with one stagger per axis (N = $N), got $flux"))
     flux = flux === nothing ? nothing : (flux[1], flux_staggers(flux[2], Val(N)))
@@ -96,8 +103,9 @@ function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = nothing,
     patch_size = flux === nothing ? (0, 0) : flux_patch_size(flux_layout, flux_patch_values(flux..., bins), n)
     flux_patch = KernelAbstractions.zeros(backend, T, patch_size...)
     resort = append === nothing ? nothing : ResortScratch(s, n, append)
+    flags = checks ? precondition_flags(backend) : nothing
     return Workspace(key, perm, ak, tmp_i32, tmp_T, tmp_u8, tmp_extras, spare, seg_start, seg_stop, flux_patch, flux, flux_layout,
-                     resort, bins)
+                     resort, bins, flags)
 end
 
 # A second set of arrays of the same types and sizes (contents undefined).
