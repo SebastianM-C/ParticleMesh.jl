@@ -111,19 +111,22 @@ function current_report()
                   params = Dict{String,Any}("type" => "Float64", "mode" => "Reference", "loop_steps" => LOOP_STEPS, "loop_every" => LOOP_EVERY,
                                             "loop_3d_steps" => 2^14, "plasma_steps" => 6000, "floor_steps" => 12000))
     lr = loop_rows()
-    fig = Figure(size = (1100, 560))
+    fig = Figure(size = (1100, 520))
     for (col, cases) in enumerate((("y layer, α = 0", "y layer, α_max = 0.2", "back edge, α_max = 0.2"),
                                    ("3D, y and z, α_max = 0.2", "3D, back, y and z, α_max = 0.2")))
         ax = Axis(fig[1, col]; yscale = log10, xlabel = "step", ylabel = "field energy",
-                  title = col == 1 ? "static current loop, 2D: in the layer (solid) and the interior (dashed)" :
-                          "static current loop, 3D: in the corner (solid) and the interior (dashed)")
+                  title = col == 1 ? "2D loop: in the layer (solid), the interior (dashed)" :
+                          "3D loop: in the corner (solid), the interior (dashed)")
+        keyset = unique([(r["case"], r["plane"]) for r in lr if r["case"] in cases])
         for r in lr
             r["case"] in cases || continue
             label = r["case"] * (length(r["plane"]) == 2 && col == 2 ? ", plane $(Tuple(r["plane"]))" : "")
-            lines!(ax, r["steps"], r["W"]; label, linestyle = r["where"] == "interior" ? :dash : :solid)
+            color = Makie.wong_colors()[findfirst(==((r["case"], r["plane"])), keyset)]
+            lines!(ax, r["steps"], r["W"]; label, color, linestyle = r["where"] == "interior" ? :dash : :solid)
         end
-        Legend(fig[2, col], ax; labelsize = 10, merge = true, unique = true, nbanks = 2, framevisible = false)
+        Legend(fig[2, col], ax; labelsize = 10, merge = true, unique = true, nbanks = 2, framevisible = false, tellheight = true)
     end
+    rowsize!(fig.layout, 1, Relative(0.72))
     println("wrote ", save_plot(dir, "pml_current_loop", fig, Dict("runs" => lr, "cpu" => cpu_model(), "threads" => Threads.nthreads())))
     pr = plasma_rows()
     fig2 = Figure(size = (1000, 520))
