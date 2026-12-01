@@ -1,6 +1,5 @@
 # The computations of the 2D engine tests (WP-018: T-261 to T-269), shared by engine2d.jl and by
-# threads_worker.jl, which repeats the Reference-mode ones with 1 and 4 threads and three launch
-# shapes. Needs setup.jl, helpers.jl, digest.jl and engine_cases.jl.
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl, helpers.jl, digest.jl and engine_cases.jl.
 #
 # Test sizes (CPU budget, WP-018): non-square grids of 16 × 12 cells (and 32 × 24 for T-268) with
 # different cell sizes per axis, 1/4 and 3/8 in c/ω₀, and 2 × 3 particles per cell when loading

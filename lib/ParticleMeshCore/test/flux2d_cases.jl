@@ -1,5 +1,5 @@
 # The computations of the 2D flux tests (WP-020: T-300 to T-309), shared by flux2d.jl and by
-# threads_worker.jl, which repeats the Reference-mode digests with 1 and 4 threads. Needs
+# the digest driver (scripts/digest/digest.jl). Needs
 # setup.jl, helpers.jl, digest.jl, engine_cases.jl, flux_cases.jl and engine2d_cases.jl.
 #
 # The grids are those of the 2D engine tests (16 × 12 cells of 1/4 × 3/8, engine2d_cases.jl), so a

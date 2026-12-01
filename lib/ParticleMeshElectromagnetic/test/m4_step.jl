@@ -441,38 +441,8 @@ end
 
 # --- T-1091 ---------------------------------------------------------------------------------
 
-# Reference mode with M4 is bitwise across reruns and launch shapes: the laser–plasma run in the
-# moving window with the back-edge PML (120 steps, past the window's start) and the open plasma
-# with the PML, the 2D plasma with two passes of the current filter and the 1D Landau case with
-# three (T-443's runs), per element type; and the two modes agree to roundoff in the fields (T-474's
-# comparison, Float64).
-function m4_digests(; workgroupsize = nothing, be = CPU())
-    out = Tuple{String,DataType,UInt64}[]
-    for T in TYPES
-        prob = back_lwfa(T; nsteps = 120)
-        st = back_state(prob; back = PML(; cells = 6, alpha_max = 0.2), workgroupsize, solver = M4(), be)
-        run!(st, params(prob), prob.nsteps)
-        push!(out, ("window", T, state_digest_2d(st)))
-        prob, _ = open_plasma_2d(T; amplitude = seeded(T, 1 / 10))
-        st = open_state(prob, PML(; cells = 4, kappa_max = 2, alpha_max = 0.1); workgroupsize, solver = M4(), be)
-        run!(st, params(prob), prob.nsteps)
-        push!(out, ("open", T, state_digest_2d(st)))
-        prob = plasma_step_2d(T; nsteps = 20)
-        st = EMState(prob, EMNumerics(; workgroupsize, filter = BinomialFilter(2), solver = M4()); backend = be)
-        initialize!(st, prob)
-        run!(st, params(prob), prob.nsteps)
-        push!(out, ("filtered", T, state_digest_2d(st)))
-        case = load_case("landau")
-        case["numerics"]["filter_passes"] = 3
-        prob = problem_from_case(case, T; ppc = 64, t_end = DETERMINISM_T_END)
-        st = EMState(prob, with_solver(numerics_from_case(case; workgroupsize), M4()); backend = be)
-        initialize!(st, prob)
-        run!(st, params(prob), prob.nsteps)
-        push!(out, ("1d filtered", T, state_digest(st)))
-    end
-    return out
-end
-
+# Reference mode with M4 is bitwise across reruns and launch shapes (`m4_digests`, m4_cases.jl), and
+# the two modes agree to roundoff in the fields (T-474's comparison, Float64).
 function body_T1091(be)
     ref = m4_digests(; be)
     @test ref == m4_digests(; be)

@@ -1,10 +1,7 @@
 # The charge-conserving flux deposition of WP-009: T-110 to T-117 (computations in flux_cases.jl).
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const MODES = (Reference(), Fast())
 const INPROCESS_FLUX = flux_digests()
-worker_flux(nt) = [chopprefix(l, "FLUX ") for l in worker_lines(nt) if startswith(l, "FLUX ")]
 
 function body_T110(be)
     C = tolC("T-110")
@@ -151,15 +148,12 @@ end
 
 @testset "T-113 Reference and Fast agree per face; Reference is bitwise [A4, A7, WP-009]" begin
     body_T113_faces(CPU())
-    # Bitwise: reruns, the default and two explicit launch shapes, and 1 and 4 threads.
+    # Bitwise: reruns, the default and two explicit launch shapes.
     for (case, digests) in by_case(INPROCESS_FLUX)
         @test length(digests) == length(WG_SIZES)
         @test allequal(digests)
     end
     @test INPROCESS_FLUX == flux_digests()
-    for nt in (1, 4)
-        @test worker_flux(nt) == INPROCESS_FLUX
-    end
 end
 
 function body_T114(be)
