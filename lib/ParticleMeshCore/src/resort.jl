@@ -117,7 +117,8 @@ end
 end
 
 # One work item per source cell: its alive particles per move.
-@kernel function resort_count_kernel!(hist, s, bins, @Const(seg_start), @Const(seg_stop), n::NTuple{N,Int32}) where {N}
+# A move of more than one bin on an axis, which `resort_bin` clamps, sets the flag `:resort`.
+@kernel function resort_count_kernel!(hist, s, bins, @Const(seg_start), @Const(seg_stop), n::NTuple{N,Int32}, flags) where {N}
     Ls = Int32(@index(Global, Linear))
     c = cartesian_cell(Ls, n)
     @inbounds for k in axes(hist, 2)
@@ -125,7 +126,9 @@ end
     end
     @inbounds for i in seg_start[Ls]:seg_stop[Ls]
         if s.status[i] == ALIVE
-            k = resort_bin(c, particle_bin(bins, s, i, n), n)
+            cn = particle_bin(bins, s, i, n)
+            flags === nothing || flag!(flags, FLAG_RESORT, long_move(c, cn, n))
+            k = resort_bin(c, cn, n)
             hist[Ls, k] += Int32(1)
         end
     end
@@ -196,9 +199,15 @@ end
     end
 end
 
-@kernel function free_flag_kernel!(free, @Const(status))
+# An alive slot past the sorted count and its `append` slots, which no kernel of the resort reads,
+# sets the flag `:resort`.
+@kernel function free_flag_kernel!(free, @Const(status), @Const(sorted_count), append::Int32, flags)
     i = @index(Global, Linear)
-    @inbounds free[i] = Int32(status[i] != ALIVE)
+    @inbounds begin
+        alive = status[i] == ALIVE
+        free[i] = Int32(!alive)
+        flags === nothing || flag!(flags, FLAG_RESORT, alive && Int32(i) > sorted_count[1] + append)
+    end
 end
 
 # One work item per source cell: its alive particles in slot order, each to the next rank of its
@@ -323,7 +332,10 @@ different arrays that step in turn sorts each in full), after [`forget_order!`](
 fewer than 3 cells on an axis; that choice is made on the host from host values and
 reads no device data (§0.4).
 
-Preconditions, not detected unless `check`: since the last sort, every particle alive then has moved by less
+Preconditions, flagged where the resort's kernels read what breaks them (the workspace's `:resort`
+flag, [`PRECONDITIONS`](@ref): a move of more than one bin on an axis of four or more, an alive
+slot past the sorted count and its `append` slots) and detected in full only with `check`: since
+the last sort, every particle alive then has moved by less
 than one cell per axis (periodically, the seams and the corners included) or been freed, and
 every particle made alive since then sits in the `append` slots behind that sort's alive count
 (as `load_window_columns!`-style loads and births behind `species.count` place them), in any
@@ -352,7 +364,7 @@ function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; wo
     ncell = prod(n)
     launch(k) = launcher(k, backend, workgroupsize)
     count0 = check ? copy(s.count) : nothing
-    launch(resort_count_kernel!)(r.hist, s, ws.bins, ws.seg_start, ws.seg_stop, n; ndrange = ncell)
+    launch(resort_count_kernel!)(r.hist, s, ws.bins, ws.seg_start, ws.seg_stop, n, ws.flags; ndrange = ncell)
     if r.append > 0
         launch(tail_key_kernel!)(r.tail_key, s, ws.bins, r.sorted_count, n, Int64(ncell), Int64(r.append), Int32(cap);
                                  ndrange = r.append)
@@ -363,7 +375,7 @@ function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; wo
     launch(resort_rank_kernel!)(r.cnt, r.hist, r.tail_start, r.tail_stop, n; ndrange = ncell)
     AK.accumulate!(+, r.cum, r.cnt; workspace = r.scan_cells)
     launch(resort_segments_kernel!)(r.new_start, r.new_stop, s.count, r.cum, r.cnt, Int32(ncell); ndrange = ncell)
-    launch(free_flag_kernel!)(r.free, s.status; ndrange = cap)
+    launch(free_flag_kernel!)(r.free, s.status, r.sorted_count, Int32(r.append), ws.flags; ndrange = cap)
     AK.accumulate!(+, r.free_cum, r.free; workspace = r.scan_slots)
     launch(resort_perm_kernel!)(ws.perm, s, ws.bins, r.hist, ws.seg_start, ws.seg_stop, r.new_start, n; ndrange = ncell)
     r.append > 0 &&

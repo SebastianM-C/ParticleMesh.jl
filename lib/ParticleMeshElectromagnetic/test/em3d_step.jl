@@ -436,13 +436,13 @@ end
     initialize!(st, prob)
     step!(st, params(prob), 1)
     @test all(c -> all(iszero, getfield(st.fields, c)), (:Jx, :Jy, :Jz))
-    # the state's recorder is that of the problem's box (not a cube, so a permuted box shows in
-    # k̂), mode and step count, with the cadence and the groups it is given; its kinetic-energy
-    # chunks cover every slot of every species
+    # the state's recorder is that of the problem's box (not a cube, so a permuted box, which is
+    # not the grid's, is refused), mode and step count, with the cadence and the groups it is
+    # given; its kinetic-energy chunks cover every slot of every species
     st = state_3d(prob)
     ref = HistoryRecorder(CPU(), T, st.grid, L, prob.kmode, prob.nsteps)
     @test st.recorder.aux.khat === ref.aux.khat
-    @test st.recorder.aux.khat != HistoryRecorder(CPU(), T, st.grid, reverse(L), prob.kmode, prob.nsteps).aux.khat
+    @test_throws ArgumentError HistoryRecorder(CPU(), T, st.grid, reverse(L), prob.kmode, prob.nsteps)
     @test all(d -> Array(st.recorder.aux.tables[d]) == Array(ref.aux.tables[d]), 1:3)
     @test st.recorder.kmode == prob.kmode && st.recorder.nsteps == prob.nsteps && st.recorder.every == 1
     @test keys(st.recorder.hist) == keys(ref.hist)

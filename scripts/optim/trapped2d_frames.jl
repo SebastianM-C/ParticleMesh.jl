@@ -78,12 +78,9 @@ function main_frames(out, label, rundir, at, o)
     backend = opt_backend(o["backend"])
     gather = opt_gather(o["gather"])
     energy = budget(Float64(ro["a0E"]))
-    dir = run_dir(label, @__FILE__; prefix = "optim", work_package = "WP-068", dir = out,
+    dir = run_dir(label, @__FILE__; prefix = "optim", work_package = "WP-068", dir = out, backend,
                   params = merge(Dict{String,Any}(o), Dict{String,Any}("label" => label, "run" => basename(normpath(rundir)), "free" => free,
-                                                                       "objective" => setup.objective, "kappa" => setup.kappa, "extend" => setup.extend)),
-                  extra_inputs = [joinpath(@__DIR__, "trapped2d_opt.jl"), joinpath(@__DIR__, "problem.jl"), joinpath(@__DIR__, "trapped2d_case.jl"),
-                                  joinpath(@__DIR__, "born2d_case.jl"), joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
-                                  joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")])
+                                                                       "objective" => setup.objective, "kappa" => setup.kappa, "extend" => setup.extend)))
     x = trapped_point(F.(free))
     prob = trapped_problem(x...; energy = F(energy), ppl = o["ppl"], ny = o["ny"], float = F, extend = setup.extend, law = setup.law)
     st, p, _ = start_of(prob; ppl = o["ppl"], ny = o["ny"], backend, gather)

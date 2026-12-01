@@ -294,3 +294,22 @@ end
         end
     end
 end
+
+# Scripts load their backend at the top level and take it from RunManifests (WP-111), so no code
+# needs to call into a newer world; the pattern is assembled so that this file does not match it.
+@testset "T-1442 no Julia file in the repository calls invokelatest [WP-111]" begin
+    repo = dirname(dirname(RD))
+    pattern = Regex("invoke" * "latest\\s*\\(")
+    found = String[]
+    for top in ("src", "lib", "test", "benchmark", "scripts", "docs")
+        isdir(joinpath(repo, top)) || continue
+        for (dir, dirs, files) in walkdir(joinpath(repo, top))
+            filter!(d -> !startswith(d, ".") && relpath(joinpath(dir, d), repo) != joinpath("scripts", "runs"), dirs)
+            for f in filter(endswith(".jl"), files), (n, line) in enumerate(eachline(joinpath(dir, f)))
+                occursin(pattern, line) && push!(found, "$(relpath(joinpath(dir, f), repo)):$n")
+            end
+        end
+    end
+    isempty(found) || @info "load the package at the script's top level (`using CUDACore`) and take the backend from RunManifests.backend_named instead" found
+    @test isempty(found)
+end

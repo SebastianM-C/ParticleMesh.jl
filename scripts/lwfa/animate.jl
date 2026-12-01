@@ -16,10 +16,6 @@
 
 include(joinpath(@__DIR__, "lwfa.jl"))
 
-using CUDACore: CUDACore, CUDABackend
-
-backend_named(name) = name == "cpu" ? CPU() : name == "cuda" ? CUDABackend() : error("backend $name: cpu or cuda")
-
 "Step the case's plasma run on `backend` and write `frames` maps of n_e/n₀ and E_y into `out/frames.h5`."
 function run_frames(case_path, out; backend = "cuda", frames = 200, mode = "fast", stride = (3, 1))
     mkpath(out)
@@ -64,16 +60,11 @@ function run_frames(case_path, out; backend = "cuda", frames = 200, mode = "fast
         HDF5.attributes(f)["frames"] = i
     end
     elapsed = time() - t0
-    write_manifest(out; root = REPO, inputs = ["case.toml"],
-                   extra = Dict{String,Any}("run_seconds" => elapsed, "backend" => string(typeof(be)), "mode" => mode,
-                                            "frames" => length(at), "nsteps" => prob.nsteps, "T" => "Float64",
-                                            "julia" => string(VERSION), "threads" => Threads.nthreads(),
-                                            "cpu" => Sys.cpu_info()[1].model, "gpu" => gpu_name(be)))
+    write_manifest(out; root = REPO, inputs = ["case.toml"], backend = be,
+                   extra = Dict{String,Any}("run_seconds" => elapsed, "mode" => mode, "frames" => length(at), "nsteps" => prob.nsteps,
+                                            "T" => "Float64"))
     return out
 end
-
-gpu_name(::CPU) = "none"
-gpu_name(::CUDABackend) = CUDACore.name(CUDACore.device())
 
 # Transparent at zero, blue and red for the two signs of E_y: drawn over the density.
 const LASER_COLORS = cgrad([RGBAf(0.15, 0.45, 1.0, 0.95), RGBAf(0.15, 0.45, 1.0, 0.0), RGBAf(1.0, 0.25, 0.15, 0.0),

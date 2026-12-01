@@ -14,7 +14,7 @@ groups = [
     ["determinism.jl", "em2d.jl", "em2d_step.jl", "filter.jl", "boundaries.jl", "pml.jl"],
     # the loads, the antenna, the moving window, the M4 solver in the 2D step and the LWFA gradient
     ["initialize.jl", "subluminal.jl", "momenta.jl", "antenna.jl", "shaped_antenna.jl", "antenna_enzyme.jl", "enzyme_device.jl", "window.jl", "pml_back.jl", "m4_step.jl", "lwfa_gradient.jl",
-     "witness.jl", "tunables.jl"],
+     "witness.jl", "tunables.jl", "checks.jl"],
     # the gradient, the harness and the state layer built on it, and the quality checks
     ["gradient.jl", "allocations.jl", "harness.jl", "params.jl", "recorder.jl", "restart.jl", "modifiers.jl", "one_step.jl", "qa.jl"],
     # the field ionization, which reuses no other file, and its levels' rate laws; the transposed pairs;
@@ -32,8 +32,10 @@ groups = [
     ["em3d_gather.jl"],
     # checkpointed reverse mode through Checkpointing.jl, and the Enzyme patch of scripts/enzyme/, which reuse no other file
     ["checkpointing.jl", "ka_reverse_rule.jl"],
-    # the Zernike pupil beam and its table on the 3D antenna, after the 3D antenna (its helpers), and the M4 solver with it
-    ["em3d_step.jl", "em3d_open.jl", "em3d_antenna.jl", "zernike.jl", "em3d_zernike.jl", "m4_zernike_3d.jl"],
+    # the Zernike pupil beam and its table on the 3D antenna, after the 3D antenna (its helpers), the M4 solver with it, and the one
+    # antenna kernel pair over N
+    ["em3d_step.jl", "em3d_open.jl", "em3d_antenna.jl", "zernike.jl", "em3d_zernike.jl", "m4_zernike_3d.jl",
+     "antenna_kernels.jl"],
     # the filter and the resort of the 3D step, the filter beside an open axis and the 3D witness bunch, which reuse no other file;
     # the state digest and the digest driver
     ["nd_features.jl", "em3d_witness.jl", "digests.jl"],

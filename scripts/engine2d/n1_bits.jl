@@ -45,9 +45,7 @@ end
 function main()
     nt = Threads.nthreads()
     dir = run_dir("n1-bits-t$nt", @__FILE__;
-                  params = Dict{String,Any}("timing" => "the module's step, landau.toml at 64 cells, 3 repeats of 50 steps", "threads" => nt),
-                  extra_inputs = [LANDAU_CASE, joinpath(REPO, "scripts", "digest", "digest.jl"), joinpath(EM_TEST, "determinism_cases.jl"),
-                                  joinpath(EM_TEST, "em_helpers.jl"), joinpath(EM_TEST, "setup.jl")])
+                  params = Dict{String,Any}("timing" => "the module's step, landau.toml at 64 cells, 3 repeats of 50 steps", "threads" => nt))
     digests = vcat(em_digests(1), em_digests(4))
     foreach(println, digests)
     rows = n1_timings()

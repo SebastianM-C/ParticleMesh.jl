@@ -173,10 +173,8 @@ function steady_step(marks, warmup)
     return (; seconds = (b[2] - a[2]) / (b[1] - a[1]), from = a[1], to = b[1])
 end
 
-function gpu_label(be)
-    be isa CPU && return "none"
-    return string(@eval CUDACore.name(CUDACore.device()))
-end
+"The backend's hardware (`RunManifests.hardware`), with `gpu = \"none\"` on the CPU as the comparison tables read it."
+bench_hardware(be) = merge(Dict{String,Any}("gpu" => "none"), hardware(be))
 
 "Run a ParticleMesh `uniform` directory (its case.toml, entry.toml) into timing.json and the manifest."
 function run_pm_uniform(dir; backend = CPU())
@@ -204,8 +202,7 @@ function run_pm_uniform(dir; backend = CPU())
         "loop_seconds" => r.first_step + r.marks[end][2],
         "steady" => Dict("seconds_per_step" => s.seconds, "from" => s.from, "to" => s.to,
                          "ns_per_particle_step" => 1e9 * s.seconds / np, "ns_per_cell_step" => 1e9 * s.seconds / u.ncells),
-        "energy_start" => e0, "energy_end" => e1, "backend" => backend_label(backend), "gpu" => gpu_label(backend),
-        "cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(), "julia" => string(VERSION))
+        "energy_start" => e0, "energy_end" => e1, bench_hardware(backend)...)
     write_timing(dir, out)
     println("pm $(basename(dir)): $(round(1e3 * s.seconds; digits = 3)) ms per step, $(round(out["steady"]["ns_per_particle_step"]; sigdigits = 4)) ns per particle-step, ",
             "first step $(round(r.first_step; digits = 1)) s")
@@ -250,8 +247,7 @@ function run_pm_lwfa(dir; backend = CPU())
         "steady" => Dict("seconds_per_step" => s.seconds, "from" => s.from, "to" => s.to, "ns_per_cell_step" => 1e9 * s.seconds / ncell,
                          "mean_particles" => np, "ns_per_particle_step" => 1e9 * s.seconds / np),
         "counts" => [[c[1], c[2]] for c in r.counts], "capacity" => sum(capacity, st.species) + (born ? capacity(ionization_electrons(st)) : 0),
-        "check" => check, "backend" => backend_label(backend), "gpu" => gpu_label(backend),
-        "cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(), "julia" => string(VERSION))
+        "check" => check, bench_hardware(backend)...)
     write_timing(dir, out)
     println("pm $(basename(dir)): loop $(round(out["loop_seconds"]; digits = 1)) s, steady $(round(1e3 * s.seconds; digits = 2)) ms per step")
     return out
@@ -942,7 +938,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         be = backend_named(get(ARGS, 3, "cpu"))
         dir = ARGS[2]
         kind = TOML.parsefile(joinpath(dir, "entry.toml"))["kind"]
-        Base.invokelatest(kind == "uniform" ? run_pm_uniform : run_pm_lwfa, dir; backend = be)
+        (kind == "uniform" ? run_pm_uniform : run_pm_lwfa)(dir; backend = be)
     elseif cmd == "read-picongpu"
         read_picongpu_bench(ARGS[2])
     elseif cmd == "compare"

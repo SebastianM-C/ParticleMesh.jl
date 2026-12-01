@@ -171,13 +171,8 @@ function starts_of(c::Coords{PowerCap})
     return map(x -> free_of(c, [(x[1] - lo) / (hi - lo); x[2:end] ./ TRAPPED_BOX.scale[2:end]]), STARTS)
 end
 
-"The backend named `cpu` or `cuda` (loaded on first use; the scripts environment has CUDACore)."
-function opt_backend(name)
-    name == "cpu" && return CPU()
-    name == "cuda" || error("the backend is cpu or cuda, got $name")
-    @eval Main using CUDACore: CUDACore, CUDABackend
-    return Base.invokelatest(() -> Main.CUDABackend())
-end
+"The backend named `cpu` or `cuda` (engine2d/common.jl loads CUDACore at the top level)."
+opt_backend(name) = backend_named(name)
 
 "The gather named `plain` (the grid's fields) or `compensated` (WP-067 at the laser's wavenumber)."
 opt_gather(name) = name == "plain" ? nothing : name == "compensated" ? CompensatedGather() : error("the gather is plain or compensated, got $name")
@@ -387,13 +382,7 @@ function run_manifest(name, dir, o; extra_params = Dict{String,Any}())
                                                          "duration_floor" => coords_of(o).cap === nothing ? "none" :
                                                                              Dict("c" => coords_of(o).cap.c, "p" => coords_of(o).cap.p, "duration_hi" => o["duration_hi"]),
                                                          "window_extend" => window_extend(coords_of(o))), extra_params)
-    cuda = o["backend"] == "cuda"
-    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-068", dir, params,
-                   backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                   extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
-                   extra_inputs = [joinpath(@__DIR__, "problem.jl"), joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
-                                   joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
-                                  joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")])
+    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-068", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -599,15 +588,6 @@ end
 const SCAN_DEFAULTS = (n = 11, shard = "1/1")
 
 # the driver's commands run only when this file is the script, not when another driver includes it (pulse2d_opt.jl)
-if abspath(PROGRAM_FILE) == (@__FILE__) && length(ARGS) >= 1 && ARGS[1] in ("opt", "check", "scan")
-    # the backend loads at top level, so that the runs that follow see its methods (world age)
-    ARGS[1] == "opt" && parse_options(ARGS[2:end], OPT_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
-    if ARGS[1] in ("check", "scan")
-        m = TOML.parsefile(joinpath(ARGS[2], "manifest.toml"))
-        m["parameters"]["backend"] == "cuda" && opt_backend("cuda")
-    end
-end
-
 if abspath(PROGRAM_FILE) != (@__FILE__)
 elseif length(ARGS) >= 1 && ARGS[1] == "opt"
     o, rest = parse_options(ARGS[2:end], OPT_DEFAULTS)

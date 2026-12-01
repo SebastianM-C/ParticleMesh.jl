@@ -167,14 +167,7 @@ function pulse3_manifest(dir, o)
                                                          "pulse" => nt_dict(PCASE3), "na" => pulse3_na(), "energy" => budget3(PCASE3.a0_energy),
                                                          "gather" => "CompensatedGather(k = 1)", "solver" => "Yee", "mode" => "Reference",
                                                          "trapped" => nt_dict(TCASE), "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    cuda = o["backend"] == "cuda"
-    return run_dir("pulse3d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params,
-                   backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                   extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
-                   extra_inputs = [joinpath(@__DIR__, f) for f in ("problem.jl", "trapped2d_opt.jl", "pulse2d_opt.jl", "pulse3d_case.jl", "trapped3d_case.jl",
-                                                                   "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", f) for f in ("atomic.jl", "case.jl", "cases2d.jl", "cases3d.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "cases", "trapped-3d.toml")])
+    return run_dir("pulse3d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -338,12 +331,6 @@ const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <di
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
-    # the backend loads at top level, so that the runs that follow see its methods (world age)
-    ARGS[1] == "opt" && parse_options(ARGS[2:end], PULSE3_OPT_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
-    ARGS[1] in ("check", "ablate") && TOML.parsefile(joinpath(ARGS[2], "manifest.toml"))["parameters"]["backend"] == "cuda" && opt_backend("cuda")
-end
-
-if abspath(PROGRAM_FILE) == (@__FILE__)
     if ARGS[1] == "opt"
         o, rest = parse_options(ARGS[2:end], PULSE3_OPT_DEFAULTS)
         main_pulse3_opt(isempty(rest) ? nothing : rest[1], o)
@@ -354,7 +341,7 @@ if abspath(PROGRAM_FILE) == (@__FILE__)
         main_pulse3_ablate(ARGS[2])
     elseif ARGS[1] == "report"
         include(joinpath(@__DIR__, "pulse3d_opt_report.jl"))
-        Base.invokelatest(pulse3_report, ARGS[2], ARGS[3])
+        pulse3_report(ARGS[2], ARGS[3])
     else
         error(PULSE3_USAGE)
     end

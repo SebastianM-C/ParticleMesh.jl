@@ -36,11 +36,12 @@ const TEST_FILES = [
     "lwfa_gradient.jl",       # WP-043: T-580 to T-582, a gradient through a small LWFA run, after window.jl
     "witness.jl",             # WP-047: T-640 to T-645, the witness bunch and its mean energy gain, after lwfa_gradient.jl
     "tunables.jl",            # WP-060: T-790 to T-793, the parameters as one vector and as a SciML structure, after lwfa_gradient.jl (its case and T-581's gradient)
+    "checks.jl",              # WP-100: T-1355 to T-1357, the switchable safety checks, after shaped_antenna.jl (its helpers)
     "harness.jl",             # after gradient.jl: T-105 reuses its run
     "params.jl",              # WP-055: T-730 to T-735, the step as a function of the state and the parameters, after harness.jl
     "recorder.jl",            # WP-062: T-810 to T-812 and T-814, the recorder's cadence and selection; its own helpers
     "restart.jl",             # WP-056: T-740 to T-746 and T-748, the closed state and the restart, after params.jl (its helpers)
-    "checkpointing.jl",       # WP-080, WP-084: T-1112, T-1113, T-1150, checkpointed reverse mode through Checkpointing.jl; the case files' helpers only
+    "checkpointing.jl",       # WP-080, WP-084, WP-086, WP-114: T-1112, T-1150, T-1170, T-1171, T-1470, checkpointed reverse mode through Checkpointing.jl; the case files' helpers only
     "ka_reverse_rule.jl",     # WP-098: T-1330, T-1331, the Enzyme patch of scripts/enzyme/ (its worker in a subprocess), and the body of T-1332 (gpu.jl); its own helpers
     "modifiers.jl",           # WP-057: T-750 to T-754 and T-759, the one field solve and its tuple of modifiers, after restart.jl (its helpers)
     "one_step.jl",            # WP-057: T-755 to T-757, the one step body over N, after modifiers.jl (its helpers)
@@ -58,6 +59,7 @@ const TEST_FILES = [
     "zernike.jl",             # WP-085: T-1160 to T-1163, the round beam of a Zernike pupil in PulseShapes; its own helpers
     "em3d_zernike.jl",        # WP-085: T-1164 to T-1167, the Zernike beam on the 3D antenna, and the bodies of T-1168, T-1169 (gpu.jl), after em3d_antenna.jl (its helpers)
     "m4_zernike_3d.jl",       # WP-093: T-1266 to T-1268, the M4 solver with the 3D shaped antenna, after em3d_zernike.jl (its helpers)
+    "antenna_kernels.jl",     # WP-112: T-1450, the Yee antenna's one kernel pair over N for every laser; the case files' helpers only
     "m4_3d.jl",               # WP-079: T-1094 to T-1097, the M4 solver in the 3D step, after em3d_step.jl, em3d_open.jl and em3d_antenna.jl (their helpers)
     "em3d_window.jl",         # WP-074: T-1030 to T-1038, the moving window of the 3D step, after em3d_step.jl (its helpers)
     "m4_window_3d.jl",        # WP-079: T-1100, the M4 solver in the 3D moving window, after em3d_window.jl (its helpers)

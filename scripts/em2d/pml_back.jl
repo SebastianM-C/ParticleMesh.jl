@@ -84,7 +84,6 @@ end
 
 function back_report()
     dir = run_dir("pml-back", @__FILE__; work_package = "WP-034", prefix = "em2d",
-                  extra_inputs = [joinpath(EM_TEST, "window_cases.jl"), joinpath(EM_TEST, "pml_back_cases.jl")],
                   params = Dict{String,Any}("case" => "back_lwfa", "position" => BACK_POSITION, "cells" => collect(BACK_CELLS),
                                             "steps" => 200, "free_extra_columns" => 100, "type" => "Float64", "mode" => "Reference",
                                             "long_run_steps" => 12000, "long_run_layer" => 8,

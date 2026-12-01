@@ -114,13 +114,9 @@ function run_frames3d(case_path, out; backend = "cpu", every = 12, mode = "fast"
         end
     end
     elapsed = time() - t0
-    write_manifest(out; root = REPO, inputs = ["case.toml"],
-                   extra = Dict{String,Any}("run_seconds" => elapsed, "backend" => backend_label(be), "mode" => mode,
-                                            "frames" => i, "every" => every, "nsteps" => nsteps, "T" => string(T),
-                                            "julia" => string(VERSION), "threads" => Threads.nthreads(),
-                                            "cpu" => Sys.cpu_info()[1].model,
-                                            "gpu" => be isa CPU ? "none" : @eval(CUDACore.name(CUDACore.device())),
-                                            "lost_births" => ionization_lost(st)))
+    write_manifest(out; root = REPO, inputs = ["case.toml"], backend = be,
+                   extra = Dict{String,Any}("run_seconds" => elapsed, "mode" => mode, "frames" => i, "every" => every, "nsteps" => nsteps,
+                                            "T" => string(T), "lost_births" => ionization_lost(st)))
     return out
 end
 
@@ -128,8 +124,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     cmd = get(ARGS, 1, "")
     if cmd == "run"
         t_end = length(ARGS) >= 7 ? parse(Float64, ARGS[7]) : nothing
-        Base.invokelatest(run_frames3d, ARGS[2], ARGS[3]; backend = get(ARGS, 4, "cpu"), every = parse(Int, get(ARGS, 5, "12")),
-                          mode = get(ARGS, 6, "fast"), t_end)
+        run_frames3d(ARGS[2], ARGS[3]; backend = get(ARGS, 4, "cpu"), every = parse(Int, get(ARGS, 5, "12")), mode = get(ARGS, 6, "fast"), t_end)
     else
         error("usage: animate3d.jl run <case.toml> <out dir> [cpu|cuda] [every] [fast|reference] [t_end]")
     end
