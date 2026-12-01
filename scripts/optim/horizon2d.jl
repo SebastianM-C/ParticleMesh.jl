@@ -206,7 +206,8 @@ normal_points(K) = [sqrt(2) * erfinv(2 * (k - 0.5) / K - 1) for k in 1:K]
 The two remedies of WP-104 at the base point, every run with duals along `envelope` and `phase`
 (the delay's derivative is their sum):
 
-- `pavg`: J averaged over K carrier phases (2π(k − 1/2)/K): the dual at each, and plain runs at the
+- `pavg`: J averaged over K carrier phases (π(k − 1/2)/K, half a cycle: J repeats when the
+  field's sign flips, which mirrors the 2D set-up; batch wp104-cpu-c spread them over a full cycle): the dual at each, and plain runs at the
   same phases with the delay moved by ±X0[4]·2^-p (p = 6, 9), whose central difference is the
   phase average's slope over that step;
 - `cloud`: the phase fixed at 0 and the delay at X0[4] + σ·z_k with z_k K stratified normal points
@@ -220,7 +221,7 @@ function remedy_jobs(; K, config, ppl, ny, t_end, every, float, backend)
     jobs = Dict{String,Any}[]
     z = normal_points(K)
     for k in 1:K
-        φ = 2π * (k - 0.5) / K
+        φ = π * (k - 0.5) / K
         x = copy(x0); x[6] = φ
         push!(jobs, merge(common, Dict{String,Any}("id" => job_id("pavg", "dual", k), "x" => x, "dirs" => ["envelope", "phase"],
                                                    "group" => "pavg", "k" => k)))

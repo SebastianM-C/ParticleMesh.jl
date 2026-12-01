@@ -130,6 +130,7 @@ end
 
 # ---- the remedies (`horizon2d.jl batch <dir> kind=remedy`) ----
 
+pct(x) = string(round(100x; digits = 1), " %")
 mean_se(v) = (m = sum(v) / length(v); (m, sqrt(sum((v .- m) .^ 2) / (length(v) - 1) / length(v))))
 
 "The slope of y regressed on x by least squares."
@@ -148,9 +149,11 @@ compare with the ladder batches' d J/d ln delay.
 function remedy_analysis(dir)
     runs = Dict(splitext(f)[1] => JSON.parsefile(joinpath(dir, f)) for f in readdir(dir) if endswith(f, ".json") && occursin(r"^(pavg|cloud)-", f))
     s = X0[4]
-    duals = sort([v for (k, v) in runs if startswith(k, "pavg-dual-")]; by = v -> v["k"])
+    # J repeats every half cycle of the carrier phase (to round-off: the field's sign flip mirrors the
+    # 2D set-up), so phases from π on repeat earlier ones and would halve the standard errors falsely
+    duals = sort([v for (k, v) in runs if startswith(k, "pavg-dual-") && v["x"][6] < π]; by = v -> v["k"])
     t = [Float64(r["t"]) for r in first(duals)["rows"]]
-    out = Dict{String,Any}("t" => t, "K" => length(duals))
+    out = Dict{String,Any}("t" => t, "K" => length(duals), "K_cloud" => count(k -> startswith(k, "cloud-6-"), keys(runs)))
     rows = Dict{String,Any}[]
     for i in eachindex(t)
         env = [d["rows"][i]["dJ"][1] * s for d in duals]
@@ -170,6 +173,11 @@ function remedy_analysis(dir)
         push!(rows, r)
     end
     out["rows"] = rows
+    # J at the last read over every phase run, and how far a phase from π on is from the one π before it
+    alld = sort([v for (k, v) in runs if startswith(k, "pavg-dual-")]; by = v -> v["x"][6])
+    out["phases"] = [[d["x"][6], d["rows"][end]["J"]] for d in alld]
+    pairs = [(d, e) for d in alld for e in alld if d["x"][6] < π && isapprox(e["x"][6], d["x"][6] + π; atol = 1e-9)]
+    out["half_cycle_repeat"] = isempty(pairs) ? nothing : maximum(abs(e["rows"][end]["J"] / d["rows"][end]["J"] - 1) for (d, e) in pairs)
     return out
 end
 
@@ -262,12 +270,25 @@ function main_summary(outdir, dirs...)
     end
     if remedy !== nothing
         r = remedy["rows"][end]
-        println(io, "\nThe remedies at t = $(round(Int, r["t"])), K = $(remedy["K"]) (d J/d ln delay, ± standard error): the mean of the duals over the carrier phases ",
+        println(io, "\nThe remedies at t = $(round(Int, r["t"])) (d J/d ln delay, ± standard error): the mean of the duals over $(remedy["K"]) carrier phases ",
                 pm(r["pavg_delay"]), " against the phase average's difference at 2^-6 ", pm(r["pavg_fd_6"]), " and at 2^-9 ", pm(r["pavg_fd_9"]),
-                "; over a cloud of delays at phase 0, the mean of the duals ", pm(r["cloud_6_dual"]), " (σ = 2^-6) and ", pm(r["cloud_9_dual"]),
+                "; over a cloud of $(remedy["K_cloud"]) delays at phase 0, the mean of the duals ", pm(r["cloud_6_dual"]), " (σ = 2^-6) and ", pm(r["cloud_9_dual"]),
                 " (σ = 2^-9) against J's regression slope ", fmt(r["cloud_6_regression"]), " and ", fmt(r["cloud_9_regression"]), ".")
         side["remedy"] = remedy
+        Jφ = [J for (φ, J) in remedy["phases"] if φ < π]
+        Jm = sum(Jφ) / length(Jφ)
+        print(io, "\nOver the carrier phase J at t = $(round(Int, r["t"])) ranges from ", pct(minimum(Jφ) / Jm - 1), " to ", pct(maximum(Jφ) / Jm - 1),
+              " of its mean over $(length(Jφ)) phases")
+        rep = remedy["half_cycle_repeat"]
+        rep === nothing || print(io, ", and a phase π later gives the same J to ", fmt(rep), " relatively")
+        println(io, ".")
     end
+    # the dual's error in the delay against the coarse difference, over the late read times
+    late = findall(>=(235), ladders[first(configs)]["t"])
+    errs = [c => sqrt(sum(abs2, ladders[c]["delay"]["dual"][late] .- ladders[c]["delay"]["fd"]["6"][late]) / length(late))
+            for c in configs if haskey(ladders[c], "delay")]
+    println(io, "\nRoot mean square of the delay's dual minus its difference at 2^-6 over t = ", round(Int, ladders[first(configs)]["t"][late[1]]), " to ", round(Int, t_last), ": ",
+            join(["$(c) $(fmt(e))" for (c, e) in errs], ", "), ".")
     save_plot(outdir, "horizon2d-steps", fig, side)
     save_plot(outdir, "horizon2d-scale", fig2, side)
     write(joinpath(outdir, "summary.md"), String(take!(io)))

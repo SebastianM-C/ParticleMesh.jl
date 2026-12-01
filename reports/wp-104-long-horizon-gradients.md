@@ -1,18 +1,19 @@
 # WP-104: where the trapped-beam case's gradient stops following J, and why averaging duals does not mend it
 
 **Summary.**
-- In WP-065's trapped-beam case at its base point (Float64, λ₀/16, Reference mode), J read at t = 300 has a smooth density derivative: the dual agrees with central differences within 10 % from a step of 2⁻⁶ of the density with 4×4 plasma particles per cell (quadratic or linear shape), and from 2⁻⁹ to 2⁻¹² with 2×2; at 2⁻⁶ the difference is within 25 % of the dual in all four configurations.
-- The delay's derivative turns rough once electrons are trapped (J is zero until t ≈ 195): from t ≈ 250 the dual agrees with the differences only at steps of 2⁻¹⁸ to 2⁻²¹ of the delay (4·10⁻⁶ to 3·10⁻⁵ of an optical period); at 2⁻⁶ every configuration's difference is −0.008 to −0.009 in d J/d ln delay while the dual ranges from 0.037 to 1.27. Four times the particles and the linear shape do not change this.
-- Splitting the delay into the laser's carrier phase and its envelope locates the roughness in the carrier phase: the phase's dual agrees only at 2⁻¹⁸ (about 2·10⁻⁴ rad), while the envelope's agrees from 2⁻⁹ with 4×4 particles (from 2⁻¹⁵ with 2×2).
-- Averaging 16 duals does not give the trend. Over a cloud of 16 delays at phase 0 the mean of duals is −0.21 ± 0.24 (cloud width 2⁻⁶) and 0.09 ± 0.15 (2⁻⁹) against J's regression slope −0.0093 and −0.0096: within one standard error, but a standard error 16 to 26 times the slope. Over 16 carrier phases the mean of the delay's duals is −0.675 ± 0.275 against −0.0096 ± 0.0006 for the phase-averaged difference at 2⁻⁶, 2.4 standard errors apart. Values at large steps, or a regression over values, give the trend with 16 runs; a mean of duals would need about ten thousand duals for its standard error to come down to the slope itself.
-- So for the delay, and presumably for every knob that moves the carrier phase under the envelope (focus through the Gouy phase, GDD and TOD, wavefront terms; not yet checked), the optimizer needs a slope from values at steps of 2⁻⁶ or larger, not the dual; knobs that do not (density) keep the dual.
+- In WP-065's trapped-beam case at its base point (Float64, λ₀/16, Reference mode), J read at t = 300 has a smooth density derivative: the dual agrees with central differences within 10 % from a step of 2⁻⁶ of the density with 4×4 plasma particles per cell, and from 2⁻⁹ to 2⁻¹² with 2×2.
+- The delay's dual does not follow J once electrons are trapped (J is zero until t ≈ 195). At t = 300 every configuration's difference at 2⁻⁶ is −0.008 to −0.009 in d J/d ln delay, the dual 0.037 to 1.27; they agree only at steps of 2⁻¹⁸ to 2⁻²¹ of the delay.
+- The delay is the sum of two large, opposite derivatives: in the carrier phase (+0.76 at 2⁻⁹, q2) and in the envelope's position under a fixed carrier (−0.78). The pulse is about one optical cycle long, and J swings from −27 % to +27 % of its mean as the carrier phase turns, repeating every half cycle; moving both together changes J by only −0.01.
+- The dual of the envelope part follows J from 2⁻⁹ with 4×4 particles; the carrier phase part only from 2⁻¹⁸ (2·10⁻⁴ rad), and its dual is 3 % off the 2⁻⁹ difference with 4×4 particles and twice it with 2×2. Any such error swamps the delay's small net slope: the root mean square of the delay's dual error over t = 240 to 300 is 0.39 (q2) and 0.78 (l2) with 2×2 particles, 0.088 (q4) and 0.15 (l4) with 4×4, against a slope of about −0.01.
+- Averaging duals does not recover the trend at affordable cost: over a cloud of 16 delays the mean of duals is −0.21 ± 0.24 (width 2⁻⁶) and 0.09 ± 0.15 (2⁻⁹), against J's regression slope −0.0093 and −0.0096; over 8 distinct carrier phases it is −0.68 ± 0.40 against −0.0096 ± 0.0009 for the phase average's difference. A regression over the same values, or two runs at 2⁻⁶, give the trend.
+- So the delay needs a value-based slope; the knobs of WP-087 that move the carrier phase under the envelope (focus through the Gouy phase, GDD, TOD, wavefront terms) are not checked here.
 
 | | |
 |---|---|
 | Work package | WP-104 (`trace/wp/WP-104-long-horizon-gradients.md`); goals A0, A7 |
 | Code | `scripts/optim/horizon2d.jl` (`batch`, `report`, `summary`) and `scripts/optim/horizon2d_report.jl` at this pull request's head; the case keywords `phase`, `ppc`, `dopant_ppc` and `particle_shape` in `lib/Wakefields/src/case.jl` and `cases2d.jl`; test T-1370 (`lib/Wakefields/test/cases2d.jl`) |
 | Commits | `0a67beab` (ladder), `133bab94` (phase and envelope), `b5c34911` (remedies): the CPU box's request commits on this branch, each `dirty = false` |
-| Runs | `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, K = 16, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
+| Runs | `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, 16 phases over a full cycle of which 8 are distinct, and 16 cloud points per width, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
 | Input hashes | the SHA-256 of every input in each `manifest.toml` and of every output in each `published.toml` |
 | Environment | Julia 1.13.3, KernelAbstractions CPU on AMD EPYC 9655, 16 threads; Float64, Reference mode, Yee, Boris, Tong–Lin law, compensated gather, 16 cells per λ₀, ny = 1 |
 | Data | `horizon2d-steps.png` and `horizon2d-scale.png` with their sidecars `horizon2d-steps.json` and `horizon2d-scale.json` (every direction's dual, differences and largest agreeing step at every read time, and the remedy means), from `horizon2d.jl summary` |
@@ -37,7 +38,11 @@
 | density | q2 | 0.127 | 0.136 | 0.14 | 2^-6, 2^-6, 2^-12 |
 | density | q4 | 0.134 | 0.138 | 0.138 | 2^-6, 2^-6, 2^-6 |
 
-The remedies at t = 300, K = 16 (d J/d ln delay, ± standard error): the mean of the duals over the carrier phases -0.675 ± 0.275 against the phase average's difference at 2^-6 -0.00962 ± 0.000604 and at 2^-9 -0.0108 ± 0.00412; over a cloud of delays at phase 0, the mean of the duals -0.213 ± 0.244 (σ = 2^-6) and 0.0947 ± 0.152 (σ = 2^-9) against J's regression slope -0.00932 and -0.0096.
+The remedies at t = 300 (d J/d ln delay, ± standard error): the mean of the duals over 8 carrier phases -0.675 ± 0.402 against the phase average's difference at 2^-6 -0.00962 ± 0.000883 and at 2^-9 -0.0108 ± 0.00603; over a cloud of 16 delays at phase 0, the mean of the duals -0.213 ± 0.244 (σ = 2^-6) and 0.0947 ± 0.152 (σ = 2^-9) against J's regression slope -0.00932 and -0.0096.
+
+Over the carrier phase J at t = 300 ranges from -26.8 % to 26.7 % of its mean over 8 phases, and a phase π later gives the same J to 8.66e-15 relatively.
+
+Root mean square of the delay's dual minus its difference at 2^-6 over t = 240 to 300: l2 0.783, l4 0.151, q2 0.392, q4 0.0882.
 
 ![d J/d ln θ at t = 300 against the step, per direction and configuration, with the dual at the right](wp-104-long-horizon-gradients/horizon2d-steps.png)
 
@@ -47,7 +52,7 @@ The differences of the delay and the phase approach their duals only below 2⁻�
 
 J is zero until t ≈ 195 (no read time before 200 is shown, except t = 170 with 4×4 particles, where J is 8·10⁻¹⁷). At t = 200 the delay agrees from 2⁻⁶ to 2⁻¹⁵ and the phase from 2⁻⁹; both move to 2⁻¹⁵ to 2⁻²⁴ by t = 250; the envelope stays at 2⁻⁹ with 4×4 particles; the density stays at 2⁻⁶ with 4×4 particles and moves to 2⁻⁹ to 2⁻¹² from t = 270 with 2×2 (l2 from t = 270, q2 at t = 300).
 
-An interpretation, not tested here: the duals of the delay are large and of either sign while the slope over any step from 2⁻¹⁵ up is small and negative, so J along the carrier phase behaves like a sawtooth whose steep segments are narrower than 2⁻¹⁵ of the delay. A dual sees only the slope of the segment it sits on; a mean of duals reaches the trend only as fast as the segments' slopes, a hundred times the trend, average out, and not at all if the steep parts are jumps, while values see the jumps and the segments alike. That born electrons' sub-cycle release time, amplified by trapping, makes the steep segments is a hypothesis; the dual tangent of the trapped electrons' u_x grows about tenfold from t = 200 to 300 in every direction (the rates in the sidecars), so its growth alone does not separate the rough directions from the smooth ones.
+The derivatives in the carrier phase and in the envelope's position nearly cancel presumably because moving the whole pulse in time leaves the crests where they are under the envelope, so that only what stays fixed in space (the plasma's ramp, the dopant's section, the window's start) sees the delay. A dual that gets each part to within a few per cent therefore gets the delay wrong in sign. The roughness in the carrier phase is the dual following fine structure of J: the difference in the phase moves from 0.76 (2⁻⁹) through 0.71 (2⁻¹²) and 0.94 (2⁻¹⁵) to the dual's 1.49 (from 2⁻¹⁸, q2), and with 4×4 particles it stays between 0.68 and 0.79 over the same steps. That this structure comes from the discrete particles' birth times near the field's crests, amplified by trapping, is a hypothesis; the fourfold smaller dual error with four times the particles fits it but does not test it. The dual tangent of the trapped electrons' u_x grows about tenfold from t = 200 to 300 in every direction (the rates in the sidecars), so its growth alone does not separate the rough directions from the smooth ones.
 
 ## Not shown
 
