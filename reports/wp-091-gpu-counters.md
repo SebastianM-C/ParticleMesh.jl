@@ -1,84 +1,112 @@
-# WP-091: what limits the step's kernels on an RTX 5090, from hardware counters
+# WP-091: what limits the step's kernels on an RTX 5090, and where their local memory comes from
 
 **Summary.**
-- In the gradient runs (`Dual{Float32,4}`), local memory holds most of the step. The kernels that use it are the 3D push (86 ms of 209 ms of kernel time per step), the 3D flux patch (77 ms) and the 2D flux patch (18 ms of 21 ms). Each one runs at the 255-register cap, with 15 % or less occupancy. Local loads and stores are 33 %, 14 % and 70 % of their executed instructions, and only 8 %, 6 % and 2 % are register spills. The rest is local memory the compiler placed there for another reason, most likely arrays or structs indexed at run time (inferred, not measured).
-- The 3D dual push moves 15.3 kB of DRAM traffic per particle per step, against 109 B for the Float32 push, and takes 119 times as long, for a value 5 times as wide.
-- In 3D Float32 the step is deposition: the flux patch (46 % of kernel time, 77 % of DRAM peak) and its reduction (24 %, 92 % of DRAM peak). The reduction is at the bandwidth roofline, so only fewer bytes would make it faster. The patch also runs at 19.5 % occupancy with 77 % of its lanes active.
-- In 2D Float32 the step takes 1.75 ms without the profiler, and kernels fill 1.21 ms of it in 200 dispatches; 38 % of that kernel time is the merge sort.
-- No kernel uses global atomics; shared atomics appear only in the 3D radix sort.
-- GPUDiagnostics' known-count check passed on the card.
+- The step's cost depends on when in the run it is measured. In 2D, the kernels take 0.47 ms per step (Float32) and 3.0 ms (`Dual{Float32,4}`) before the moving window starts, and 1.3 to 1.4 ms and 6.1 to 6.6 ms once born electrons fill the box. The flux patch's share of 2D Float32 kernel time goes from 17 % to 50 % (`timeline.png`). In 3D the forward step grows by 11 to 20 % and the reverse by 27 %, and the kernel ranking stays the same.
+- The 3D gradient step (210 ms of kernels) is the push (86.5 ms) and the flux patch (78 ms), both at the 255-register cap. A third (33.1 %) of the push's executed instructions access local memory. 59 % of those accesses happen inside device functions that ptxas did not inline: closures in `shape_weights`, `advance` and `moved`, and Base's `afoldl` from `gather_at`'s 64-term `foldl`. 26 % are register spills.
+- In the 3D dual flux patch, 12.9 % of executed instructions access local memory: 5.0 % are spills and 7.9 % are arrays the optimizer kept because they are indexed at run time (60 to 800 B), among them the per-bin accumulator.
+- Forcing those callees inline and unrolling the folds (commit `509fe59`) takes the 3D dual push from 85.8 to 2.8 ms per step, and its local accesses from 33.1 % to 0.2 % of executed instructions. The 3D dual step's kernels go from 210 to 123 ms per step (−41 %) and the 2D dual step's from 4.5 to 3.7 ms; Float32 and the reverse do not change. The 3D dual flux patch (81 ms) is now two thirds of that step.
+- The 2D dual step's kernels now take 5.3 ms per step in ncu's `time` pass, against 20.6 ms in this report's first run. Its flux patch went from 18 to 2.7 ms; #628 came between the two runs.
+- In Enzyme's reverse step, kernels take 4.1 ms (2D) and 104 ms (3D) per step. In 3D the largest reverse kernel, the push's adjoint (19 ms), runs at 255 registers, and every local load in its machine code is a spill. PENDING revplain: the reverse step's wall time without ncu.
 
 | | |
 |---|---|
 | Work package | WP-091 (`trace/wp/WP-091-gpu-hardware-counters.md`); goals A0, A6, A8 |
-| Commit | data from `a0911a7` (the run's `manifest.toml`); figures and tables from `scripts/counters/report.jl` at this report's commit |
-| Run | `counters-5090` on `runs/counters-5090` at `cf831a8`; record `wp-091-gpu-counters/run/` (`manifest.toml`, `published.toml`, `known.toml`); step timings without ncu in `wp-091-gpu-counters/plain/` (the same workload at `a0911a7`, two runs per cell) |
-| Input hashes | SHA-256 of the engine sources, both manifests, the study scripts and the case files in `wp-091-gpu-counters/run/manifest.toml`; `lib/Wakefields`, which the cases load, is hashed only from the next run on |
-| Environment | Julia 1.13.4, KernelAbstractions CUDA on an RTX 5090 (driver 615.71.09, max clocks 3210 MHz SM, 14001 MHz memory; host AMD Ryzen 9 9950X), Nsight Compute 2026.3.1 through GPUDiagnostics 0.6.0 |
-| Figures | `wp-091-gpu-counters/shares.png`, `sol.png`, `stalls.png`, `occupancy.png`, each with its JSON sidecar; per-cell tables `tables.md`; ranking `targets.md` |
+| Commit | data from `693a3ca` (forward cells) and `582e364` (reverse cells, time scan), the same engine sources, and from `509fe59` (the inlined push); figures and tables from `scripts/counters/report.jl` at this report's commit |
+| Runs | `counters-5090-v2` (forward: time, detail, traffic, memory view), `counters-5090-v2rev` (reverse, the same passes), `counters-5090-timeline` (kernel times without a profiler at ten points of each run); at `509fe59`, `counters-5090-inline` (traffic and memory view of the dual and reverse cells) and `counters-5090-inline-tl` (the time scan again); records in `wp-091-gpu-counters/<run>/` (`manifest.toml`, `published.toml`, and `known.toml` for the profiled runs) |
+| Input hashes | SHA-256 of the engine sources, both manifests, the study scripts and the case files in each run's `manifest.toml` |
+| Environment | Julia 1.13.4, KernelAbstractions CUDA on an RTX 5090 (driver 615.71.09, max clocks 3210 MHz SM, 14001 MHz memory; host AMD Ryzen 9 9950X), Nsight Compute 2026.3.1 through GPUDiagnostics 0.9.0; Enzyme 0.13.221 |
+| Figures | `wp-091-gpu-counters/timeline.png`, `shares.png`, `sol.png`, `stalls.png`, `occupancy.png`, each with its JSON sidecar; per-cell tables `tables.md`; ranking `targets.md`; memory view `memory.md`; time scan `timeline.md`; the two time scans side by side `compare.md` |
 | Status | not reviewed |
 
 ## Setup
 
-`scripts/counters/study.jl collect` first runs GPUDiagnostics' known-count check (`probe_kernel.jl`, `counter_probe`) and stops if it fails. It then runs four cells of `scripts/counters/workload.jl`. Two use WP-068's 2D trapped-beam case (448 × 256 cells, 0.55 M particles, window at step 1099 of 1799). Two use WP-084's 3D case (224 × 128 × 128 cells, 7.4 M particles, window at step 596 or 601 of 985). Each case runs in Float32 and in `Dual{Float32,4}`, the element type of the optimization's gradient runs. A cell runs to its window, times 20 steps (2D), 10 steps (3D Float32) or 5 steps (3D dual), then profiles 2 steps (2D) or 1 step (3D) inside GPUDiagnostics' `hw_counter_window`.
+Six cells of `scripts/counters/workload.jl` and `scripts/counters/reverse.jl`. Two cases: WP-068's 2D trapped-beam case (448 × 256 cells, 1799 steps, 0.55 M particles at the window) and WP-084's 3D case (224 × 128 × 128 cells, 985 steps, 7.4 M). Each runs in Float32, in `Dual{Float32,4}` (the element type of the optimization's gradient runs), and as Enzyme's reverse of one Float32 step (`reverse.jl`, the push and flux pullbacks of WP-086). A cell runs to 60 % of the run (2D step 1099; 3D step 596 or 601; reverse cells 1079 and 591), times the steps before its window, then profiles a window of 2 steps (2D forward) or 1 step.
 
-Each cell also ran twice without ncu, for its step time alone. ncu runs each cell twice. The `time` pass collects only `gpu__time_duration.sum`, with no cache flush. The `detail` pass collects the `detailed` set plus warp-state and scheduler statistics, replayed per kernel with the caches flushed. Both passes run at the card's own clocks. `study.jl reduce` writes one row per kernel group (`kernel_name_stem`) into `kernels.json`, and `scripts/counters/report.jl` makes the figures and tables from those files. The measures are defined in `report.jl`'s docstrings. The main ones are:
-- Local-memory instructions: local loads and stores (`smsp__sass_inst_executed_op_local_{ld,st}`) as a share of executed instructions.
-- Spills: `sass__inst_executed_register_spilling` as a share of executed instructions, which is a part of the local-memory share.
-- Active lanes: threads per executed warp instruction, over 32.
-- DRAM bytes per particle per step: the detail pass's DRAM throughput times kernel time, over the window's steps and the particles alive in all species.
-- Registers: the largest count among a group's specializations.
+`scripts/counters/study.jl collect` first runs GPUDiagnostics' known-count check and stops if it fails. Then each cell runs four times:
+- `time`: ncu collects only `gpu__time_duration.sum`, with no cache flush.
+- `detail`: ncu collects the `detailed` set with warp-state and scheduler statistics, replayed per kernel with the caches flushed.
+- `traffic`: ncu collects GPUDiagnostics' `(:traffic, :caches)` sets, its per-instruction source page and the L1 and L2 sector counts.
+- `analyse`: a process without ncu compiles the same window under `compiled_kernels(…; launches = true)` and writes `memory.json` (`scripts/counters/memory_view.jl`). For each kernel it records `kernel_resources`, the machine code's local accesses per source line (`kernel_instruction_mix`, `memory_sites`), the allocas the optimizer kept, the traffic collection joined onto that listing (`memory_traffic`, `cache_traffic`), and each kernel's time from CUPTI launch records (`kernel_times`).
+
+`study.jl timeline` runs each cell without ncu and takes ten windows evenly spread over the run (at (j − ½)/10 of its steps). At each window it times 5 steps and records the kernel times of the next 3 steps (`kernel_times`). The reverse cells record their kernel times over one reverse step per window. `report.jl` makes the figures and tables; its docstrings define the measures. The memory view splits a kernel's local accesses three ways:
+- tagged spills, which ptxas marks;
+- generic loads and stores that resolved to local memory, which happen inside device functions that were not inlined;
+- the rest: allocas the optimizer kept, mostly arrays or tuples indexed at run time.
 
 ## Results
 
-`julia +1.13 --project=scripts scripts/counters/report.jl reports/wp-091-gpu-counters 5090=scripts/runs/counters-5090` writes `targets.md`, pasted unchanged below. It lists every kernel group above 5 % of its cell's kernel time, ordered by time per step. Time and share come from the `time` pass, the other columns from the `detail` pass.
+`julia +1.13 --project=scripts scripts/counters/report.jl reports/wp-091-gpu-counters 5090=scripts/runs/counters-5090-v2 5090=scripts/runs/counters-5090-v2rev inlined=scripts/runs/counters-5090-inline timeline=scripts/runs/counters-5090-timeline compare=scripts/runs/counters-5090-inline-tl` writes the figures and tables. Its `targets.md`, pasted unchanged below, lists every kernel group above 5 % of its cell's kernel time in the profiled window, ordered by time per step, before the inlining of the last section. Time and share come from the `time` pass, the other columns from the `detail` pass.
 
 | cell | kernel group | ms per step | share of the cell's kernel time % | dispatches per step | DRAM % of peak | DRAM bytes per particle per step | local-memory instructions % | of which spills % | active lanes % | registers | occupancy % | limiter |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 5090 3d-dual4 | push_kernel | 86.41 | 41.3 | 2.0 | 74.0 | 15274 | 33.1 | 8.1 | 99.8 | 255 | 15.2 | memory_bound |
-| 5090 3d-dual4 | flux_patch_3d_kernel | 77.42 | 37.0 | 20.0 | 75.0 | 13869 | 13.8 | 6.2 | 71.6 | 255 | 13.2 | memory_bound |
-| 5090 3d-dual4 | flux_reduce_3d_kernel | 27.24 | 13.0 | 6.0 | 95.2 | 6147 | 0.0 | 0.0 | 88.8 | 40 | 72.0 | memory_bound |
-| 5090 2d-dual4 | flux_patch_2d_kernel | 18.03 | 87.4 | 2.0 | 27.7 | 15755 | 70.3 | 2.4 | 58.6 | 255 | 9.4 | occupancy_limited |
-| 5090 3d-f32 | flux_patch_3d_kernel | 11.17 | 45.9 | 6.0 | 77.0 | 2032 | 7.2 | 0.0 | 76.9 | 163 | 19.5 | memory_bound |
-| 5090 3d-f32 | flux_reduce_3d_kernel | 5.75 | 23.6 | 6.0 | 92.4 | 1233 | 0.0 | 0.0 | 90.5 | 40 | 73.2 | memory_bound |
-| 5090 3d-f32 | gather_all_kernel | 2.06 | 8.5 | 5.0 | 82.4 | 394 | 0.0 | 0.0 | 100.0 | 40 | 82.6 | memory_bound |
-| 5090 3d-f32 | radix_scatter_chunked_kernel | 2.03 | 8.3 | 24.0 | 48.6 | 242 | 0.0 | 0.0 | 100.0 | 39 | 95.4 | memory_bound |
-| 5090 2d-f32 | flux_patch_2d_kernel | 0.39 | 32.3 | 2.0 | 12.4 | 151 | 4.0 | 0.0 | 60.4 | 162 | 11.3 | occupancy_limited |
-| 5090 2d-f32 | merge_pass_kernel | 0.36 | 30.1 | 48.0 | 16.9 | 312 | 0.0 | 0.0 | 100.0 | 30 | 76.7 | latency_bound |
-| 5090 2d-f32 | merge_tile_kernel | 0.1 | 8.0 | 5.0 | 9.1 | 30 | 0.0 | 0.0 | 99.9 | 40 | 64.0 | mixed |
-| 5090 2d-f32 | gather_all_kernel | 0.06 | 5.3 | 5.0 | 78.2 | 190 | 0.0 | 0.0 | 100.0 | 40 | 76.9 | memory_bound |
-| 5090 2d-f32 | fill_guards_axis_kernel | 0.06 | 5.1 | 42.0 | 0.6 | 2 | 0.0 | 0.0 | 90.3 | 22 | 38.0 | latency_bound |
+| 5090 3d-dual4 | push_kernel | 86.44 | 41.2 | 2.0 | 73.8 | 15226 | 33.1 | 8.1 | 99.8 | 255 | 15.1 | memory_bound |
+| 5090 3d-dual4 | flux_patch_kernel | 77.68 | 37.1 | 20.0 | 74.9 | 13879 | 13.8 | 6.2 | 71.7 | 255 | 13.3 | memory_bound |
+| 5090 3d-rev | rev_active | 52.09 | 50.1 | 169.0 | 15.5 | 1934 | 12.9 | 12.9 | 93.4 | 255 | 44.1 | latency_bound |
+| 5090 3d-dual4 | flux_reduce_kernel | 27.2 | 13.0 | 6.0 | 95.4 | 6168 | 0.0 | 0.0 | 94.5 | 40 | 79.8 | memory_bound |
+| 5090 3d-rev | aug_fwd | 24.93 | 24.0 | 169.0 | 29.9 | 1797 | 0.4 | 0.4 | 87.5 | 255 | 21.9 | memory_bound |
+| 5090 3d-f32 | flux_patch_kernel | 11.24 | 45.5 | 6.0 | 76.9 | 2057 | 7.1 | 0.0 | 77.1 | 163 | 19.7 | memory_bound |
+| 5090 3d-rev | flux_patch_kernel | 11.19 | 10.8 | 6.0 | 77.2 | 2064 | 7.2 | 0.0 | 78.9 | 163 | 19.6 | memory_bound |
+| 5090 3d-f32 | flux_reduce_kernel | 6.11 | 24.7 | 6.0 | 86.0 | 1229 | 0.0 | 0.0 | 93.9 | 40 | 82.6 | memory_bound |
+| 5090 3d-rev | flux_reduce_kernel | 6.11 | 5.9 | 6.0 | 86.2 | 1244 | 0.0 | 0.0 | 93.9 | 40 | 82.9 | memory_bound |
+| 5090 2d-dual4 | flux_patch_kernel | 2.74 | 51.6 | 2.0 | 32.1 | 2779 | 19.3 | 15.8 | 58.9 | 255 | 11.0 | occupancy_limited |
+| 5090 3d-f32 | gather_all_kernel | 2.04 | 8.3 | 5.0 | 83.0 | 386 | 0.0 | 0.0 | 100.0 | 40 | 80.3 | memory_bound |
+| 5090 3d-f32 | radix_scatter_chunked_kernel | 2.03 | 8.2 | 24.0 | 46.6 | 232 | 0.0 | 0.0 | 100.0 | 39 | 95.0 | memory_bound |
+| 5090 2d-rev | rev_active | 1.42 | 34.7 | 117.0 | 12.5 | 724 | 0.0 | 0.0 | 89.1 | 199 | 27.6 | latency_bound |
+| 5090 2d-rev | aug_fwd | 1.4 | 34.3 | 117.0 | 16.1 | 753 | 0.0 | 0.0 | 86.1 | 130 | 32.7 | mixed |
+| 5090 2d-dual4 | push_kernel | 0.95 | 17.9 | 2.0 | 73.6 | 2226 | 19.9 | 10.4 | 99.8 | 255 | 14.9 | memory_bound |
+| 5090 2d-dual4 | gather_all_kernel | 0.44 | 8.3 | 5.0 | 73.8 | 980 | 0.0 | 0.0 | 100.0 | 40 | 86.8 | memory_bound |
+| 5090 2d-f32 | flux_patch_kernel | 0.39 | 32.3 | 2.0 | 13.9 | 174 | 4.0 | 0.0 | 60.6 | 127 | 16.4 | occupancy_limited |
+| 5090 2d-rev | merge_pass_kernel | 0.39 | 9.5 | 48.0 | 16.6 | 323 | 0.0 | 0.0 | 100.0 | 30 | 76.6 | latency_bound |
+| 5090 2d-dual4 | merge_pass_kernel | 0.36 | 6.8 | 48.0 | 16.9 | 312 | 0.0 | 0.0 | 100.0 | 30 | 76.7 | latency_bound |
+| 5090 2d-f32 | merge_pass_kernel | 0.36 | 29.9 | 48.0 | 16.7 | 310 | 0.0 | 0.0 | 100.0 | 30 | 76.7 | latency_bound |
+| 5090 2d-rev | flux_patch_kernel | 0.26 | 6.4 | 2.0 | 23.7 | 200 | 3.9 | 0.0 | 68.2 | 127 | 21.2 | occupancy_limited |
+| 5090 2d-f32 | merge_tile_kernel | 0.1 | 8.0 | 5.0 | 9.3 | 30 | 0.0 | 0.0 | 99.9 | 40 | 64.0 | mixed |
+| 5090 2d-f32 | gather_all_kernel | 0.06 | 5.2 | 5.0 | 78.6 | 195 | 0.0 | 0.0 | 100.0 | 40 | 75.9 | memory_bound |
+| 5090 2d-f32 | fill_guards_axis_kernel | 0.06 | 5.0 | 42.0 | 0.6 | 2 | 0.0 | 0.0 | 90.3 | 22 | 37.2 | latency_bound |
 
-![Kernel time per step by phase, for each cell](wp-091-gpu-counters/shares.png)
+![Kernel time per step over the run, without a profiler](wp-091-gpu-counters/timeline.png)
 
-**Optimization targets, ranked by the step time they hold in the runs the optimization makes:**
+**When the window falls.** The scan (`timeline.md`) shows two rises in each run. The first comes when the moving window starts: between steps 635 and 815 in 2D, and between 350 and 448 in 3D. The second comes when ionization starts to add born electrons. 2D Float32 kernel time goes 0.47 → 0.87–0.94 → 1.28–1.41 ms per step, and the flux patch's share goes 17 → 50 %. In 2D dual it goes 2.95 → 3.9–4.2 → 6.1–6.55 ms. In 3D Float32 it goes 21.3 → 23.5–24.4 → 23.9–25.6 ms, in 3D dual 201 → 206–208 → 214–224 ms, and in the 3D reverse 84 → 102–103 → 105–106 ms. The profiled 2D window (step 1099) sits between the scan's points at 994 and 1174, inside the second rise. The table above therefore describes the 2D step at that point, not its late-run cost. The steps table in `tables.md` gives, next to each forward cell, the step time without ncu from the scan's window nearest the profiled one.
 
-1. **The 3D dual push (86 ms of the 3D gradient step's kernel time).** It runs at the 255-register cap, and a third of its instructions touch local memory, a quarter of those as spills. That traffic makes it "memory-bound" at 15.3 kB per particle per step, against 109 B in Float32. Moving five times the Float32 bytes would take a few milliseconds at the same bandwidth; that figure is an estimate, not a measurement. The next step is to find which source lines the non-spill local memory comes from, and then to hold fewer dual values live at once.
-2. **The 3D dual flux patch (77 ms, 20 dispatches per step from the plane split).** It also runs at 255 registers, with 13.8 % local-memory instructions and `lg_throttle` as its top stall.
-3. **The 2D dual flux patch (18 ms of the 2D gradient step's 21 ms of kernel time).** 70 % of its executed instructions are local loads and stores, almost none of them spills. Its DRAM throughput is low (27.7 %) because it waits on those accesses (`long_scoreboard`, `lg_throttle`), not on bandwidth.
-4. **3D deposition traffic, in both element types.** The flux reduction runs at 92 to 95 % of DRAM peak, so it needs fewer bytes: a patch layout with fewer values per bin, or a patch and reduction that share their data. Neither is tested here. The Float32 patch is at 77 % of DRAM peak but also at 19.5 % occupancy with 77 % active lanes, so more parallel work per bin may help it too.
-5. **The 2D Float32 step's sort, and its time outside kernels.** The merge sort takes 0.46 ms of the 1.75 ms step in 48 latency-bound merge passes, because `key_sort_alg` picks radix sort only from 2²⁰ slots and the 2D case has about 574 k. Radix sort at this size was not tried here. The 0.54 ms outside kernels is about 2.7 µs per dispatch, the order of a kernel launch's overhead (not measured here); a timeline trace would show where it goes.
+**Where the dual kernels' local memory comes from** (`memory.md`):
+1. *3D dual push (86.5 ms, 255 registers, 10 800 B stack frame).* 33.1 % of its executed instructions access local memory: 19.5 % are generic accesses that resolve to local memory, 8.5 % are tagged spills, 5.1 % are the rest. ptxas kept six functions out of line, besides the exception helpers: `_advance__0`, `_moved__0`, two `_shape_weights__0` and two `afoldl`. With `Dual{Float32,4}`, their arguments and results pass through the stack. The top line, `./operators.jl:605` (`afoldl`), executed 974 M local accesses, 18 % of the kernel's executed instructions. L1 served 62 % of the local-load sectors; local stores sent 109 GB per step to L2.
+2. *3D dual flux patch (78 ms, 255 registers).* 12.9 % local, 5.0 % spills, no generic accesses. Its kept allocas (60 to 800 B) all have the reason `dynamic_index`. The largest local lines are the write loop over the per-bin accumulator (`flux_reference.jl:112`, 2.7 % of executed instructions), the shape weights (`shapes.jl:57`, 2.4 %) and the stencil values (`flux.jl:375`, 2.0 %, all spills).
+3. *2D dual flux patch (2.7 ms).* 19.2 % local, 15.7 % spills. The top line, `flux.jl:375`, is 10.1 % of executed instructions, all spills.
 
-The per-cell tables in `tables.md` start with the step timings, with and without ncu, and give each group's L1 and L2 hit rates, theoretical occupancy, DRAM traffic per step, atomics and top three stalls. The other figures show SM against memory throughput (`sol.png`), stall reasons (`stalls.png`) and occupancy with registers (`occupancy.png`).
+**Enzyme reverse** (`memory.md`, `tables.md`). Enzyme names every kernel it makes `rev_active` or `aug_fwd`, so these groups mix the adjoints of several forward kernels. In 3D the reverse step's kernels take 104 ms: `rev_active` 52 ms and `aug_fwd` 25 ms. The `aug_fwd` kernels make almost no local accesses (0.2 %). The largest `rev_active` kernel (19.2 ms, 255 registers, 696 B frame) has 272 local loads in its machine code, and all of them are spills. Its executed count is not known, because GPUDiagnostics could not join it to the traffic collection (see below). The 2D reverse kernels are at 130 to 199 registers and make almost no local accesses. PENDING revplain.
 
-![SM against memory throughput per kernel group](wp-091-gpu-counters/sol.png)
+**Forced inlining in the push** (`compare.md`, the `inlined` sections of `memory.md`). Commit `509fe59` marks the per-axis closures of `shape_weights`, `advance`, the pullbacks and the push's velocity map `@inline`, and replaces Base's `foldl` and `prod` over tuples, which go through `afoldl`, by a fold unrolled at compile time (`unrolled_foldl` and `unrolled_prod` in `shapes.jl`). `counters-5090-inline` repeats the traffic and analyse passes of the two dual cells and the 2D reverse cell at that commit, and `counters-5090-inline-tl` the whole time scan. The numbers below are from the scan's last window (step 1714 in 2D, 941 in 3D), without a profiler.
+
+| cell | kernels busy, ms per step, before → after | push_kernel, ms per step | ionize_kernel, ms per step |
+|---|---|---|---|
+| 3D dual | 209.7 → 123.1 (0.587) | 85.8 → 2.84 | 3.09 → 0.66 |
+| 2D dual | 4.53 → 3.67 (0.812) | 0.88 → 0.10 | under 0.05 before and after |
+| 3D Float32, 2D Float32, 2D and 3D reverse | after / before 0.998 to 1.002 | – | – |
+
+- In the 3D dual push, ptxas now keeps nothing out of line but the exception helpers (`throw_boundserror` among them). The stack frame goes from 10 800 to 80 B, and local accesses from 33.1 % to 0.2 % of executed instructions, all of them tagged spills. The kernel stays at 255 registers. `ionize_kernel`, which gathers through the same code, loses its `shape_weights` and `afoldl` calls and goes from 11 024 to 3 056 B of stack and from 33.7 % to 14.0 % local; three of its own closures stay out of line.
+- The 3D dual flux patch is unchanged (12.9 % local before and after, 81 ms per step in the scan) and is now 66 % of that cell's kernel time. Its local memory is spills and indexed arrays, which inlining does not reach.
+- The Float32 push made no local accesses before the change, and its time does not move. The reverse cells, which differentiate the Float32 step, do not move either.
+- Bits. On the CPU, the Reference digests of the electromagnetic suite's cases (76 lines: Float32, Float64 and `Dual{Float32,3}`) are identical before and after. On the card, the particle counts at each cell's last window are identical except in 3D dual, which has one particle fewer alive at step 941 (7 242 229 before, 7 242 228 after). The inlined dual code is compiled differently, which changes the last bits of the dual values and here flips one threshold event; which instructions changed was not checked. PENDING cuda digests.
 
 ## Verification
 
-- GPUDiagnostics' known count: launches 2 and 3 of `counter_probe` counted 131072 DFMA thread instructions each, as expected (`run/known.toml`).
-- Each cell's `time` pass and `detail` pass found the same kernel groups (`groups_only_in_time` is empty) with the same dispatch counts.
-- The collection path ran on the CPU first, with a stand-in for ncu, before it ran on the card.
+- GPUDiagnostics' known count: launches 2 and 3 of `counter_probe` counted 131072 DFMA thread instructions each, as expected, before the forward and the reverse runs (`<run>/known.toml`).
+- Each cell's `time` and `detail` passes found the same kernel groups with the same dispatch counts.
+- The join of the traffic collection onto the analysing process's listings matched 99.4 to 100 % of the forward and 2D reverse kernel time, and 71.9 % in the 3D reverse (`memory.md`'s line per cell).
+- The kernel time per step from CUPTI in the analysing process agrees with ncu's `time` pass to within 4 % in 3D (210.0 against 209.6 ms dual, 24.5 against 24.7 ms Float32). In 2D the two differ by 3 to 10 % (5.13 against 5.31 ms dual, 1.09 against 1.21 ms Float32), as expected so close to the 2D rise.
+- The collection and analysis paths ran on the CPU first, with a stand-in for ncu, before they ran on the card.
+- The inline run passed the same known count (`counters-5090-inline/known.toml`). Its join matched 99.8 and 100 % of the dual cells' kernel time, and 74.8 % of the 2D reverse's (99.4 % before). Of its 12 unjoined kernels, 9 have the same code as another one, which the join cannot tell apart, and for three `rev_active` kernels it found no counterpart.
+- After `509fe59`, ParticleMeshCore's CPU test groups 1 and 4 passed, and the CPU digests above are identical.
 
 ## Not shown, and open points
 
-- Without ncu the steps take 1.75, 17.88, 25.86 and 215.2 ms (2D Float32, 2D dual, 3D Float32, 3D dual). With ncu attached, outside the profiled window, they took 4.93, 17.93, 26.66 and 215.75 ms: ncu nearly triples the short 2D Float32 step and barely changes the others.
-- In the 2D dual cell, the `time` pass's kernel time (20.6 ms per step) is 15 % more than the step without ncu (17.9 ms), which these data do not explain (#646). The other cells stay below their step time. The seconds in the table are ncu's kernel durations; the ranking does not depend on this gap.
-- The 2D cells use WP-068's case at 448 × 256 cells. The optimization's capped 2D runs extend the window to 544 × 256, so their grid kernels have about a fifth more cells than here (#645).
-- Times come from 1 or 2 profiled steps at one point of each run. Shares at other points of a run, where more particles are trapped or born, can differ.
-- Where the non-spill local memory comes from is inferred from the counters, not traced to source lines.
-- "memory_bound" in the limiter column is GPUDiagnostics' label from SM and memory throughput alone. For the dual kernels, much of that traffic is local memory, which the local-memory column shows.
+- In the 3D reverse, GPUDiagnostics could not join 11 of 91 kernels, which hold 28 % of the kernel time, the largest `rev_active` among them. Three had no counterpart in the collection. For two of them, the largest included, the first difference the join reports is a constant-bank offset (`c[0x4][0x28]` in the listing, `c[0x4][0x8]` in the profile); the third differs in an instruction. The other eight are specializations with identical code, which the join cannot tell apart.
+- ncu left the `:caches` set's DRAM metrics (`dram__bytes_read.sum`, `dram__bytes_write.sum`) out of the traffic export, without a warning, so `memory.md` has no DRAM column. On this card the `detail` pass exported them as `dram__bytes_op_read.sum` and `dram__bytes_op_write.sum`; its DRAM traffic is in `tables.md`.
+- The cause given for the generic local accesses (arguments of functions that were not inlined) comes from the source lines and from ptxas' list of out-of-line functions, not from a counter.
+- PENDING: the reverse step's wall time.
+- The 2D cells use WP-068's case at 448 × 256 cells; the optimization's capped 2D runs use 544 × 256 (#645).
 - Only the RTX 5090 was profiled; the RTX 4080 SUPER's driver restricts counters to administrators.
 
 ## Data
 
-`scripts/rundata/run-data.sh fetch reports/wp-091-gpu-counters/run/published.toml` brings back `scripts/runs/counters-5090/`: each cell's `kernels.json` (one row per group, with the duration-weighted mean of every counter of the detail export), the workload records, the logs and the manifest. The raw ncu exports (`*_ncu.csv`, `*.ncu-repz`) stayed on the profiling machine, since they can carry machine details.
+`scripts/rundata/run-data.sh fetch reports/wp-091-gpu-counters/<run>/published.toml` brings back `scripts/runs/<run>/`. The forward and reverse runs hold each cell's `kernels.json` (one row per group, with the duration-weighted mean of every counter of the detail export), its `memory.json` (the memory view above, per kernel), the workload records, the logs and the manifest. The time scan holds each cell's `timeline.json`. The raw ncu exports (`*_ncu.csv`, `*.ncu-repz`, the traffic source page) and the analysis logs stayed on the profiling machine, since they can carry machine details.
