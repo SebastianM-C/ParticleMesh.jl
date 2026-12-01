@@ -589,8 +589,8 @@ status = "proposed: measured on an RTX 4080 SUPER"
 quantity = "per node, Fast()'s flux (the adds of structural zeros left out) against the host's sum of every value of each particle's own frame in slot order, N = 1, 2, 3, Float32 and Float64; on the CPU backend at one thread the same bits and nothing is measured"
 scale = "per node, eps(T) times the sum over the particles whose own frame holds it of the particle's largest |value| of the component (on CUDA a value near a cancellation of the prefix sums carries roundoff of that size: against the sum of the |values| themselves an RTX 5090 measured up to 1e17, with the skip and without it alike)"
 C = 8
-measured = {}
-status = "proposed: C is T-1310's; the atomics add in another order each run, and a device's values differ from the host's by their own roundoff; 0 at 2 and 4 CPU threads"
+measured = { "Float32 on CUDABackend" = 1.35, "Float64 on CUDABackend" = 1.23 }
+status = "proposed: C is T-1310's; the atomics add in another order each run, and a device's values differ from the host's by their own roundoff; 0 at 2 and 4 CPU threads; measured on an RTX 5090 (T-1392)"
 
 ["T-1311"]
 quantity = "at N = 1, a Jx value of a cell's or a node bin's frame past the particle's own frame: the prefix sum of all weight changes"
