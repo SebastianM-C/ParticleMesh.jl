@@ -8,12 +8,10 @@
 # and the fields at t = 0. Writes <out dir>/loadcheck.json. A measurement: the numbers say
 # whether the loads are identical, bit for bit, or by how much they differ.
 
-include(joinpath(@__DIR__, "read.jl"))
-
 module LoadCheck
 
 using HDF5, JSON, TOML
-using ..SmileiRead, RunManifests
+using CrossCode.SmileiRead, RunManifests
 
 export read_track, compare_tracks, compare_loads
 

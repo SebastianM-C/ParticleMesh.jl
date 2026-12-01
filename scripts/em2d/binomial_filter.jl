@@ -17,10 +17,8 @@
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D
-include(joinpath(REPO, "scripts", "crosscode", "analysis.jl"))
-using .Observables: damping_from_peaks, growth_from_window
-include(joinpath(EM_TEST, "theory.jl"))
-using .Theory: landau_root, weibel_cold_growth_2d
+using LinearModes.Observables: damping_from_peaks, growth_from_window
+using LinearModes.Theory: landau_root, weibel_cold_growth_2d
 
 const CASES = joinpath(REPO, "scripts", "crosscode", "cases")
 load_case(name) = TOML.parsefile(joinpath(CASES, "$name.toml"))

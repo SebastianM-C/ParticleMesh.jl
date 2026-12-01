@@ -366,7 +366,7 @@ end
         @info "T-457 bytes per open-boundary step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end

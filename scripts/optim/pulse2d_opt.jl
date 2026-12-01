@@ -14,7 +14,10 @@
 #       at the best optimum of <dir>'s starts and at the reference point: a Float64 run with duals
 #       and Float64 central differences at a step 2^-power of each parameter's scale in the five
 #       directions, at fdppl×fdny, into <dir>/check/, on the optimization's backend or `backend`
-#       (Float64 is slow on a consumer GPU)
+#       (Float64 is slow on a consumer GPU); law=adk (or tong-lin), ppc=2 (the plasma's n×n
+#       particles per cell), ion_ppc=1 (the dopant's), points=best,reference, grad=1 (0: the
+#       run with duals only, no differences; 2: the differences only); a check off the case's
+#       law and particle counts goes to its own directory (`check_dir`)
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_opt.jl report <out dir> <run dir>
 #       the figures (pulse2d_paths.png, pulse2d_shapes.png), each with its JSON sidecar, and
 #       tables.md, into <out dir> (pulse2d_opt_report.jl)
@@ -25,6 +28,7 @@
 
 isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE) || include(joinpath(@__DIR__, "pulse2d_case.jl"))
+using Wakefields: PULSE_CASE
 
 """
     PulseCoords()
@@ -74,7 +78,7 @@ function pulse_starts(names::AbstractString; seed::Integer = 87)
 end
 
 """
-    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, phase, kw...) -> Dict
+    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, phase, law, ppc, ion_ppc, capacity, kw...) -> Dict
 
 One run of the case at the five parameters `x` on `backend` in `float` with `gather`: J (WP-065's
 `trapped_energy`), its gradient in the five parameters (physical units) when `grad` (duals in
@@ -82,16 +86,22 @@ the five directions; J is the plain run's to roundoff, T-1185); with a carrier `
 the run is at that phase and, when `grad`, a sixth dual direction gives dJ/dφ (`dphase`). Then a₀, the vacuum focus's Strehl
 ratio, the share of the profile's power the antenna launches ([`launched_fraction`](@ref)), the
 envelope's centroid and duration, the run's seconds and [`trapped_summary`](@ref). `read` holds
-`fade` and `rise` for J and the summary; the other keywords go to the case's problem.
+`fade` and `rise` for J and the summary; `law` is the dopant's rate law and `ppc` and `ion_ppc`
+the plasma's and the dopant's particles per cell (the case's by default: ADK, 2×2 and 1×1), the
+born electrons' slots growing with the dopant's particles; the other keywords go to the case's
+problem.
 """
 function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
-                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), phase = nothing, kw...)
+                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), phase = nothing,
+                         law::AbstractString = PULSE_CASE.dopant.law, ppc::NTuple{2,Int} = PULSE_CASE.plasma.particles_per_cell,
+                         ion_ppc::NTuple{2,Int} = PULSE_CASE.dopant.particles_per_cell,
+                         capacity::Integer = trapped_capacity(ppl, ny) * prod(ion_ppc), kw...)
     F = float
     n = length(x) + (phase === nothing ? 0 : 1)
     arg(v, i) = grad ? ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(j == i), n)) : F(v)
     xs = [arg(x[i], i) for i in eachindex(x)]
     ph = phase === nothing ? nothing : arg(phase, n)
-    t = @elapsed st = pulse_state(xs; energy = F(energy), ppl, ny, float = F, backend, gather, phase = ph, kw...)
+    t = @elapsed st = pulse_state(xs; energy = F(energy), ppl, ny, float = F, backend, gather, phase = ph, law, ppc, ion_ppc, capacity, kw...)
     J = trapped_energy(st; read...)
     shape = pulse_shape(collect(Float64, x))
     prob = pulse_problem(collect(Float64, x); energy = Float64(energy), ppl, ny)
@@ -99,6 +109,7 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
     out["J"] = Float64(value_of(J))
     out["free"] = collect(Float64, x)
     out["z"] = collect(Float64, x) ./ PULSE_BOX.scale
+    out["names"], out["scale"] = string.(collect(PCASE.names)), collect(Float64, PULSE_BOX.scale)
     out["a0"] = pulse_a0(shape; energy = Float64(energy))
     out["strehl"] = strehl(shape)
     lf = launched_fraction(prob)
@@ -114,6 +125,7 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
     out["seconds"] = t
     out["eltype"] = string(eltype(st.species[1].w))
     out["ppl"], out["ny"] = ppl, ny
+    out["law"], out["ppc"], out["ion_ppc"] = law, collect(ppc), collect(ion_ppc)
     out["gather"] = gather === nothing ? "plain" : "compensated"
     out["cells"] = collect(ncells(st.grid))
     return out
@@ -173,11 +185,13 @@ are near zero, so a step relative to the value would vanish), at `o["fdppl"]`×`
 `main_pulse_check` runs them for the points `o["points"]` names (`best`, `reference`) into
 [`check_dir`](@ref), one directory per step, so that a second step shows whether a difference
 between the two is J's roughness (it changes with the step) or the gradient's (it does not).
+`o["grad"]` = 0 keeps only the runs with duals, 2 only the differences.
 """
 function pulse_check_jobs(points, o)
     jobs = Tuple{String,Dict{Symbol,Any}}[]
     for (name, x) in points
-        push!(jobs, ("$name-f64-grad", Dict{Symbol,Any}(:x => x, :grad => true)))
+        get(o, "grad", 1) == 2 || push!(jobs, ("$name-f64-grad", Dict{Symbol,Any}(:x => x, :grad => true)))
+        get(o, "grad", 1) == 0 && continue
         for i in eachindex(x), (s, sgn) in (("p", 1), ("m", -1))
             h = PULSE_BOX.scale[i] * 2.0^-o["power"]
             y = copy(x)
@@ -188,8 +202,23 @@ function pulse_check_jobs(points, o)
     return jobs
 end
 
-"Where the check at the step 2^-`power` writes: `check` at the default 13, `check-p<power>` otherwise."
-check_dir(dir, power) = joinpath(dir, power == PULSE_CHECK_DEFAULTS.power ? "check" : "check-p$power")
+"""
+    check_dir(dir, power[, o]) -> path
+
+Where the check at the step 2^-`power` writes: `check` at the default 13, `check-p<power>`
+otherwise, with `-<law>-ppc<n>-ion<m>` appended when the options `o` move the rate law or the
+particle counts off the case's.
+"""
+function check_dir(dir, power, o = PULSE_CHECK_DEFAULTS)
+    base = power == PULSE_CHECK_DEFAULTS.power ? "check" : "check-p$power"
+    c = check_case(o)
+    tag = c == check_case(PULSE_CHECK_DEFAULTS) ? "" : "-$(c.law)-ppc$(c.ppc[1])-ion$(c.ion_ppc[1])"
+    return joinpath(dir, base * tag)
+end
+
+"The rate law and the particle counts of a check's options: `law`, and `ppc` and `ion_ppc` as n×n."
+check_case(o) = (law = string(o isa NamedTuple ? o.law : o["law"]), ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ppc : o["ppc"]), 2),
+                 ion_ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ion_ppc : o["ion_ppc"]), 2))
 
 function main_pulse_check(dir, o)
     results = load_results(dir)
@@ -197,15 +226,17 @@ function main_pulse_check(dir, o)
     best = argmax(n -> results[n]["J"], collect(keys(results)))
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse_config(merge(Dict{String,Any}(m), isempty(o["backend"]) ? Dict{String,Any}() : Dict{String,Any}("backend" => o["backend"])))
-    cdir = check_dir(dir, o["power"])
+    cdir = check_dir(dir, o["power"], o)
     mkpath(cdir)
+    c = check_case(o)
     points = filter(p -> p[1] in split(o["points"], ","), ["best" => Float64.(results[best]["free"]), "reference" => collect(PCASE.x0)])
-    open(io -> TOML.print(io, Dict("start" => best, "best" => points[1][2], "fdppl" => o["fdppl"], "fdny" => o["fdny"], "power" => o["power"])),
+    open(io -> TOML.print(io, Dict("start" => best, "best" => Float64.(results[best]["free"]), "fdppl" => o["fdppl"], "fdny" => o["fdny"],
+                                   "power" => o["power"], "law" => c.law, "ppc" => collect(c.ppc), "ion_ppc" => collect(c.ion_ppc))),
          joinpath(cdir, "check.toml"), "w")
     for (id, j) in pulse_check_jobs(points, o)
         f = joinpath(cdir, id * ".json")
         isfile(f) && continue
-        r = pulse_run_point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, grad = j[:grad])
+        r = pulse_run_point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, grad = j[:grad], c...)
         merge!(r, Dict{String,Any}(string(k) => v for (k, v) in j if k in (:direction, :sign, :h, :point)), Dict{String,Any}("id" => id, "start" => best))
         open(io -> JSON.print(io, r, 2), f, "w")
         println(id, ": J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
@@ -213,7 +244,8 @@ function main_pulse_check(dir, o)
     println("check done: $cdir")
 end
 
-const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference")
+const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference", law = PULSE_CASE.dopant.law,
+                              ppc = PULSE_CASE.plasma.particles_per_cell[1], ion_ppc = PULSE_CASE.dopant.particles_per_cell[1], grad = 1)
 
 const PULSE_USAGE = "usage: pulse2d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE_USAGE)

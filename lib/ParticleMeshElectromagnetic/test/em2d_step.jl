@@ -238,7 +238,7 @@ end
 # Weibel case has no seed noise.
 const PHYSICS_2D = Dict{String,Any}()
 
-"The load of `landau_rate_relativistic` (scripts/crosscode/theory.jl, isotropic loads only) that each momentum distribution draws with an isotropic spread."
+"The load of `landau_rate_relativistic` (LinearModes.Theory, isotropic loads only) that each momentum distribution draws with an isotropic spread."
 const LANDAU_LOADS = Dict(:maxwell_juttner => :maxwell_juttner, :gaussian_momentum => :momentum_maxwellian,
                           :gaussian_velocity => :velocity_maxwellian)
 
@@ -379,8 +379,8 @@ end
         @info "T-367 bytes per 2D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 

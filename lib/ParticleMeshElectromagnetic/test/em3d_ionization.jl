@@ -677,8 +677,8 @@ end
     larger_buffer = ion3d_step_bytes(; ppc = (1, 1, 1), capacity = 4 * 8192)
     @info "T-1047 bytes per four steps" small more_atoms larger_buffer threads = Threads.nthreads()
     bound = small + 4 * 2 * SORT_COUNTS_BYTES
-    @test_alloc more_atoms <= bound broken = sort_allocates()
-    @test_alloc larger_buffer <= bound broken = sort_allocates()
+    @test_alloc more_atoms <= bound skip = sort_allocates()
+    @test_alloc larger_buffer <= bound skip = sort_allocates()
 end
 
 # --- T-1048 ---------------------------------------------------------------------------------

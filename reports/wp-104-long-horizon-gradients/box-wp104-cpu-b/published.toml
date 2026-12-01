@@ -1,0 +1,317 @@
+branch = "runs/wp104-cpu-b"
+commit = "f618479cbaa7bf2888cd579e040e63eed6717c5c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/README.txt"
+bytes = 90
+sha256 = "2244dbee8177e07579533697756d337899a51a8af370967efe27ab91ff070d94"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/dual-q2.json"
+bytes = 17668
+sha256 = "1cce87072e0d31962fe26be58f85ad90e483a758ec8b956ca136299e48aabbf3"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/dual-q4.json"
+bytes = 18242
+sha256 = "80eda821193b060c4470c6d5564d2899699d4cda1a7aa423aba00f5f9c6512ad"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-12-m.json"
+bytes = 3427
+sha256 = "e4b9dfdd605c7b2edcee0a3c81abb53579abb0b96395c61d0059f97de551adcc"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-12-p.json"
+bytes = 3428
+sha256 = "4125f96f0a3bb2b098f450f4e404d04f6af56c5fec76587e7df0ffd5afedc55e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-15-m.json"
+bytes = 3437
+sha256 = "b01bc1a75f341efbf68baf7b5fde8d0b1e37fa2b310ee213d2d37404693affa6"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-15-p.json"
+bytes = 3445
+sha256 = "6e8155b8815e7ff1c8bb3d4acb1d36700995e0e741e81f9581aac02d9d53ccc2"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-18-m.json"
+bytes = 3450
+sha256 = "1ff1ebd18766af7b598b7ffc97ae5b08fcb4a320e28d40a07586cc081fc8060a"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-18-p.json"
+bytes = 3448
+sha256 = "bd8e5fdc38197285ff4508dfeec3ecaea48b335d36f3fead49fbbeb0e091fc55"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-21-m.json"
+bytes = 3454
+sha256 = "116f4de938746d2cd4bacdc3a68a1eb8e80011ae652ea112c7e855d9e08d1f0f"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-21-p.json"
+bytes = 3449
+sha256 = "88350d78add45dcaa5abf6ae7da1bc9f84acb9b2f43f4415fc110cafa373d9e6"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-24-m.json"
+bytes = 3457
+sha256 = "f2b8a901c2672c0389b8a38ff3882a6cb4d5b7ed5f79c5b8d8c40ef9ec28bbdc"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-24-p.json"
+bytes = 3455
+sha256 = "dc19c9c92b43ffb9c0030c0c8626feea57f185262bdd914833bc662ebfe8c77b"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-6-m.json"
+bytes = 3448
+sha256 = "5be9677e9dbd727d4d2c06dfd700f23d369bef08cd831efff719a0ec5b672f5a"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-6-p.json"
+bytes = 3416
+sha256 = "33eeee3a776fc6d1fed80cb8cb27a8dcbba1ecd3bd95344d460934c836977648"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-9-m.json"
+bytes = 3421
+sha256 = "bf52dbf0a7c81905263e0323044177328839ff963f369c7a582628dc278784ec"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-envelope-9-p.json"
+bytes = 3423
+sha256 = "489894e34aa5a6eb9eead7cc2baa764bed76b028e02064149d6c90adfa1e4b21"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-12-m.json"
+bytes = 3414
+sha256 = "27b97c702716b0893aacec23726fa252aef9d0fd3740441f570864560a2911b6"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-12-p.json"
+bytes = 3416
+sha256 = "c576f7ca005a8b6c31ada5c4cfb4e5129c7229a750c8e78b956e407efe358045"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-15-m.json"
+bytes = 3427
+sha256 = "bd2da0855cf8ff1ef29df044581c404e197b8ec86130caddd6cfb3815304a37e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-15-p.json"
+bytes = 3427
+sha256 = "fc57d9da6af7ab58b486c361a8d6313ef73b86a8a9ddd69af555f2ae875cc80f"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-18-m.json"
+bytes = 3431
+sha256 = "b7d6dd90cded6a89d3d4d903f1e1d953d49304d963d6623a20a4cfe8a32d81e2"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-18-p.json"
+bytes = 3429
+sha256 = "e13aafb406adf19fa648b807cdc19f0032587332df3529c43f09b777af29f3a5"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-21-m.json"
+bytes = 3429
+sha256 = "a64d6ed0d9e9c7eead9705de8a972cd02c209671f51d590233a4c5ded356a816"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-21-p.json"
+bytes = 3427
+sha256 = "29db6ce6fbd9378922079f3950afc19201ab8384d2fda752784cb72f4528e9e3"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-24-m.json"
+bytes = 3435
+sha256 = "2202769b611db330404fe312342cbed369bfe0dc2938f887c73a0d407ba468fe"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-24-p.json"
+bytes = 3427
+sha256 = "891bf44c5381d9b66aa4897db0d8c7c24a981bd0cb55635ecfff27b8920ee98e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-6-m.json"
+bytes = 3407
+sha256 = "078924abd38126ec01edab0db7c084ead3a1c054928eb0ad45fb701e8ed23134"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-6-p.json"
+bytes = 3386
+sha256 = "1510e239aadecd4dd8c4ee083bc1ba3e9b2876853f7d45ee8f013a6e104b438e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-9-m.json"
+bytes = 3407
+sha256 = "ace5f0f315e8584b411cd432a80c84ec37a6b86b2af6395746f94e0892d44a1d"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q2-phase-9-p.json"
+bytes = 3441
+sha256 = "ae5a9f0c5456680c78e1c1c785f1100ceacd1b83a6b3a7a510fe6548867eaed6"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-12-m.json"
+bytes = 3497
+sha256 = "f203a58d740c81ef6ee0d375bcdce686e163276664d87ab147885130fb121ae2"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-12-p.json"
+bytes = 3501
+sha256 = "68dab79039dde2144efe30e176bc3edf31ed87b24dfdce083684678dfc5fc941"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-15-m.json"
+bytes = 3510
+sha256 = "fcdd3bc909b2989681b0d100489f50536e355ba35250167d4d5fa2928cb51ce4"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-15-p.json"
+bytes = 3518
+sha256 = "68e092f3b0915d9ad288c48c736ad82984e8e5879a16c61a443bd7678f77f9a7"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-18-m.json"
+bytes = 3519
+sha256 = "c1ab4f16509912fa5832200d585ea401d6a4d6d989730336366cb11dfc4c37bc"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-18-p.json"
+bytes = 3523
+sha256 = "33428de08d01e7cdf99df654186198e61555acdee1714b882759399dff404d35"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-21-m.json"
+bytes = 3516
+sha256 = "85d0732b1461319aeeef647dc5c379d0e7c01d7b83a2eab2329a5d52e2e91d79"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-21-p.json"
+bytes = 3520
+sha256 = "0029641615335b288435ef2730887f396b4fcab12a74d4fe9f1956849a0e682a"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-24-m.json"
+bytes = 3515
+sha256 = "5c7dc8e80523223f8834f0c154c1f75c338d913b932bf501d78aaf22179a5664"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-24-p.json"
+bytes = 3532
+sha256 = "4a83bfcae934985ed0ae8d6c099e55d9624f047e2ee4e1cf92cfcc99954dc52c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-6-m.json"
+bytes = 3447
+sha256 = "38bd2d8f8fddd19ce7006cc3c908122a0a10b9b0cfd1f2d40973b40989616509"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-6-p.json"
+bytes = 3413
+sha256 = "dc1813b0e644dd28fbd42d82898f7616e5822b14cf83e3ee0787ddb3c8020f7e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-9-m.json"
+bytes = 3496
+sha256 = "ab1b92011fd5760dfd1280bed47a9d5d5ab48056c777e6e486b609b8e78ff98c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-envelope-9-p.json"
+bytes = 3462
+sha256 = "45e2f0f932367d9be4e53d514950d7de412aa39b2e3a6a2e43b6578153154f31"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-12-m.json"
+bytes = 3492
+sha256 = "b29d10027f147df09561889e4c4bf28c51ec150be71e5927f6a4e24807fb6c9a"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-12-p.json"
+bytes = 3454
+sha256 = "ddf8b4130a02698f47268b79cd6ab4162b827820933a7306caef553417eba622"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-15-m.json"
+bytes = 3501
+sha256 = "b1737d274e24a5789c8b4e7a27c3ef3f10113cc581f25d3ceac2c6f1315d3cfb"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-15-p.json"
+bytes = 3496
+sha256 = "bb3514d21decf5ed452eff96b292768ecd1624fd320fc20a103e95abadd47b9e"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-18-m.json"
+bytes = 3508
+sha256 = "9462202ccc29842bfd1fe70283df200ac015cc967f030230ff62cb2bd2b960cb"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-18-p.json"
+bytes = 3504
+sha256 = "e781e365580c256907447216e481ffa3887224eabddba3faf4089f84e6ba76c1"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-21-m.json"
+bytes = 3514
+sha256 = "118c9b892026ab2234a05588780e4804a2ff39721a0eb889275e343ad7b66d55"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-21-p.json"
+bytes = 3506
+sha256 = "888488b557830c4fbfec4c8202d0fef073b73dddeb2ed7eef02754c70146358d"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-24-m.json"
+bytes = 3506
+sha256 = "1c9761d11e2b867c0b83cba717f79afacdd18e66c45aa8dcd17a406b85ea6702"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-24-p.json"
+bytes = 3504
+sha256 = "7beb301a677a67b3e993f39b630cd2a2120e2a76f08e0e6717a1aea5f891959c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-6-m.json"
+bytes = 3446
+sha256 = "c35c55bdfb9dcf469e3a8e2bd539fed98084694b49ae6a13de24fe3d24537489"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-6-p.json"
+bytes = 3394
+sha256 = "f99c73e27a0d34f6d0976cf4eb58d50348c987173cb315d648bdd659ec94ff67"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-9-m.json"
+bytes = 3482
+sha256 = "68bd39e4cbc70f97b0d7e1924d39254a0e1bc6c47e1ec12205d04a43ed8b8b7c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/fd-q4-phase-9-p.json"
+bytes = 3400
+sha256 = "80bda867239927bf8f6a5836abb5d60ec63f0c44832d8661fda108ac5fe664e6"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/manifest.toml"
+bytes = 7574
+sha256 = "965dd906542799e352a210988f4d83e3492e4ec0ec1329cba72e3fbaf60f5db2"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/report/horizon2d.json"
+bytes = 51161
+sha256 = "cbc51b81c8b846359b65fb63e403516a117f1efff6fafc2b58d2c6a76c4c6dd0"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/report/horizon2d.png"
+bytes = 381232
+sha256 = "d89e40a93ab2fdb6788b728f54dc05612a9b78ac1380d30eb53ef047363c4865"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-b/report/tables.md"
+bytes = 15694
+sha256 = "704b9bdde5761f8dcc0b89c4f3c81edae1e33dd35e7542a7283184d06c81621e"

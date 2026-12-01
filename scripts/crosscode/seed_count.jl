@@ -90,8 +90,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     root = dirname(dirname(@__DIR__))
     write_manifest(out; root,
         extra = Dict{String,Any}("inputs" => merge(
-            Dict{String,Any}(relpath(joinpath(@__DIR__, f), root) => "sha256:" * file_hash(joinpath(@__DIR__, f))
-                             for f in ("seed_count.jl", "ensemble_bias.jl", "ensemble.jl", "analysis.jl")),
+            Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f)
+                             for f in (joinpath(@__DIR__, "seed_count.jl"), joinpath(@__DIR__, "ensemble_bias.jl"), joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"), joinpath(root, "lib", "LinearModes", "src", "observables.jl"))),
             Dict{String,Any}(basename(normpath(r)) * "/" * f => "sha256:" * file_hash(joinpath(r, f))
                              for r in runs for f in ("observables.json", "ensemble-series.json")))))
     write_manifest(out; extra = Dict{String,Any}("runs" => basename.(normpath.(runs)), "work_package" => "WP-025",

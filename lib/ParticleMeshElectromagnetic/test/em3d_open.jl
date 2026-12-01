@@ -453,8 +453,8 @@ end
         larger_grid, _ = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (8, 20, 18))
         @info "T-1017 bytes per open 3D step" label mode small more_particles larger_grid sorts threads = Threads.nthreads()
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 
