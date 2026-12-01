@@ -61,41 +61,12 @@
 
 isdefined(@__MODULE__, :smilei_namelist) || include(joinpath(@__DIR__, "lwfa.jl"))     # once, when the tests have it already
 using Wakefields
-using Wakefields: parse_case, case_with
+using Wakefields: parse_case, case_with, ionization_layout as ion_derived, ekin_histogram, spectrum_edges, electron_measures, pm_particles,
+                  pm_ion_output
 using SpecialFunctions: gamma
 using ParticleMeshElectromagnetic: ionization_state, ionization_electrons, ionization_lost, ionization_frame, window_back_band
 
 # --- the case -------------------------------------------------------------------------------------
-
-"""
-    ion_derived(case) -> NamedTuple
-
-The numbers every part derives from an ionization case: cell sizes and counts (`nz` and `dz` at
-N = 3), the antenna plane `xa`, Δt, the outputs every `every` steps from 0, `every` the nearest
-whole number to ceil(t_end/Δt)/outputs, the steps `every·outputs` (the last output, the read-out),
-the axis and the dopant's rows.
-"""
-function ion_derived(case)
-    case.codes !== nothing && get(case.grid, :origin, "box") == "box" && case.dopant !== nothing ||
-        error("not an ionization case of the three codes: $(case.name)")
-    t = case.time
-    (; h, cells, antenna) = crosscode_grid(case)
-    N = length(cells)
-    dx, dy = h[1], h[2]
-    dz = N == 3 ? h[3] : dy
-    dt = Float64(t.courant) / sqrt(sum(1 ./ h .^ 2))
-    # outputs every `every` steps from 0, the last one the run's end: Smilei's time selections are periodic
-    nout = Int(t.outputs)
-    every = round(Int, ceil(Int, Float64(t.t_end) / dt) / nout)
-    steps = every * nout
-    outs = collect(0:every:steps)
-    all(iseven, cells[2:end]) || error("the axis must be a node row: an even number of transverse cells, got $cells")
-    na = antenna
-    D = case.dopant
-    return (; N, h, dx, dy, dz, nx = cells[1], ny = cells[2], nz = N == 3 ? cells[3] : 1, cells = Tuple(cells), na, xa = na * dx,
-            dt, steps, every, outputs = outs, yc = cells[2] * dy / 2, zc = N == 3 ? cells[3] * dz / 2 : 0.0, jaxis = cells[2] ÷ 2,
-            kaxis = N == 3 ? cells[3] ÷ 2 : 0, rows = Int(D.half_rows) * dy, rows_z = N == 3 ? Int(D.half_rows) * dz : 0.0)
-end
 
 "The dopant's longitudinal factor of the case at box x: `DopantSection`'s, r(x − start)·(1 − r(x − stop)), r the sin² rise over `ramp`."
 function dopant_section_factor(case, x)
@@ -168,98 +139,6 @@ pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", en
 "The case's numerics in ParticleMesh: Reference mode, the PMLs of the case, the plain gather."
 pm_ion_numerics(case; mode = Reference()) = EMNumerics(case; mode)
 
-"The kinetic-energy histogram of weights `w` at energies `g` over the case's edges, as plain numbers."
-function ekin_histogram(g, w, edges)
-    hist = zeros(length(edges) - 1)
-    for (gi, wi) in zip(g, w)
-        b = searchsortedlast(edges, gi)
-        1 <= b < length(edges) && (hist[b] += wi)
-    end
-    return hist
-end
-
-ion_spectrum_edges(case) = (s = case.diagnostics.spectrum_ekin; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
-
-"""
-    electron_measures(x, u, w, case, area) -> Dict
-
-The measures of one electron population, from plain arrays: window x (c/ω₀), momenta u = γv (a
-tuple of arrays), weights (n_c per particle), and the cell area (volume at N = 3): the weight,
-WP-064's objective Σ w(γ − 1)S(x) (`born_energy`, `fade`), WP-065's Σ w(γ − 1)S(x)R(u_x)
-(`rise`), the weight above `u_fast`, the largest u_x, and the spectrum ahead of fade[1].
-"""
-function electron_measures(x, u, w, case, area)
-    D = case.objective
-    fade, rise = Float64.(D.fade), Float64.(D.rise)
-    g = sqrt.(1 .+ sum(a -> a .^ 2, u)) .- 1
-    S = smooth_rise.(x, fade[1], fade[2])
-    R = smooth_rise.(u[1], rise[1], rise[2])
-    ahead = x .>= fade[1]
-    return Dict{String,Any}("weight" => area * sum(w; init = 0.0), "J_born" => area * sum(w .* g .* S; init = 0.0),
-                            "J_trapped" => area * sum(w .* g .* S .* R; init = 0.0),
-                            "fast_weight" => area * sum(w[u[1] .> Float64(D.u_fast)]; init = 0.0),
-                            "ux_max" => isempty(u[1]) ? 0.0 : maximum(u[1]),
-                            "spectrum" => area .* ekin_histogram(g[ahead], w[ahead], ion_spectrum_edges(case)))
-end
-
-# The alive particles of non-zero weight of a species as plain arrays: window x, momenta, weights.
-function pm_particles(s, h1)
-    f(a) = Float64.(Array(a))
-    alive = (Array(s.status) .== ParticleMeshCore.ALIVE) .& (f(s.w) .> 0)
-    x = (Array(s.cell[1])[alive] .- 1 .+ f(s.offset[1])[alive]) .* h1
-    return x, map(a -> f(a)[alive], s.u), f(s.w)[alive]
-end
-
-"""
-    pm_ion_output(st, case, k) -> Dict
-
-One output of a ParticleMesh run of an ionization case at step k: the window's shifts, E_x and
-E_y on the axis (E_y averaged over the two rows around it, and at N = 3 over the four columns),
-the largest |E_y|; with a plasma the electron measures of the plasma's and of the born
-electrons (`electron_measures`), the dopant's weight in each charge state, and the born
-electrons themselves (window x, u_x, weight) at the last output.
-"""
-function pm_ion_output(st, case, k)
-    d = ion_derived(case)
-    s = window_shifts(st, k)
-    g, n = guards(st.grid), ncells(st.grid)
-    I = (g + 1):(g + n[1])
-    J = (g + 1):(g + n[2])
-    ja = d.jaxis + 1
-    if d.N == 2
-        Ex, Ey = Array(st.fields.Ex)[I, J], Array(st.fields.Ey)[I, J]
-        ex, ey = Ex[:, ja], (Ey[:, ja - 1] .+ Ey[:, ja]) ./ 2
-    else
-        K = (g + 1):(g + n[3])
-        ka = d.kaxis + 1
-        Ex, Ey = Array(st.fields.Ex)[I, J, K], Array(st.fields.Ey)[I, J, K]
-        ex, ey = Ex[:, ja, ka], (Ey[:, ja - 1, ka] .+ Ey[:, ja, ka]) ./ 2         # E_y is dual along y, primal along z
-    end
-    out = Dict{String,Any}("step" => k, "t" => k * d.dt, "shifts" => s, "m0" => s,       # node i ↔ m = i − 1 + m0; E_x index i ↔ m = i − 1 + Ex_m0 at x = (m − ½)Δx
-                           "Ex_axis" => ex, "Ex_m0" => s + 1, "Ey_axis" => ey, "Ey_absmax" => maximum(abs, Ey))
-    out["Ey_envelope"] = running_envelope(ey, round(Int, π / d.dx))
-    isempty(st.species) && return out
-    area = prod(d.h)
-    x, u, w = pm_particles(st.species[1], d.dx)
-    out["plasma"] = electron_measures(x, u, w, case, area)
-    if ionization_frame(st) !== nothing
-        e = ionization_electrons(st)
-        x, u, w = pm_particles(e, d.dx)
-        out["born"] = electron_measures(x, u, w, case, area)
-        a = ionization_state(st)
-        b = a.bound
-        wa = a.w .* a.alive
-        L = length(b)
-        pops = [sum(wa .* b[j]) for j in 1:L]
-        push!(pops, sum(wa) - sum(pops))
-        out["charge_states"] = area .* pops                     # N⁵⁺, N⁶⁺, N⁷⁺ (n_c·(c/ω₀)^N)
-        out["charge_state_names"] = [Int(case.dopant.charge) + j - 1 for j in 1:(L + 1)]
-        out["lost"] = ionization_lost(st)
-        k == d.steps && (out["born_particles"] = Dict("x" => x, "ux" => u[1], "w" => w))
-    end
-    return out
-end
-
 """
 Run the ParticleMesh column of the ionization case in `dir` (its `case.toml` and `kind.txt`:
 `vacuum`, `plasma`, `plasma-rates-<code>`, `plasma-nodopant`, `plasma-axis`) into `summary.json`,
@@ -296,7 +175,7 @@ function run_pm_ion(dir; backend = CPU(), float = Float64)
     hw = merge(hardware(backend), Dict{String,Any}("float" => string(float)))
     open(io -> JSON.print(io, merge(Dict{String,Any}("code" => "ParticleMesh", "kind" => kind, "rates" => rates, "outputs" => outs,
                                                      "seconds" => elapsed, "nsteps" => prob.nsteps,
-                                                     "spectrum_edges" => ion_spectrum_edges(case)), hw)),
+                                                     "spectrum_edges" => spectrum_edges(case)), hw)),
          joinpath(dir, "summary.json"), "w")
     write_manifest(dir; root = REPO, backend, extra = Dict{String,Any}("run_seconds" => elapsed, "float" => string(float)))
     return dir
@@ -637,7 +516,7 @@ function summarize_smilei_ion(dir)
     end
     seed = tryparse(Int, something(match(r"-s(\d+)$", basename(dir)), (captures = ["1"],)).captures[1])
     open(io -> JSON.print(io, Dict{String,Any}("code" => "Smilei", "kind" => kind, "rates" => "smilei", "seed" => seed, "outputs" => outs,
-                                               "seconds" => secs, "nsteps" => d.steps, "spectrum_edges" => ion_spectrum_edges(case))),
+                                               "seconds" => secs, "nsteps" => d.steps, "spectrum_edges" => spectrum_edges(case))),
          joinpath(dir, "summary.json"), "w")
     return dir
 end
@@ -1076,7 +955,7 @@ function summarize_picongpu_ion(dir)
     end
     seed = tryparse(Int, something(match(r"-s(\d+)$", basename(dir)), (captures = ["1"],)).captures[1])
     open(io -> JSON.print(io, Dict{String,Any}("code" => "PIConGPU", "kind" => kind, "rates" => "picongpu", "seed" => seed, "outputs" => outs,
-                                               "seconds" => secs, "nsteps" => d.steps, "spectrum_edges" => ion_spectrum_edges(case),
+                                               "seconds" => secs, "nsteps" => d.steps, "spectrum_edges" => spectrum_edges(case),
                                                "position_offset" => offset_reading, "window_cells" => lay.window,
                                                "unreadable_outputs" => unreadable)),
          joinpath(dir, "summary.json"), "w")

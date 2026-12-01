@@ -25,6 +25,12 @@ trapped case (`TRAPPED_3D_CASE`, [`trapped3d_problem`](@ref), [`trapped3d_numeri
 [`trapped_energy3`](@ref)), and the pulse-shape cases of WP-087 on both (`PULSE_CASE`,
 `PULSE_3D_CASE`, [`pulse_problem`](@ref), [`pulse3_problem`](@ref) and their objectives).
 
+For the cases also run in Smilei and PIConGPU, it holds the numbers every part of their
+comparison derives from a case ([`crosscode_layout`](@ref), [`ionization_layout`](@ref)) and the
+read-outs of a ParticleMesh state in their common format ([`pm_output`](@ref),
+[`pm_ion_output`](@ref), [`electron_measures`](@ref)); the other codes' decks and readers stay
+in `scripts/lwfa`.
+
 The package uses only names that `ParticleMeshElectromagnetic` makes public, and adds no method to
 another package's function for another package's types.
 """
@@ -39,7 +45,7 @@ using KernelAbstractions: CPU
 using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
-using ParticleMeshElectromagnetic: level_as
+using ParticleMeshElectromagnetic: level_as, ionization_frame
 using ParticleMeshElectromagnetic.PulseShapes: radial_node, zernike
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
@@ -56,6 +62,8 @@ public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_
 public slot_energy, slot_trapped, species_trapped, TRAPPED_3D_CASE, budget3
 export pulse_shape, pulse_a0, pulse_problem, pulse_state, pulse_objective, pulse3_shape, pulse3_a0, pulse3_problem, pulse3_start, pulse3_state, pulse3_objective
 public PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, PULSE3_BALANCE, pulse_na, pulse3_na, pulse3_nparams, pulse3_unit
+export crosscode_layout, ionization_layout, pm_output, pm_ion_output, electron_measures
+public output_steps, PM_FRONT_FREE, pm_window_back, running_envelope, envelope_halfwidth, spectrum_edges, pm_spectrum, ekin_histogram, pm_particles
 public focal_fwhm, focal_fwhm3, spherical_balance, check_pulse_time, check_pulse3_time, launched_fraction, launched_share3, strehl, strehl3
 
 include("atomic.jl")
@@ -63,5 +71,6 @@ include("case.jl")
 include("cases2d.jl")
 include("cases3d.jl")
 include("pulses.jl")
+include("readouts.jl")
 
 end
