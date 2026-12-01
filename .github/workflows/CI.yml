@@ -6,25 +6,34 @@ on:
     # ready_for_review: a draft is not reviewed, so marking it ready runs the workflow again for its review.
     types: [opened, synchronize, reopened, ready_for_review]
   schedule:
-    # Once a week on main, so that a new Julia pre-release is tested in a week without merges.
+    # Once a week on main: everything, with the Julia pre-release and the scripts' long tests, which
+    # pull requests and pushes to main leave out.
     - cron: '17 3 * * 4'
+  # The weekly run on demand, on any branch.
+  workflow_dispatch:
 
-# A new push to a pull request replaces the run of the commit before it, its review included.
+# A new push to a pull request replaces the run of the commit before it, its review included, and a
+# new push to main replaces main's run, since each merge was tested as its pull request. The weekly
+# and manual runs are never replaced.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   # Which parts of the repository a pull request touches, and the groups the Julia tests run in. The
   # other jobs skip their steps when a pull request touches no code, instead of skipping the job: a
   # skipped matrix job reports under its unexpanded name, which would leave a required check waiting
   # forever; the test groups are skipped as a job, and the required "Julia 1.13" job below reports for
-  # them. Pushes to main and the weekly run always run everything.
+  # them. Pushes to main run every suite on 1.13; the weekly and manual runs add the pre-release and the
+  # long tests (`long`: the testsets of scripts/optim/test/pulse3d.jl that run the 3D box, about three
+  # hours), which a pull request runs only when it touches the 3D pulse driver.
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      scripts: ${{ steps.diff.outputs.scripts }}
+      long: ${{ steps.diff.outputs.long }}
       manifests: ${{ steps.diff.outputs.manifests }}
       versions: ${{ steps.versions.outputs.versions }}
       suites: ${{ steps.groups.outputs.suites }}
@@ -39,8 +48,11 @@ jobs:
         run: |
           if [ "$EVENT" != pull_request ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "manifests=true" >> "$GITHUB_OUTPUT"
-            echo "not a pull request: run everything"
+            if [ "$EVENT" = push ]; then long=false; else long=true; fi
+            echo "long=$long" >> "$GITHUB_OUTPUT"
+            echo "not a pull request: run everything (long tests: $long)"
             exit 0
           fi
           # The pull_request checkout is the merge commit; its first parent is the base branch.
@@ -48,32 +60,45 @@ jobs:
           # skip the tests and leave the required checks to a job that never ran.
           if ! files=$(git diff --name-only HEAD^1 HEAD); then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "manifests=true" >> "$GITHUB_OUTPUT"
-            echo "git diff failed: run everything"
+            echo "long=false" >> "$GITHUB_OUTPUT"
+            echo "git diff failed: run everything but the long tests"
             exit 0
           fi
           echo "$files"
-          code=false; manifests=false
+          code=false; scripts=false; long=false; manifests=false
           if grep -qE '^(src|lib|test|benchmark)/|^(Project|Manifest(-v[0-9.]+)?)\.toml$|^\.github/workflows/CI\.yml$' <<< "$files"; then
             code=true
+          fi
+          # The scripts' tests load the packages, so code changes run them too.
+          if [ "$code" = true ] || grep -q '^scripts/' <<< "$files"; then
+            scripts=true
+          fi
+          # The long tests and the 3D pulse driver they test; the weekly run covers every other change.
+          if grep -qE '^scripts/optim/(pulse3d_[a-z_]+|trapped3d_case|test/pulse3d)\.jl$|^lib/Wakefields/src/cases3d\.jl$' <<< "$files"; then
+            long=true
           fi
           if grep -qE '(^|/)(Project|Manifest(-v[0-9.]+)?)\.toml$|^\.github/workflows/CI\.yml$' <<< "$files"; then
             manifests=true
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
+          echo "long=$long" >> "$GITHUB_OUTPUT"
           echo "manifests=$manifests" >> "$GITHUB_OUTPUT"
-          echo "code: $code, manifests: $manifests"
+          echo "code: $code, scripts: $scripts, long: $long, manifests: $manifests"
       - id: versions
         name: The Julia versions the tests run on
-        # The pre-release is allowed to fail (A6) and cannot block a pull request, so it runs on pushes
-        # to main and on the weekly run, not on pull requests.
+        # The pre-release is allowed to fail (A6) and blocks nothing, so it runs in the weekly and manual
+        # runs only: on every push to main it doubled the jobs of a merge, which queued for hours behind
+        # the runners' limit on busy days.
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = pull_request ]; then
-            echo 'versions=["1.13"]' >> "$GITHUB_OUTPUT"
-          else
+          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then
             echo 'versions=["1.13","pre"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'versions=["1.13"]' >> "$GITHUB_OUTPUT"
           fi
           grep '^versions=' "$GITHUB_OUTPUT"
       - id: groups
@@ -102,8 +127,8 @@ jobs:
           EOF
           grep '^suites=' "$GITHUB_OUTPUT"
 
-  # The Julia tests, one job per suite group, in parallel, on 1.13 and, outside pull requests, on the
-  # pre-release (`versions` above). Each job instantiates the workspace and runs one group in a fresh
+  # The Julia tests, one job per suite group, in parallel, on 1.13 and, in the weekly and manual runs,
+  # on the pre-release (`versions` above). Each job instantiates the workspace and runs one group in a fresh
   # process (`PM_TEST_GROUP`).
   julia:
     name: Julia ${{ matrix.version }} (${{ matrix.suite.name }})
@@ -228,7 +253,14 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
+    # The goal links and test tags are checked on every pull request; the scripts' own test suites run
+    # only when the pull request touches scripts/ or code, and their long testsets only when `long` is
+    # set (`changes` above).
+    needs: changes
     runs-on: ubuntu-latest
+    env:
+      SCRIPTS: ${{ needs.changes.outputs.scripts }}
+      PM_TEST_LONG: ${{ needs.changes.outputs.long == 'true' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
@@ -242,17 +274,26 @@ jobs:
       - name: Tests of the trace checker
         run: julia --project=scripts scripts/trace/test/runtests.jl
       - name: Tests of the cross-code scripts
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/crosscode/test/runtests.jl
       - name: Tests of the LWFA case's generators and readers
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/lwfa/test/runtests.jl
       - name: Tests of the optimization scripts
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/optim/test/runtests.jl
       - name: Tests of the objective snapshots' driver
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/optim/test/snapshots.jl
       - name: Tests of the deposition study's prototypes
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/deposition/test/runtests.jl
       - name: Tests of the run-data tools
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/rundata/test/runtests.jl
+      - name: The scripts' test suites
+        if: env.SCRIPTS != 'true'
+        run: echo "skipped, the pull request touches neither scripts/ nor code"
       - name: Goal links, test tags and engine dependencies
         run: julia --project=scripts scripts/trace/build.jl --check
   report-size:
@@ -425,7 +466,7 @@ jobs:
             echo "# CI on ${HEAD:0:7}"
             gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
               -q '[.jobs[] | select(.status == "completed") | "- \(.name): \(.conclusion)"] | join("\n")'
-            echo "Every job this review depends on has passed. The tests ran on Julia 1.13; the pre-release runs on main and weekly, not on pull requests (A6)."
+            echo "Every job this review depends on has passed. The tests ran on Julia 1.13; the pre-release runs weekly, not on pull requests (A6)."
           } > "$RUNNER_TEMP/ci.md"
           cat "$RUNNER_TEMP/ci.md"
       - uses: julia-actions/setup-julia@v3
@@ -449,10 +490,12 @@ jobs:
             this PR comes from the PR itself). The CI jobs of this commit finished before this review
             started and are listed in ${{ runner.temp }}/ci.md: every one of them passed. The Julia jobs
             run the tests of the root package and of every lib/ package on Julia 1.13 (the pre-release is
-            tested on main and weekly, not on pull requests), split into the groups of each package's
+            tested weekly, not on pull requests), split into the groups of each package's
             test/groups.toml, and only when the diff touches src/, lib/, test/, benchmark/, a root
             Project or Manifest file or this workflow; the trace job runs the tests of scripts/trace,
-            scripts/crosscode, scripts/lwfa and scripts/optim. For those tests, that is the result your
+            scripts/crosscode, scripts/lwfa and scripts/optim, the last without the long testsets of
+            scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
+            they run weekly, so do not run them yourself. For those tests, that is the result your
             brief asks for. CI runs no other tests: when the change touches tests outside that list (another
             directory of scripts/, say), run them yourself.
             The PR head is checked
