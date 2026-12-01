@@ -243,7 +243,7 @@ end
 
 # The short keywords of `born_problem` and `trapped_problem`, and where each sits in a case.
 const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration = (:laser, :duration), waist = (:laser, :waist),
-                       delay = (:laser, :delay), focus = (:laser, :focus), density = (:plasma, :density), ramp = (:plasma, :ramp),
+                       delay = (:laser, :delay), focus = (:laser, :focus), phase = (:laser, :phase), density = (:plasma, :density), ramp = (:plasma, :ramp),
                        dopant = (:dopant, :density), section = (:dopant, :section), capacity = (:dopant, :capacity), law = (:dopant, :law),
                        every = (:dopant, :every), ppc = (:plasma, :particles_per_cell), dopant_ppc = (:dopant, :particles_per_cell), ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine),
                        rows = (:grid, :rows), extend = (:grid, :extend_wavelengths), t_end = (:time, :t_end))
@@ -284,7 +284,8 @@ The element type is `float`, with every plain float of the laser and the densiti
 or that number's own type when it is a dual (a dual of `float` keeps the run in `float`). With
 `shape = (; profile, envelope)` of [`PulseShapes`](@ref) (and optionally a carrier `phase`) the
 laser is a [`ShapedLaser`](@ref) of that profile and envelope at the case's a₀, delay and focus
-in place of the Gaussian (`waist` and `duration` then unused, WP-087).
+in place of the Gaussian (`waist` and `duration` then unused, WP-087). The Gaussian takes the
+laser's carrier-envelope `phase` when the case has one (the keyword `phase`, WP-104; 0 otherwise).
 """
 function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
     G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
@@ -300,7 +301,8 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     base(x) = x isa AbstractFloat ? float : typeof(x)
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
     densities = dopant === nothing ? (P.density,) : (dopant, P.density)
-    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), map(base, shaped)..., float)
+    phase = get(L, :phase, 0.0)
+    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase), map(base, shaped)..., float)
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl
     hy = (ppl ÷ ycpl) * h / ny
@@ -312,7 +314,7 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     A = L.antenna
     position, center = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength), cells[2] * hy / 2
     pulse = shape === nothing ?
-            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), position, center) :
+            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), phase = T(phase), position, center) :
             ShapedLaser(; a0 = T(a0), delay = T(L.delay), focus = T(L.focus), position, center, profile = PulseShapes.convert_eltype(T, shape.profile),
                         envelope = PulseShapes.convert_eltype(T, shape.envelope), phase = T(get(shape, :phase, 0)))
     e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P.density), zero(T), (1, 0), P.particles_per_cell, z3, z3, 1)

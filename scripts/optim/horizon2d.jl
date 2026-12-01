@@ -11,6 +11,7 @@
 #
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> [configs=q2,l2,q4,l4] [ppl=16] [ny=1]
 #         [powers=6,9,12,15,18,21,24] [dirs=delay,density] [t_end=300] [every=10] [float=64] [backend=cuda] [only=dual]
+#       dirs: of DIRECTIONS (delay, density, phase, envelope, duration, waist, focus);
 #       configs: q2, q4 (quadratic shape; 2×2 plasma and 1×1 dopant particles per cell, or 4×4 and 2×2), l2, l4 (linear shape);
 #       powers: the central differences' relative steps 2^-k; only=dual runs the dual jobs alone
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl report <out dir> <batch dir>
@@ -30,8 +31,26 @@ electrons make J at the base point), and the particles' shape (`nothing`: the mo
 """
 const CONFIGS = Dict("q2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = nothing), "q4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = nothing),
                      "l2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = Linear))
-"The directions a batch may name, as indices into the case's parameters (`TCASE.names`)."
-const DIRECTION_INDEX = Dict(string(n) => i for (i, n) in enumerate(TCASE.names))
+"""
+The parameters a job sets: the case's five (`TCASE.names`) and the carrier-envelope `phase` of
+the laser (0 in the case), at the base point `X0`.
+"""
+const PARAMS = (TCASE.names..., "phase")
+const X0 = [collect(Float64, TCASE.x0); 0.0]
+
+"""
+The directions a batch may name: a vector `v` over `PARAMS` and a scale `s`. A step of 2^-k moves
+the parameters by `s·2^-k·v`, and the report gives J's derivative along `v` times `s` (for one
+parameter, d J/d ln θ). The delay moves the envelope and the carrier together; `phase` moves the
+carrier alone and `envelope` the envelope alone (the delay up, the phase down by the same amount:
+φ = t − delay − phase), both on the delay's scale, so the three compare directly.
+"""
+const DIRECTIONS = let e(i) = (v = zeros(6); v[i] = 1.0; v)
+    Dict("duration" => (v = e(1), s = X0[1]), "waist" => (v = e(2), s = X0[2]), "focus" => (v = e(3), s = X0[3]),
+         "delay" => (v = e(4), s = X0[4]), "density" => (v = e(5), s = X0[5]), "phase" => (v = e(6), s = X0[4]),
+         "envelope" => (v = e(4) .- e(6), s = X0[4]))
+end
+
 """
 The forward momentum above which an electron counts in the tangents' statistics: the trapping
 weight's lower edge (`TCASE.rise[1]`), so that the statistics follow the electrons J reads and not
@@ -56,20 +75,19 @@ Per configuration: one dual run with partials along every direction in `dirs`, a
 direction and power k two plain runs at the base point moved by ±x_i·2^-k.
 """
 function batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = "")
-    x0 = collect(Float64, TCASE.x0)
+    x0 = X0
     jobs = Dict{String,Any}[]
     common = Dict{String,Any}("ppl" => ppl, "ny" => ny, "t_end" => t_end, "every" => every, "float" => float, "backend" => backend,
                               "a0E" => 1.9)
     for c in configs
-        push!(jobs, merge(common, Dict{String,Any}("id" => job_id("dual", c), "config" => c, "x" => x0, "dirs" => [DIRECTION_INDEX[d] for d in dirs])))
+        push!(jobs, merge(common, Dict{String,Any}("id" => job_id("dual", c), "config" => c, "x" => x0, "dirs" => collect(String, dirs))))
         only == "dual" && continue
         for d in dirs, k in powers, sgn in (1, -1)
-            i = DIRECTION_INDEX[d]
-            x = copy(x0)
-            h = x[i] * 2.0^-k
-            x[i] += sgn * h
+            v, sc = DIRECTIONS[d]
+            h = sc * 2.0^-k
+            x = x0 .+ (sgn * h) .* v
             push!(jobs, merge(common, Dict{String,Any}("id" => job_id("fd", c, d, k, sgn > 0 ? "p" : "m"), "config" => c, "x" => x,
-                                                       "dirs" => Int[], "direction" => d, "power" => k, "sign" => sgn, "h" => h)))
+                                                       "dirs" => String[], "direction" => d, "power" => k, "sign" => sgn, "h" => h)))
         end
     end
     return jobs
@@ -91,7 +109,7 @@ The tangents' statistics at one read: for the electrons (plasma and born) alive 
 and their number; and the relative tangent ‖∂F/∂ln θ‖₂/‖F‖₂ of E_x (the wake's field) and of E_y
 (the laser's).
 """
-function tangent_stats(st, dirs, x)
+function tangent_stats(st, dirs)
     h1 = Float64(ForwardDiff.value(cellsize(st.grid)[1]))
     out = Dict{String,Any}()
     us = [Float64[] for _ in dirs]
@@ -101,18 +119,19 @@ function tangent_stats(st, dirs, x)
         u1 = Array(s.u[1])[alive]
         o1 = Array(s.offset[1])[alive]
         sel = ForwardDiff.value.(u1) .> UX_TRAPPED
-        for (j, i) in enumerate(dirs)
-            append!(us[j], abs.(part.(u1[sel], j)) .* x[i])
-            append!(xs[j], abs.(part.(o1[sel], j)) .* (h1 * x[i]))
+        for (j, d) in enumerate(dirs)
+            sc = DIRECTIONS[d].s
+            append!(us[j], abs.(part.(u1[sel], j)) .* sc)
+            append!(xs[j], abs.(part.(o1[sel], j)) .* (h1 * sc))
         end
     end
     out["n_trapped"] = length(first(us))
-    for (j, i) in enumerate(dirs)
-        n = string(TCASE.names[i])
+    for (j, n) in enumerate(dirs)
+        sc = DIRECTIONS[n].s
         out["ux_$(n)"] = [q(us[j], 0.5), q(us[j], 0.9), isempty(us[j]) ? 0.0 : maximum(us[j])]
         out["x_$(n)"] = [q(xs[j], 0.5), q(xs[j], 0.9), isempty(xs[j]) ? 0.0 : maximum(xs[j])]
-        out["Ex_$(n)"] = relative_tangent(st.fields.Ex, j) * x[i]
-        out["Ey_$(n)"] = relative_tangent(st.fields.Ey, j) * x[i]
+        out["Ex_$(n)"] = relative_tangent(st.fields.Ex, j) * sc
+        out["Ey_$(n)"] = relative_tangent(st.fields.Ey, j) * sc
     end
     return out
 end
@@ -128,18 +147,19 @@ function run_series(job)
     F = job["float"] == 32 ? Float32 : Float64
     backend = job_backend(job["backend"])
     cfg = CONFIGS[job["config"]]
-    x, dirs = Float64.(job["x"]), Int.(job["dirs"])
+    x, dirs = Float64.(job["x"]), String.(job["dirs"])
     nd = length(dirs)
     if nd > 0
-        D(v, i) = ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(dirs[j] == i), nd))
-        args = [D(x[i], i) for i in 1:5]
+        D(v, i) = ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(DIRECTIONS[dirs[j]].v[i]), nd))
+        args = [D(x[i], i) for i in 1:6]
         energy = ForwardDiff.Dual{Nothing}(F(budget(job["a0E"])), ntuple(_ -> zero(F), nd))
     else
         args, energy = F.(x), F(budget(job["a0E"]))
     end
+    phase, args = args[6], args[1:5]
     ppl, ny = Int(job["ppl"]), Int(job["ny"])
     capacity = trapped_capacity(ppl, ny) * prod(cfg.dopant_ppc)
-    prob = trapped_problem(args...; energy, ppl, ny, float = F, ppc = cfg.ppc, dopant_ppc = cfg.dopant_ppc, capacity, t_end = Float64(job["t_end"]))
+    prob = trapped_problem(args...; energy, phase, ppl, ny, float = F, ppc = cfg.ppc, dopant_ppc = cfg.dopant_ppc, capacity, t_end = Float64(job["t_end"]))
     st, p, _ = start_of(prob; ppl, ny, backend, particle_shape = cfg.shape)
     dt = Float64(ForwardDiff.value(st.dt))
     reads = collect(100.0:Float64(job["every"]):Float64(job["t_end"]))
@@ -156,7 +176,7 @@ function run_series(job)
             J = parts.born + parts.plasma
             row["dJ"] = [part(J, j) for j in 1:nd]
             row["dJ_born"] = [part(parts.born, j) for j in 1:nd]
-            merge!(row, tangent_stats(st, dirs, x))
+            merge!(row, tangent_stats(st, dirs))
         end
         push!(rows, row)
     end
@@ -167,7 +187,8 @@ function run_series(job)
     out["dt"] = dt
     out["eltype"] = string(F)
     out["cells"] = collect(ncells(st.grid))
-    out["dir_names"] = [string(TCASE.names[i]) for i in dirs]
+    out["dir_names"] = dirs
+    out["scales"] = [DIRECTIONS[d].s for d in dirs]
     return out
 end
 

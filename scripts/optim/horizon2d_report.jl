@@ -31,7 +31,8 @@ function analyse(runs)
         t = [Float64(r["t"]) for r in rows]
         res = Dict{String,Any}("t" => t, "J" => [r["J"] for r in rows])
         for (j, name) in enumerate(d["dir_names"])
-            θ = d["x"][d["dirs"][j]]
+            # the direction's scale (batches before the phase direction recorded indices instead)
+            θ = haskey(d, "scales") ? d["scales"][j] : d["x"][d["dirs"][j]]
             dual = [r["dJ"][j] * θ for r in rows]
             fds = Dict{String,Any}()
             powers = sort(unique([Int(v["power"]) for (k, v) in runs if startswith(k, "fd-$c-$name-")]))
