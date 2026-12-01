@@ -959,3 +959,6 @@ include(joinpath(@__DIR__, "pulse2d_screen.jl"))
 
 # the 3D pulse-shape case and its optimizer (WP-087)
 include(joinpath(@__DIR__, "pulse3d.jl"))
+
+# the analysis of long-horizon gradients (WP-104), in a module of its own
+include(joinpath(@__DIR__, "horizon2d.jl"))
