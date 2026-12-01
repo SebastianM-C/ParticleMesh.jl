@@ -447,14 +447,21 @@ end
 
 """
 The reverse cells' step time without ncu from `reverse.jl` runs (`revplain=`): per `<dir>/<case>/reverse.toml`,
-the median of its timed reverse passes per step, as the cell `<case>-rev`.
+the median of its timed reverse passes per step, as the cell `<case>-rev`. A record timed at another step
+than the profiled cell's window is left out with a warning. Like `plain=` and the scan, it is keyed by cell
+name alone, so with several GPU labels every label's `<case>-rev` gets these times.
 """
-function plain_from_reverse(dir)
+function plain_from_reverse(dir, cells)
     out, label = Dict{String,Vector{Float64}}(), Dict{String,String}()
     for c in sort(readdir(dir))
         f = joinpath(dir, c, "reverse.toml")
         isfile(f) || continue
         d = TOML.parsefile(f)
+        steps = unique(get(get(get(x, "workload", Dict()), "time", Dict()), "window_first_step", nothing) for (_, cell, _, x) in cells if cell == "$c-rev")
+        if any(k -> k !== nothing && k != d["window_first_step"], steps)
+            @warn "report.jl: $f was timed at step $(d["window_first_step"]), the profiled $c-rev at $(steps); left out"
+            continue
+        end
         out["$c-rev"] = [d["reverse_seconds_per_step"]]
         label["$c-rev"] = string("reverse.jl, median of ", length(d["reverse_seconds"]), " passes at step ", d["window_first_step"])
     end
@@ -573,7 +580,7 @@ function main(args)
     end
     rpdir = get(Dict(pairs_), "revplain", nothing)
     if rpdir !== nothing
-        rp, rl = plain_from_reverse(rpdir)
+        rp, rl = plain_from_reverse(rpdir, cells)
         merge!(plain, rp)
         merge!(plain_label, rl)
     end

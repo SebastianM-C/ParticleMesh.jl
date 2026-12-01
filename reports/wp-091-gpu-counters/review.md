@@ -1,6 +1,6 @@
 # Review of `reports/wp-091-gpu-counters.md`
 
-One independent pass on 2026-12-01 by a fresh numerics-reviewer subagent (`.claude/agents/numerics-reviewer.md`), given the files and no conclusions, on `5fea1d1`. It fetched the five runs' data from their run branches (110 files, SHA-256 as in `published.toml`) and recomputed the report's numbers from it. It ran ParticleMeshCore's CPU groups 1 and 4 and the electromagnetic groups 2 and 6, which passed. It edited nothing. The two numbers then marked PENDING were outside its scope.
+One independent pass on 2026-12-01 by a fresh numerics-reviewer subagent (`.claude/agents/numerics-reviewer.md`), given the files and no conclusions, on `5fea1d1`. It fetched the five runs' data from their run branches (110 files, SHA-256 as in `published.toml`) and recomputed the report's numbers from it. It ran ParticleMeshCore's CPU groups 1 and 4 and the electromagnetic groups 2 and 6, which passed. It edited nothing. The reverse step's wall time, added later, had a second pass of its own (last section).
 
 Verdict: not ready. Most numbers traced and recomputed. One table named the wrong source, one claim about the run was false, and three sentences said more than the data.
 
@@ -29,3 +29,15 @@ Also noted: `reports/README.md` asks for one table of results, and the report ha
 - In all six cells, the time and detail passes found identical groups with identical dispatch counts. The known counts, Enzyme 0.13.221, and the ranges of the time scan.
 - The attribution of local accesses to functions that were not inlined: the generic accesses go from 19.5 % to 0 in the inline run, and the call stacks in the listings agree.
 - No hostnames, user names or private names appear. Hardware is named by model, and bulk data is on the run branches.
+
+## Second pass: the reverse step without a profiler
+
+A fresh numerics-reviewer subagent checked only what `ae8ca96` added (`counters-5090-revplain`, the `revplain=` reader, the text and table rows that use them). It fetched the run's ten files (SHA-256 as in `published.toml`, on the run branch at `d509763`) and reran `report.jl`, whose outputs came out byte-identical to the committed ones.
+
+1. The report said the `509fe59` medians, 9.79 and 154.9 ms, lie inside the earlier passes' ranges. In 2D 9.79 ms is below the earlier minimum of 9.85 ms. Answer: the text gives both commits' ranges (9.59 to 11.79 and 146.1 to 172.4 ms after) and says that they overlap, so five passes do not resolve a 2 % difference; in each run the first timed pass is the slowest.
+2. "9.1 and 6.4 times the plain step" divides by the plain step timed in the same run, which the report did not give. Answer: the summary gives it, 1.10 and 24.8 ms.
+3. The regeneration command lacked `revplain=`, so it reproduced the previous `tables.md`. Answer: added.
+4. The manifests list the cell keys `steps=1` but not `reps=5`, which only `reverse.toml` records. Answer: the setup paragraph says so.
+5. `plain_from_reverse` keys by case alone and did not check the timed step against the profiled window. Answer: a record timed at another step is now left out with a warning (checked with a mismatched cell); the keying by cell name, which `plain=` and the scan share, is stated in its docstring.
+
+Checked and found correct: the medians, ranges and ratios (9.07, 6.40); the kernel time of 4.10 and 103.99 ms at the same steps, leaving 5.9 and 54.7 ms; that ncu did not inflate those kernel times (the time scan's neighbouring windows give 3.71 to 4.08 and 103.4 to 105.6 ms without a profiler); the setup paragraph against `reverse.jl`; no host or user names in the run data. Not checked: whether the card was otherwise idle during the timed passes.
