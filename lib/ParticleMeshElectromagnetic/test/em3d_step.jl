@@ -382,10 +382,7 @@ function step_bytes_3d(mode; ppc, cells)
     prob = plasma_step_3d(Float64; ppc, cells, nsteps = 4)
     st = state_3d(prob; mode)
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 @testset "T-956 allocation per 3D step with current does not grow with particle count or grid size [A7, WP-042]" begin
@@ -396,8 +393,8 @@ end
         @info "T-956 bytes per 3D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-367)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 

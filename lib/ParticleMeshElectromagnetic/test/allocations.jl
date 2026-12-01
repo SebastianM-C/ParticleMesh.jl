@@ -1,8 +1,10 @@
 # T-220: the allocation of one step, after warm-up, does not grow with the particle count or the
 # grid size (measured at two sizes, not asserted to be zero bytes). At more than one thread the
 # Reference sort allocates per particle in AcceleratedKernels' threaded CPU sample sort (#82,
-# the open item of the engine's T-144), so its checks are broken there (`sort_allocates`). At one
-# thread each sort may allocate Base's radix count buffer, a bound whatever the size
+# the open item of the engine's T-144), and not in every step: at four threads the Landau case's
+# step grew with the particles and the Weibel case's did not, so these checks can neither pass
+# there nor be marked broken reliably, and are skipped (`sort_allocates`; T-445, T-548 and T-956
+# alike). At one thread each sort may allocate Base's radix count buffer, a bound whatever the size
 # (`SORT_COUNTS_BYTES`, as T-144).
 
 # The case's dt on a grid of `cells` cells, scaled down with Δx when the grid is finer than the
@@ -15,10 +17,7 @@ end
 
 function step_bytes(name, mode; ppc, cells)
     st, p, prob, _ = case_state(name, Float64; mode, ppc, cells, t_end = 1, dt = alloc_dt(name, cells))
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 "Host and device bytes of one synchronized step on the device backend `be`, after warm-up (T-198)."
@@ -40,8 +39,8 @@ end
         @info "T-220 bytes per step" name mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 

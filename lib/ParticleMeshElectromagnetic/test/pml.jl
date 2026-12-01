@@ -400,10 +400,7 @@ function step_bytes_pml(mode; ppc, cells)
     prob, _ = open_plasma_2d(Float64; ppc, cells, nsteps = 4)
     st = open_state(prob, PML(; cells = 4); mode)
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 @testset "T-548 allocation per PML step does not grow with particle count or grid size [A7, WP-034]" begin
@@ -414,8 +411,8 @@ end
         @info "T-548 bytes per PML step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end
 

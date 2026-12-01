@@ -312,10 +312,7 @@ function step_bytes_filter(N, mode; ppc, cells, passes = 2)
     st = EMState(prob, EMNumerics(; mode, filter = BinomialFilter(passes)))
     initialize!(st, prob)
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 @testset "T-445 allocation per step with the filter does not grow with particle count, grid size or passes [A7, WP-029]" begin
@@ -328,8 +325,8 @@ end
         @info "T-445 bytes per step with two filter passes" N mode small more_particles larger_grid unfiltered more_passes sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
-        @test_alloc more_passes <= bound broken = sort_allocates(mode)       # the passes reuse the scratch and launch with fixed arguments
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        @test_alloc more_passes <= bound       # the same particles; the passes reuse the scratch and launch with fixed arguments
     end
 end

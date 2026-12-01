@@ -18,8 +18,8 @@ const SORT_COUNTS_BYTES = 8 * (2^10 + 1) + 64
 
 True where a sort allocates per particle: with more than one thread AcceleratedKernels' threaded CPU
 sample sort allocates about 8 bytes per particle despite the workspace (#82), and `Fast()` steps do
-not sort for the deposition. The allocation checks a Reference sort reaches are `broken` there, so
-that an upstream fix shows as an unexpected pass.
+not sort for the deposition. The engine's sort checks (T-144) are `broken` there, so that an
+upstream fix shows as an unexpected pass; the module's step checks skip them (T-220).
 """
 sort_allocates(mode = Reference()) = Threads.nthreads() > 1 && !(mode isa Fast)
 

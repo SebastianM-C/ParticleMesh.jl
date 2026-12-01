@@ -71,3 +71,16 @@ all_plus_zero(a) = all(x -> bits([x]) == bits([zero(x)]), Array(a))
 
 "The key of a case's results in `PHYSICS` (physics.jl) and `PHYSICS_2D` (em2d_step.jl): the name on the CPU, the name and the backend elsewhere."
 physics_key(name, be) = be isa CPU ? name : "$name on $(backend_label(be))"
+
+"""
+    step_bytes!(st, p) -> (bytes, sorts)
+
+The bytes of step 3 of the state `st` after two warm-up steps, and the number of species the
+state sorts: the measurement of the allocation checks T-220, T-445, T-548 and T-956.
+"""
+function step_bytes!(st::EMState, p)
+    step!(st, p, 1)
+    step!(st, p, 2)
+    bytes = @allocated step!(st, p, 3)
+    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)
+end
