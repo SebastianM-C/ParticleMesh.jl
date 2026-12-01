@@ -18,7 +18,8 @@
 # `tables.md`, the steps' kernel time against their timed steps and one table per cell, and
 # `targets.md`, every group above 5 % of a cell's kernel time ranked by its time per step. `plain=<dir>`
 # names `workload.jl` runs without ncu (`<case>-<eltype>-r<k>.toml`), whose step times the steps'
-# table sets beside the ones timed under ncu. The phase of a kernel group is a match on its name
+# table sets beside the ones timed under ncu; without it, a `timeline=` scan's window nearest the
+# profiled one gives that column. The phase of a kernel group is a match on its name
 # (`PHASES`); a group no pattern matches is `other`.
 #
 # A cell that also has `memory.json` (`study.jl`'s `traffic` and `analyse` passes, GPUDiagnostics
@@ -225,20 +226,20 @@ pct(x) = isfinite(x) ? string(round(100x; digits = 1)) : "–"
 fmt(x; d = 2) = isfinite(x) ? string(round(x; digits = d)) : "–"
 
 "One Markdown table per cell: the groups holding 95 % of the time."
-function tables(cells; plain = Dict{String,Vector{Float64}}())
+function tables(cells; plain = Dict{String,Vector{Float64}}(), plain_label = Dict{String,String}())
     io = IOBuffer()
     println(io, "### Steps\n")
     if isempty(plain)
         println(io, "| cell | ms per step, timed under ncu outside the window | kernel ms per step | kernel time % of that step | dispatches per step |")
         println(io, "|---|---|---|---|---|")
     else
-        println(io, "| cell | ms per step, timed under ncu outside the window | ms per step without ncu (median of repeats) | kernel ms per step | kernel time % of the step without ncu | dispatches per step |")
+        println(io, "| cell | ms per step, timed under ncu outside the window | ms per step without ncu (runs, or the scan's window) | kernel ms per step | kernel time % of the step without ncu | dispatches per step |")
         println(io, "|---|---|---|---|---|---|")
     end
     for (label, cell, _, d) in cells
         sm = step_summary(d; plain)
         println(io, "| $label $cell | ", fmt(1e3 * sm.ncu_s), " | ",
-                isempty(plain) ? "" : string(isfinite(sm.plain_s) ? string(fmt(1e3 * sm.plain_s), " (", sm.plain_n, ")") : "–", " | "),
+                isempty(plain) ? "" : string(isfinite(sm.plain_s) ? string(fmt(1e3 * sm.plain_s), " (", get(plain_label, cell, string(sm.plain_n)), ")") : "–", " | "),
                 fmt(1e3 * sm.kernel_s), " | ", pct(sm.kernel_s / (isempty(plain) ? sm.ncu_s : sm.plain_s)), " | ", fmt(sm.dispatches; d = 1), " |")
     end
     println(io)
@@ -393,6 +394,24 @@ function memory_tables(runs)
     return String(take!(io))
 end
 
+"""
+Without `plain=`, the step time without ncu from the time scan: per forward cell, the timed steps of
+the scan's window nearest the profiled window.
+"""
+function plain_from_timeline(tls, cells)
+    out, label = Dict{String,Vector{Float64}}(), Dict{String,String}()
+    for (_, cell, _, d) in cells, (c, tl) in tls
+        c == cell && haskey(first(tl["windows"]), "seconds_per_step") || continue
+        kw = get(get(get(d, "workload", Dict()), "time", Dict()), "window_first_step", nothing)
+        kw === nothing && continue
+        w = argmin(w -> abs(w["first_step"] - kw), tl["windows"])
+        out[cell] = [w["seconds_per_step"]]
+        ts = parse(Int, string(get(get(tl, "keys", Dict()), "tsteps", "5")))      # workload.jl's timeline default
+        label[cell] = string("scan, steps ", w["first_step"] - ts, " to ", w["first_step"] - 1)
+    end
+    return out, label
+end
+
 "The windows of each cell's `timeline.json` in `dir`, as (cell, timeline)."
 load_timelines(dir) = [(c, JSON.parsefile(joinpath(dir, c, "timeline.json"))) for c in sort(readdir(dir)) if isfile(joinpath(dir, c, "timeline.json"))]
 
@@ -418,13 +437,14 @@ function timeline_figure(tls; ntop = 6)
     for (i, (c, tl)) in enumerate(tls)
         x, ms, busy = timeline_series(tl)
         top = first(sort(collect(keys(ms)); by = n -> -sum(ms[n])), ntop)
+        top_y = 1.6 * maximum(filter(isfinite, busy); init = 1.0)       # room above the curves for the legend
         ax = Axis(fig[cld(i, nc), mod1(i, nc)]; title = c, xlabel = "window position (fraction of the run's steps)", ylabel = "device ms per step",
-                  limits = (0, 1, 0, nothing))
+                  limits = (0, 1, 0, top_y))
         lines!(ax, x, busy; color = :black, linewidth = 2, label = "kernels busy")
         for (j, n) in enumerate(top)
             scatterlines!(ax, x, ms[n]; color = Makie.wong_colors()[mod1(j, 7)], label = n, markersize = 6)
         end
-        axislegend(ax; position = :lt, labelsize = 9, framevisible = false)
+        axislegend(ax; position = :lt, labelsize = 9, framevisible = false, nbanks = 2)
         side[c] = Dict("fraction" => x, "busy_ms_per_step" => busy, "kernel_ms_per_step" => Dict(n => ms[n] for n in top),
                        "alive" => [w["alive"] for w in tl["windows"]], "first_step" => [w["first_step"] for w in tl["windows"]])
     end
@@ -461,11 +481,15 @@ function main(args)
     tldir = get(Dict(pairs_), "timeline", nothing)
     cells = load_cells(runs)
     isempty(cells) && error("report.jl: no kernels.json under $(last.(runs))")
+    plain_label = Dict{String,String}()
+    if isempty(plain) && tldir !== nothing
+        plain, plain_label = plain_from_timeline(load_timelines(tldir), cells)
+    end
     for (name, f) in (("shares", shares_figure), ("sol", sol_figure), ("stalls", stalls_figure), ("occupancy", occupancy_figure))
         fig, side = f(cells)
         save_plot(out, name, fig, Dict("runs" => Dict(l => relpath(d, REPO) for (l, d) in runs), "data" => side))
     end
-    write(joinpath(out, "tables.md"), tables(cells; plain))
+    write(joinpath(out, "tables.md"), tables(cells; plain, plain_label))
     write(joinpath(out, "targets.md"), targets(cells; plain))
     mem = memory_tables(runs)
     isempty(mem) || write(joinpath(out, "memory.md"), mem)
