@@ -18,7 +18,7 @@ Assumption: the override is acceptable for the test; the report gives the amplit
 
 ## 4. Test dependencies beyond ForwardDiff and Test
 
-WP-014 names ForwardDiff and Test as the test dependencies. The tests also use KernelAbstractions (the CPU backend), TOML (case files and tolerances), Statistics (needed by `LinearModes.Observables`, whose window and peak fits the tests reuse so that the module's rates are measured exactly as the Smilei runs are) and SpecialFunctions (the Landau root in `scripts/crosscode/theory.jl`). All of them are stdlibs or already in the shared Manifest.
+WP-014 names ForwardDiff and Test as the test dependencies. The tests also use KernelAbstractions (the CPU backend), TOML (case files and tolerances), Statistics (needed by `LinearModes.Observables`, whose window and peak fits the tests reuse so that the module's rates are measured exactly as the Smilei runs are) and SpecialFunctions (the Landau root in `lib/LinearModes/src/theory.jl`). All of them are stdlibs or already in the shared Manifest.
 
 Assumption: these are within the package's intent (no new registry package).
 

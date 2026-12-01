@@ -67,7 +67,7 @@
 # purely growing mode with the field-amplitude rate γ = √(−X₋); the magnetic energy grows as
 # e^{2γt}. The growing field is B_e, the in-plane component of B perpendicular to k (B·k̂ = 0
 # by ∇·B = 0), driven by J_z. A rotation that takes k̂ to x and ẑ to y maps this case onto the
-# 1D one of WP-014 (k along x, beams along y, lib/ParticleMeshElectromagnetic/test/theory.jl),
+# 1D one of WP-014 (k along x, beams along y, `weibel_cold_growth` above),
 # so the 2D rate at |k| equals the 1D rate at the same |k|, v₀ and ω_p (T-273 checks it). The
 # relation is derived here and is unverified against the literature. It is the continuum
 # relation: the Yee grid changes k to its discrete form, which the case files do not correct.

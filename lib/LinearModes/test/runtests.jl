@@ -109,6 +109,15 @@ end
     end
     @test mean(abs.(pulls) .<= 1) >= 0.5
     @test maximum(abs, pulls) <= 4
+    # the stderr is the jackknife's, √((M−1)/M Σ (γ₋ₛ − γ̄₋)²) over the leave-one-out fits (Efron),
+    # which the coverage check above cannot tell from a slightly larger one
+    rng = Xoshiro(7)
+    cs = [signal .+ narrowband_noise(rng, t, σ) for _ in 1:M]
+    e = ensemble_damping(t, cs; fit_start = 3.0, floor_factor = 10.0)
+    loo = e.jackknife.gamma
+    @test length(loo) == M && all(isfinite, loo) && !allequal(loo)
+    @test loo[2] == ensemble_damping(t, cs[[1; 3:M]]; fit_start = 3.0, floor_factor = 10.0).gamma
+    @test e.jackknife.stderr ≈ sqrt((M - 1) / M * sum(abs2, loo .- mean(loo))) rtol = 1e-14
     # on the runs' own time grid (t ≤ 25, fields every 4 steps) and noise (per seed 2.5e-3 of the
     # initial energy), where the floor window still holds signal: the jackknife still covers. The
     # whole initial amplitude is modal here, so the signal-to-noise ratio is about twice the runs'
@@ -213,5 +222,6 @@ end
     @test seed_scatter([signal .+ shared for _ in 1:M], eachindex(t)).noise_of_mean ≈ 0 atol = 1e-30
 end
 include("relativistic.jl")
+include("weibel.jl")
 include("filter.jl")
 include("package.jl")

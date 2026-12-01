@@ -6,7 +6,7 @@
 # a CI-sized run its signal but puts the wave's initial bounce frequency √(kE) ≈ 0.32 above γ ≈ 0.15, out
 # of the linear regime), the quadratic shape, Reference mode, Δt = 0.95 of the 3D Courant limit.
 # The observable is WP-023's `damping_rate_mode_ensemble`: the fit of |⟨k̂·Ê⟩_seeds|² at its
-# maxima after t = 3 above ten times the noise floor (scripts/crosscode/ensemble.jl), with the
+# maxima after t = 3 above ten times the noise floor (LinearModes.Ensemble), with the
 # jackknife over seeds as its error; per seed the same rule on one seed's |k̂·Ê|².
 #
 #   julia +1.13 --project=scripts scripts/em3d/landau3d.jl run cells=64 ppc=6 seeds=20261031,20262031 float=32 backend=cuda t_end=24 amplitude=0.01
