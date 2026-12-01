@@ -176,28 +176,7 @@ end
     return nothing
 end
 
-@kernel function load_dist_kernel!(s, density, p, dx, ppc::Int32, first::Int32, dist, key, at, exhausted)
-    i = @index(Global, Linear)
-    T = eltype(s.w)
-    c = Int32((i - 1) ÷ ppc + 1)
-    k = Int32((i - 1) % ppc + 1)
-    slot = first - Int32(1) + Int32(i)
-    δ = (T(k) - one(T) / 2) / T(ppc)
-    x = (T(c - Int32(1)) + density_offset(at, δ)) * dx
-    u, ok = draw(dist, T, (UInt32(c), UInt32(0), UInt32(0), UInt32(k) << 16), key)
-    count_exhausted!(exhausted, ok)
-    @inbounds begin
-        s.cell[1][slot] = c
-        s.offset[1][slot] = δ
-        s.u[1][slot] = u[1]
-        s.u[2][slot] = u[2]
-        s.u[3][slot] = u[3]
-        s.w[slot] = density(x, p) / T(ppc)
-        s.status[slot] = ALIVE
-    end
-end
-
-@kernel function load_dist_nd_kernel!(s, density, p, dx, n::NTuple{N,Int32}, ppc::NTuple{N,Int32}, first::Int32, dist, key, at,
+@kernel function load_dist_kernel!(s, density, p, dx, n::NTuple{N,Int32}, ppc::NTuple{N,Int32}, first::Int32, dist, key, at,
                                       exhausted) where {N}
     i = @index(Global, Linear)
     T = eltype(s.w)
@@ -227,20 +206,8 @@ so a seed means the same load on every backend, thread count and launch shape (A
 a one-element `Int32` device array, gets the number of Maxwell–Jüttner particles whose tries all
 failed added to it (with `nothing`, the default, nothing is counted).
 """
-function load_quiet!(s::Species{1,T}, grid::PeriodicGrid{1}, density, p, ppc::Integer, dist;
-                     seed::Integer, stream::Integer, first::Integer = 1, density_at::Symbol = :particle,
-                     exhausted = nothing, workgroupsize = nothing) where {T}
-    check_density_at(density_at)
-    n = ncells(grid)
-    0 < ppc < 2^16 || throw(ArgumentError("ppc must be in 1:65535 for the counter layout"))
-    last = first - 1 + n * ppc
-    last <= capacity(s) || throw(ArgumentError("capacity $(capacity(s)) < $last particles"))
-    key = (UInt32(seed), UInt32(stream))
-    launcher(load_dist_kernel!, get_backend(s), workgroupsize)(s, density, p, cellsize(grid), Int32(ppc), Int32(first),
-                                                                dist, key, density_val(density_at), exhausted; ndrange = n * ppc)
-    fill!(s.count, Int32(last))
-    return s
-end
+load_quiet!(s::Species{1}, grid::PeriodicGrid{1}, density, p, ppc::Integer, dist; kw...) =
+    load_quiet!(s, grid, AxisDensity(density), p, (ppc,), dist; kw...)
 
 function load_quiet!(s::Species{N,T}, grid::PeriodicGrid{N}, density, p, ppc::NTuple{N,Integer}, dist;
                      seed::Integer, stream::Integer, first::Integer = 1, density_at::Symbol = :particle,
@@ -248,7 +215,7 @@ function load_quiet!(s::Species{N,T}, grid::PeriodicGrid{N}, density, p, ppc::NT
     check_density_at(density_at)
     total, last = check_quiet_load(s, grid, ppc, first)
     key = (UInt32(seed), UInt32(stream))
-    launcher(load_dist_nd_kernel!, get_backend(s), workgroupsize)(s, density, p, cellsize(grid), Int32.(ncells(grid)), Int32.(ppc),
+    launcher(load_dist_kernel!, get_backend(s), workgroupsize)(s, density, p, grid.dx, Int32.(grid.n), Int32.(ppc),
                                                                   Int32(first), dist, key, density_val(density_at), exhausted;
                                                                   ndrange = total)
     fill!(s.count, Int32(last))

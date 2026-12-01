@@ -25,7 +25,7 @@ const TEST_FILES = [
     "transposes.jl",    # WP-069: T-980, deposit! as the transpose of gather! for every bins choice
     "flux_gather.jl",   # WP-071: T-1000 to T-1003, the flux gather, the transpose of deposit_flux!
     "input_checks.jl",  # T-340 to T-342, T-344, T-345: input checks, the Float32 draw, the Fast() fallback sort (#194, #195, #196, #201)
-    "launch.jl",        # T-500, T-501: a fixed workgroupsize a kernel cannot take is refused by name (#297); T-502, the tuned one (#375)
+    "launch.jl",        # T-500, T-501: a fixed workgroupsize a kernel cannot take is refused by name (#297); T-502, the tuned one (#375); T-1420, the N = 1 methods hand it on (WP-109)
     "switch.jl",        # WP-013: T-199, the GPU switch
     "gpu.jl",           # WP-013: the GPU testsets, or one line saying why they do not run
     "digests.jl",       # WP-108: T-1410, the digest families the driver prints (scripts/digest/digest.jl)
