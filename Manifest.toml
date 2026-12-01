@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "73b9352a287a947c6915e5c4b8760fdfb61f7d1c"
+project_hash = "74ee94664822d42f87b183f13a17b80b46cf03b5"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1837,6 +1837,12 @@ version = "1.2.3"
 
     [deps.TimerOutputs.weakdeps]
     FlameGraphs = "08572546-2f56-4bcf-ba4e-bab62c3a3f89"
+
+[[deps.TraceCheck]]
+deps = ["TOML"]
+path = "lib/TraceCheck"
+uuid = "a9dc0846-6c44-4874-b768-9ccc29dcb2d4"
+version = "0.1.0-DEV"
 
 [[deps.Tracy]]
 deps = ["ExprTools", "LibTracyClient_jll", "Libdl"]
