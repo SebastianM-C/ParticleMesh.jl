@@ -34,8 +34,8 @@ The batch's configurations: the particles per cell of the plasma and of the dopa
 electrons make J at the base point), and the particles' shape (`nothing`: the module's
 `Quadratic`). The `4` configurations have four times the particles of both species.
 """
-const CONFIGS = Dict("q2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = nothing), "q4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = nothing),
-                     "l2" => (ppc = (2, 2), dopant_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), dopant_ppc = (2, 2), shape = Linear))
+const CONFIGS = Dict("q2" => (ppc = (2, 2), ion_ppc = (1, 1), shape = nothing), "q4" => (ppc = (4, 4), ion_ppc = (2, 2), shape = nothing),
+                     "l2" => (ppc = (2, 2), ion_ppc = (1, 1), shape = Linear), "l4" => (ppc = (4, 4), ion_ppc = (2, 2), shape = Linear))
 """
 The parameters a job sets: the case's five (`TCASE.names`) and the carrier-envelope `phase` of
 the laser (0 in the case), at the base point `X0`.
@@ -171,8 +171,8 @@ function run_series(job)
     energy = nd > 0 ? ForwardDiff.Dual{Nothing}(F(budget(job["a0E"])), ntuple(_ -> zero(F), nd)) : F(budget(job["a0E"]))
     phase, args = args[6], args[1:5]
     ppl, ny = Int(job["ppl"]), Int(job["ny"])
-    capacity = trapped_capacity(ppl, ny) * prod(cfg.dopant_ppc)
-    prob = trapped_problem(args...; energy, phase, ppl, ny, float = F, ppc = cfg.ppc, dopant_ppc = cfg.dopant_ppc, capacity, t_end = Float64(job["t_end"]))
+    capacity = trapped_capacity(ppl, ny) * prod(cfg.ion_ppc)
+    prob = trapped_problem(args...; energy, phase, ppl, ny, float = F, ppc = cfg.ppc, ion_ppc = cfg.ion_ppc, capacity, t_end = Float64(job["t_end"]))
     st, p, _ = start_of(prob; ppl, ny, backend, particle_shape = cfg.shape)
     dt = Float64(ForwardDiff.value(st.dt))
     reads = collect(100.0:Float64(job["every"]):Float64(job["t_end"]))

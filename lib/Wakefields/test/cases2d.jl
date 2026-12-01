@@ -434,7 +434,7 @@ end
 @testset "T-1370 the case's particle counts, particle shape and carrier phase as keywords, the defaults unchanged [A2, WP-104]" begin
     x = TCASE.x0
     base = trapped_problem(x...; ppl = 8, t_end = 1.0)
-    more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), dopant_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
+    more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), ion_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
     @test base.species[1].ppc == (2, 2) && base.ionization.ppc == (1, 1)                # the case file's values
     @test more.species[1].ppc == (4, 4) && more.ionization.ppc == (2, 2)
     @test more.species[1].density == base.species[1].density                            # more particles, the same plasma
