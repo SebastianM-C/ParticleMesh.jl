@@ -3,7 +3,7 @@
 #   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl prepare <case.toml> <tag>     # scripts/runs/bench3d-<tag>/
 #   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl run-pm <dir> [cpu|cuda]       # a pm-* directory into timing.json
 #   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl read-picongpu <dir>           # a picongpu-* directory's log into timing.json
-#   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl compare <runs dir> <out dir>  # comparison.json, the figure and its sidecar
+#   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl compare <runs dir>... <out dir>  # comparison.json, the figure and its sidecar
 #   julia +1.13 --project=scripts scripts/bench3d/bench3d.jl table <comparison.json>       # the report's tables
 #
 # Two kinds of run, both on one GPU and one rank:
@@ -766,27 +766,39 @@ end
 """
     compare_bench(runs, out) -> comparison
 
-Every timing.json under `runs` (a directory of run directories) into `out/comparison.json`: per
-uniform entry and per LWFA kind the rows of each code and mode, and the ratios of PIConGPU's steady
-time per step to each ParticleMesh mode's; the figure `steps.png` with its sidecar.
+Every timing.json under `runs` (a directory of run directories, or several) into
+`out/comparison.json`: per uniform entry and per LWFA kind and precision the rows of each code and
+mode, and the ratios of PIConGPU's steady time per step to each ParticleMesh mode's; the figure
+`steps.png` with its sidecar. A run whose fields went non-finite (`check.first_nonfinite_step`) is
+left out of the groups and listed under `excluded`: its time per step is not a time of the case.
 """
 function compare_bench(runs, out)
+    dirs = runs isa AbstractString ? [runs] : collect(runs)
     mkpath(out)
     rows = Dict{String,Any}[]
-    for d in sort(readdir(runs; join = true))
+    inputs = Dict{String,String}()
+    excluded = Dict{String,Any}[]
+    for root in dirs, d in sort(readdir(root; join = true))
         f = joinpath(d, "timing.json")
         isfile(f) || continue
         r = JSON.parsefile(f)
         r["run"] = basename(d)
+        inputs[basename(abspath(root)) * "/" * basename(d) * "/timing.json"] = "sha256:" * RunManifest.file_hash(f)
+        bad = get(get(r, "check", Dict()), "first_nonfinite_step", nothing)
+        if bad !== nothing
+            push!(excluded, Dict{String,Any}("run" => basename(abspath(root)) * "/" * basename(d), "first_nonfinite_step" => bad))
+            continue
+        end
         delete!(r, "marks")
         push!(rows, r)
     end
-    isempty(rows) && error("no timing.json under $runs")
+    isempty(rows) && error("no usable timing.json under $(join(dirs, ", "))")
     groups = Dict{String,Any}()
     for r in rows
-        key = r["kind"] * "/" * r["entry"]
-        g = get!(groups, key, Dict{String,Any}("kind" => r["kind"], "entry" => r["entry"], "rows" => Dict{String,Any}()))
+        key = r["kind"] * "/" * r["entry"] * "/" * r["float"]
+        g = get!(groups, key, Dict{String,Any}("kind" => r["kind"], "entry" => r["entry"], "float" => r["float"], "rows" => Dict{String,Any}()))
         label = r["code"] == "PIConGPU" ? "picongpu" : "pm-" * r["mode"]
+        haskey(g["rows"], label) && error("two runs of $key, $label: $(g["rows"][label]["run"]) and $(r["run"])")
         g["rows"][label] = r
     end
     for g in values(groups)
@@ -795,31 +807,34 @@ function compare_bench(runs, out)
         g["picongpu_over_pm"] = Dict(l => pic["steady"]["seconds_per_step"] / r["steady"]["seconds_per_step"]
                                      for (l, r) in g["rows"] if l != "picongpu")
     end
-    c = Dict{String,Any}("groups" => groups, "runs" => basename(abspath(runs)))
+    c = Dict{String,Any}("groups" => groups, "runs" => [basename(abspath(d)) for d in dirs], "excluded" => excluded)
     open(io -> JSON.print(io, c, 2), joinpath(out, "comparison.json"), "w")
     plot_bench(out, c)
-    write_manifest(out; root = REPO, extra = Dict{String,Any}("work_package" => "WP-090", "generator" => "scripts/bench3d/bench3d.jl",
-                   "inputs" => Dict(r["run"] * "/timing.json" => "sha256:" * RunManifest.file_hash(joinpath(runs, r["run"], "timing.json")) for r in rows)))
+    write_manifest(out; root = REPO, extra = Dict{String,Any}("work_package" => "WP-090", "generator" => "scripts/bench3d/bench3d.jl", "inputs" => inputs))
     return c
 end
 
 const BENCH_LABELS = ("pm-reference" => "ParticleMesh, Reference", "pm-fast" => "ParticleMesh, Fast", "picongpu" => "PIConGPU 0.8.0")
 
-"Groups in the order of the report: the uniform entries by particle count, then the LWFA kinds."
+"Groups in the order of the report: the uniform entries by precision and particle count, then the LWFA kinds by precision."
 bench_order(c) = sort(collect(values(c["groups"])); by = g -> (g["kind"] != "uniform", g["kind"] == "uniform" ?
-                       (g["rows"][first(keys(g["rows"]))]["float"], get(g["rows"][first(keys(g["rows"]))], "particles", 0)) : ("", 0), g["entry"]))
+                       (g["rows"][first(keys(g["rows"]))]["float"], get(g["rows"][first(keys(g["rows"]))], "particles", 0)) : (get(g, "float", ""), 0), g["entry"]))
+
+"The tick label of a group: the entry, and for an LWFA kind its precision."
+bench_tick(g) = g["kind"] == "lwfa" ? g["entry"] * (get(g, "float", "") == "Float64" ? ", f64" : ", f32") : g["entry"]
 
 function plot_bench(out, c)
     gs = bench_order(c)
-    fig = Figure(size = (1000, 460))
-    ax1 = Axis(fig[1, 1]; ylabel = "ns per particle-step (steady)", title = "Uniform warm plasma, periodic, one GPU",
-               xticks = (1:count(g -> g["kind"] == "uniform", gs), [g["entry"] for g in gs if g["kind"] == "uniform"]), xticklabelrotation = π / 5)
-    ax2 = Axis(fig[1, 2]; ylabel = "ms per step (steady)", title = "WP-082's 3D LWFA case",
-               xticks = (1:count(g -> g["kind"] == "lwfa", gs), [g["entry"] for g in gs if g["kind"] == "lwfa"]))
+    panels = [(kind, val, scale, ylabel, title) for (kind, val, scale, ylabel, title) in
+              (("uniform", "ns_per_particle_step", 1.0, "ns per particle-step (steady)", "Uniform warm plasma, periodic, one GPU"),
+               ("lwfa", "seconds_per_step", 1e3, "ms per step (steady)", "WP-082's 3D LWFA case, one GPU"))
+              if any(g -> g["kind"] == kind, gs)]
+    fig = Figure(size = (500 * length(panels) + 40, 500))
     side = Dict{String,Any}()
     colors = Makie.wong_colors()
-    for (ax, kind, val, scale) in ((ax1, "uniform", "ns_per_particle_step", 1.0), (ax2, "lwfa", "seconds_per_step", 1e3))
+    for (p, (kind, val, scale, ylabel, title)) in enumerate(panels)
         sub = [g for g in gs if g["kind"] == kind]
+        ax = Axis(fig[1, p]; ylabel, title, xticks = (1:length(sub), bench_tick.(sub)), xticklabelrotation = π / 5)
         for (j, (l, name)) in enumerate(BENCH_LABELS)
             xs, ys = Float64[], Float64[]
             for (i, g) in enumerate(sub)
@@ -829,10 +844,10 @@ function plot_bench(out, c)
             end
             isempty(xs) && continue
             barplot!(ax, xs, ys; width = 0.25, color = colors[j], label = name)
-            side["$(kind)_$l"] = Dict("x" => xs, "y" => ys, "entries" => [g["entry"] for g in sub if haskey(g["rows"], l)])
+            side["$(kind)_$l"] = Dict("x" => xs, "y" => ys, "entries" => [bench_tick(g) for g in sub if haskey(g["rows"], l)])
         end
     end
-    any(k -> startswith(k, "uniform_"), keys(side)) ? axislegend(ax1; position = :lt) : axislegend(ax2; position = :lt)   # a case may hold LWFA runs alone
+    Legend(fig[2, 1:length(panels)], [PolyElement(color = colors[j]) for j in 1:3], last.(collect(BENCH_LABELS)); orientation = :horizontal, framevisible = false)
     save_plot(out, "steps", fig, side)
 end
 
@@ -872,6 +887,9 @@ function bench_table(c)
                     "$(fmt(loop)) | $(fmt(st["ns_per_cell_step"])) | $(fmt(get(st, "ns_per_particle_step", nothing))) | $ratio |")
         end
     end
+    for e in get(c, "excluded", [])
+        println(io, "\nLeft out: $(e["run"]), its fields non-finite by step $(e["first_nonfinite_step"]).")
+    end
     println(io)
     println(io, "| start-up (s) | code | package load | set-up and initialization (with compilation) | first step (with compilation) | PIConGPU compile |")
     println(io, "|---|---|---|---|---|---|")
@@ -901,10 +919,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
     elseif cmd == "read-picongpu"
         read_picongpu_bench(ARGS[2])
     elseif cmd == "compare"
-        compare_bench(ARGS[2], ARGS[3])
+        compare_bench(ARGS[2:(end - 1)], ARGS[end])
     elseif cmd == "table"
         print(bench_table(JSON.parsefile(ARGS[2])))
     else
-        error("usage: bench3d.jl prepare <case.toml> <tag> | run-pm <dir> [cpu|cuda] | read-picongpu <dir> | compare <runs> <out> | table <comparison.json>")
+        error("usage: bench3d.jl prepare <case.toml> <tag> | run-pm <dir> [cpu|cuda] | read-picongpu <dir> | compare <runs>... <out> | table <comparison.json>")
     end
 end

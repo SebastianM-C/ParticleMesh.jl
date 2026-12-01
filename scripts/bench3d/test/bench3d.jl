@@ -220,7 +220,7 @@ end
         @test r["energy_end"]["WE"] ≈ 5 && r["energy_end"]["WB"] ≈ (1 + J) / J && r["energy_start"]["K"] ≈ K0
         cp(dir * "/timing.json", mkpath(joinpath(dir, "runs", "pm-c16-p8-reference")) * "/timing.json")
         c = compare_bench(joinpath(dir, "runs"), joinpath(dir, "cmp"))
-        g = c["groups"]["uniform/c16-p8"]
+        g = c["groups"]["uniform/c16-p8/Float32"]
         @test g["picongpu_over_pm"]["pm-reference"] ≈ r["steady"]["seconds_per_step"] / s["seconds_per_step"]
         t = bench_table(JSON.parsefile(joinpath(dir, "cmp", "comparison.json")))
         @test occursin("| c16-p8 | Float32 | 32768 | PIConGPU 0.8.0 | 10.0 | $(fmt(1e9 * 0.01 / 32768)) | $(fmt(1e9 * 0.01 / 4096)) |  |", t)
@@ -292,9 +292,18 @@ ParticleMeshElectromagnetic.step!(st::CountingState, p, k::Integer) = (push!(st.
         @test t["steady"]["seconds_per_step"] ≈ 40 / 935 && t["check"]["fields_energy"][2][2] ≈ 10 && t["check"]["fields_energy"][3][2] === nothing
         tab = bench_table(Dict("groups" => Dict("lwfa/plasma" => Dict("kind" => "lwfa", "entry" => "plasma", "rows" => Dict("picongpu" => t)))))
         @test occursin("| plasma | Float32 | PIConGPU 0.8.0 (fields non-finite by step 1700) | 1104 × 128 × 128 |", tab)
-        # a comparison of LWFA runs alone (gpu-3d-lwfa64.toml): the legend goes on the LWFA panel
-        cp(joinpath(dir, "timing.json"), mkpath(joinpath(dir, "runs", "picongpu-lwfa-plasma")) * "/timing.json")
-        cl = compare_bench(joinpath(dir, "runs"), joinpath(dir, "cmp"))
-        @test haskey(cl["groups"], "lwfa/plasma") && isfile(joinpath(dir, "cmp", "steps.png"))
+        # a comparison of LWFA runs alone (gpu-3d-lwfa64.toml), from two roots: the non-finite run is left out and listed,
+        # the finite one makes the only group, keyed by its precision
+        cp(joinpath(dir, "timing.json"), mkpath(joinpath(dir, "runs32", "picongpu-lwfa-plasma")) * "/timing.json")
+        fin = merge(t, Dict("float" => "Float64", "check" => Dict("first_nonfinite_step" => nothing)))
+        open(io -> JSON.print(io, fin), joinpath(mkpath(joinpath(dir, "runs64", "picongpu-lwfa-plasma")), "timing.json"), "w")
+        cl = compare_bench([joinpath(dir, "runs32"), joinpath(dir, "runs64")], joinpath(dir, "cmp"))
+        @test collect(keys(cl["groups"])) == ["lwfa/plasma/Float64"] && isfile(joinpath(dir, "cmp", "steps.png"))
+        @test cl["excluded"] == [Dict("run" => "runs32/picongpu-lwfa-plasma", "first_nonfinite_step" => 1700)] && cl["runs"] == ["runs32", "runs64"]
+        @test occursin("Left out: runs32/picongpu-lwfa-plasma, its fields non-finite by step 1700.", bench_table(cl))
+        @test length(TOML.parsefile(joinpath(dir, "cmp", "manifest.toml"))["inputs"]) == 2
+        # the same run twice is refused
+        cp(joinpath(dir, "runs64"), joinpath(dir, "runs64b"))
+        @test_throws ErrorException compare_bench([joinpath(dir, "runs64"), joinpath(dir, "runs64b")], joinpath(dir, "cmp2"))
     end
 end
