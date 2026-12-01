@@ -1,0 +1,9 @@
+commit = "1bba83445db7057dc43c84fd2f0b3fcbf7219a94"
+dirty = false
+generator = "scripts/bench3d/bench3d.jl"
+updated = "2026-12-01T10:17:22.039Z"
+work_package = "WP-090"
+
+[inputs]
+"bench3d-5090-floor32/picongpu-lwfa-plasma-nodopant/timing.json" = "sha256:00af063136b7881269b842e3b91936a7c6a4bdb55823b873d06b0858d87820d8"
+"bench3d-5090-floor32/picongpu-lwfa-plasma/timing.json" = "sha256:f90ff88c01488ed7b6cdbd9265d5c3d06a4c1b4fb5dde5cf19cd2c7166ae1e86"

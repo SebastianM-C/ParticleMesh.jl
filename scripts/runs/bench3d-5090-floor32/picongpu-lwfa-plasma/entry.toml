@@ -1,0 +1,6 @@
+block = 85
+float = "Float32"
+kind = "lwfa"
+min_weighting = 1.0e-6
+ranks = 2
+warmup = 765
