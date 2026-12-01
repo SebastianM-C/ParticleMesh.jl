@@ -49,4 +49,4 @@ sol.u .* WAKE_BOX.scale                                       # the optimum; sol
 
 The reports of WP-045 to WP-052 record runs made with the hand-written projected BFGS that Optimization.jl replaced, so their call counts and paths are that optimizer's.
 
-Tests: `julia +1.13 --project=scripts scripts/optim/test/runtests.jl` (T-760 to T-763 for the layer, T-660 to T-665 and T-680 to T-682, T-830 to T-835 and T-910 to T-914 for the cases, T-970 to T-977 for the WP-068 driver, T-1180 to T-1187 for WP-087's case and driver, T-1230 to T-1238 for its 3D half in `test/pulse3d.jl` (runnable alone), and T-620 to T-623 for the Bayesian optimizer).
+Tests: `julia +1.13 --project=scripts scripts/optim/test/runtests.jl` (T-760 to T-763 for the layer, T-660 to T-665 and T-680 to T-682, T-830 to T-835 and T-910 to T-914 for the cases, T-970 to T-977 for the WP-068 driver, T-1180 to T-1187 for WP-087's case and driver, T-1230 to T-1238 for its 3D half in `test/pulse3d.jl` (runnable alone; `PM_TEST_LONG=0` skips its runs of the 3D box, about three hours on one thread, as CI does outside its weekly run), and T-620 to T-623 for the Bayesian optimizer).
