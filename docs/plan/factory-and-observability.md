@@ -8,7 +8,7 @@ Premise (A0): a significant part of the implementation is done by autonomous age
 
 The owner's aims and decisions are files under `docs/goals/` (A0 to A10). Everything below them is derived by the factory: requirements and interfaces as prose in `docs/plan/`, work packages in `trace/wp/`, tests in the code. Git already holds the history, the diffs and content addresses; the trace layer adds only the links between those files and one check over them. The specification is `trace/README.md`.
 
-- **Links and checker**: `trace/README.md` (the two-sentence work packages, front matter and test tags, what happens when a goal changes, `scripts/trace/build.jl`).
+- **Links and checker**: `trace/README.md` (the two-sentence work packages, front matter and test tags, what happens when a goal changes, `lib/TraceCheck`).
 - **Runs and sessions.** A run hashes the inputs it reads that live outside git (F3). Agent sessions are measured by telemetry and hooks (section 3), not by records written by hand.
 
 ## 2. Compute topology for the agents
