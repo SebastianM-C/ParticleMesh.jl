@@ -9,7 +9,7 @@ out="scripts/runs/enzyme-bisect3d-gpu-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$out"
 J=(julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test)
 export PM_BACKEND=cuda
-echo "# commit $(git rev-parse HEAD), patch scripts/enzyme/ka_reverse_rule.jl $(git hash-object scripts/enzyme/ka_reverse_rule.jl), started $(date -u +%FT%TZ)" > "$out/summary.txt"
+echo "# commit $(git rev-parse HEAD), rule options scripts/enzyme/ka_reverse_rule.jl $(git hash-object scripts/enzyme/ka_reverse_rule.jl), started $(date -u +%FT%TZ)" > "$out/summary.txt"
 runs=("$@")
 [ ${#runs[@]} -eq 0 ] && runs=("step dim=2" solve fold kinetic push sort deposit current step_nopush step)
 i=0
