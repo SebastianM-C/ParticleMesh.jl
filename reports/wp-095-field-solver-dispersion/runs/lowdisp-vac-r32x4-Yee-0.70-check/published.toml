@@ -1,0 +1,62 @@
+branch = "runs/lowdisp-wp095-reruns"
+commit = "29b99bcde343044c6fd1ec9630c37664b03551e4"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/Fields0-f32.h5"
+bytes = 2027872
+sha256 = "bc9a9008b24c8ef3b46320678be14f7653dbb0f8c576356cc9fbf61815487d9b"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/Probes0-f32.h5"
+bytes = 2535310
+sha256 = "46972488e18abe034f815a4041aae5b0a92c674faed37098888f05085bb6e095"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/container.txt"
+bytes = 20
+sha256 = "0ebeb10894ba3c05a3ea198f93da4f2efc867b927d39bb69e85b0a5b354d0218"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/manifest.toml"
+bytes = 1040
+sha256 = "7cdd1dbea862cfbce2a479dd24a06037ea84015e4245196135eb93706e8dc5fd"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/meta.json"
+bytes = 591
+sha256 = "893e76f8f30260551a6bbac5b70f89a88786e4ebf612bff5331263219855b162"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/namelist.py"
+bytes = 1413
+sha256 = "f94e6272423475200f12ac26c29aec1899ba867c988fd82a290b04c72f1f1c27"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/patch_load.txt"
+bytes = 36
+sha256 = "41389ab1305e17e1e9db4987cf7a99bbf882ce1e5dc666d3611e3ca0bac9def9"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/profil.txt"
+bytes = 3572
+sha256 = "f7a490be535064b3b32a878fcbed99b24dd7b1bd813a9de80b38647d21874cf3"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/run.sh"
+bytes = 305
+sha256 = "cc44f395c727216a0277db8bd2cfeda7f94c0147b957a99b08dfdd2c45c6cb73"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/scalars.txt"
+bytes = 190502
+sha256 = "4f1194fc555a73b013b203dad10a7429590f1be8251873a33d57888c4c57678b"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/smilei.log"
+bytes = 7531
+sha256 = "7847c9f55a2e3b51c844c6c8067522f966f5a4b6a012db712c7ca8ace953d5f2"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r32x4-Yee-0.70-check/smilei.py"
+bytes = 66529
+sha256 = "52eca66a7fdd34355577e8757fc78186fca5a4dc4651fb5ff5aff1a7e04cb093"

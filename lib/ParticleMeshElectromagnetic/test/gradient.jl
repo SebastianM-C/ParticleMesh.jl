@@ -21,7 +21,7 @@ function body_T219(be)
     for k in 1:prob.nsteps
         step!(st, p, k)
         s = st.species[1]
-        old, new = s.extras.old_cell, s.cell[1]
+        old, new = old_cells(s)[1], s.cell[1]
         crossed |= any(old .!= new)
         seam |= any(((old .== n) .& (new .== 1)) .| ((old .== 1) .& (new .== n)))
     end

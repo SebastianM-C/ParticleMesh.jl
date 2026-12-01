@@ -1,0 +1,17 @@
+branch = "runs/deposition-deep-dive-1117"
+commit = "e2641e34032e81350c6445557c7d7dc1b7924f88"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4080super/bench2d.json"
+bytes = 23856
+sha256 = "6b98a56db3bd9b79f98886994b350543b82b62f884a5770d68f16eaa28a4c3af"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4080super/bench3d.json"
+bytes = 3611
+sha256 = "debe475d3835e71c40f07b54738fba0b004a7e7286604bcab24644cc8b5187aa"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4080super/tables.md"
+bytes = 5867
+sha256 = "87e3afe8c605f636cf7b20d0ade1495bc281ce18ac708a8b5743b46422d596b4"

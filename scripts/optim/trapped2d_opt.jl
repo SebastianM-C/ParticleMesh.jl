@@ -131,7 +131,7 @@ fmt_hi(x) = isinteger(x) ? string(Int(x)) : string(x)
 duration_max(c::Coords) = c.cap === nothing ? TRAPPED_BOX.hi[1] : c.duration_hi
 
 "The gradient in the solver's coordinates at `z` from `g`, the gradient in the free parameters (the chain rule through [`free_of`](@ref))."
-grad_z(c::Coords, z, g) = ForwardDiff.jacobian(u -> free_of(c, u), collect(Float64, z))' * collect(Float64, g)
+grad_z(c, z, g) = ForwardDiff.jacobian(u -> free_of(c, u), collect(Float64, z))' * collect(Float64, g)
 
 "The coordinates of a run's options (or manifest parameters): `cap = none`, `cetal25` or `cetal35` (CETAL's 25 fs limit or its measured 35 fs), with `duration_hi`."
 function coords_of(o)
@@ -190,16 +190,18 @@ One run of the case at the four free parameters `free` (the delay at the base po
 parameters (physical units) when `grad` (duals in the four free directions; J is the plain run's
 bit for bit, T-912), a₀, the run's seconds and [`trapped_summary`](@ref), with its dark current.
 `read` holds `fade` and `rise` for J and the summary; `objective` and `kappa` choose what J is
-([`objective_value`](@ref)); the other keywords go to the case's problem.
+([`objective_value`](@ref)); `law` is the dopant's rate law (the case's by default, Tong and
+Lin's since WP-101; the runs of WP-068 had `"adk"`); the other keywords go to the case's problem.
 """
-function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
-                   grad::Bool = true, energy = budget(), read = (;), objective::AbstractString = "any", kappa::Real = 0.05, kw...)
+function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = case_gather(TRAPPED_CASE),
+                   grad::Bool = true, energy = budget(), read = (;), objective::AbstractString = "any", kappa::Real = 0.05,
+                   law::AbstractString = TRAPPED_CASE.dopant.law, kw...)
     F = float
     x = trapped_point(collect(Float64, free))
     n = length(TCASE.free)
     arg(i) = (k = findfirst(==(i), TCASE.free); grad && k !== nothing ? ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(j == k), n)) : F(x[i]))
     args = ntuple(arg, length(x))
-    t = @elapsed st = trapped_state(args...; energy = F(energy), ppl, ny, float = F, backend, gather, kw...)
+    t = @elapsed st = trapped_state(args...; energy = F(energy), ppl, ny, float = F, backend, gather, law, kw...)
     J = objective_value(trapped_parts(st; read...), objective, kappa)
     out = Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st; read...)))
     out["objective"] = objective
@@ -213,6 +215,7 @@ function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat}
     out["eltype"] = string(F)
     out["ppl"], out["ny"] = ppl, ny
     out["gather"] = gather === nothing ? "plain" : "compensated"
+    out["law"] = law
     out["cells"] = collect(ncells(st.grid))
     return out
 end
@@ -292,7 +295,7 @@ L-BFGS-B over the bounds of `coords` (`TRAPPED_BOX` without a cap) in its coordi
 `dir/result.json` (the solution, the record of every point the solver reported, the calls) and
 returns it.
 """
-function optimize_start(store::PointStore, start, dir; maxiters::Integer, pgtol::Real, coords::Coords = Coords())
+function optimize_start(store::PointStore, start, dir; maxiters::Integer, pgtol::Real, coords = Coords())
     mkpath(dir)
     calls = Dict{String,Any}[]
     J = stored_objective(store, calls)
@@ -348,15 +351,16 @@ function parse_options(args, defaults)
 end
 
 const OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6, a0E = 1.9, starts = join(keys(STARTS), ","),
-                      cap = "none", duration_hi = 12.0, objective = "any", kappa = 0.05, from = "")
+                      cap = "none", duration_hi = 12.0, objective = "any", kappa = 0.05, from = "",
+                      law = TRAPPED_CASE.dopant.law)
 
 element_type(bits) = bits == 32 ? Float32 : bits == 64 ? Float64 : error("float is 32 or 64, got $bits")
 
 "The window's extension and the read-out keywords of a run from its options (or manifest parameters): [`window_extend`](@ref), [`run_read`](@ref)."
 run_geometry(o) = (k = window_extend(coords_of(o)); (; extend = k, read = run_read(k)))
 
-"What every run of a run directory is run with besides its numerics: [`run_geometry`](@ref) and the objective (`any` where the options predate the choice)."
-run_setup(o) = (; run_geometry(o)..., objective = string(get(o, "objective", "any")), kappa = Float64(get(o, "kappa", 0.05)))
+"What every run of a run directory is run with besides its numerics: [`run_geometry`](@ref), the objective (`any` where the options predate the choice) and the rate law (`adk` where they predate WP-101)."
+run_setup(o) = (; run_geometry(o)..., objective = string(get(o, "objective", "any")), kappa = Float64(get(o, "kappa", 0.05)), law = string(get(o, "law", "adk")))
 
 """
     start_points(o) -> NamedTuple of starts (free parameters)
@@ -388,7 +392,8 @@ function run_manifest(name, dir, o; extra_params = Dict{String,Any}())
                    backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
                    extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
                    extra_inputs = [joinpath(@__DIR__, "problem.jl"), joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
-                                   joinpath(@__DIR__, "..", "ionization", "atomic.jl")])
+                                   joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
+                                  joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")])
 end
 
 """
@@ -593,7 +598,8 @@ end
 
 const SCAN_DEFAULTS = (n = 11, shard = "1/1")
 
-if length(ARGS) >= 1 && ARGS[1] in ("opt", "check", "scan")
+# the driver's commands run only when this file is the script, not when another driver includes it (pulse2d_opt.jl)
+if abspath(PROGRAM_FILE) == (@__FILE__) && length(ARGS) >= 1 && ARGS[1] in ("opt", "check", "scan")
     # the backend loads at top level, so that the runs that follow see its methods (world age)
     ARGS[1] == "opt" && parse_options(ARGS[2:end], OPT_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
     if ARGS[1] in ("check", "scan")
@@ -602,7 +608,8 @@ if length(ARGS) >= 1 && ARGS[1] in ("opt", "check", "scan")
     end
 end
 
-if length(ARGS) >= 1 && ARGS[1] == "opt"
+if abspath(PROGRAM_FILE) != (@__FILE__)
+elseif length(ARGS) >= 1 && ARGS[1] == "opt"
     o, rest = parse_options(ARGS[2:end], OPT_DEFAULTS)
     main_opt(isempty(rest) ? nothing : rest[1], o)
 elseif length(ARGS) >= 2 && ARGS[1] == "check"

@@ -243,8 +243,66 @@ end
     end
 end
 
+# One work item per slot: whether the resort's permutation entry is the full sort's, decoded from
+# its sorted keys as `perm_from_keys_kernel!` does; counts the slots where it is not.
+@kernel function resort_perm_check_kernel!(bad, @Const(perm), @Const(key), cap::Int64)
+    j = @index(Global, Linear)
+    @inbounds if perm[j] != Int32(key[j] % cap) + Int32(1)
+        Atomix.@atomic bad[1] += Int32(1)
+    end
+end
+
+# One work item per linear bin: whether the resort's new segment bounds are the full sort's.
+@kernel function resort_segments_check_kernel!(bad, @Const(start), @Const(stop), @Const(start_full), @Const(stop_full))
+    L = @index(Global, Linear)
+    @inbounds if start[L] != start_full[L] || stop[L] != stop_full[L]
+        Atomix.@atomic bad[2] += Int32(1)
+    end
+end
+
+@kernel function resort_count_check_kernel!(bad, @Const(count), @Const(count_full))
+    @inbounds count[1] != count_full[1] && (bad[3] = Int32(1))
+end
+
+# The `check` of `resort_by_cell!`: the full sort's keys of the arrays as they stand (before the
+# gather), sorted into `ws.key` as `sort_by_cell!` sorts them, and its segments and count into new
+# arrays; then the resort's permutation (`ws.perm`), its new segments (`r.new_start`, `r.new_stop`)
+# and its count (`species.count`) against them; on a mismatch the count is put back (`count0`) and
+# the order forgotten before the throw. A debug check: it allocates and reads device data
+# on the host, so it is not for a step that has to stay within §0.4.
+function check_resort(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace, r::ResortScratch, count0, workgroupsize) where {N}
+    backend = get_backend(s)
+    cap = capacity(s)
+    nb = nbins(ws.bins, grid.n)
+    ncell = prod(nb)
+    launch(k) = launcher(k, backend, workgroupsize)
+    if N == 1
+        launch(sort_key_kernel!)(ws.key, s, ws.bins, Int64(ncell), Int64(cap); ndrange = cap)
+    else
+        launch(sort_key_nd_kernel!)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap); ndrange = cap)
+    end
+    AK.sort!(ws.key; alg = ws.ak.plan.alg, workspace = ws.ak)
+    start_full = KernelAbstractions.ones(backend, Int32, ncell)
+    stop_full = KernelAbstractions.zeros(backend, Int32, ncell)
+    count_full = KernelAbstractions.zeros(backend, Int32, 1)
+    launch(segments_from_keys_kernel!)(start_full, stop_full, count_full, ws.key, Int64(ncell), Int64(cap); ndrange = cap)
+    bad = KernelAbstractions.zeros(backend, Int32, 3)
+    launch(resort_perm_check_kernel!)(bad, ws.perm, ws.key, Int64(cap); ndrange = cap)
+    launch(resort_segments_check_kernel!)(bad, r.new_start, r.new_stop, start_full, stop_full; ndrange = ncell)
+    launch(resort_count_check_kernel!)(bad, s.count, count_full; ndrange = 1)
+    nperm, nseg, ncount = Array(bad)
+    nperm == nseg == ncount == 0 && return nothing
+    copyto!(s.count, count0)             # the species as it came: the resort has moved nothing yet
+    forget_order!(r)                     # the next sort with `ws` is the full one, which sorts these arrays
+    throw(ArgumentError("resort_by_cell!(...; check = true): the sort from the last order differs from the full sort in " *
+                        "$nperm of $cap permutation entries, $nseg of $ncell segment bounds" * (ncount == 0 ? "" : " and the count") *
+                        ", so its precondition broke since the last sort: a particle moved by one cell or more on an axis, more " *
+                        "than append = $(r.append) particles were added behind its count, or the arrays were written otherwise " *
+                        "without forget_order!"))
+end
+
 """
-    resort_by_cell!(species, grid, ws; workgroupsize = nothing)
+    resort_by_cell!(species, grid, ws; workgroupsize = nothing, check = false)
 
 What `sort_by_cell!(species, grid, ws)` does, the same bits in every array, the permutation
 `ws.perm`, the segment bounds and the count, from the order of the last sort of `species` with
@@ -254,7 +312,9 @@ and placed after each cell's others; the arrays then move by `sort_by_cell!`'s g
 is per cell and per tail slot, where `sort_by_cell!` sorts a key per slot.
 
 With `NodeBins` (`Workspace(species, grid; bins)`) the bins take the cells' part throughout: a
-particle that moves by less than one cell moves by at most one bin per axis.
+particle that moves by less than one cell moves by at most one bin per axis. On an open axis
+(`NodeBins(...; open)`) a particle that crosses the seam moves by `n` bins or more, outside the
+precondition: its caller retires it first, as the moving window does.
 
 It is `sort_by_cell!` itself for a workspace built without `append` (`Workspace(species, grid;
 append)`), without a sort of `species` with `ws` as the last sort of `ws` (`sort_by_cell!` or
@@ -263,23 +323,35 @@ different arrays that step in turn sorts each in full), after [`forget_order!`](
 fewer than 3 cells on an axis; that choice is made on the host from host values and
 reads no device data (§0.4).
 
-Preconditions, not detected: since the last sort, every particle alive then has moved by less
+Preconditions, not detected unless `check`: since the last sort, every particle alive then has moved by less
 than one cell per axis (periodically, the seams and the corners included) or been freed, and
 every particle made alive since then sits in the `append` slots behind that sort's alive count
 (as `load_window_columns!`-style loads and births behind `species.count` place them), in any
 order and at any place. Nothing else may write the arrays in between: whoever does (a restart,
 arrays copied in from elsewhere) calls [`forget_order!`](@ref) on the workspace, and the next
 sort is the full one.
+
+`check = true` detects a broken precondition that changes the result: before the gather it also
+runs the full sort's key sort on the arrays as they stand and throws an `ArgumentError` unless
+the permutation, the segment bounds and the count are the full sort's (#475); a break that still
+gives the full sort's result (any move on an axis of 3 cells, say) passes. The species is then as it came (its
+arrays not moved, its count put back), the workspace has forgotten its order ([`forget_order!`](@ref)), and the next sort of the species
+with it is the full one; the workspace's scratch (`ws.perm`, `ws.key`) holds the rejected sort
+until then. A debug
+mode for a new caller: it costs the full sort it saves and more, allocates, and reads the
+comparison on the host, so a step that has to stay within §0.4 leaves it off. Where `resort_by_cell!`
+is the full sort (above), `check` does nothing.
 """
-function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing) where {N}
+function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing, check::Bool = false) where {N}
     r = ws.resort
     (r !== nothing && knows_order(r, s) && all(>=(3), grid.n)) || return sort_by_cell!(s, grid, ws; workgroupsize)
     check_workspace(ws, s, grid)
     backend = get_backend(s)
     cap = capacity(s)
-    n = Int32.(grid.n)
-    ncell = prod(grid.n)
+    n = Int32.(nbins(ws.bins, grid.n))    # the bins per axis; an open axis of `NodeBins` is taken as periodic on them, a superset of its moves
+    ncell = prod(n)
     launch(k) = launcher(k, backend, workgroupsize)
+    count0 = check ? copy(s.count) : nothing
     launch(resort_count_kernel!)(r.hist, s, ws.bins, ws.seg_start, ws.seg_stop, n; ndrange = ncell)
     if r.append > 0
         launch(tail_key_kernel!)(r.tail_key, s, ws.bins, r.sorted_count, n, Int64(ncell), Int64(r.append), Int32(cap);
@@ -298,10 +370,103 @@ function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; wo
         launch(tail_perm_kernel!)(ws.perm, r.tail_key, r.tail_perm, r.tail_start, r.tail_stop, r.new_start, r.cnt, r.sorted_count,
                                   Int64(ncell), Int64(r.append); ndrange = r.append)
     launch(free_perm_kernel!)(ws.perm, s.status, r.free_cum, s.count; ndrange = cap)
+    check && check_resort(s, grid, ws, r, count0, workgroupsize)
     copyto!(ws.seg_start, r.new_start)
     copyto!(ws.seg_stop, r.new_stop)
     permute_species!(s, ws, workgroupsize)
     note_sorted!(r, s)                     # the arrays the species now holds (swapped, with `ws.spare`)
     r.resorts[] += 1
     return s
+end
+
+# --- a sort that is taken back (#534) ------------------------------------------------------------
+
+# One work item per slot: slot `perm[i]` of every array of `dst` takes slot `i` of `src`, the
+# inverse of `gather_all_kernel!`'s gather by `perm`.
+@kernel function scatter_all_kernel!(dst, @Const(src), @Const(perm))
+    i = @index(Global, Linear)
+    @inbounds copy_each!(dst, src, perm[i], i)
+end
+
+# Every array of the species put back where it was before the gather by `ws.perm`
+# (`permute_species!`), by the same path: with the spare set the species takes back its arrays of
+# before the sort, which the gather left as the spare set, scattered into from the sorted ones;
+# otherwise array by array through the shared buffers.
+unpermute_species!(s::Species, ws::Workspace, workgroupsize) = unpermute_species!(s, ws, ws.spare, workgroupsize)
+function unpermute_species!(s::Species, ws::Workspace, spare::Base.RefValue{A}, workgroupsize) where {A<:SpeciesArrays}
+    a = species_data(s)
+    backend = get_backend(s)
+    (a isa A && (owns_arrays(s) || backend isa KernelAbstractions.CPU)) || return unpermute_species!(s, ws, nothing, workgroupsize)
+    b = spare[]
+    shares_array(flat_arrays(a), flat_arrays(b)) && return unpermute_species!(s, ws, nothing, workgroupsize)
+    launcher(scatter_all_kernel!, backend, workgroupsize)(flat_arrays(b), flat_arrays(a), ws.perm; ndrange = capacity(s))
+    if owns_arrays(s)
+        getfield(s, :data)[] = b
+        spare[] = a
+    else
+        launcher(copy_all_kernel!, backend, workgroupsize)(flat_arrays(a), flat_arrays(b); ndrange = capacity(s))
+    end
+    return s
+end
+function unpermute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize) where {N}
+    for d in 1:N
+        unpermute!(s.cell[d], ws.tmp_i32, ws.perm, workgroupsize)
+        unpermute!(s.offset[d], ws.tmp_T, ws.perm, workgroupsize)
+    end
+    for d in 1:3
+        unpermute!(s.u[d], ws.tmp_T, ws.perm, workgroupsize)
+    end
+    unpermute!(s.w, ws.tmp_T, ws.perm, workgroupsize)
+    unpermute!(s.status, ws.tmp_u8, ws.perm, workgroupsize)
+    unpermute_all!(Tuple(values(s.extras)), ws.tmp_extras, ws.perm, workgroupsize)
+    return s
+end
+
+# `permute!` taken back: slot `perm[i]` of `a` takes what slot `i` holds (`sort_pullback!`'s scatter).
+function unpermute!(a::AbstractVector, tmp::AbstractVector, perm, workgroupsize)
+    launcher(scatter_perm_kernel!, get_backend(a), workgroupsize)(tmp, a, perm; ndrange = length(a))
+    copyto!(a, tmp)
+    return a
+end
+
+unpermute_all!(::Tuple{}, ::Tuple{}, perm, workgroupsize) = nothing
+function unpermute_all!(as::Tuple, tmps::Tuple, perm, workgroupsize)
+    unpermute!(first(as), first(tmps), perm, workgroupsize)
+    return unpermute_all!(Base.tail(as), Base.tail(tmps), perm, workgroupsize)
+end
+
+"""
+    with_sorted_by_cell(f, species, grid, ws; workgroupsize = nothing) -> f's result
+
+`f(species)` with `species` sorted by bin as [`sort_by_cell!`](@ref) sorts it, and afterwards
+the species and the workspace as they were before: every array of the species (the extras
+included) back in its slot, its count, the workspace's segment bounds and the order of its last
+sort that [`resort_by_cell!`](@ref) starts from. For a diagnostic that needs the sorted order (a
+`Reference()` deposition) between two steps of a run whose sorts belong to the step: a sort
+outside the step compacts the slots that were freed since the step's sort and lowers the count,
+so the particles that the next step adds behind the count land in other slots, and a buffer that
+is full takes fewer of them (#534). With it the run's bits do not depend on whether, or how often,
+the diagnostic ran (A4).
+
+`f` may read the species and the workspace's segments and write the species' arrays (the writes
+come back with the particles to their slots); it must not sort the species with `ws` itself, nor
+write `ws.perm`. The workspace's other scratch (`ws.perm`, `ws.key`, the spare set's contents)
+is left as the sort left it. Allocates the saved count and segment bounds: outside a step.
+"""
+function with_sorted_by_cell(f, s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing) where {N}
+    count0, start0, stop0 = copy(s.count), copy(ws.seg_start), copy(ws.seg_stop)
+    r = ws.resort
+    order0 = r === nothing ? nothing : (copy(r.sorted_count), r.ordered[], r.sorted_on[])
+    sort_by_cell!(s, grid, ws; workgroupsize)
+    out = f(s)
+    unpermute_species!(s, ws, workgroupsize)
+    copyto!(s.count, count0)
+    copyto!(ws.seg_start, start0)
+    copyto!(ws.seg_stop, stop0)
+    if r !== nothing
+        copyto!(r.sorted_count, order0[1])
+        r.ordered[] = order0[2]
+        r.sorted_on[] = order0[3]
+    end
+    return out
 end

@@ -1,0 +1,42 @@
+branch = "runs/gridppc-gpu"
+commit = "e387d118920ce4c401e8703e8d093b300020936c"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/README.txt"
+bytes = 1016
+sha256 = "214914c93bc134cf873f63dfb35fe32c67251ca8a7035a31746aab038c0471cb"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/gpu-samples-cg.csv"
+bytes = 113515
+sha256 = "ea5c24477af297d7e31560899a493a01320f1941747b5f6c75d641bb9c6177a7"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/gpu-samples-f32.csv"
+bytes = 15264
+sha256 = "2707886be2ac29a03637cd62bdd8886b87d232eaf2add4ca01c9b8537ad9502a"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/gpu-samples-timing.csv"
+bytes = 59113
+sha256 = "1d3b34f5d5c66fa3a0a77a613d07d48f47e89249c0a6e44f51093e7b642a6be2"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/results-cg.tar.gz"
+bytes = 2060602
+sha256 = "af0dc7ef82b589d72eb43304fdc6c9a8b7af1bd30e94e16927e72a040a49bf9f"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/results-f32.tar.gz"
+bytes = 4536417
+sha256 = "0c988f518fbb1287cb1b5f3a8a5aba12958a92274f2653c1fda1f1e5a919bf50"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/results-timing.tar.gz"
+bytes = 63407
+sha256 = "9c42e9efc75a88b68ad84d023ec03632fa52fa4a326ec153a2608b6c6ca4f798"
+
+[[files]]
+path = "scripts/runs/gridppc-gpu/results.tar.gz"
+bytes = 8338943
+sha256 = "2cda310149bc557d5adbff6f3e6b297aec59c045861727dbefe208be9739b07d"

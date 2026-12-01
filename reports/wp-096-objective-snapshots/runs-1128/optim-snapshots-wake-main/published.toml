@@ -1,0 +1,17 @@
+branch = "runs/wp096-snapshots-main"
+commit = "33684b32441b5d2c3d0ef9afb6e1aade6af7bfbd"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-wake-main/README.txt"
+bytes = 72
+sha256 = "24ea90731196db0aae792e51c7e3373a1fa7dd807d65bac7b73640612e51b578"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-wake-main/manifest.toml"
+bytes = 1134
+sha256 = "4408cfc8eed5f491b62e12f2e766d09fdb87a517c13cd398b190063c63d6f783"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-wake-main/wake.json"
+bytes = 349312
+sha256 = "46dea78ade3370b2484bb581ebb2805ce5963c55db68bedb1e280ef3b32d8583"

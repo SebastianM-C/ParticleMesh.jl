@@ -1,0 +1,152 @@
+branch = "runs/deposition-deep-dive-1117"
+commit = "e2641e34032e81350c6445557c7d7dc1b7924f88"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T013050/bench2d.json"
+bytes = 8877
+sha256 = "dcebb9e9d47da2df933d412062b4f90610b7cb998d4996cfb4c52aabc33462ed"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T013050/manifest.toml"
+bytes = 5415
+sha256 = "ff180755e5070205a3b76fca22314cbe3b9f4e97428b545f022446aa646fcf01"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T013050/tables.md"
+bytes = 1535
+sha256 = "89e7c46afdbb48c30ca3165d39f0075c2a5fe7d7122af5ca06e0fde836299856"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015238/bench2d.json"
+bytes = 10850
+sha256 = "7b0043385d6f3e1e56414a51b7acc38c6de716057a6850e79de21ffc7980956c"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015238/manifest.toml"
+bytes = 5425
+sha256 = "33ad5f24a08b4f7ab8583df5ddabdb6ad2fdab5dc41d304e78c557d92f2d9ddc"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015238/tables.md"
+bytes = 1853
+sha256 = "7c3755300734c934d46c372889534c67ff1dc702e4c6840daec1ae93e477ae71"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015739/bench2d.json"
+bytes = 2781
+sha256 = "2a5f6e0b966bb61287b6f00c2f431e9e2ae240add6249013f7e6688f9402c5d5"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015739/manifest.toml"
+bytes = 5453
+sha256 = "30cf0dea98cfc706dbe8e1e15188d355b38274c12d9f2fb875034fad5d8f1b23"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench2d-cuda-20261117T015739/tables.md"
+bytes = 549
+sha256 = "059fab601fc6fbc4352d6d32fbeec8871a8b014bd016ca56800f65db575294ef"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012209/bench3d.json"
+bytes = 3944
+sha256 = "7df0ac0834312cf8ccf31bd7d41cc7029934c39212e93257bfa1557bbb532883"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012209/manifest.toml"
+bytes = 5320
+sha256 = "36b3efeab6cb2083fe1a3bcfbb521a4e2443ce129a01e806e4fa50c26ee5fe72"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012209/tables.md"
+bytes = 1047
+sha256 = "72825adac7ed0c3f802ee133ac08b12157971eec05bed30fecfdab7b37d70e4e"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012550/bench3d.json"
+bytes = 2273
+sha256 = "bdd5606555f32734cfe29a56eea7886d36a21c7cce84849e69d39629d28206a8"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012550/manifest.toml"
+bytes = 5313
+sha256 = "9ad156303ff715899594ffff19d1e759fc29e53e48cb386c7484537badb1738e"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T012550/tables.md"
+bytes = 690
+sha256 = "25757bfc1a934d23477bec9aeb3901fb707014b98f66cf1326968bb1b0c84720"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014027/bench3d.json"
+bytes = 4021
+sha256 = "cb3f772107573625c96e014249eb3b71ef2c39649e664ef7dfb93289ad1eca8d"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014027/manifest.toml"
+bytes = 5408
+sha256 = "20d3074f2ae1cf842b1758983721c9026d016e65cce5b0db5f7e9b59baa72d12"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014027/tables.md"
+bytes = 1040
+sha256 = "20c73f63e83e5b9a93a3a48f786cedb55378071d64ee446a47791c4c3d2f3acf"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014326/bench3d.json"
+bytes = 2315
+sha256 = "99232be30a76651407782035fcf7f58089d7bc4f308b29b0672709203ab4522a"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014326/manifest.toml"
+bytes = 5401
+sha256 = "f07896e5447955581e56517fa0d73faceb77f302f0d6e9c182f99a963fa8c1a4"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T014326/tables.md"
+bytes = 737
+sha256 = "3cfd24d2fac4d3abbabf96f2c0cb517acc8d2018513270a62d41ef89f1db434f"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020012/bench3d.json"
+bytes = 1937
+sha256 = "9b61ad39372df31f361874f1da76aeebed515d217d53cf986108f9e90d3a4666"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020012/manifest.toml"
+bytes = 5357
+sha256 = "919419f44de4c20a0c2b2e0c5f3dcfb8d99fb6adb6084602ad1ac642716481a3"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020012/tables.md"
+bytes = 627
+sha256 = "38d1aa625202dee15a1a011c114fcebbcb93b556a31d06b1e3740cddd4ebc473"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020126/bench3d.json"
+bytes = 732
+sha256 = "2c9dfa6fa5bbd19b2f0f1549ea99f868f6f9600919fffe19200a181500118359"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020126/manifest.toml"
+bytes = 5343
+sha256 = "89eb48ef1a164dae55ca35c7028375a6a537d716b74a9836e8715c76b0ac837e"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-bench3d-cuda-20261117T020126/tables.md"
+bytes = 448
+sha256 = "c61f742694fa56ed706569a5c66959b058d048351bcbd29e1e2a7e7d3b2db240"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-phases2d-cuda-20261117T013532/manifest.toml"
+bytes = 5216
+sha256 = "ee4862310b75764172b3ce25de478d0bd18002b2d5b215a7cb952eec393045c5"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-phases2d-cuda-20261117T013532/phases2d.json"
+bytes = 3232
+sha256 = "fb5f8184b9737bfe75e618ee6acda9221167334b68f14cb2fe83bd699890814a"
+
+[[files]]
+path = "scripts/runs/deposition-h100nvl/deposition-phases2d-cuda-20261117T013532/tables.md"
+bytes = 850
+sha256 = "123ef949e52b28940e4258db60a82ddda41416a62f1f83e0efa4e039686b7e82"

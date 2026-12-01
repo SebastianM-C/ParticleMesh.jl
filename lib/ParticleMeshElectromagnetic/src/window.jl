@@ -63,6 +63,9 @@
 The moving window of an [`EMProblem`](@ref) at N = 2 (WP-028) and N = 3 (WP-074): the box moves at c along axis 1
 (the laser's propagation axis) from the time `start` (1/ω₀, A1), by whole cells: after step k it
 has moved `max(0, floor((k·Δt − start)/Δx₁))` cells. The problem's axis 1 boundary is `:window`.
+With `start = Inf` the box never moves: a static box whose x edges are not periodic and whose
+outside is field-free, which is how a [`DensityRamp`](@ref) runs without a moving window (a ramp
+does not close across a periodic seam; cold species at rest, as for any `start > 0`).
 """
 struct MovingWindow{T}
     start::T
@@ -89,10 +92,14 @@ function DensityRamp(; vacuum, ramp)
     return DensityRamp{T}(T(vacuum), T(ramp))
 end
 
-"The profile factor of `r` at the global coordinate `x` (a device function, C¹)."
+"""
+The profile factor of `r` at the global coordinate `x`, sin²(πt/2) with t = (x − vacuum)/ramp
+clamped to [0, 1] (a device function, C¹). Through `sin`, not `sinpi`: Enzyme has no reverse pass
+of the device's `sinpi` (#545; WP-086), and the two differ by a few ulps.
+"""
 @inline function ramp_factor(x, vacuum, ramp)
     t = clamp((x - vacuum) / ramp, zero(x), one(x))
-    s = sinpi(t / 2)
+    s = sin(t * π / 2)
     return s * s
 end
 
@@ -317,7 +324,7 @@ end
 # before the current of that move is deposited (the header says why).
 @kernel function retire_x_kernel!(s)
     i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - s.extras.old_cell_1[i]) > Int32(1)
+    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - old_cells(s)[1][i]) > Int32(1)
         s.status[i] = ParticleMeshCore.FREE
     end
 end
@@ -473,7 +480,7 @@ function load_window_columns!(s, grid, load, lost, col0, ncol, origin; fast = no
                                                 nt, Int32(origin), load.vdrift, load.vth, load.key,
                                                 Int32(capacity(s)); ndrange = nnew)
     launcher(refill_count_kernel!, be, workgroupsize)(s.count, lost, Int32(nnew), Int32(capacity(s)); ndrange = 1)
-    fast === nothing || sum!(fast, view(flags, 1:nnew); init = false)
+    fast === nothing || add_count!(fast, view(flags, 1:nnew))
     return s
 end
 
@@ -560,13 +567,17 @@ The charge density of the state's particles (the species' and a dopant's electro
 ions are [`ionization_charge!`](@ref)) on the primal nodes, deposited in the state's mode
 (the species sorted first where the mode needs it), with the window's convention: the x-guards
 dropped (zero outside), the transverse guards folded; at N = 2 and 3. A diagnostic, outside `step!`.
+Where the mode sorts, the species are sorted for the deposit and put back
+(`with_sorted_by_cell`): every slot, the count and the sort's order as they were, so the run's
+bits do not depend on whether it ran (#534; a sort here compacted the slots that the open faces
+freed after the step's sort, and a full electron buffer then took other births).
 """
 function window_charge!(ρ, st::EMState{N}) where {N}
     (; numerics, grid) = st
     fill!(ρ, zero(eltype(ρ)))
     for (s, ws) in zip(deposited_species(st), deposited_workspaces(st))
-        sorts(st, s) && sort_by_cell!(s, grid, ws)
-        deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
+        dep(s) = deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
+        sorts(st, s) ? with_sorted_by_cell(dep, s, grid, ws) : dep(s)
     end
     zero_x_edges!(window_frame(st), ρ)
     fold_guards!(ρ, grid)

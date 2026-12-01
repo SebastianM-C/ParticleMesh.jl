@@ -1,0 +1,42 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-ex.bin"
+bytes = 709632
+sha256 = "7d4f989f9088adabf4e87725bee226960248e0861199def2f1adef985be13992"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-ey.bin"
+bytes = 709632
+sha256 = "ef936a17fe6e088263b8b542347fc2f2fa14b14cacd6c7ace8f6ccbee4283f34"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-la.bin"
+bytes = 14784
+sha256 = "5761bda07e9547a6c54d38f67c715f7ecaf5aa4c29091b95d7a9b4fef41e96d4"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-lex.bin"
+bytes = 29568
+sha256 = "f5c4060353b3789a708aa241f729a157cf6fb7bd1cc2c08085efe0f74cb32d7e"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-lne.bin"
+bytes = 14784
+sha256 = "c5d98d0297c149e27c55dd85c028b51612ac3c248c2863a00d6b3a3f9738e616"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames-ne.bin"
+bytes = 709632
+sha256 = "9f91481affcb053b87f5d39c1f291d97d0c6c62f51b82cb4dc0b1d81ad634086"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/frames.json"
+bytes = 2024
+sha256 = "df2c466589ff8e1a26a61b1e2b5061db1525fdea5773c2505d037bcd32805cf8"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-frames-wake/manifest.toml"
+bytes = 994
+sha256 = "e9f2492f1ac23680263e0c3138119871cb723bdadb6b87664573e746a3012de9"

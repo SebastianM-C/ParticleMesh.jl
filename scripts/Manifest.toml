@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "7af01edfd544ea726bd8ad79faeaf1b627c18429"
+project_hash = "0e50f8cacd592f3f55a1f82024599a9b48d3f202"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -552,6 +552,13 @@ registries = "General"
 uuid = "927a84f5-c5f4-47a5-9785-b46e178433df"
 version = "1.7.0"
 
+[[deps.DelimitedFiles]]
+deps = ["Mmap"]
+git-tree-sha1 = "9e2f36d3c96a820c678f2f1f1782582fcf685bae"
+registries = "General"
+uuid = "8bb1440f-4735-579b-a4ab-409b98df4dab"
+version = "1.9.1"
+
 [[deps.DiffResults]]
 deps = ["StaticArraysCore"]
 git-tree-sha1 = "782dd5f4561f5d267313f23853baaaa4c52ea621"
@@ -928,6 +935,24 @@ version = "2.23.4"
     NVPTX_LLVM_Backend_jll = "ef6e0fe3-e6ef-59c0-bde6-4989574699e0"
     SPIRV_LLVM_Backend_jll = "4376b9bf-cff8-51b6-bb48-39421dff0d0c"
     SPIRV_LLVM_Translator_jll = "4a5d46fc-d8cf-5151-a261-86b458210efb"
+
+[[deps.GPUDiagnostics]]
+deps = ["Adapt", "KernelAbstractions", "LinearAlgebra", "Statistics", "TOML", "Tables"]
+git-tree-sha1 = "0f6e3859f22d3520fbac64c5036d26d40777c39d"
+repo-rev = "681f6691cbf4bc59c6a4ff179c60a57cc0aa5df9"
+repo-url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"
+uuid = "5ccc9b3c-1187-41e2-9266-b19f02873332"
+version = "0.6.0"
+
+    [deps.GPUDiagnostics.extensions]
+    GPUDiagnosticsAMDGPUExt = ["AMDGPU", "GPUCompiler", "LLVM"]
+    GPUDiagnosticsCUDAExt = ["CUDA", "GPUCompiler", "LLVM"]
+
+    [deps.GPUDiagnostics.weakdeps]
+    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
+    CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+    GPUCompiler = "61eb1bfa-7361-4325-ad38-22787b887f55"
+    LLVM = "929cbde3-209d-540e-8aea-75f648917ca0"
 
 [[deps.GPUToolbox]]
 git-tree-sha1 = "5d825bab8a72d96e350e47e30616cf6a4b02fb49"
@@ -2295,6 +2320,12 @@ registries = "General"
 uuid = "5eaf0fd0-dfba-4ccb-bf02-d820a40db705"
 version = "0.2.1"
 
+[[deps.RunManifests]]
+deps = ["Dates", "SHA", "TOML"]
+path = "../lib/RunManifests"
+uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
+version = "0.1.0-DEV"
+
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]
 git-tree-sha1 = "9bb075002b40849582905394bb3031fb77aa102d"
@@ -2492,6 +2523,13 @@ git-tree-sha1 = "2c79185e5261b159474903598c571ddd9f12ff7b"
 registries = "General"
 uuid = "45858cf5-a6b0-47a3-bbea-62219f50df47"
 version = "0.1.6"
+
+[[deps.Sobol]]
+deps = ["DelimitedFiles", "Random"]
+git-tree-sha1 = "5a74ac22a9daef23705f010f72c81d6925b19df8"
+registries = "General"
+uuid = "ed01d8cd-4d21-5b2a-85b4-cc3bdc58bad4"
+version = "1.5.0"
 
 [[deps.Sockets]]
 uuid = "6462fe0b-24de-5631-8697-dd941f90decc"
@@ -2867,6 +2905,12 @@ weakdeps = ["GPUCompiler"]
 
     [deps.UnsafeAtomics.extensions]
     UnsafeAtomicsGPUCompilerExt = "GPUCompiler"
+
+[[deps.Wakefields]]
+deps = ["ForwardDiff", "KernelAbstractions", "Mendeleev", "ParticleMeshCore", "ParticleMeshElectromagnetic", "SpecialFunctions", "TOML", "Unitful"]
+path = "../lib/Wakefields"
+uuid = "5bac17cb-53d0-4222-aee2-a23d4db0f8e8"
+version = "0.1.0-DEV"
 
 [[deps.WebP]]
 deps = ["CEnum", "ColorTypes", "FileIO", "FixedPointNumbers", "ImageCore", "libwebp_jll"]

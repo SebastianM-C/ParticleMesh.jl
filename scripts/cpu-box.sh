@@ -14,7 +14,7 @@
 # Run from the root of your worktree, with HEAD pushed. The worktree is not touched by submit (a
 # temporary index builds the commit). The request's directories must exist, be named exactly
 # (scripts/runs/<name>, no wildcards), and hold no file over 20 MB and nothing that fails CI's leak
-# scan: the request branch is public and permanent. The request:
+# scan: the request branch is public, and permanent unless the run is a test or smoke run. The request:
 #
 #   timeout = 7200                       # seconds per step, at most 43200
 #   category = "validation"              # for the cost ledger: physics, validation, crosscode,
@@ -39,7 +39,9 @@
 # runs/<tag> about a minute after the end. Files over 20 MB do not come back (box-status.toml
 # lists them under dumps_over_20MB; the owner keeps them 30 days), so analyse large dumps in a
 # julia step. Nothing comes back if a file fails the leak scan of CI. Run branches are never
-# merged and stay, as the record of the run that a report can cite. The box is a spot instance:
+# merged and stay, as the record of the run that a report can cite. A run of category test or smoke
+# is no such record: a weekly workflow deletes its branch two weeks after the result, unless a
+# tracked file names the tag (scripts/rundata/prune-runs.sh). The box is a spot instance:
 # a request lost to an eviction runs again on the next box. A request the box itself lost (status
 # says so) gets no result until the owner, already alerted, restarts the poller or stages it by hand;
 # do not resubmit it unless it is still missing after its timeout plus an hour.

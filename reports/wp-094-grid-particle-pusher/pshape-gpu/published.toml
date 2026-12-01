@@ -1,0 +1,12 @@
+branch = "runs/pshape-gpu"
+commit = "f4288987f8ccefe2cf57ee9aa2694c62b54df1b1"
+
+[[files]]
+path = "scripts/runs/pshape-gpu/README.txt"
+bytes = 267
+sha256 = "d57b2e708d6b857f7be4410c1a9597554116ac765ec9b79497b6560c4f6ba43e"
+
+[[files]]
+path = "scripts/runs/pshape-gpu/results.tar.gz"
+bytes = 669763
+sha256 = "3cff84d5e03a646d264b138790d65d86ee25562441422b8f5f4f05eeb8f85c53"

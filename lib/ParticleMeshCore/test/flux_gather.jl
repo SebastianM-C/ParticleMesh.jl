@@ -39,7 +39,7 @@ function transpose_case(::Type{T}, N, mode, shape, st; bins = CellBins(), be = C
     if N == 1
         grid = PeriodicGrid(10, basetype(T)(1 // 2), g)
         s = moved_species(T, grid, 400; seed, maxstep, dead = (40, 41, 300))
-        ws = Workspace(s, grid; bins)
+        ws = Workspace(s, grid; bins, flux = (shape, dep_st))
         effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws)
         J = fields3(T, grid)
         on(be, deposit_flux!, mode, J..., s, shape, dep_st, grid, ws; dt = T(dt), quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -136,9 +136,8 @@ soff(::Center) = 0.5
 
 "Particle `i`'s old cell, old offset and move in cells along axis `d` (`d = 0` at N = 1), from the extras (the move unwrapped across the seam)."
 function old_and_move_parts(s, i, d, n)
-    c0, δ0 = d == 0 ? (s.extras.old_cell[i], s.extras.old_offset[i]) :
-             (getfield(s.extras, Symbol(:old_cell_, d))[i], getfield(s.extras, Symbol(:old_offset_, d))[i])
     a = max(d, 1)
+    c0, δ0 = old_cells(s)[a][i], old_offsets(s)[a][i]
     e = mod(s.cell[a][i] - c0 + 1, n) - 1
     return (c0, Float64(value_of(δ0)), e + Float64(value_of(s.offset[a][i])) - Float64(value_of(δ0)))
 end
@@ -285,13 +284,27 @@ end
     grid = PeriodicGrid(10, 0.5, 3)
     E = ntuple(_ -> field(backend, Float64, grid), 3)
     @test_throws ArgumentError gather_flux!(o..., E..., test_species(Float64, grid, 50), Quadratic, st, grid; dt = 0.25)   # no extras
-    @test_throws ArgumentError gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st,), grid; dt = 0.25)
+    @test_throws ArgumentError gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st, st), grid; dt = 0.25)
     @test gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, st, grid; dt = 0.25) === o
+    # ρ's stagger as deposit_flux! takes it: at N = 1 the Stagger or a 1-tuple, to the same bits
+    E = ntuple(c -> gather_field(Float64, grid, c), 3)
+    o1 = ntuple(_ -> zeros(53), 3)
+    gather_flux!(o..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, st, grid; dt = 0.25)
+    gather_flux!(o1..., E..., moved_species(Float64, grid, 50; seed = 1), Quadratic, (st,), grid; dt = 0.25)
+    @test all(same_bits.(o, o1)) && any(!iszero, o[1])
     g2 = grid2(Float64, 3)
     s2 = flux_species_2d(Float64, g2, 20)
     E2 = ntuple(_ -> field(backend, Float64, g2), 3)
     @test_throws ArgumentError gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Linear, st, g2; dt = 0.25)
     @test gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Linear, (st, st), g2; dt = 0.25) isa Tuple
+    # the guards: the widest need among the axes (order 2 needs 3 at Node(), 2 at Center())
+    g2 = grid2(Float64, 2)
+    s2 = flux_species_2d(Float64, g2, 20)
+    E2 = ntuple(_ -> field(backend, Float64, g2), 3)
+    for st2 in ((Node(), Center()), (Center(), Node()))
+        @test_throws r"needs 3 guard cells" gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Quadratic, st2, g2; dt = 0.25)
+    end
+    @test gather_flux!(ntuple(_ -> zeros(capacity(s2)), 3)..., E2..., s2, Quadratic, (Center(), Center()), g2; dt = 0.25) isa Tuple
 end
 
 # --- T-1005 (WP-070's cross-test, landed after WP-071) ---------------------------------------------

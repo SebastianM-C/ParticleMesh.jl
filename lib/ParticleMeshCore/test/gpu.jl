@@ -1,4 +1,4 @@
-# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891 and T-892; WP-069, T-989; WP-071, T-1004; WP-077, T-1066. Included last by runtests.jl, after the
+# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891, T-892, T-1192 and T-1198; WP-069, T-989; WP-071, T-1004; WP-077, T-1066. Included last by runtests.jl, after the
 # files that define the shared bodies; the testsets run only when the GPU switch says so
 # (gpu_switch.jl), otherwise the suite prints one line.
 
@@ -47,6 +47,7 @@ ulps(a, b) = abs(Float64(a) - Float64(b)) / Float64(eps(max(abs(b), floatmin(typ
 if GPU_BACKEND === nothing
     println(gpu_skip_line(GPU_SWITCH))
 else
+    gpu_hold() === nothing || println("GPU queue: the GPU testsets got their turn through PM_GPU_HOLD")
     CUDACore.allowscalar(false)
     const GPU = GPU_BACKEND
     println("GPU tests (WP-013) on ", CUDACore.name(CUDACore.device()), ": ", GPU_SWITCH.reason)
@@ -221,7 +222,7 @@ else
                 grid = PeriodicGrid((ncell, ncell), dx2(T), guard_width(Quadratic))
                 s = todev(GPU, moved_species_2d(T, grid, ncell^2 * ppc))
             end
-            ws = Workspace(s, grid)
+            ws = Workspace(s, grid; flux = N == 1 ? (Quadratic, Center()) : nothing)
             ρ = todev(GPU, field(backend, T, grid))
             J = ntuple(_ -> todev(GPU, field(backend, T, grid)), 3)
             out = similar(s.w)
@@ -327,6 +328,18 @@ else
             @test all(same)
             @test wb.resort.resorts[] == 6
         end
+    end
+
+    @testset "T-1192 the 2D flux on CUDA: continuity, Fast against Reference per node, the two frames of the stencil, one to three components per launch; resort_by_cell!'s check [A2, A4, A7, WP-020, WP-041]" begin
+        rerun_on(GPU, (("T-300", body_T300), ("T-302", body_T302), ("T-840", body_T840), ("T-1191", body_T1191), ("T-1190", body_T1190)))
+    end
+
+    @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the sums in the stated order to roundoff, the same bits for every split of its per-bin launches, and added to the fields it is given [A4, WP-097]" begin
+        rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312), ("T-1318", body_T1318)))
+    end
+
+    @testset "T-1198 the deposits by bins with an open x axis on CUDA: the cells' charge and current with the x-guards dropped, at N = 2 and 3 [A2, A4, A7, WP-041]" begin
+        rerun_on(GPU, (("T-1196", body_T1196),))
     end
 
     @testset "T-194 Fast and Reference on CUDA agree per node and per face [A4, A7, WP-013]" begin

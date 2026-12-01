@@ -66,6 +66,11 @@ abstract type IonizationLevel{T} end
 level_eltype(::IonizationLevel{T}) where {T} = T
 
 function ionization_rate_sq end
+"""
+    level_as(T, level) -> level
+
+The same level with its numbers in the element type `T`.
+"""
 function level_as end
 function level_numbers end
 function with_level_numbers end
@@ -103,7 +108,7 @@ In atomic units, for the ionization energy I and the charge Z of the ion left be
 `field = 2(2I)^{3/2}`, `power = 2n* − |m| − 1` with `n* = Z/√(2I)` and
 `prefactor = C²·B·I`, `C² = 2^{2n*}/(n*·Γ(n* + l* + 1)·Γ(n* − l*))`,
 `B = (2l + 1)(l + |m|)!/(2^{|m|}·|m|!·(l − |m|)!)`. The conversion to A1 units depends on the
-laser frequency and lives in the user layer (A1; `scripts/ionization/atomic.jl` builds a level
+laser frequency and lives in the user layer (A1; `Wakefields.adk_level` builds a level
 from an ionization energy in eV and a wavelength). All three numbers may be `Dual`s.
 
 The rate is taken to zero where it is negligible, smoothly (the AD-smoothness rule of A2): for
@@ -165,7 +170,7 @@ same `prefactor`, `field`, `power` and `cutoff`, times the empirical factor of T
 In atomic units the factor is `exp(−α·(Z²/I)·E/(2I)^{3/2})` with the fitted number α of the
 species (6 for hydrogen), I the ionization energy and Z the charge of the ion left behind, so
 `suppression = 4α·n*²`, a pure number (`n* = Z/√(2I)`; the user layer computes it,
-`scripts/ionization/atomic.jl`). The barrier is gone at `E_bs = I²/(4Z) = field/(32n*)`, where
+`Wakefields.tong_lin_level`). The barrier is gone at `E_bs = I²/(4Z) = field/(32n*)`, where
 the factor is `exp(−α·n*/8)`.
 
 The factor is smooth in the field and in the level's four numbers, which may all be `Dual`s; at
@@ -616,7 +621,7 @@ function ionize!(fr::IonizationFrame, st::EMState, p::EMParams, k::Integer)
                                       Int32(guards(grid)), dt, -e.q / e.m * dt / 4, birth, Int32(capacity(e)); ndrange = capacity(a))
     if birth
         launcher(bump_count_kernel!, be, wgs)(e.count, Int32(capacity(a)), Int32(capacity(e)); ndrange = 1)
-        sum!(fr.lost, fr.flags; init = false)
+        add_count!(fr.lost, fr.flags)
     end
     return nothing
 end
@@ -711,7 +716,8 @@ The charge density of the dopant's ions on the primal nodes: every atom's weight
 `emitted` fraction, at the atom's place, deposited in the state's mode as the particles' charge is
 (with a moving window the x-guards dropped, the transverse guards folded, as [`window_charge!`](@ref)
 does). It is the opposite of the charge the born electrons had at their birth, so with it Gauss's
-law holds to roundoff in a run with ionization. A diagnostic, outside `step!`.
+law holds to roundoff in a run with ionization. A diagnostic, outside `step!`: where the mode
+sorts, it sorts the atoms and puts them back (`with_sorted_by_cell`), so the state is as it was.
 """
 function ionization_charge!(ρ, st::EMState{N}) where {N}
     fr = need_ionization(st)
@@ -719,8 +725,8 @@ function ionization_charge!(ρ, st::EMState{N}) where {N}
     a = fr.atoms
     fill!(ρ, zero(eltype(ρ)))
     mode = deposit_mode(st, a)
-    mode isa Reference && sort_by_cell!(a, grid, fr.atoms_ws)
-    deposit!(mode, ρ, a, numerics.shape, rho_stagger(Val(N)), grid, fr.atoms_ws; quantity = EmittedCharge())
+    dep(a) = deposit!(mode, ρ, a, numerics.shape, rho_stagger(Val(N)), grid, fr.atoms_ws; quantity = EmittedCharge())
+    mode isa Reference ? with_sorted_by_cell(dep, a, grid, fr.atoms_ws) : dep(a)
     zero_x_edges!(window_frame(st), ρ)
     fold_guards!(ρ, grid)
     return ρ

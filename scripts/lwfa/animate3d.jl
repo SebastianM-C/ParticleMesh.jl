@@ -50,14 +50,15 @@ end
 
 """
 Step the case's plasma run on `backend` and write a frame every `every` steps into `out/frames/`
-(header); `t_end` (c/ω₀) overrides the case's end, rounded to a whole number of frames.
+(header); `t_end` (c/ω₀) overrides the case's end. Frames are written at the steps that are
+multiples of `every`, so the steps past the last such multiple write no frame.
 """
 function run_frames3d(case_path, out; backend = "cpu", every = 12, mode = "fast", t_end = nothing,
                       half_width = 25.0, xstride = 2)
     mkpath(joinpath(out, "frames"))
     cp(case_path, joinpath(out, "case.toml"); force = true)
-    case = TOML.parsefile(case_path)
-    t_end === nothing || (case["time"]["t_end"] = Float64(t_end))
+    case = read_case(case_path)
+    t_end === nothing || (case = case_with(case; t_end = Float64(t_end)))
     d = ion_derived(case)
     d.N == 3 || error("animate3d.jl takes a 3D case, got $(d.N)D")
     be = backend_named(backend)
@@ -74,8 +75,8 @@ function run_frames3d(case_path, out; backend = "cpu", every = 12, mode = "fast"
     I = (g + 1):xstride:(g + n[1])
     J = (g + 1 + d.jaxis - jw):(g + 1 + d.jaxis + jw)          # node row j (1-based interior) at y = (j − 1)Δy; the axis is row jaxis + 1
     K = (g + 1 + d.kaxis - kw):(g + 1 + d.kaxis + kw)
-    n0 = Float32(case["plasma"]["density"])
-    a0 = Float32(case["laser"]["a0"])
+    n0 = Float32(case.plasma.density)
+    a0 = Float32(case.laser.a0)
     nsteps = prob.nsteps
     at = collect(0:every:nsteps)
     t0 = time()

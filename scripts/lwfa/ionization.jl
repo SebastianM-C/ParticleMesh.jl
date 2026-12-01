@@ -15,12 +15,12 @@
 #
 # How the codes are matched (each line a choice; the case file holds the numbers):
 #
-# - Coordinates. x is the box coordinate of `scripts/optim/born2d_case.jl`: 0 at the back of
+# - Coordinates. x is the box coordinate of Wakefields' `born-2d.toml`: 0 at the back of
 #   ParticleMesh's window at t = 0, which is Smilei's xmin. A lattice node sits at x = m·Δx in
 #   every code; ParticleMesh's node i (1-based, interior) after s window shifts is m = i − 1 + s,
 #   Smilei's primal index i (from 0) is m = i + x_moved/Δx. PIConGPU's are in picongpu.jl's terms
-#   with its lab x = 0 on the antenna plane, m_box = m_lab + antenna_cells.
-# - The laser is the case's `[laser]` on the antenna plane x_a = antenna_cells·Δx, with the
+#   with its lab x = 0 on the antenna plane, m_box = m_lab + n_a, n_a the antenna's columns.
+# - The laser is the case's `[laser]` on the antenna plane x_a = n_a·Δx, with the
 #   envelope along the curved wavefront (`envelope = "wavefront"`, ParticleMesh's WavefrontTime),
 #   the pulse Smilei and PIConGPU launch (scripts/lwfa/lwfa.jl's header, "The laser"). Smilei's
 #   laser enters at its xmin, two ghost cells behind x = 0, with the envelope's peak there at
@@ -33,7 +33,7 @@
 # - Ionization. The one physics in which the codes are not the same scheme:
 #   * ParticleMesh (`FieldIonization`, WP-059): macro-atoms on a 1 × 1 lattice that release the
 #     expected fraction of an electron every step, ADK with FBPIC's l* (from the neutral's first
-#     ionization energy, `scripts/ionization/atomic.jl`), no ionization current, no random numbers.
+#     ionization energy, Wakefields' `adk_level`), no ionization current, no random numbers.
 #   * Smilei v5.1 (`ionization_model = "tunnel"`, `Ionization/IonizationTunnel.cpp`): Monte Carlo
 #     per macro-ion and step, ADK with l* = n* − 1 (`beta_tunnel` = 2^{2n*}(2l + 1)/(n*Γ(2n*))·I),
 #     several levels in one step by the cumulative probability, and the ionization current.
@@ -60,7 +60,8 @@
 #   the born electrons' kinetic-energy spectrum.
 
 isdefined(@__MODULE__, :smilei_namelist) || include(joinpath(@__DIR__, "lwfa.jl"))     # once, when the tests have it already
-include(joinpath(REPO, "scripts", "ionization", "atomic.jl"))
+using Wakefields
+using Wakefields: parse_case, case_with
 using SpecialFunctions: gamma
 using ParticleMeshElectromagnetic: ionization_state, ionization_electrons, ionization_lost, ionization_frame, window_back_band
 
@@ -75,31 +76,31 @@ whole number to ceil(t_end/Δt)/outputs, the steps `every·outputs` (the last ou
 the axis and the dopant's rows.
 """
 function ion_derived(case)
-    case["schema"] == "lwfa-ionization-1" || error("not an ionization case: schema $(case["schema"])")
-    g, t = case["grid"], case["time"]
-    cells = Int.(g["cells"])
+    case.codes !== nothing && get(case.grid, :origin, "box") == "box" && case.dopant !== nothing ||
+        error("not an ionization case of the three codes: $(case.name)")
+    t = case.time
+    (; h, cells, antenna) = crosscode_grid(case)
     N = length(cells)
-    N in (2, 3) || error("an ionization case is 2D or 3D, got $(length(cells)) cell counts")
-    dx, dy = Float64(g["dx"]), Float64(g["dy"])
-    dz = N == 3 ? Float64(get(g, "dz", dy)) : dy
-    h = N == 2 ? (dx, dy) : (dx, dy, dz)
-    dt = Float64(t["courant"]) / sqrt(sum(1 ./ h .^ 2))
+    dx, dy = h[1], h[2]
+    dz = N == 3 ? h[3] : dy
+    dt = Float64(t.courant) / sqrt(sum(1 ./ h .^ 2))
     # outputs every `every` steps from 0, the last one the run's end: Smilei's time selections are periodic
-    nout = Int(t["outputs"])
-    every = round(Int, ceil(Int, Float64(t["t_end"]) / dt) / nout)
+    nout = Int(t.outputs)
+    every = round(Int, ceil(Int, Float64(t.t_end) / dt) / nout)
     steps = every * nout
     outs = collect(0:every:steps)
     all(iseven, cells[2:end]) || error("the axis must be a node row: an even number of transverse cells, got $cells")
-    na = Int(g["antenna_cells"])
-    D = case["dopant"]
+    na = antenna
+    D = case.dopant
     return (; N, h, dx, dy, dz, nx = cells[1], ny = cells[2], nz = N == 3 ? cells[3] : 1, cells = Tuple(cells), na, xa = na * dx,
             dt, steps, every, outputs = outs, yc = cells[2] * dy / 2, zc = N == 3 ? cells[3] * dz / 2 : 0.0, jaxis = cells[2] ÷ 2,
-            kaxis = N == 3 ? cells[3] ÷ 2 : 0, rows = Int(D["half_rows"]) * dy, rows_z = N == 3 ? Int(D["half_rows"]) * dz : 0.0)
+            kaxis = N == 3 ? cells[3] ÷ 2 : 0, rows = Int(D.half_rows) * dy, rows_z = N == 3 ? Int(D.half_rows) * dz : 0.0)
 end
 
 "The dopant's longitudinal factor of the case at box x: `DopantSection`'s, r(x − start)·(1 − r(x − stop)), r the sin² rise over `ramp`."
 function dopant_section_factor(case, x)
-    s0, s1, r = Float64.(case["dopant"]["section"])
+    s = case.dopant.section
+    s0, s1, r = Float64(s.start), Float64(s.stop), Float64(s.ramp)
     rise(u) = (v = clamp(u / r, 0.0, 1.0); sin(π * v / 2)^2)
     return rise(x - s0) * (1 - rise(x - s1))
 end
@@ -139,11 +140,11 @@ ParticleMesh's levels of the case's dopant with the rate convention of `rates` (
 `rate_ratio(rates)/rate_ratio("pm")`, the field and the power unchanged.
 """
 function case_levels(::Type{T}, case; rates = "pm") where {T}
-    D = case["dopant"]
-    el = Symbol(D["element"])
-    λ = Float64(case["lambda0_um"]) * 1e-6
-    return Tuple(map(Int.(D["levels"])) do z
-        l = adk_level(Float64, el, z; wavelength = λ, cutoff = Float64(D["cutoff"]))
+    D = case.dopant
+    el = Symbol(D.element)
+    λ = Float64(case.laser.wavelength)
+    return Tuple(map(collect(Int, D.levels)) do z
+        l = adk_level(Float64, el, z; wavelength = λ, cutoff = Float64(D.cutoff))
         rates == "pm" && return ParticleMeshElectromagnetic.level_as(T, l)
         e, g = ionization_energy(el, z), ionization_energy(el, 1)
         f = rate_ratio(rates, e, z; ground_eV = g) / rate_ratio("pm", e, z; ground_eV = g)
@@ -156,44 +157,16 @@ end
 """
     pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope) -> EMProblem
 
-The case as a ParticleMesh problem in 2D or 3D: born2d_case.jl's `born_problem` written from the
-case file (T-1120 holds the two to the same numbers), with the laser's envelope from the case
+The case as a ParticleMesh problem in 2D or 3D, Wakefields' `EMProblem` of the case: Wakefields'
+`born_problem` written from the case file (T-1120 holds the two to the same numbers), with the laser's envelope from the case
 (`envelope` overrides it) and the rate convention `rates` (`case_levels`). `plasma = false` is
 the laser in vacuum; `dopant = false` the plasma without the dopant.
 """
-function pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope = laser_envelope(case))
-    d = ion_derived(case)
-    L, P, D = case["laser"], case["plasma"], case["dopant"]
-    N = d.N
-    z3 = (zero(T), zero(T), zero(T))
-    center = N == 2 ? T(d.yc) : (T(d.yc), T(d.zc))
-    pulse = GaussianLaser(; a0 = T(L["a0"]), waist = T(L["waist"]), duration = T(L["duration"]), delay = T(L["delay"]),
-                          focus = T(L["focus"]), position = d.na * (T(2) * T(π) / T(round(Int, 2π / d.dx))), center,
-                          polarization = T(polarization_angle(case)), envelope)
-    ppc = Tuple(Int.(P["particles_per_cell"]))
-    length(ppc) == N || error("plasma.particles_per_cell needs $N entries, got $ppc")
-    kmode = ntuple(i -> i == 1 ? 1 : 0, N)
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P["density"]), zero(T), kmode, ppc, z3, z3, 1)
-    ion = nothing
-    if plasma && dopant
-        rows = (d.yc - d.rows, d.yc + d.rows)
-        s = Float64.(D["section"])
-        ion = FieldIonization(; density = T(D["density"]), levels = case_levels(T, case; rates), capacity = Int(get(D, "capacity", 400_000)),
-                              every = 1, ppc = Tuple(Int.(D["particles_per_cell"])),
-                              rows = N == 2 ? rows : (rows, (d.zc - d.rows_z, d.zc + d.rows_z)),
-                              section = DopantSection(; start = T(s[1]), stop = T(s[2]), ramp = T(s[3])))
-    end
-    h = T.(d.h)
-    box = ntuple(i -> d.cells[i] * h[i], N)
-    boundaries = N == 2 ? (:window, :open) : (:window, :open, :open)
-    return EMProblem(String(case["name"]), box, d.cells, T(d.dt), d.steps, plasma ? (e,) : (), Int(P["seed"]), kmode;
-                     lasers = (pulse,), boundaries, window = MovingWindow(; start = T(case["window"]["start"])),
-                     profile = DensityRamp(; vacuum = T(P["vacuum"]), ramp = T(P["ramp"])), ionization = ion)
-end
+pm_ion_problem(case; T = Float64, plasma = true, dopant = true, rates = "pm", envelope = laser_envelope(case)) =
+    EMProblem(case; float = T, plasma, dopant, levels = rates == "pm" ? nothing : case_levels(T, case; rates), envelope)
 
 "The case's numerics in ParticleMesh: Reference mode, the PMLs of the case, the plain gather."
-pm_ion_numerics(case; mode = Reference()) =
-    EMNumerics(; mode, absorber = PML(; cells = Int(case["grid"]["pml_cells"])), back_absorber = PML(; cells = Int(case["grid"]["back_pml_cells"])))
+pm_ion_numerics(case; mode = Reference()) = EMNumerics(case; mode)
 
 "The kinetic-energy histogram of weights `w` at energies `g` over the case's edges, as plain numbers."
 function ekin_histogram(g, w, edges)
@@ -205,7 +178,7 @@ function ekin_histogram(g, w, edges)
     return hist
 end
 
-ion_spectrum_edges(case) = (s = case["diagnostics"]["spectrum_ekin"]; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
+ion_spectrum_edges(case) = (s = case.diagnostics.spectrum_ekin; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
 
 """
     electron_measures(x, u, w, case, area) -> Dict
@@ -216,23 +189,17 @@ WP-064's objective Σ w(γ − 1)S(x) (`born_energy`, `fade`), WP-065's Σ w(γ 
 (`rise`), the weight above `u_fast`, the largest u_x, and the spectrum ahead of fade[1].
 """
 function electron_measures(x, u, w, case, area)
-    D = case["diagnostics"]
-    fade, rise = Float64.(D["fade"]), Float64.(D["rise"])
+    D = case.objective
+    fade, rise = Float64.(D.fade), Float64.(D.rise)
     g = sqrt.(1 .+ sum(a -> a .^ 2, u)) .- 1
     S = smooth_rise.(x, fade[1], fade[2])
     R = smooth_rise.(u[1], rise[1], rise[2])
     ahead = x .>= fade[1]
     return Dict{String,Any}("weight" => area * sum(w; init = 0.0), "J_born" => area * sum(w .* g .* S; init = 0.0),
                             "J_trapped" => area * sum(w .* g .* S .* R; init = 0.0),
-                            "fast_weight" => area * sum(w[u[1] .> Float64(D["u_fast"])]; init = 0.0),
+                            "fast_weight" => area * sum(w[u[1] .> Float64(D.u_fast)]; init = 0.0),
                             "ux_max" => isempty(u[1]) ? 0.0 : maximum(u[1]),
                             "spectrum" => area .* ekin_histogram(g[ahead], w[ahead], ion_spectrum_edges(case)))
-end
-
-"The C² step of born2d_case.jl (`smooth_rise`): 0 at x ≤ lo, 1 at x ≥ hi."
-function smooth_rise(x, lo, hi)
-    s = clamp((x - lo) / (hi - lo), zero(x), one(x))
-    return s * s * s * (10 - 15 * s + 6 * s * s)
 end
 
 # The alive particles of non-zero weight of a species as plain arrays: window x, momenta, weights.
@@ -286,7 +253,7 @@ function pm_ion_output(st, case, k)
         pops = [sum(wa .* b[j]) for j in 1:L]
         push!(pops, sum(wa) - sum(pops))
         out["charge_states"] = area .* pops                     # N⁵⁺, N⁶⁺, N⁷⁺ (n_c·(c/ω₀)^N)
-        out["charge_state_names"] = [Int(case["dopant"]["charge"]) + j - 1 for j in 1:(L + 1)]
+        out["charge_state_names"] = [Int(case.dopant.charge) + j - 1 for j in 1:(L + 1)]
         out["lost"] = ionization_lost(st)
         k == d.steps && (out["born_particles"] = Dict("x" => x, "ux" => u[1], "w" => w))
     end
@@ -299,14 +266,14 @@ Run the ParticleMesh column of the ionization case in `dir` (its `case.toml` and
 on `backend`, in Float64 (`float = Float32` for a 3D run on the GPU).
 """
 function run_pm_ion(dir; backend = CPU(), float = Float64)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     kind = strip(read(joinpath(dir, "kind.txt"), String))
     plasma = kind != "vacuum"
     fieldof = match(r"^plasma-rates-(smilei|picongpu)-a0$", kind)
     rates = fieldof !== nothing ? String(fieldof.captures[1]) :
             startswith(kind, "plasma-rates-") ? String(kind[(length("plasma-rates-") + 1):end]) : "pm"
     if fieldof !== nothing                         # that code's rate and its launched peak field (the case's [comparison])
-        case["laser"]["a0"] = Float64(case["laser"]["a0"]) * Float64(case["comparison"]["$(rates)_field_ratio"])
+        case = case_with(case; a0 = Float64(case.laser.a0) * Float64(getfield(case.comparison, Symbol("$(rates)_field_ratio"))))
     end
     envelope = kind == "plasma-axis" ? AxisTime() : laser_envelope(case)
     prob = pm_ion_problem(case; T = float, plasma, dopant = kind != "plasma-nodopant", rates, envelope)
@@ -351,19 +318,19 @@ boundary condition's launch factor and carries the narrower waist √(w₀² −
 2D, (w₀/w)² in 3D: the transverse spectrum's 1 − k⊥²/4 widens it back to w₀ along each axis).
 """
 function smilei_ion_laser(case)
-    d, L = ion_derived(case), case["laser"]
+    d, L = ion_derived(case), case.laser
     back = SMILEI_GHOST * d.dx
-    focus = Float64(L["focus"]) + back
-    w0 = Float64(L["waist"])
+    focus = Float64(L.focus) + back
+    w0 = Float64(L.waist)
     w0 > 1 || error("the waist must exceed c/ω₀ for the correction of Smilei's boundary condition")
     waist = sqrt(w0^2 - 1)
     zR = waist^2 / 2
     gouy = d.N == 2 ? atan(focus / zR) / 2 : atan(focus / zR)
     c0 = π / 2 - gouy
-    delay = Float64(L["delay"]) - d.xa
+    delay = Float64(L.delay) - d.xa
     center = c0 + 2π * ceil((delay - c0) / (2π))
-    return (; a0 = Float64(L["a0"]) / smilei_launch_factor(d) * (w0 / waist)^(d.N - 1), waist, focus, center, duration = 2 * center,
-              fwhm = 2 * Float64(L["duration"]) * sqrt(log(2)), phase_offset = center - (delay - back), back)
+    return (; a0 = Float64(L.a0) / smilei_launch_factor(d) * (w0 / waist)^(d.N - 1), waist, focus, center, duration = 2 * center,
+              fwhm = 2 * Float64(L.duration) * sqrt(log(2)), phase_offset = center - (delay - back), back)
 end
 
 """
@@ -386,9 +353,9 @@ electrons' spectrum ahead of fade[1], and the nitrogen's weight per charge state
 """
 function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
     d = ion_derived(case)
-    P, D, G = case["plasma"], case["dopant"], case["diagnostics"]
+    P, D, G = case.plasma, case.dopant, case.diagnostics
     las = smilei_ion_laser(case)
-    patches = Int.(case["grid"]["smilei_patches"])
+    patches = collect(Int, case.codes.smilei_patches)
     every = "[0, $(d.steps), $(d.every)]"
     b = smilei_bins(case)
     geo = d.N == 2 ? "2Dcartesian" : "3Dcartesian"
@@ -397,7 +364,7 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
     coords = d.N == 2 ? "x, y" : "x, y, z"
     io = IOBuffer()
     println(io, """
-    # Smilei namelist generated by scripts/lwfa/ionization.jl from case "$(case["name"])" ($(plasma ? "plasma, seed $seed" : "vacuum")$(dopant ? "" : ", no dopant")).
+    # Smilei namelist generated by scripts/lwfa/ionization.jl from case "$(case.name)" ($(plasma ? "plasma, seed $seed" : "vacuum")$(dopant ? "" : ", no dopant")).
     # Do not edit; regenerate from the case file. Units: Smilei normalized, reference frequency = ω₀ (A1).
     import math
     import numpy as np
@@ -412,12 +379,12 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
         number_of_patches = [$(join(patches, ", "))],
         EM_boundary_conditions = $open_bc,
         solve_poisson = False,
-        reference_angular_frequency_SI = $(pyf(2π * 299792458.0 / (Float64(case["lambda0_um"]) * 1e-6))),
+        reference_angular_frequency_SI = $(pyf(2π * 299792458.0 / (Float64(case.laser.wavelength)))),
         random_seed = $seed,
         print_every = 200,
     )
 
-    MovingWindow(time_start = $(pyf(case["window"]["start"])), velocity_x = 1.0)
+    MovingWindow(time_start = $(pyf(case.window.start)), velocity_x = 1.0)
     """)
     if d.N == 2
         println(io, """
@@ -457,15 +424,15 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
     )
     """)
     plasma || return String(take!(io))
-    ppc = Int.(P["particles_per_cell"])
-    mc = Int.(D["mc_particles_per_cell"])
-    s0, s1, sr = Float64.(D["section"])
+    ppc = collect(Int, P.particles_per_cell)
+    mc = collect(Int, case.codes.mc_particles_per_cell)
+    s0, s1, sr = Float64(D.section.start), Float64(D.section.stop), Float64(D.section.ramp)
     trans = d.N == 2 ? "(np.abs(y - $(pyf(d.yc))) < $(pyf(d.rows)))" :
             "(np.abs(y - $(pyf(d.yc))) < $(pyf(d.rows))) * (np.abs(z - $(pyf(d.zc))) < $(pyf(d.rows_z)))"
     println(io, """
     def plasma_density($coords):
-        s = np.clip((x - $(pyf(P["vacuum"]))) / $(pyf(P["ramp"])), 0.0, 1.0)
-        return $(pyf(P["density"])) * np.sin(0.5 * math.pi * s)**2
+        s = np.clip((x - $(pyf(P.vacuum))) / $(pyf(P.ramp)), 0.0, 1.0)
+        return $(pyf(P.density)) * np.sin(0.5 * math.pi * s)**2
 
     def rise(s):
         return np.sin(0.5 * math.pi * np.clip(s / $(pyf(sr)), 0.0, 1.0))**2
@@ -474,7 +441,7 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
     # lies inside the band; Smilei evaluates the profile at each particle's place, which puts a
     # particle near a band edge on the side of its own place (the band's edges are on cell faces).
     def dopant_density($coords):
-        return $(pyf(D["density"])) * rise(x - $(pyf(s0))) * (1.0 - rise(x - $(pyf(s1)))) * $trans
+        return $(pyf(D.density)) * rise(x - $(pyf(s0))) * (1.0 - rise(x - $(pyf(s1)))) * $trans
 
     Species(
         name = "electron",
@@ -506,7 +473,7 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
             momentum_initialization = "cold",
             particles_per_cell = $(prod(mc)),
             atomic_number = 7,
-            charge = $(pyf(D["charge"])),
+            charge = $(pyf(D.charge)),
             mass = $(pyf(14 * 1836.15267343)),
             number_density = dopant_density,
             time_frozen = 1.0e9,
@@ -517,10 +484,10 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
 
         # 0: the nitrogen's weight per charge state
         DiagParticleBinning(deposited_quantity = "weight", every = $every, species = ["nitrogen"],
-                            axes = [["charge", $(pyf(Int(D["charge"]) - 0.5)), $(pyf(Int(D["levels"][end]) + 0.5)), $(length(D["levels"]) + 1)]])
+                            axes = [["charge", $(pyf(Int(D.charge) - 0.5)), $(pyf(Int(D.levels[end]) + 0.5)), $(length(D.levels) + 1)]])
         """)
     end
-    s = G["spectrum_ekin"]
+    s = G.spectrum_ekin
     for sp in (dopant ? ("born", "electron") : ("electron",))
         base = smilei_binning_index(sp, dopant)
         println(io, """
@@ -530,7 +497,7 @@ function smilei_ion_namelist(case; plasma = true, seed = 1, dopant = true)
         DiagParticleBinning(deposited_quantity = "weight_ekin", every = $every, species = ["$sp"],
                             axes = [["moving_x", $(pyf(b.xlo)), $(pyf(b.xhi)), $(b.nxb)], ["px", $(pyf(b.ux_lo)), $(pyf(b.ux_hi)), $(b.ux_bins)]])
         DiagParticleBinning(deposited_quantity = "weight", every = $every, species = ["$sp"],
-                            axes = [["moving_x", $(pyf(Float64(G["fade"][1]))), $(pyf(b.xhi)), 1], ["ekin", $(pyf(Float64(s[1]))), $(pyf(Float64(s[2]))), $(Int(s[3]))]])
+                            axes = [["moving_x", $(pyf(Float64(case.objective.fade[1]))), $(pyf(b.xhi)), 1], ["ekin", $(pyf(Float64(s[1]))), $(pyf(Float64(s[2]))), $(Int(s[3]))]])
         """)
     end
     dopant && println(io, "DiagTrackParticles(species = \"born\", every = [$(d.steps), $(d.steps), 1], attributes = [\"x\", \"px\", \"py\", \"pz\", \"w\"])")
@@ -576,8 +543,8 @@ u_x). Smilei's weight is n·(cell volume)/ppc (`ParticleCreator::createWeight`),
 weights is ParticleMesh's Δx·Δy·Σw.
 """
 function smilei_objectives(W, WE, case; shift = 0.0)
-    b, G = smilei_bins(case), case["diagnostics"]
-    fade, rise = Float64.(G["fade"]), Float64.(G["rise"])
+    b, G = smilei_bins(case), case.objective
+    fade, rise = Float64.(G.fade), Float64.(G.rise)
     xc = range(b.xlo, b.xhi; length = b.nxb + 1)
     xc = (xc[1:(end - 1)] .+ xc[2:end]) ./ 2 .+ shift
     uc = range(b.ux_lo, b.ux_hi; length = b.ux_bins + 1)
@@ -586,12 +553,12 @@ function smilei_objectives(W, WE, case; shift = 0.0)
     R = smooth_rise.(uc, rise[1], rise[2])
     occupied = findall(>(0), vec(sum(W; dims = 1)))
     return Dict{String,Any}("weight" => sum(W), "J_born" => sum(WE .* S), "J_trapped" => sum(WE .* (S * R')),
-                            "fast_weight" => sum(W[:, uc .> Float64(G["u_fast"])]),
+                            "fast_weight" => sum(W[:, uc .> Float64(G.u_fast)]),
                             "ux_max" => isempty(occupied) ? 0.0 : uc[last(occupied)] + step(range(b.ux_lo, b.ux_hi; length = b.ux_bins + 1)) / 2)
 end
 
 "ParticleMesh's window shifts after `k` steps of the case (`window_shifts`): max(0, ⌊(kΔt − start)/Δx⌋)."
-pm_window_shifts(case, k) = (d = ion_derived(case); max(0, floor(Int, (k * d.dt - Float64(case["window"]["start"])) / d.dx)))
+pm_window_shifts(case, k) = (d = ion_derived(case); max(0, floor(Int, (k * d.dt - Float64(case.window.start)) / d.dx)))
 
 "Smilei's tracked particles of `species` at its last dump in `dir`: x less `x_back` (ParticleMesh's window back), u_x and the weight."
 function smilei_tracked(dir, species, x_back)
@@ -609,7 +576,7 @@ end
 
 "Read Smilei's diagnostics of the ionization case in `dir` into the summary format of `pm_ion_output`."
 function summarize_smilei_ion(dir)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     d = ion_derived(case)
     kind = strip(read(joinpath(dir, "kind.txt"), String))
     plasma = kind != "vacuum"
@@ -653,7 +620,7 @@ function summarize_smilei_ion(dir)
                 end
                 if dopant
                     out["charge_states"] = vec(bins[0][it])
-                    out["charge_state_names"] = [Int(case["dopant"]["charge"]) + j - 1 for j in 1:(length(case["dopant"]["levels"]) + 1)]
+                    out["charge_state_names"] = [Int(case.dopant.charge) + j - 1 for j in 1:(length(case.dopant.levels) + 1)]
                 end
             end
             push!(outs, out)
@@ -680,7 +647,7 @@ end
 # --- PIConGPU -------------------------------------------------------------------------------------
 
 """
-    picongpu_ion_lab(case) -> Dict
+    picongpu_ion_lab(case) -> LWFACase
 
 The ionization case as a case of lwfa.jl's PIConGPU deck (scripts/lwfa/picongpu.jl), whose x is
 the lab coordinate with 0 on the antenna plane: lab x = box x − x_a. The laser keeps its delay
@@ -694,21 +661,25 @@ window front is reached by nothing that is compared. A 3D case gives its (x, y) 
 """
 function picongpu_ion_lab(case)
     d = ion_derived(case)
-    g, L, P = case["grid"], case["laser"], case["plasma"]
-    start = Float64(case["window"]["start"]) + d.xa
+    g, L, P = case.grid, case.laser, case.plasma
+    start = Float64(case.window.start) + d.xa
     j0 = HUYGENS + 1
     lag = round(Int, start / d.dx)
-    laser = Dict{String,Any}(k => v for (k, v) in L)
-    laser["focus"] = Float64(L["focus"]) - d.xa
-    return Dict{String,Any}(
-        "schema" => "lwfa-proposal-1", "name" => case["name"], "lambda0_um" => case["lambda0_um"],
-        "grid" => Dict{String,Any}("dx" => d.dx, "dy" => d.dy, "cells" => [max(d.nx - d.na, lag - 2j0), d.ny], "antenna_cells" => d.na,
-                                   "transverse" => g["transverse"], "picongpu_devices" => get(g, "picongpu_devices", PIC_DEVICES_DEFAULT)),
-        "time" => Dict{String,Any}("courant" => case["time"]["courant"], "steps" => d.steps, "fields_every" => d.every),
+    ppl = g.cells_per_wavelength
+    laser = Dict{String,Any}(String(k) => v for (k, v) in pairs(L))
+    laser["focus"] = Float64(L.focus) - d.xa
+    laser["antenna"] = Dict{String,Any}("cells" => d.na, "cells_per_wavelength" => ppl)
+    return parse_case(Dict{String,Any}(
+        "schema" => "wakefields-1", "name" => case.name, "description" => case.description, "dimensions" => 2,
+        "grid" => Dict{String,Any}("cells_per_wavelength" => ppl, "y_cells_per_wavelength" => g.y_cells_per_wavelength,
+                                   "columns" => max(d.nx - d.na, lag - 2j0), "rows" => d.ny, "transverse" => g.transverse, "origin" => "injection_plane"),
+        "time" => Dict{String,Any}("courant" => case.time.courant, "steps" => d.steps, "fields_every" => d.every),
         "laser" => laser, "window" => Dict{String,Any}("start" => start),
-        "plasma" => Dict{String,Any}("density" => P["density"], "vacuum" => Float64(P["vacuum"]) - d.xa, "ramp" => P["ramp"],
-                                     "particles_per_cell" => P["particles_per_cell"][1:2], "seed" => P["seed"]),
-        "diagnostics" => Dict{String,Any}("spectrum_ekin" => case["diagnostics"]["spectrum_ekin"], "map_stride" => [1, 1], "map_outputs" => Int[]))
+        "plasma" => Dict{String,Any}("density" => P.density, "vacuum" => Float64(P.vacuum) - d.xa, "ramp" => P.ramp,
+                                     "particles_per_cell" => P.particles_per_cell[1:2], "seed" => P.seed),
+        "numerics" => Dict{String,Any}("mode" => "reference"),
+        "diagnostics" => Dict{String,Any}("spectrum_ekin" => case.diagnostics.spectrum_ekin, "map_stride" => [1, 1], "map_outputs" => Int[]),
+        "codes" => Dict{String,Any}("picongpu_devices" => get(case.codes, :picongpu_devices, PIC_DEVICES_DEFAULT))); source = case.name)
 end
 
 # the PIConGPU names of the born electrons and of the dopant
@@ -730,10 +701,10 @@ function picongpu_ion_param_files(case; kind, seed, precision = "Float64")
     plasma, dopant = kind != "vacuum", kind ∉ ("vacuum", "plasma-nodopant")
     f = picongpu_param_files(lab; plasma, precision)
     plasma || return d0.N == 3 ? picongpu_ion_3d!(f, case) : f
-    d, D = ion_derived(case), case["dopant"]
-    D["element"] == "N" && Int(D["charge"]) == 5 && Int.(D["levels"]) == [6, 7] || error("the PIConGPU deck loads N⁵⁺ and ionizes the K shell")
+    d, D = ion_derived(case), case.dopant
+    D.element == "N" && Int(D.charge) == 5 && collect(Int, D.levels) == [6, 7] || error("the PIConGPU deck loads N⁵⁺ and ionizes the K shell")
     p = picongpu_parameters(lab; plasma, precision)
-    cf, H = PIConGPUDeck.cfloat, PIConGPUDeck.HEADER * "/* ionization case \"$(case["name"])\" ($kind), scripts/lwfa/ionization.jl */\n"
+    cf, H = PIConGPUDeck.cfloat, PIConGPUDeck.HEADER * "/* ionization case \"$(case.name)\" ($kind), scripts/lwfa/ionization.jl */\n"
     e, eb, N = PIC_SPECIES, PIC_BORN, PIC_DOPANT
     ions = dopant ? ", PIC_$eb, PIC_$N" : ""
     f["speciesDefinition.param"] = H * """
@@ -777,7 +748,7 @@ function picongpu_ion_param_files(case; kind, seed, precision = "Float64")
         using VectorAllSpecies = MakeSeq_t<PIC_$e$ions>;
     } // namespace picongpu
     """
-    s0, s1, sr = Float64.(D["section"]) .- (d.xa, d.xa, 0.0)
+    s0, s1, sr = (Float64(D.section.start), Float64(D.section.stop), Float64(D.section.ramp)) .- (d.xa, d.xa, 0.0)
     f["density.param"] = H * """
     #pragma once
     #include "picongpu/particles/densityProfiles/profiles.def"
@@ -807,12 +778,12 @@ function picongpu_ion_param_files(case; kind, seed, precision = "Float64")
             using Profile_$e = FreeFormulaImpl<ProfileFunctor_$e>;
             /* the dopant: DOPANT r(x − S0)(1 − r(x − S1)), r(u) = sin²(π/2 clamp(u/SR, 0, 1)), on the rows whose
              * centre is less than HALF_ROWS cells from the axis */
-            constexpr float_64 DOPANT = $(cf(Float64(D["density"])));
+            constexpr float_64 DOPANT = $(cf(Float64(D.density)));
             constexpr float_64 S0 = $(cf(s0));
             constexpr float_64 S1 = $(cf(s1));
             constexpr float_64 SR = $(cf(sr));
             constexpr float_64 AXIS = $(cf(d.ny / 2));
-            constexpr float_64 HALF_ROWS = $(cf(Float64(D["half_rows"])));
+            constexpr float_64 HALF_ROWS = $(cf(Float64(D.half_rows)));
             struct ProfileFunctor_$N
             {
                 HDINLINE float_64 rise(float_64 u) const
@@ -835,7 +806,7 @@ function picongpu_ion_param_files(case; kind, seed, precision = "Float64")
         } // namespace densityProfiles
     } // namespace picongpu
     """
-    mc = Int.(D["mc_particles_per_cell"])
+    mc = collect(Int, case.codes.mc_particles_per_cell)
     f["particle.param"] = H * """
     #pragma once
     #include "picongpu/particles/filter/filter.def"
@@ -865,7 +836,7 @@ function picongpu_ion_param_files(case; kind, seed, precision = "Float64")
     } // namespace picongpu
     """
     load = "CreateDensity<densityProfiles::Profile_$e, startPosition::Quiet_$e, PIC_$e>"
-    dopant && (load *= ",\n            CreateDensity<densityProfiles::Profile_$N, startPosition::Quiet_$N, PIC_$N>,\n            Manipulate<manipulators::unary::ChargeState<$(Int(D["charge"]))u>, PIC_$N>")
+    dopant && (load *= ",\n            CreateDensity<densityProfiles::Profile_$N, startPosition::Quiet_$N, PIC_$N>,\n            Manipulate<manipulators::unary::ChargeState<$(Int(D.charge))u>, PIC_$N>")
     f["speciesInitialization.param"] = H * """
     #pragma once
     #include "picongpu/particles/InitFunctors.hpp"
@@ -906,8 +877,8 @@ and the dopant's rows bounded along z as along x, PIConGPU's z being the case's 
 must find its line.
 """
 function picongpu_ion_3d!(f, case)
-    d, D, P = ion_derived(case), case["dopant"], case["plasma"]
-    u = reference_units(Float64(case["lambda0_um"]) * 1e-6)
+    d, D, P = ion_derived(case), case.dopant, case.plasma
+    u = reference_units(Float64(case.laser.wavelength))
     cf = PIConGPUDeck.cfloat
     function edit!(name, pat, new)
         haskey(f, name) || return
@@ -918,7 +889,7 @@ function picongpu_ion_3d!(f, case)
     edit!("simulation.param", r"DELTA_T_SI = [^;]*;", "DELTA_T_SI = $(cf(d.dt * u.time));")
     edit!("simulation.param", r"CELL_DEPTH_SI = [^;]*;", "CELL_DEPTH_SI = $(cf(d.dz * u.length));")
     edit!("memory.param", "mCT::Int<$PIC_SUPERCELL, $PIC_SUPERCELL, 1>", "mCT::Int<$PIC_SUPERCELL, $PIC_SUPERCELL, 4>")
-    ppc, mc = Int.(P["particles_per_cell"]), Int.(D["mc_particles_per_cell"])
+    ppc, mc = collect(Int, P.particles_per_cell), collect(Int, case.codes.mc_particles_per_cell)
     edit!("simulation.param", r"TYPICAL_PARTICLES_PER_CELL = \d+u;", "TYPICAL_PARTICLES_PER_CELL = $(prod(ppc))u;")
     edit!("particle.param", "mCT::Int<$(ppc[2]), $(ppc[1]), 1>", "mCT::Int<$(ppc[2]), $(ppc[1]), $(ppc[3])>")
     occursin("ProfileFunctor_$PIC_DOPANT", get(f, "density.param", "")) || return f      # no dopant: the rest is the dopant's
@@ -1015,12 +986,12 @@ end
 
 "Read PIConGPU's dumps of the ionization case in `dir` into the summary format of `pm_ion_output`."
 function summarize_picongpu_ion(dir)
-    case = TOML.parsefile(joinpath(dir, "case.toml"))
+    case = read_case(joinpath(dir, "case.toml"))
     d, lab = ion_derived(case), picongpu_ion_lab(case)
     lay = picongpu_layout(lab)
     kind = strip(read(joinpath(dir, "kind.txt"), String))
     plasma, dopant = kind != "vacuum", kind ∉ ("vacuum", "plasma-nodopant")
-    u = reference_units(Float64(case["lambda0_um"]) * 1e-6)
+    u = reference_units(Float64(case.laser.wavelength))
     outs = Any[]
     offset_reading = nothing
     files = picongpu_dump_files(dir)
@@ -1123,7 +1094,7 @@ const PM_ION_KINDS = ("vacuum", "plasma", "plasma-rates-smilei", "plasma-rates-p
 "Whether the case can run `kind`: a run at another code's peak field needs the ratio the vacuum runs measured (the case's [comparison])."
 function ion_kind_available(case, kind)
     m = match(r"^plasma-rates-(smilei|picongpu)-a0$", kind)
-    return m === nothing || haskey(get(case, "comparison", Dict()), "$(m.captures[1])_field_ratio")
+    return m === nothing || case.comparison !== nothing && haskey(case.comparison, Symbol("$(m.captures[1])_field_ratio"))
 end
 
 """
@@ -1134,7 +1105,7 @@ Write the run directories of the ionization case under scripts/runs/ion-<tag>/: 
 runs for `seeds`.
 """
 function prepare_ion(case_path, tag; codes = ("pm", "smilei", "picongpu"), seeds = 1:4)
-    case = TOML.parsefile(case_path)
+    case = read_case(case_path)
     ion_derived(case)
     root = joinpath(REPO, "scripts", "runs", "ion-$tag")
     ispath(root) && error("$root exists")
@@ -1155,7 +1126,7 @@ function prepare_ion(case_path, tag; codes = ("pm", "smilei", "picongpu"), seeds
         end
         write_manifest(dir; root = REPO, inputs,
                        extra = Dict{String,Any}("run_id" => "ion-$tag/$name", "code" => Dict("pm" => "ParticleMesh", "smilei" => "Smilei v5.1", "picongpu" => "PIConGPU 0.8.0")[code],
-                                                "case" => case["name"], "kind" => kind, "seed" => seed, "generator" => "scripts/lwfa/ionization.jl"))
+                                                "case" => case.name, "kind" => kind, "seed" => seed, "generator" => "scripts/lwfa/ionization.jl"))
         push!(dirs, dir)
     end
     "pm" in codes && foreach(k -> make("pm-$k", k, "pm"), [k for k in PM_ION_KINDS if ion_kind_available(case, k)])
@@ -1234,8 +1205,8 @@ reaches the plasma, delay + vacuum − x_a (before it, E_x is the pulse's small 
 """
 function ion_lineout_distances(S, case)
     d = ion_derived(case)
-    cut = 2 * Int(case["grid"]["back_pml_cells"])
-    t_wake = Float64(case["laser"]["delay"]) + Float64(case["plasma"]["vacuum"]) - d.xa
+    cut = 2 * pm_ion_numerics(case).back_absorber.cells
+    t_wake = Float64(case.laser.delay) + Float64(case.plasma.vacuum) - d.xa
     res = Dict{String,Any}()
     for (medium, kind) in (("vacuum", "vacuum"), ("plasma", "plasma-nodopant"))
         codes = [c for c in ("pm", "smilei", "picongpu") if haskey(S, "$c-$kind")]
@@ -1330,7 +1301,7 @@ function compare_ion(runs, out)
     mkpath(out)
     G = ion_groups(runs)
     S = Dict(k => [JSON.parsefile(joinpath(d, "summary.json")) for d in v] for (k, v) in G)
-    case = TOML.parsefile(joinpath(first(G[first(sort(collect(keys(G))))]), "case.toml"))
+    case = read_case(joinpath(first(G[first(sort(collect(keys(G))))]), "case.toml"))
     d = ion_derived(case)
     final = Dict{String,Any}()
     for (k, ss) in S
@@ -1362,7 +1333,7 @@ function compare_ion(runs, out)
     laser = Dict(k => Dict("t" => Float64[o["t"] for o in ss[1]["outputs"]],
                            "Ey_absmax" => [ion_stats([Float64(s["outputs"][i]["Ey_absmax"]) for s in ss])["mean"] for i in eachindex(ss[1]["outputs"])])
                  for (k, ss) in S)
-    result = Dict{String,Any}("case" => case["name"], "dx" => d.dx, "dt" => d.dt, "steps" => d.steps, "groups" => Dict(k => basename.(v) for (k, v) in G),
+    result = Dict{String,Any}("case" => case.name, "dx" => d.dx, "dt" => d.dt, "steps" => d.steps, "groups" => Dict(k => basename.(v) for (k, v) in G),
                               "final" => final, "ratios" => ratios, "laser" => laser, "lineouts" => ion_lineout_distances(S, case),
                               "seconds" => Dict(basename(x) => get(JSON.parsefile(joinpath(x, "summary.json")), "seconds", nothing) for v in values(G) for x in v))
     open(io -> JSON.print(io, result, 2), joinpath(out, "comparison.json"), "w")
@@ -1372,8 +1343,8 @@ function compare_ion(runs, out)
     plot_ion_phase_space(out, S)
     plot_ion_wake(out, S, d)
     write_manifest(out; root = REPO,
-                   extra = Dict{String,Any}("runs" => relpath(abspath(runs), REPO), "case" => case["name"],
-                                            "summaries" => Dict(basename(x) => "sha256:" * RunManifest.file_hash(joinpath(x, "summary.json")) for v in values(G) for x in v)))
+                   extra = Dict{String,Any}("runs" => relpath(abspath(runs), REPO), "case" => case.name,
+                                            "summaries" => Dict(basename(x) => "sha256:" * RunManifests.file_hash(joinpath(x, "summary.json")) for v in values(G) for x in v)))
     return result
 end
 

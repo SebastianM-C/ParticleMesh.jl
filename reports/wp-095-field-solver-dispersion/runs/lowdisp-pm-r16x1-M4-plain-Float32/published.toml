@@ -1,0 +1,12 @@
+branch = "runs/lowdisp-wp095-reruns"
+commit = "29b99bcde343044c6fd1ec9630c37664b03551e4"
+
+[[files]]
+path = "scripts/runs/lowdisp-pm-r16x1-M4-plain-Float32/manifest.toml"
+bytes = 452
+sha256 = "6da766355a1a36c734de1741d104c5b516a7c04d5be3778e42d48d2d09ed7a0e"
+
+[[files]]
+path = "scripts/runs/lowdisp-pm-r16x1-M4-plain-Float32/summary.json"
+bytes = 722
+sha256 = "5918f8108acaff712df3eba2f0cb663dcb1bebe984b199de8c974ab143259aba"

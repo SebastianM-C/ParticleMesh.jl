@@ -1,0 +1,62 @@
+branch = "runs/lowdisp-wp095-reruns"
+commit = "29b99bcde343044c6fd1ec9630c37664b03551e4"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/Fields0-f32.h5"
+bytes = 4625351
+sha256 = "93e1b0d7f28bc1f1a913870cf8abd306df90f67452e80ef2e493f851773d4c4e"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/Probes0-f32.h5"
+bytes = 4838800
+sha256 = "822aba1a60d8c42ff2138cc9bd01ba39b84039bd8be8ff72aa696831026ba9c4"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/container.txt"
+bytes = 20
+sha256 = "924b906fda512f11d1a45f2298f3f30a2f4c4e844d3eb54936d4a4cdf9abdb18"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/manifest.toml"
+bytes = 1043
+sha256 = "f8b334363f3aac78035ce20ca4edbbda2eb429c59f9b94396fec256cc32afbd6"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/meta.json"
+bytes = 593
+sha256 = "a64ad9f9c3d13efb520ca0c6bdd19a61024c82ccd923c18e8e524c044fe0af31"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/namelist.py"
+bytes = 1416
+sha256 = "7f41a64d766f9be8258efb44cd6870154f9cd8a735781d3a1e992f14f7dd2a11"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/patch_load.txt"
+bytes = 36
+sha256 = "41389ab1305e17e1e9db4987cf7a99bbf882ce1e5dc666d3611e3ca0bac9def9"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/profil.txt"
+bytes = 4753
+sha256 = "95c60d729640e9c45456360d9cf9ea7c1ef59681900569d16ee6fda932c65b3f"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/run.sh"
+bytes = 305
+sha256 = "cc44f395c727216a0277db8bd2cfeda7f94c0147b957a99b08dfdd2c45c6cb73"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/scalars.txt"
+bytes = 190502
+sha256 = "9097091b41e909824039f214b1d5d1fc891eecef1d8ca69a71efd5f3267121f5"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/smilei.log"
+bytes = 7962
+sha256 = "7fe15d99eeb67b147fa9b81823a7643c9aa65298e000d73f62c5ca334714527f"
+
+[[files]]
+path = "scripts/runs/lowdisp-vac-r64x4-Lehe-0.93-check/smilei.py"
+bytes = 66532
+sha256 = "849d3f6367af8100943ecf23bc0f6e068a22aa8727b1aae556229fcd953b4361"

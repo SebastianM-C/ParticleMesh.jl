@@ -4,6 +4,7 @@
 using Test
 include(joinpath(@__DIR__, "..", "lwfa.jl"))
 using ParticleMeshElectromagnetic: ramp_factor
+using Wakefields: Wakefields, parse_case
 
 # A5's case and its coarse-grid reference, the input of reports/lwfa-2d-a2.md.
 const CASE_FILES = [joinpath(@__DIR__, "..", "cases", f) for f in ("lwfa-2d.toml", "lwfa-2d-a2.toml")]
@@ -12,44 +13,44 @@ const SCAN_FILES = [joinpath(@__DIR__, "..", "cases", f) for f in ("lwfa-2d-r32.
 const ALL_FILES = vcat(CASE_FILES, SCAN_FILES)
 
 @testset "T-510 the Smilei namelist carries the case: grid, step, window, the laser's parameters and the density profile [A1, A5]" for file in ALL_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     nl = smilei_namelist(CASE; plasma = true)
     num(key) = parse(Float64, match(Regex("\\b$key = ([-0-9.e]+)"), nl).captures[1])
     @test occursin("number_of_cells = [$(d.nx), $(d.ny)]", nl)
     @test num("timestep") == d.dt
-    @test d.dt == CASE["time"]["courant"] / sqrt(1 / d.dx^2 + 1 / d.dy^2)
+    @test d.dt == CASE.time.courant / sqrt(1 / d.dx^2 + 1 / d.dy^2)
     @test floor(Int, num("simulation_time") / d.dt) == d.steps        # Smilei takes floor(simulation_time/timestep) steps
-    @test num("time_start") == CASE["window"]["start"]
+    @test num("time_start") == CASE.window.start
     # the laser as smilei_laser places it (T-698 checks the pulse these give): the focus counted from the
     # ghost node two cells behind xmin, the envelope's centre and the phase offset
     las = smilei_laser(CASE)
-    @test las.back == 2 * d.dx && las.focus == CASE["laser"]["focus"] + 2 * d.dx
+    @test las.back == 2 * d.dx && las.focus == CASE.laser.focus + 2 * d.dx
     @test occursin("focus = [$(repr(las.focus)), $(repr(d.yc))]", nl)
     @test num("center") == las.center && num("duration") == 2 * las.center && num("phase_offset") == las.phase_offset
     # the amplitude given to Smilei is the case's over what its boundary condition launches per unit (T-710),
     # and waist and amplitude are those of the narrower beam that the condition's 1 − k_y²/4 turns into the
     # case's (T-698, T-712): waist² − 1, and the same a0·waist
-    w0 = CASE["laser"]["waist"]
+    w0 = CASE.laser.waist
     @test num("waist") == las.waist == sqrt(w0^2 - 1)
-    @test num("a0") == las.a0 == CASE["laser"]["a0"] / smilei_launch_factor(d) * w0 / sqrt(w0^2 - 1)
-    @test las.a0 * las.waist ≈ CASE["laser"]["a0"] * w0 / smilei_launch_factor(d) rtol = 1e-14
+    @test num("a0") == las.a0 == CASE.laser.a0 / smilei_launch_factor(d) * w0 / sqrt(w0^2 - 1)
+    @test las.a0 * las.waist ≈ CASE.laser.a0 * w0 / smilei_launch_factor(d) rtol = 1e-14
     @test 1.001 < smilei_launch_factor(d) < 1.005
     # tgaussian (v5.1): exp(−(t − center)²/σ), σ = (fwhm/2)²/ln 2: the envelope exp(−(t − center)²/τ²)
-    fwhm, τ = num("fwhm"), CASE["laser"]["duration"]
+    fwhm, τ = num("fwhm"), CASE.laser.duration
     σ = (fwhm / 2)^2 / log(2)
     @test all(t -> isapprox(exp(-(t - las.center)^2 / σ), exp(-(t - las.center)^2 / τ^2); rtol = 1e-12), 0:13:208)
     # the profile, evaluated as the namelist's Python writes it, against ParticleMesh's at x + x_a
-    P = CASE["plasma"]
-    smilei_n(x) = P["density"] * sin(0.5 * π * clamp((x - P["vacuum"]) / P["ramp"], 0.0, 1.0))^2
+    P = CASE.plasma
+    smilei_n(x) = P.density * sin(0.5 * π * clamp((x - P.vacuum) / P.ramp, 0.0, 1.0))^2
     prob = pm_problem(CASE)
     for x in (0.0, 259.0, 261.5, 290.0, 319.9, 400.0)
-        @test smilei_n(x) ≈ P["density"] * ramp_factor(x + d.xa, prob.profile.vacuum, prob.profile.ramp) atol = 1e-15
+        @test smilei_n(x) ≈ P.density * ramp_factor(x + d.xa, prob.profile.vacuum, prob.profile.ramp) atol = 1e-15
     end
     @test occursin("time_frozen = frozen", nl) && occursin("(\"ion\", 1.0, 1836.15267343, ", nl)
     # the window's spectrum and its two strips, cell by cell, at the back and at the front
     strip = smilei_strip(CASE)
-    @test strip == 2 * (d.nx ÷ Int(CASE["grid"]["smilei_patches"][1]))
+    @test strip == 2 * (d.nx ÷ Int(CASE.codes.smilei_patches[1]))
     @test count("DiagParticleBinning(", nl) == 3
     @test occursin("axes = [[\"moving_x\", 0.0, $(repr(strip * d.dx)), $strip], [\"ekin\"", nl)
     @test occursin("axes = [[\"moving_x\", $(repr((d.nx - strip) * d.dx)), $(repr(d.nx * d.dx)), $strip], [\"ekin\"", nl)
@@ -58,19 +59,19 @@ const ALL_FILES = vcat(CASE_FILES, SCAN_FILES)
 end
 
 @testset "T-511 the ParticleMesh problem is the case with the antenna offset: plane on node antenna_cells + 1, focus and profile shifted [A1, A3, A5]" for file in ALL_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     prob = pm_problem(CASE)
     @test prob.cells == (d.nx + d.na, d.ny)
     @test prob.dt == d.dt && prob.nsteps == d.steps
     l = only(prob.lasers)
-    @test l.position == d.xa && l.focus == CASE["laser"]["focus"] + d.xa && l.center == d.yc
-    @test prob.profile.vacuum == CASE["plasma"]["vacuum"] + d.xa
+    @test l.position == d.xa && l.focus == CASE.laser.focus + d.xa && l.center == d.yc
+    @test prob.profile.vacuum == CASE.plasma.vacuum + d.xa
     st = EMState(pm_problem(CASE; plasma = false), EMNumerics())
     @test only(antenna_planes(st)).ia == d.na + 1                     # node i at (i − 1)Δx: the plane x = x_a
     @test window_shifts(st, 0) == 0
-    k = ceil(Int, (CASE["window"]["start"] + 100) / d.dt)          # 100/ω₀ after the window starts
-    @test window_shifts(st, k) == floor(Int, (k * d.dt - CASE["window"]["start"]) / d.dx)
+    k = ceil(Int, (CASE.window.start + 100) / d.dt)          # 100/ω₀ after the window starts
+    @test window_shifts(st, k) == floor(Int, (k * d.dt - CASE.window.start) / d.dx)
 end
 
 @testset "T-512 lineouts are matched on the lab lattice they share [A5]" begin
@@ -85,16 +86,16 @@ end
     @test peak_m(o) == -1
     @test running_envelope([0.0, 1.0, -3.0, 0.5, 0.0], 1) == [1.0, 3.0, 3.0, 3.0, 0.5]
     # half a wavelength: 24 points at λ₀/48 (lwfa-2d), 16 at λ₀/32 (lwfa-2d-a2)
-    @test [envelope_halfwidth(TOML.parsefile(f)) for f in CASE_FILES] == [24, 16]
+    @test [envelope_halfwidth(read_case(f)) for f in CASE_FILES] == [24, 16]
 end
 
 @testset "T-513 Smilei's dumps are read on the lab lattice: x_moved, the dual and primal axes, the axis rows [A5]" for file in CASE_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     mktempdir() do dir
         cp(file, joinpath(dir, "case.toml"))
-        patch = d.nx ÷ Int(CASE["grid"]["smilei_patches"][1])     # Smilei moves its window by a patch
-        bins = Int(CASE["diagnostics"]["spectrum_ekin"][3])
+        patch = d.nx ÷ Int(CASE.codes.smilei_patches[1])     # Smilei moves its window by a patch
+        bins = Int(CASE.diagnostics.spectrum_ekin[3])
         write(joinpath(dir, "kind.txt"), "plasma\n")
         nx, ny = d.nx, d.ny
         steps = output_steps(CASE)
@@ -128,7 +129,7 @@ end
         maps = h5open(joinpath(dir, "maps.h5"), "r") do f
             [k for k in keys(f)]
         end
-        @test sort(maps) == sort(["step$(steps[j])" for j in Int.(CASE["diagnostics"]["map_outputs"])])
+        @test sort(maps) == sort(["step$(steps[j])" for j in collect(Int, CASE.diagnostics.map_outputs)])
     end
 end
 
@@ -137,9 +138,9 @@ end
 cnum(text, key) = parse(Float64, match(Regex("\\b$key = ([-+0-9.eE]+)"), text).captures[1])
 
 @testset "T-514 the PIConGPU deck carries the case with the axes swapped: cells, step, the laser's envelope, focus and polarization [A1, A5]" for file in ALL_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
-    u = reference_units(CASE["lambda0_um"] * 1e-6)
+    u = reference_units(CASE.laser.wavelength)
     f = picongpu_param_files(CASE; plasma = true)
     sim, las = f["simulation.param"], f["incidentField.param"]
     @test cnum(sim, "CELL_WIDTH_SI") == d.dy * u.length          # PIConGPU x: the case's transverse axis
@@ -147,26 +148,26 @@ cnum(text, key) = parse(Float64, match(Regex("\\b$key = ([-+0-9.eE]+)"), text).c
     @test cnum(sim, "DELTA_T_SI") == d.dt * u.time
     @test cnum(sim, "BASE_DENSITY_SI") == u.density
     @test occursin("Solver = maxwellSolver::Yee", f["fieldSolver.param"]) && occursin("precision64Bit", f["precision.param"])
-    @test occursin("mCT::Int<$(CASE["plasma"]["particles_per_cell"][2]), $(CASE["plasma"]["particles_per_cell"][1]), 1>", f["particle.param"])
+    @test occursin("mCT::Int<$(CASE.plasma.particles_per_cell[2]), $(CASE.plasma.particles_per_cell[1]), 1>", f["particle.param"])
     @test occursin("DIRECTION_Y = 1.0", las) && occursin("POLARISATION_DIRECTION_X = 1.0", las) && occursin("using YMin = LwfaLaser", las)
     @test occursin("{$HUYGENS, -$HUYGENS}, // y", las)
-    L = CASE["laser"]
-    @test cnum(las, "AMPLITUDE_SI") == L["a0"] * u.efield
-    @test cnum(las, "W0_SI") == L["waist"] * u.length
+    L = CASE.laser
+    @test cnum(las, "AMPLITUDE_SI") == L.a0 * u.efield
+    @test cnum(las, "W0_SI") == L.waist * u.length
     lay = picongpu_layout(CASE)
-    @test cnum(las, "FOCUS_POSITION_Y_SI") ≈ (lay.j0 * d.dx + L["focus"]) * u.length rtol = 1e-15
+    @test cnum(las, "FOCUS_POSITION_Y_SI") ≈ (lay.j0 * d.dx + L.focus) * u.length rtol = 1e-15
     # GaussianPulse.hpp: envelope exp(−((t + TIME_SHIFT)/(2σ))²), TIME_SHIFT = −PULSE_INIT·σ/2, at the Huygens
     # surface (HUYGENS + 0.75)Δ; on lab x = 0, a quarter cell later, it must be the case's exp(−(t − delay)²/τ²)
     σ = cnum(las, "PULSE_DURATION_SI") / u.time
     init = cnum(las, "PULSE_INIT")
     pic(t) = exp(-((t - 0.25 * d.dx) - init * σ / 2)^2 / (2σ)^2)
-    @test all(t -> isapprox(pic(t), exp(-(t - L["delay"])^2 / L["duration"]^2); rtol = 1e-12), 0:13:260)
+    @test all(t -> isapprox(pic(t), exp(-(t - L.delay)^2 / L.duration^2); rtol = 1e-12), 0:13:260)
     args = picongpu_arguments(picongpu_parameters(CASE))
     @test occursin("-g $(d.ny) $(lay.cells[2])", args) && occursin("-s $(d.steps)", args) && occursin("--periodic 1 0", args)
     @test occursin("-d 1 $(lay.devices) -r $(lay.devices)", args) && occursin("--currentInterpolation none", args)
-    @test occursin("--e_energyHistogram.binCount $(CASE["diagnostics"]["spectrum_ekin"][3])", args)
+    @test occursin("--e_energyHistogram.binCount $(CASE.diagnostics.spectrum_ekin[3])", args)
     keV = 1e3 * PIConGPUDeck.QE_SI
-    @test parse(Float64, match(r"maxEnergy ([0-9.e+]+)", args).captures[1]) * keV ≈ CASE["diagnostics"]["spectrum_ekin"][2] * u.energy rtol = 1e-14
+    @test parse(Float64, match(r"maxEnergy ([0-9.e+]+)", args).captures[1]) * keV ≈ CASE.diagnostics.spectrum_ekin[2] * u.energy rtol = 1e-14
     vac = picongpu_param_files(CASE; plasma = false)
     @test occursin("InitPipeline = pmacc::mp_list<>", vac["speciesInitialization.param"])
     @test !occursin("energyHistogram", picongpu_arguments(picongpu_parameters(CASE; plasma = false)))
@@ -182,7 +183,7 @@ cnum(text, key) = parse(Float64, match(Regex("\\b$key = ([-+0-9.eE]+)"), text).c
 end
 
 @testset "T-515 PIConGPU's moving window: a box of whole supercells, the window's back at lab x = c(t − start) [A5]" for file in ALL_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     lay = picongpu_layout(CASE)
     @test lay.window == (lay.devices - 1) * lay.local_y && lay.cells[2] == lay.devices * lay.local_y
@@ -191,7 +192,7 @@ end
     @test ceil(Int, lay.window * (1 - lay.move_point)) == lay.start_cell  # MovingWindow.hpp's virtual photon start
     @test HUYGENS >= PIC_ABSORBER + 1
     @test picongpu_window_back(CASE, 0) == -lay.j0
-    start = CASE["window"]["start"]
+    start = CASE.window.start
     for k in round.(Int, range(start / d.dt + 50, d.steps; length = 40))
         @test abs(picongpu_window_back(CASE, k) * d.dx - (k * d.dt - start)) <= 2 * d.dx
     end
@@ -202,30 +203,30 @@ end
 end
 
 @testset "T-516 PIConGPU's density is the case's profile at the cell centres of the lab lattice [A3, A5]" for file in ALL_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     lay = picongpu_layout(CASE)
-    P = CASE["plasma"]
+    P = CASE.plasma
     dens = picongpu_param_files(CASE)["density.param"]
-    @test cnum(dens, "DENSITY") == P["density"] && cnum(dens, "VACUUM") == P["vacuum"] && cnum(dens, "RAMP") == P["ramp"]
+    @test cnum(dens, "DENSITY") == P.density && cnum(dens, "VACUUM") == P.vacuum && cnum(dens, "RAMP") == P.ramp
     @test cnum(dens, "DX") == d.dx && cnum(dens, "J0") == lay.j0
     prob = pm_problem(CASE)
     # cells before, across and after the ramp (x = 260 to 320), and past the window
     for j in (0, lay.j0, (lay.j0 .+ round.(Int, (250, 275, 300, 330) ./ d.dx))..., 4 * d.nx)
         x = (j + 0.5 - lay.j0) * d.dx                                         # lab x of the cell centre
-        @test picongpu_density(CASE, j) ≈ P["density"] * ramp_factor(x + d.xa, prob.profile.vacuum, prob.profile.ramp) atol = 1e-15
+        @test picongpu_density(CASE, j) ≈ P.density * ramp_factor(x + d.xa, prob.profile.vacuum, prob.profile.ramp) atol = 1e-15
     end
 end
 
 @testset "T-517 PIConGPU's dumps are read with the axes swapped back: the window offset, E_y as E_x, E_x as E_y, the axis columns [A5]" for file in CASE_FILES
-    CASE = TOML.parsefile(file)
+    CASE = read_case(file)
     d = derived(CASE)
     lay = picongpu_layout(CASE)
-    u = reference_units(CASE["lambda0_um"] * 1e-6)
+    u = reference_units(CASE.laser.wavelength)
     W, N = lay.window, d.ny
     mktempdir() do dir
         cp(file, joinpath(dir, "case.toml"))
-        bins = Int(CASE["diagnostics"]["spectrum_ekin"][3])
+        bins = Int(CASE.diagnostics.spectrum_ekin[3])
         write(joinpath(dir, "kind.txt"), "plasma\n")
         steps = output_steps(CASE)
         mkpath(joinpath(dir, "openPMD"))
@@ -273,10 +274,10 @@ end
         maps = h5open(joinpath(dir, "maps.h5"), "r") do f
             Dict(k => size(read(f[k]["rho"])) for k in keys(f))
         end
-        @test sort(collect(keys(maps))) == sort(["step$(steps[j])" for j in Int.(CASE["diagnostics"]["map_outputs"])])
+        @test sort(collect(keys(maps))) == sort(["step$(steps[j])" for j in collect(Int, CASE.diagnostics.map_outputs)])
         # (x, y) as the other codes' maps, at the case's stride from the first lattice column divisible by it
-        sx, sy = Int.(CASE["diagnostics"]["map_stride"])
-        m0s = [o["rho_m0"] for o in s["outputs"][Int.(CASE["diagnostics"]["map_outputs"])]]
+        sx, sy = collect(Int, CASE.diagnostics.map_stride)
+        m0s = [o["rho_m0"] for o in s["outputs"][collect(Int, CASE.diagnostics.map_outputs)]]
         @test sort(collect(values(maps))) == sort([(length((mod(-m0, sx) + 1):sx:W), cld(N, sy)) for m0 in m0s])
     end
 end
@@ -288,7 +289,7 @@ const PIC_WINDOW_OFFSETS = Dict(
     "lwfa-2d-a2.toml" => [0, 0, 0, 242, 752, 1262, 1771, 2281, 2791, 3300, 3810, 4320, 4829, 5339])
 
 @testset "T-518 picongpu_window_back is the window PIConGPU wrote, to the cell, at every output [A5]" for file in CASE_FILES
-    case = TOML.parsefile(file)
+    case = read_case(file)
     j0 = picongpu_layout(case).j0
     @test [picongpu_window_back(case, k) + j0 for k in output_steps(case)] == PIC_WINDOW_OFFSETS[basename(file)]
 end
@@ -299,10 +300,10 @@ end
 # 5 c/ω₀ ramp ahead of the injection plane, so that the first load holds vacuum, ramp and plateau.
 function small_window_case()
     case = TOML.parsefile(CASE_FILES[1])
-    case["grid"]["cells"], case["grid"]["antenna_cells"] = [96, 16], 8
+    case["grid"]["length_wavelengths"], case["grid"]["rows"], case["laser"]["antenna"] = 2, 16, Dict("cells" => 8, "cells_per_wavelength" => 48)
     case["plasma"]["vacuum"], case["plasma"]["ramp"] = 4.0, 5.0
     case["window"]["start"] = 260.0                       # the antenna, 8 columns in, is passed after delay + 6·duration
-    return case
+    return parse_case(case)
 end
 
 function small_window_state(case)
@@ -322,7 +323,7 @@ end
     w = s.w[alive]
     # the loader fills every plasma column, the vacuum's with zero weight (#362's cause)
     ncol = maximum(s.cell[1][alive])
-    @test length(alive) == ncol * d.ny * prod(case["plasma"]["particles_per_cell"])
+    @test length(alive) == ncol * d.ny * prod(case.plasma.particles_per_cell)
     @test count(iszero, w) == count(<=(prob.profile.vacuum), x) > 0
     @test all(>(0), w[x .> prob.profile.vacuum])
     edges = spectrum_edges(case)
@@ -344,9 +345,9 @@ end
 # --- the comparison of any pair of codes, the spectra in one unit (lwfa.jl's compare) ----------------
 
 @testset "T-691 the lattice's analytic signal gives a carrier's amplitude and phase, whatever the phase [A5]" begin
-    d = derived(TOML.parsefile(CASE_FILES[1]))
+    d = derived(read_case(CASE_FILES[1]))
     q = quarter_wave(d)
-    @test [quarter_wave(derived(TOML.parsefile(f))) for f in CASE_FILES] == [12, 8]
+    @test [quarter_wave(derived(read_case(f))) for f in CASE_FILES] == [12, 8]
     m0, n = -7, 400
     x = (m0 .+ (0:(n - 1))) .* d.dx
     for φ in (0.0, 0.7, 1.98, -2.5)
@@ -380,8 +381,8 @@ end
 # depth 1 in E_x three plasma wavelengths behind the peak.
 function synthetic_output(case, step; m0, n, x0, φ = 0.0, a0 = 1.0, w = 0.05, plasma = true, bunch = 1.0e-3, feature = nothing, bunch_bin = 40)
     d = derived(case)
-    kp = sqrt(case["plasma"]["density"])
-    τ = case["laser"]["duration"]
+    kp = sqrt(case.plasma.density)
+    τ = case.laser.duration
     x = (m0 .+ (0:(n - 1))) .* d.dx
     Ey = @. a0 * exp(-(x - x0)^2 / τ^2) * cos(x + φ)
     o = Dict{String,Any}("step" => step, "t" => step * d.dt, "Ey_axis" => Ey, "Ey_m0" => m0, "Ey_absmax" => maximum(abs, Ey),
@@ -392,18 +393,18 @@ function synthetic_output(case, step; m0, n, x0, φ = 0.0, a0 = 1.0, w = 0.05, p
     # a feature of the wake, (amplitude, how far behind the pulse, width): for windows that must hold it or leave it out
     feature === nothing || (o["Ex_axis"] .+= @. feature[1] * exp(-((xe - (x0 - feature[2])) / feature[3])^2))
     o["Ex_m0"] = m0 + 1
-    o["rho_axis"] = @. -case["plasma"]["density"] * (1 + ifelse(x < x0, 0.5 * cos(kp * (x - x0)), 0.0))
+    o["rho_axis"] = @. -case.plasma.density * (1 + ifelse(x < x0, 0.5 * cos(kp * (x - x0)), 0.0))
     o["rho_m0"] = m0
-    h = zeros(Int(case["diagnostics"]["spectrum_ekin"][3]))
+    h = zeros(Int(case.diagnostics.spectrum_ekin[3]))
     h[1], h[6], h[bunch_bin] = 5.0, 0.02, bunch                              # the cold plasma, a warm bin, the bunch
     o["spectrum"] = h
     return o
 end
 
 @testset "T-692 compare_rows takes any two codes: pairs in the order a, b; the carrier phase apart from the amplitude, the wake on the anchor's window and its whole-cell shift [A5, A7]" begin
-    case = TOML.parsefile(CASE_FILES[1])
+    case = read_case(CASE_FILES[1])
     d = derived(case)
-    λp = 2π / sqrt(case["plasma"]["density"])
+    λp = 2π / sqrt(case.plasma.density)
     n, x0 = 3200, 300.0
     mk(; kw...) = [synthetic_output(case, 829; m0 = 10, n, kw...)]
     a = mk(; x0)
@@ -425,18 +426,18 @@ end
     # a carrier phase alone does not reach the amplitude (the quadrature's fourth-order term is what is left)
     for φ in (1.2, 1.979, π / 2)
         same = only(compare_rows(a, mk(; x0, φ), "plasma", d, λp))
-        @test same["amplitude_relrms"] < 4.5 * (quarter_wave(d) * d.dx / case["laser"]["duration"])^4
+        @test same["amplitude_relrms"] < 4.5 * (quarter_wave(d) * d.dx / case.laser.duration)^4
         @test same["envelope_relrms"] > 0.02
     end
     # the two differences measured between Smilei and the other codes on this case (the laser's lines in lwfa.jl's header):
     # a lag of two cells is δ/τ in the amplitude (a Gaussian against itself displaced), and with a carrier
     # phase of 1.979 rad the running-max envelope reads 5 %
     lag = only(compare_rows(a, mk(; x0 = x0 - 2 * d.dx), "plasma", d, λp))
-    @test lag["amplitude_relrms"] ≈ 2 * d.dx / case["laser"]["duration"] rtol = 1e-2
+    @test lag["amplitude_relrms"] ≈ 2 * d.dx / case.laser.duration rtol = 1e-2
     @test lag["envelope_relrms"] ≈ lag["amplitude_relrms"] rtol = 0.1
     both = only(compare_rows(a, mk(; x0 = x0 - 2 * d.dx, φ = 1.979), "plasma", d, λp))
     @test both["envelope_relrms"] ≈ 0.050 rtol = 2e-2
-    @test both["amplitude_relrms"] ≈ 2 * d.dx / case["laser"]["duration"] rtol = 1e-2
+    @test both["amplitude_relrms"] ≈ 2 * d.dx / case.laser.duration rtol = 1e-2
     # c against a: the centroid 3 cells ahead; the wake differs by 2·sin(k_p·3Δx/2) relative rms (a sine
     # over whole periods against itself shifted), and the shift of 3 cells removes the difference
     ac = only(compare_rows(a, c, "plasma", d, λp))
@@ -479,15 +480,15 @@ end
     s = only(st.species)
     alive = s.status .== ParticleMeshCore.ALIVE
     # the load's total against the profile's integral over the loaded columns: n0·L_y·(∫ sin² over the ramp + the plateau)
-    P = case["plasma"]
+    P = case.plasma
     front = maximum(s.cell[1][alive]) * d.dx - d.xa                          # lab x of the loaded front
-    r = P["ramp"]
-    exact = P["density"] * d.ny * d.dy * (r / 2 + (front - P["vacuum"] - r))
-    @test front > P["vacuum"] + r
+    r = P.ramp
+    exact = P.density * d.ny * d.dy * (r / 2 + (front - P.vacuum - r))
+    @test front > P.vacuum + r
     @test sum(s.w[alive]) * spectrum_scale("pm", d) ≈ exact rtol = 1e-4       # the load is a midpoint rule of the ramp
     @test spectrum_scale("smilei", d) == 1 && spectrum_scale("picongpu", d) == 1
     # one bunch of 1e-3 in the bin [7.8, 8.0), seen through each code's unit; PIConGPU's domain holds more cold plasma
-    big = TOML.parsefile(CASE_FILES[1])
+    big = read_case(CASE_FILES[1])
     D = derived(big)
     out(code, cold) = (o = synthetic_output(big, 829; m0 = 0, n = 400, x0 = 20.0); o["spectrum"][1] = cold; o["spectrum"] ./= spectrum_scale(code, D); o)
     S = Dict("pm-plasma" => Dict("outputs" => [out("pm", 5.0)], "spectrum_edges" => spectrum_edges(big)),
@@ -508,17 +509,17 @@ end
     empty = spectrum_rows(Dict("pm-plasma" => Dict("outputs" => [Dict("step" => 0, "t" => 0.0, "spectrum" => zeros(500))], "spectrum_edges" => spectrum_edges(big))), D, ["pm"])
     @test only(empty["rows"]["pm"])["top"] === nothing
     # a case whose histogram ends at 20 mₑc² has no threshold beyond it
-    a2 = TOML.parsefile(CASE_FILES[2])
+    a2 = read_case(CASE_FILES[2])
     S2 = Dict("pm-plasma" => Dict("outputs" => [synthetic_output(a2, 553; m0 = 0, n = 400, x0 = 20.0)], "spectrum_edges" => spectrum_edges(a2)))
     @test spectrum_rows(S2, derived(a2), ["pm"])["thresholds"] ≈ [1.0, 5.0, 10.0] atol = 1e-12
 end
 
 @testset "T-694 compare writes all three pairs, keeps the two-code keys, and copes with a run that has no map [A5, A7]" begin
     file = CASE_FILES[2]
-    case = TOML.parsefile(file)
+    case = read_case(file)
     d = derived(case)
     steps = output_steps(case)
-    kmap = steps[Int.(case["diagnostics"]["map_outputs"])][end]
+    kmap = steps[collect(Int, case.diagnostics.map_outputs)][end]
     # three codes: Smilei's carrier 1.98 rad off and its pulse two cells behind, PIConGPU 5 % higher
     variant = Dict("pm" => (; φ = 0.0, lag = 0, a0 = 1.0, bunch = 1.0e-3), "smilei" => (; φ = -1.98, lag = 2, a0 = 1.0, bunch = 1.1e-3),
                    "picongpu" => (; φ = 0.0, lag = 0, a0 = 1.05, bunch = 1.2e-3))
@@ -530,14 +531,14 @@ end
             cp(file, joinpath(dir, "case.toml"); force = true)
             outs = map(steps) do k
                 t = k * d.dt
-                m0 = max(0, floor(Int, (t - case["window"]["start"]) / d.dx)) + (code == "smilei" ? 3 : 0)
-                o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case["laser"]["delay"] - v.lag * d.dx, φ = v.φ, a0 = v.a0,
+                m0 = max(0, floor(Int, (t - case.window.start) / d.dx)) + (code == "smilei" ? 3 : 0)
+                o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case.laser.delay - v.lag * d.dx, φ = v.φ, a0 = v.a0,
                                      plasma = medium == "plasma", bunch = v.bunch)
                 medium == "plasma" && (o["spectrum"] ./= spectrum_scale(code, d); o["spectrum_region"] = collect(spectrum_region(case, k)))
                 with_map && medium == "plasma" && k == kmap && (o["map"] = (rho = fill(-0.01, d.nx, d.ny), Ey = zeros(d.nx, d.ny), m0 = m0))
                 o
             end
-            write_summary(dir, outs; code, stride = Int.(case["diagnostics"]["map_stride"]),
+            write_summary(dir, outs; code, stride = collect(Int, case.diagnostics.map_stride),
                           extra = Dict{String,Any}("seconds" => 1.5, "spectrum_edges" => spectrum_edges(case)))
             with_map || rm(joinpath(dir, "maps.h5"))
         end
@@ -573,7 +574,7 @@ end
         @test pp["amplitude_max"][2] / pp["amplitude_max"][1] ≈ 1.05 rtol = 1e-6
         # no wake before the pulse is in the window: those rows have no wake keys, here or in the sensitivity rows
         @test !haskey(res["plasma"][1], "wake_Ex_relrms") && haskey(res["plasma"][late], "wake_Ex_relrms")
-        @test res["wake"]["length"] == 1.5 && res["wake"]["anchor"] == "pm" && res["wake"]["floor"] ≈ 1e-3 * sqrt(case["plasma"]["density"])
+        @test res["wake"]["length"] == 1.5 && res["wake"]["anchor"] == "pm" && res["wake"]["floor"] ≈ 1e-3 * sqrt(case.plasma.density)
         @test sort(collect(keys(res["wake_sensitivity"]))) == ["1.0", "2.0", "2.5"]
         # the window moved by the anchor's step, half a laser wavelength of this case's grid, either way
         hw = envelope_halfwidth(case)
@@ -597,11 +598,11 @@ end
         # every summary's histogram is over the one region, and the bunch is each code's highest group
         @test res["spectrum"]["region"] == "common" && all(==("spectrum_region"), values(res["spectrum"]["covers"]))
         @test [res["spectrum"]["rows"][c][late]["bunch"]["weight"] for c in res["codes"]] ≈ [1.0e-3, 1.1e-3, 1.2e-3] rtol = 1e-12
-        @test res["spectrum"]["macro_weight"] ≈ case["plasma"]["density"] * d.dx * d.dy / 4 rtol = 1e-14
+        @test res["spectrum"]["macro_weight"] ≈ case.plasma.density * d.dx * d.dy / 4 rtol = 1e-14
         maps = JSON.parsefile(joinpath(out, "density_maps.json"))
         @test maps["codes"] == ["picongpu"] && maps["no_map"] == ["pm", "smilei"]
         # the map was written at the case's stride on the lattice columns divisible by it, and is drawn as it is
-        sx, sy = Int.(case["diagnostics"]["map_stride"])
+        sx, sy = collect(Int, case.diagnostics.map_stride)
         @test all(x -> isapprox(mod(x / (sx * d.dx) + 0.5, 1), 0.5; atol = 1e-9), maps["x"]) && length(maps["y"]) == cld(d.ny, sy)
         @test all(v -> v ≈ 1, reduce(vcat, maps["PIConGPU"]))
         laser = JSON.parsefile(joinpath(out, "laser_amplitude.json"))
@@ -613,7 +614,7 @@ end
         @test [spec["pm"][40], spec["smilei"][40], spec["picongpu"][40]] ≈ [1.0e-3, 1.1e-3, 1.2e-3] rtol = 1e-12
         man = TOML.parsefile(joinpath(out, "manifest.toml"))
         @test sort(collect(keys(man["summaries"]))) == sort(["$c-$m" for c in res["codes"] for m in ("vacuum", "plasma")])
-        @test man["summaries"]["pm-plasma"] == "sha256:" * RunManifest.file_hash(joinpath(runs, "pm-plasma", "summary.json"))
+        @test man["summaries"]["pm-plasma"] == "sha256:" * RunManifests.file_hash(joinpath(runs, "pm-plasma", "summary.json"))
         # vacuum runs alone (the check with the focus on the injection plane): the laser's pairs, no wake, no spectrum
         vruns = mkpath(joinpath(root, "vacuum-runs"))
         for c in res["codes"]
@@ -647,25 +648,25 @@ function smilei_node_field(nl, y, t)
 end
 
 @testset "T-698 the Smilei namelist's laser is the case's wavefront pulse on its injection node, two cells behind x = 0 [A1, A5]" for file in ALL_FILES
-    case = TOML.parsefile(file)
-    d, L = derived(case), case["laser"]
+    case = read_case(file)
+    d, L = derived(case), case.laser
     nl = smilei_namelist(case; plasma = false)
     las = smilei_laser(case)
     # ParticleMesh's pulse with the envelope along the wavefront, whatever the case file selects: the case's
     # (l), and the narrower beam of the same focus and the same a0·waist that Smilei is given (ls)
-    w0 = Float64(L["waist"])
-    mk(a0, waist) = GaussianLaser(; a0, waist, duration = L["duration"], delay = L["delay"], focus = L["focus"],
+    w0 = Float64(L.waist)
+    mk(a0, waist) = GaussianLaser(; a0, waist, duration = L.duration, delay = L.delay, focus = L.focus,
                                   position = 0.0, center = 0.0, envelope = WavefrontTime())
-    l, ls = mk(L["a0"], w0), mk(L["a0"] * w0 / sqrt(w0^2 - 1), sqrt(w0^2 - 1))
+    l, ls = mk(L.a0, w0), mk(L.a0 * w0 / sqrt(w0^2 - 1), sqrt(w0^2 - 1))
     # on the node at x = −2Δx the pulse of the lab plane x = 0 is 2Δx earlier and 2Δx further from the focus
-    ξ, worst = -(L["focus"] + las.back), 0.0
-    ys, ts = (0.0, 3.3, -17.0, 40.0, 75.0), L["delay"] .+ (-60.0, -26.0, -3.1, 0.0, 0.4, 11.0, 50.0)
+    ξ, worst = -(L.focus + las.back), 0.0
+    ys, ts = (0.0, 3.3, -17.0, 40.0, 75.0), L.delay .+ (-60.0, -26.0, -3.1, 0.0, 0.4, 11.0, 50.0)
     # what the namelist prescribes, times the plane-wave factor of the boundary condition
     given(y, t) = smilei_node_field(nl, y, t) * smilei_launch_factor(d)
     for y in ys, t in ts
-        worst = max(worst, abs(given(y, t) - laser_field(ls, ξ, y, t + las.back - L["delay"])[1]))
+        worst = max(worst, abs(given(y, t) - laser_field(ls, ξ, y, t + las.back - L.delay)[1]))
     end
-    @test worst <= 1e-12 * L["a0"]                       # the namelist's profile is that narrower beam, Gouy phase and all
+    @test worst <= 1e-12 * L.a0                       # the namelist's profile is that narrower beam, Gouy phase and all
     # what the condition launches of it: the transverse spectrum times 2cos α/(1 + cos α) = 1 − k_y²/4 − k_y⁴/8,
     # in y the operator 1 + ¼∂² − ⅛∂⁴, here by central differences. That is the case's pulse; without the
     # operator the narrower beam is not, and the case's own beam put through the operator is not either.
@@ -673,39 +674,38 @@ end
     d2(f, y, t) = (f(y + h, t) - 2 * f(y, t) + f(y - h, t)) / h^2
     d4(f, y, t) = (f(y + 2h, t) - 4 * f(y + h, t) + 6 * f(y, t) - 4 * f(y - h, t) + f(y - 2h, t)) / h^4
     launched(f, y, t) = f(y, t) + d2(f, y, t) / 4 - d4(f, y, t) / 8
-    target(y, t) = laser_field(l, ξ, y, t + las.back - L["delay"])[1]
+    target(y, t) = laser_field(l, ξ, y, t + las.back - L.delay)[1]
     through = maximum(abs(launched(given, y, t) - target(y, t)) for y in ys, t in ts)
     bare = maximum(abs(given(y, t) - target(y, t)) for y in ys, t in ts)
     uncorrected = maximum(abs(launched(target, y, t) - target(y, t)) for y in ys, t in ts)
-    @test through <= 2e-5 * L["a0"]
+    @test through <= 2e-5 * L.a0
     @test bare >= 10 * through && uncorrected >= 10 * through
     wn = w0 * sqrt(1 + (ξ / (w0^2 / 2))^2)               # the beam radius on the node: the deficit there is 1/(2w²)
-    @test uncorrected ≈ L["a0"] * sqrt(w0 / wn) / (2 * wn^2) rtol = 0.3
+    @test uncorrected ≈ L.a0 * sqrt(w0 / wn) / (2 * wn^2) rtol = 0.3
     # the envelope starts as low as the other codes': the cut of tgaussian is where the envelope is e^−16 or less
-    @test las.center >= L["delay"] && las.center - L["delay"] < 2π
-    @test smilei_node_field(nl, 0.0, 0.0) == 0 || abs(smilei_node_field(nl, 0.0, 0.0)) <= exp(-15.5) * L["a0"]
+    @test las.center >= L.delay && las.center - L.delay < 2π
+    @test smilei_node_field(nl, 0.0, 0.0) == 0 || abs(smilei_node_field(nl, 0.0, 0.0)) <= exp(-15.5) * L.a0
     # what the first namelist launched (focus from xmin, center = delay, no phase offset): the same envelope on
     # the node, so 2Δx late on x = 0, and the carrier sin(t): against the case's cos(t − delay − ½atan(f/Z_r))
     # and that lag, a phase of delay + ½atan(f/Z_r) − π/2 − 2Δx, the 1.979 rad of the first runs of lwfa-2d
-    Zr = L["waist"]^2 / 2
-    first_phase = mod2pi(L["delay"] + atan(L["focus"] / Zr) / 2 - π / 2 - las.back)
+    Zr = L.waist^2 / 2
+    first_phase = mod2pi(L.delay + atan(L.focus / Zr) / 2 - π / 2 - las.back)
     basename(file) == "lwfa-2d.toml" && @test 1.9785 <= first_phase <= 1.9790
 end
 
 @testset "T-699 the case selects the pulse: lwfa-2d runs the wavefront envelope in ParticleMesh, a case without the key the default; the focus-0 case is lwfa-2d but for the focus [A1, A5]" begin
-    a5, a2 = TOML.parsefile(CASE_FILES[1]), TOML.parsefile(CASE_FILES[2])
-    @test a5["laser"]["envelope"] == "wavefront" && !haskey(a2["laser"], "envelope")
+    a5, a2 = read_case(CASE_FILES[1]), read_case(CASE_FILES[2])
+    @test a5.laser.envelope == "wavefront" && !haskey(a2.laser, :envelope)
     @test only(pm_problem(a5; plasma = false).lasers).envelope === WavefrontTime()
     @test only(pm_problem(a2; plasma = false).lasers).envelope === AxisTime()
     @test laser_envelope(a5) === WavefrontTime() && laser_envelope(a2) === AxisTime()
-    bad = deepcopy(a5)
-    bad["laser"]["envelope"] = "curved"
+    bad = Wakefields.with_part(a5, :laser, merge(a5.laser, (; envelope = "curved")))
     @test_throws ErrorException laser_envelope(bad)
-    f0 = TOML.parsefile(joinpath(@__DIR__, "..", "cases", "lwfa-2d-focus0.toml"))
-    @test f0["laser"]["focus"] == 0 && f0["name"] == "lwfa-2d-focus0"
-    same = deepcopy(f0)
-    same["laser"]["focus"], same["name"], same["description"] = a5["laser"]["focus"], a5["name"], a5["description"]
-    @test same == a5
+    f0 = read_case(joinpath(@__DIR__, "..", "cases", "lwfa-2d-focus0.toml"))
+    @test f0.laser.focus == 0 && f0.name == "lwfa-2d-focus0"
+    same = Wakefields.with_part(f0, :laser, merge(f0.laser, (; focus = a5.laser.focus)))
+    @test (; same.grid, same.time, same.laser, same.window, same.plasma, same.numerics, same.diagnostics, same.codes) ==
+          (; a5.grid, a5.time, a5.laser, a5.window, a5.plasma, a5.numerics, a5.diagnostics, a5.codes)
     # with the focus on the plane the wavefront is flat there: the two envelopes are one field on ParticleMesh's plane
     l0 = only(pm_problem(f0; plasma = false).lasers)
     la = GaussianLaser(; a0 = l0.a0, waist = l0.waist, duration = l0.duration, delay = l0.delay, focus = l0.focus, position = l0.position, center = l0.center)
@@ -713,7 +713,7 @@ end
     @test all(all(isapprox.(laser_field(l0, 0.0, y, s), laser_field(la, 0.0, y, s); rtol = 1e-13, atol = 1e-15)) for y in (0.0, 9.0, -40.0), s in (-30.0, 0.0, 12.5))
     # the generators take it: Smilei's focus is its two ghost cells, PIConGPU's the first node in front of its Huygens surface
     @test smilei_laser(f0).focus == 2 * derived(f0).dx
-    u = reference_units(f0["lambda0_um"] * 1e-6)
+    u = reference_units(f0.laser.wavelength)
     @test cnum(picongpu_param_files(f0; plasma = false)["incidentField.param"], "FOCUS_POSITION_Y_SI") ≈ picongpu_layout(f0).j0 * derived(f0).dx * u.length rtol = 1e-15
 end
 
@@ -725,7 +725,7 @@ const PM_SHIFTS_A5 = [0, 0, 0, 336, 1100, 1864, 2628, 3392, 4156, 4920, 5684, 64
 const SMILEI_MOVED_A5 = [0, 0, 0, 360, 1116, 1872, 2664, 3420, 4176, 4932, 5688, 6480, 7236, 7992]
 
 @testset "T-700 the three windows and the region they share: the formulas are what the first runs recorded [A5]" begin
-    case = TOML.parsefile(CASE_FILES[1])
+    case = read_case(CASE_FILES[1])
     d, lay = derived(case), picongpu_layout(case)
     steps = output_steps(case)
     @test [pm_window_back(case, k) for k in steps] == PM_SHIFTS_A5
@@ -743,9 +743,9 @@ const SMILEI_MOVED_A5 = [0, 0, 0, 360, 1116, 1872, 2664, 3420, 4176, 4932, 5688,
     @test ncells(st.grid)[1] - ParticleMeshElectromagnetic.injection_column(st.aux.window) == PM_FRONT_FREE
     # Smilei's window: every iteration moves it at most once, and never back
     moved = [smilei_window_back(case, k) for k in 0:d.steps]
-    patch = d.nx ÷ Int(case["grid"]["smilei_patches"][1])
+    patch = d.nx ÷ Int(case.codes.smilei_patches[1])
     @test all(x -> x in (0, patch), diff(moved))
-    @test all(k -> moved[k + 1] * d.dx >= (k - 0.5) * d.dt - case["window"]["start"] > (moved[k + 1] - patch) * d.dx || moved[k + 1] == 0, 0:97:d.steps)
+    @test all(k -> moved[k + 1] * d.dx >= (k - 0.5) * d.dt - case.window.start > (moved[k + 1] - patch) * d.dx || moved[k + 1] == 0, 0:97:d.steps)
 end
 
 @testset "T-701 ParticleMesh's spectrum over the region: the columns asked for, and the load's integral over them [A3, A5]" begin
@@ -761,10 +761,10 @@ end
     @test sum(part.hist) ≈ sum(s.w[in_columns]) rtol = 1e-12
     @test sum(part.hist) < sum(whole.hist) && part.alive == whole.alive
     # the columns 40 to 69 are the lab cells 31 to 60 (8 antenna columns): x from 31Δx to 61Δx, in the ramp (4 to 9)
-    P = case["plasma"]
-    ramp(x) = (σ = clamp((x - P["vacuum"]) / P["ramp"], 0, 1); P["ramp"] * (σ / 2 - sin(π * σ) / (2π)) + max(x - P["vacuum"] - P["ramp"], 0))
-    @test 31 * d.dx > P["vacuum"] && 61 * d.dx < P["vacuum"] + P["ramp"]
-    @test sum(part.hist) * spectrum_scale("pm", d) ≈ P["density"] * d.ny * d.dy * (ramp(61 * d.dx) - ramp(31 * d.dx)) rtol = 1e-4
+    P = case.plasma
+    ramp(x) = (σ = clamp((x - P.vacuum) / P.ramp, 0, 1); P.ramp * (σ / 2 - sin(π * σ) / (2π)) + max(x - P.vacuum - P.ramp, 0))
+    @test 31 * d.dx > P.vacuum && 61 * d.dx < P.vacuum + P.ramp
+    @test sum(part.hist) * spectrum_scale("pm", d) ≈ P.density * d.ny * d.dy * (ramp(61 * d.dx) - ramp(31 * d.dx)) rtol = 1e-4
     # the maximum is the region's: an electron given energy outside the columns does not count
     out = findfirst(i -> alive[i] && s.cell[1][i] >= 80 && s.w[i] > 0, eachindex(alive))
     s.u[1][out] = 0.75
@@ -795,7 +795,7 @@ end
     @test sum(strays[101:end]) - gs["weight"] ≈ 2 * 4.64e-6 rtol = 1e-10
     @test gs["gap"] ≈ (262 - 113 - 1) * 0.2 rtol = 1e-12
     # through spectrum_rows: `above` 20 has the strays, `bunch` not
-    D = derived(TOML.parsefile(CASE_FILES[1]))
+    D = derived(read_case(CASE_FILES[1]))
     S = Dict("pm-plasma" => Dict("outputs" => [Dict("step" => 1, "t" => 1.0, "spectrum" => strays ./ spectrum_scale("pm", D))], "spectrum_edges" => edges))
     r = only(spectrum_rows(S, D, ["pm"]; macro_weight)["rows"]["pm"])
     @test r["bunch"]["weight"] ≈ g["weight"] rtol = 1e-12
@@ -811,9 +811,9 @@ end
 
 @testset "T-703 Smilei's spectrum over the region: the window's histogram less the cells of its strips outside it, and the window's when a strip does not reach [A5]" begin
     file = CASE_FILES[1]
-    case = TOML.parsefile(file)
+    case = read_case(file)
     d = derived(case)
-    bins, strip = Int(case["diagnostics"]["spectrum_ekin"][3]), smilei_strip(case)
+    bins, strip = Int(case.diagnostics.spectrum_ekin[3]), smilei_strip(case)
     steps = output_steps(case)[[1, 4, 9, 14]]
     # a spectrum per cell j of the window (from 0): j + 1 in the first bin, 1 in the seventh
     percell(j) = (h = zeros(bins); h[1] = j + 1; h[7] = 1; h)
@@ -877,11 +877,11 @@ end
 # and the last cell's, u_x = u_z = 2.02 (γ − 1 = 2.03: bin 21). `shift(jw)` is what positionOffset adds
 # to the window cell when the window's first total cell is jw.
 function write_picongpu_dump(dir, file, shift)
-    case = TOML.parsefile(file)
+    case = read_case(file)
     d, lay = derived(case), picongpu_layout(case)
-    u = reference_units(case["lambda0_um"] * 1e-6)
+    u = reference_units(case.laser.wavelength)
     W, N = lay.window, d.ny
-    bins = Int(case["diagnostics"]["spectrum_ekin"][3])
+    bins = Int(case.diagnostics.spectrum_ekin[3])
     steps = output_steps(case)
     mc = PIConGPUDeck.ME_SI * PIConGPUDeck.C_SI
     weighting = 1000.0 .+ (0:(W - 1))
@@ -931,7 +931,7 @@ end
 
 @testset "T-704 PIConGPU's spectrum over the region from its electron dump, whichever way positionOffset counts [A5]" for convention in ("the window", "the domain's data", "every slide")
     mktempdir() do dir
-        local_y = picongpu_layout(TOML.parsefile(CASE_FILES[2])).local_y
+        local_y = picongpu_layout(read_case(CASE_FILES[2])).local_y
         shift = convention == "the window" ? (jw -> 0) : convention == "every slide" ? (jw -> jw) : (jw -> jw - (jw ÷ local_y) * local_y)
         r = write_picongpu_dump(dir, CASE_FILES[2], shift)
         (; case, lay, W, bins, steps, weighting, per_weight) = r
@@ -956,15 +956,15 @@ end
         # the maps come at the case's stride, as the other codes'
         h5open(joinpath(dir, "maps.h5"), "r") do f
             g = f[first(keys(f))]
-            @test read_attribute(g, "stride") == Int.(case["diagnostics"]["map_stride"]) && read_attribute(g, "m0") % Int(case["diagnostics"]["map_stride"][1]) == 0
+            @test read_attribute(g, "stride") == collect(Int, case.diagnostics.map_stride) && read_attribute(g, "m0") % Int(case.diagnostics.map_stride[1]) == 0
         end
     end
 end
 
 @testset "T-705 a PIConGPU electron dump that cannot be placed leaves the plugin's histogram as the spectrum, and the summary says so [A5]" begin
-    case = TOML.parsefile(CASE_FILES[2])
+    case = read_case(CASE_FILES[2])
     lay = picongpu_layout(case)
-    u = reference_units(case["lambda0_um"] * 1e-6)
+    u = reference_units(case.laser.wavelength)
     mktempdir() do dir
         r = write_picongpu_dump(dir, CASE_FILES[2], jw -> 10 * lay.window)   # offsets that end nowhere near the window's front
         summarize_picongpu(dir)
@@ -1027,7 +1027,8 @@ end
 function small_run_case()
     case = TOML.parsefile(CASE_FILES[1])
     case["name"] = "lwfa-small"
-    case["grid"]["cells"], case["grid"]["antenna_cells"], case["grid"]["smilei_patches"] = [240, 16], 8, [10, 2]
+    case["grid"]["length_wavelengths"], case["grid"]["rows"], case["laser"]["antenna"] = 5, 16, Dict("cells" => 8, "cells_per_wavelength" => 48)
+    case["codes"]["smilei_patches"] = [10, 2]
     case["laser"]["a0"], case["laser"]["waist"], case["laser"]["duration"], case["laser"]["delay"], case["laser"]["focus"] = 0.3, 4.0, 2.0, 12.0, 10.0
     case["window"]["start"] = 24.0
     case["plasma"]["vacuum"], case["plasma"]["ramp"] = 4.0, 5.0
@@ -1037,10 +1038,11 @@ function small_run_case()
 end
 
 @testset "T-707 run-pm end to end on a small case: the region's spectrum against the profile, the window's next to it, the maps at their stride [A3, A5]" begin
-    case = small_run_case()
+    raw = small_run_case()
+    case = parse_case(raw)
     d = derived(case)
     mktempdir() do dir
-        open(io -> TOML.print(io, case), joinpath(dir, "case.toml"), "w")
+        open(io -> TOML.print(io, raw), joinpath(dir, "case.toml"), "w")
         write(joinpath(dir, "kind.txt"), "plasma\n")
         run_pm(dir)
         s = JSON.parsefile(joinpath(dir, "summary.json"))
@@ -1049,14 +1051,14 @@ end
         steps = output_steps(case)
         @test [o["step"] for o in s["outputs"]] == steps && [o["shifts"] for o in s["outputs"]] == [pm_window_back(case, k) for k in steps]
         @test s["outputs"][end]["shifts"] > 100                              # the window has moved
-        P = case["plasma"]
-        ramp(x) = (σ = clamp((x - P["vacuum"]) / P["ramp"], 0, 1); P["ramp"] * (σ / 2 - sin(π * σ) / (2π)) + max(x - P["vacuum"] - P["ramp"], 0))
+        P = case.plasma
+        ramp(x) = (σ = clamp((x - P.vacuum) / P.ramp, 0, 1); P.ramp * (σ / 2 - sin(π * σ) / (2π)) + max(x - P.vacuum - P.ramp, 0))
         for (o, k) in zip(s["outputs"], steps)
             lo, hi = spectrum_region(case, k)
             @test o["spectrum_region"] == [lo, hi]
             # charge is conserved cell by cell only at the start; later the region's total is the profile's
             # integral to within what the laser has moved across its ends
-            total, exact = sum(o["spectrum"]) * spectrum_scale("pm", d), P["density"] * d.ny * d.dy * (ramp(hi * d.dx) - ramp(lo * d.dx))
+            total, exact = sum(o["spectrum"]) * spectrum_scale("pm", d), P.density * d.ny * d.dy * (ramp(hi * d.dx) - ramp(lo * d.dx))
             @test total ≈ exact rtol = (k == 0 ? 1e-4 : 0.02)
             @test sum(o["spectrum"]) <= sum(o["spectrum_window"]) * (1 + 1e-12)
             @test all(o["spectrum"] .<= o["spectrum_window"] .* (1 + 1e-12) .+ 1e-300)
@@ -1067,7 +1069,7 @@ end
         h5open(joinpath(dir, "maps.h5"), "r") do f
             @test sort(collect(keys(f))) == sort(["step$(steps[2])", "step$(steps[5])"])
             g = f["step$(steps[5])"]
-            sx, sy = Int.(case["diagnostics"]["map_stride"])
+            sx, sy = collect(Int, case.diagnostics.map_stride)
             @test read_attribute(g, "stride") == [sx, sy] && read_attribute(g, "m0") % sx == 0
             @test size(read(g["rho"])) == (length(mod(-(s["outputs"][5]["rho_m0"]), sx) + 1:sx:(d.nx + d.na)), cld(d.ny, sy))
         end
@@ -1082,7 +1084,7 @@ end
 
 @testset "T-708 compare_pair: two runs of one case with compare's measures, the lineouts' largest difference, each run's spectrum [A4, A5]" begin
     file = CASE_FILES[2]
-    case = TOML.parsefile(file)
+    case = read_case(file)
     d = derived(case)
     steps = output_steps(case)[[1, 6, 9, 14]]
     function write_run(dir, medium; scale = 1.0, ahead = 0, code = "ParticleMesh", bunch = 1.0e-3)
@@ -1091,8 +1093,8 @@ end
         write(joinpath(dir, "kind.txt"), medium * "\n")
         outs = map(steps) do k
             t = k * d.dt
-            m0 = max(0, floor(Int, (t - case["window"]["start"]) / d.dx))
-            o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case["laser"]["delay"], a0 = scale, plasma = medium == "plasma", bunch)
+            m0 = max(0, floor(Int, (t - case.window.start) / d.dx))
+            o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case.laser.delay, a0 = scale, plasma = medium == "plasma", bunch)
             if medium == "plasma"
                 o["Ex_m0"] += ahead                                          # the same wake, `ahead` cells on
                 o["spectrum"] ./= spectrum_scale(code == "ParticleMesh" ? "pm" : "smilei", d)
@@ -1126,7 +1128,7 @@ end
         on_disk = JSON.parsefile(joinpath(out, "pair.json"))
         @test on_disk["rows"][end]["wake_Ex_shift"] == 1 && on_disk["b"]["code"] == "Smilei"
         man = TOML.parsefile(joinpath(out, "manifest.toml"))
-        @test man["summaries"]["b"] == "sha256:" * RunManifest.file_hash(joinpath(b, "summary.json"))
+        @test man["summaries"]["b"] == "sha256:" * RunManifests.file_hash(joinpath(b, "summary.json"))
         # a vacuum pair has the laser's measures only; runs of different media or cases are refused
         va, vb = write_run(joinpath(root, "va"), "vacuum"), write_run(joinpath(root, "vb"), "vacuum"; scale = 1.5)
         vac = compare_pair(va, vb, joinpath(root, "out-vac"))
@@ -1172,12 +1174,12 @@ end
 
 @testset "T-710 Smilei's Silver–Müller condition launches 2/(cos(kΔx/2) + cos(Δt/2)) of the amplitude it is given: its update run on a 1D Yee grid [A5]" begin
     for file in CASE_FILES
-        d = derived(TOML.parsefile(file))
+        d = derived(read_case(file))
         @test silver_muller_amplitude(d.dx, d.dt) ≈ smilei_launch_factor(d) rtol = 1e-10
     end
-    a5 = derived(TOML.parsefile(CASE_FILES[1]))
+    a5 = derived(read_case(CASE_FILES[1]))
     @test smilei_launch_factor(a5) ≈ 1.001984 atol = 1e-6                    # λ₀/48: 0.198 %
-    @test smilei_launch_factor(derived(TOML.parsefile(CASE_FILES[2]))) ≈ 1.004474 atol = 1e-6   # λ₀/32: 0.447 %
+    @test smilei_launch_factor(derived(read_case(CASE_FILES[2]))) ≈ 1.004474 atol = 1e-6   # λ₀/32: 0.447 %
     # other cells and steps, where the two cosines weigh differently; it is not 1/cos(Δt/2)
     for (dx, dt) in ((0.3, 0.25), (0.3, 0.1), (2π / 48, 0.05))
         @test silver_muller_amplitude(dx, dt) ≈ smilei_launch_factor((; dx, dt)) rtol = 1e-10
@@ -1189,11 +1191,11 @@ end
 end
 
 @testset "T-711 the maps off the axis: the relative rms difference of E_y by band of the distance from the axis, on the columns two maps share, and column by column from their back [A5, A7]" begin
-    case = TOML.parsefile(CASE_FILES[1])
+    case = read_case(CASE_FILES[1])
     d = derived(case)
-    w0 = case["laser"]["waist"]
-    stride = Int.(case["diagnostics"]["map_stride"])
-    k = output_steps(case)[Int.(case["diagnostics"]["map_outputs"])][1]
+    w0 = case.laser.waist
+    stride = collect(Int, case.diagnostics.map_stride)
+    k = output_steps(case)[collect(Int, case.diagnostics.map_outputs)][1]
     nrow = cld(d.ny, stride[2])
     y(j) = (1 + (j - 1) * stride[2] - 0.5) * d.dy - d.yc                     # E_y's rows of a map kept at the stride
     # a field that is 1 on the axis band, 2 on the flank, 3 in the wing; b differs by 1 %, 5 % and 20 % there
@@ -1235,7 +1237,7 @@ end
         @test first_row["plasma_with_back"][2] > 2 * first_row["plasma"][2]
         @test first_row["plasma_with_back"][3] > first_row["plasma"][3]
         @test !haskey(first_row, "picongpu_plasma") && !haskey(first_row, "smilei_picongpu_plasma")
-        @test length(rows["rows"]) == length(case["diagnostics"]["map_outputs"]) && !haskey(rows["rows"][2], "plasma")
+        @test length(rows["rows"]) == length(case.diagnostics.map_outputs) && !haskey(rows["rows"][2], "plasma")
         # column by column from the back of the shared ones: the three with the wrong sign are 2 and more of ParticleMesh's
         # column away, the ones after by what the two fields differ (1 % to 20 %, by band)
         bc = back_columns(runs, case; columns = 6)
@@ -1316,12 +1318,12 @@ end
 
 @testset "T-712 Smilei's Silver–Müller condition launches an oblique component with 2cos α/(1 + cos α) of what it launches at normal incidence: its update for one k_y on the Yee grid [A5]" begin
     for file in vcat(CASE_FILES, SCAN_FILES[3:3])
-        case = TOML.parsefile(file)
+        case = read_case(file)
         d = derived(case)
         normal = oblique_launch(:silver_muller, 0.0, d.dx, d.dy, d.dt)
         @test abs(normal) ≈ smilei_launch_factor(d) rtol = 1e-8        # T-710's factor, by another route
         @test abs(angle(normal)) <= 1e-8
-        for ky in (0.02, 1 / case["laser"]["waist"], 0.1)
+        for ky in (0.02, 1 / case.laser.waist, 0.1)
             T = oblique_launch(:silver_muller, ky, d.dx, d.dy, d.dt) / normal
             ca = sqrt(1 - ky^2)
             @test abs(T - 2ca / (1 + ca)) <= 0.01 * ky^2                # the continuum's, to the grid's corrections
@@ -1334,7 +1336,7 @@ end
 end
 
 @testset "T-713 a Huygens surface with B = k̂ × E launches (1 + cos α)/2 forward and sends the rest back; behind PIConGPU's 12-cell exponential absorber most of that returns, as 0.83 of 1/4 and a focus 0.44 c/ω₀ further out [A5]" begin
-    d = derived(TOML.parsefile(CASE_FILES[1]))
+    d = derived(read_case(CASE_FILES[1]))
     ky = 1 / 28                                                          # the beam's rms transverse wavenumber, 1/waist
     coefficient(kind; kw...) = (1 - oblique_launch(kind, ky, d.dx, d.dy, d.dt; kw...) / oblique_launch(kind, 0.0, d.dx, d.dy, d.dt; kw...)) / ky^2
     # with nothing behind the surface in reach: the continuum's (1 + cos α)/2 = 1 − k_y²/4 in the amplitude, with
@@ -1361,15 +1363,15 @@ end
 # --- the resolution scan ---------------------------------------------------------------------------------
 
 @testset "T-714 the scan's three grids are one physical case: the box, the antenna, the patches and the maps in c/ω₀, the outputs at the same times, the primal nodes shared every λ₀/16 [A5, A7, WP-054]" begin
-    cases = TOML.parsefile.(SCAN_FILES)
+    cases = read_case.(SCAN_FILES)
     D = derived.(cases)
     @test [round(Int, 2π / d.dx) for d in D] == [32, 48, 64]
     @test scan_same_case(cases) === nothing
     @test scan_stride.(D) == [2, 3, 4] && quarter_wave.(D) == [8, 12, 16] && envelope_halfwidth.(cases) == [16, 24, 32]
     # lengths: 96π × 64π ahead of the plane, the antenna 2.5π behind it, Smilei's patch 1.5π long, the maps every λ₀/8 and λ₀/4
     @test all(d -> d.nx * d.dx ≈ 96π && d.ny * d.dy ≈ 64π && d.xa ≈ 2.5π, D)
-    @test all(((c, d),) -> (d.nx ÷ Int(c["grid"]["smilei_patches"][1])) * d.dx ≈ 1.5π, zip(cases, D))
-    @test all(((c, d),) -> c["diagnostics"]["map_stride"][1] * d.dx ≈ π / 4 && c["diagnostics"]["map_stride"][2] * d.dy ≈ π / 2, zip(cases, D))
+    @test all(((c, d),) -> (d.nx ÷ Int(c.codes.smilei_patches[1])) * d.dx ≈ 1.5π, zip(cases, D))
+    @test all(((c, d),) -> c.diagnostics.map_stride[1] * d.dx ≈ π / 4 && c.diagnostics.map_stride[2] * d.dy ≈ π / 2, zip(cases, D))
     @test all(d -> d.nx % 8 == 0 && d.ny % 8 == 0, D)                       # PIConGPU's supercells
     # time: Δt as 1/32 : 1/48 : 1/64, the cadences 2 : 3 : 4, and the 13 output times the same doubles
     @test D[1].dt / D[2].dt ≈ 1.5 && D[2].dt / D[3].dt ≈ 4 / 3
@@ -1378,7 +1380,7 @@ end
     @test all(t -> length(t) == 14 && maximum(abs, t .- times[1]) <= 1e-9, times)
     @test times[1][2] ≈ 34.5π * 0.95 / sqrt(17 / 16)
     # the wake's window and the plasma wavelength are whole cells, and whole shared nodes
-    λp = 2π / sqrt(cases[1]["plasma"]["density"])
+    λp = 2π / sqrt(cases[1].plasma.density)
     @test [round(Int, WAKE_LENGTH * λp / d.dx) for d in D] == [480, 720, 960] && all(d -> WAKE_LENGTH * λp / d.dx ≈ round(WAKE_LENGTH * λp / d.dx), D)
     # the windows: ParticleMesh's back within a cell of c(t − start), so within the coarse cell of each other; Smilei's moves by
     # the same patch, at half-step times that differ by less than a step, so its back is the same place or a patch apart
@@ -1390,12 +1392,12 @@ end
         @test maximum(sm) - minimum(sm) <= 1.5π + 1e-9
     end
     # λ₀/48 is A5's case file but for the name, the step count and the cadence
-    a5, r48 = TOML.parsefile(CASE_FILES[1]), cases[2]
+    a5, r48 = TOML.parsefile(CASE_FILES[1]), TOML.parsefile(SCAN_FILES[2])
     strip(c) = (c = deepcopy(c); delete!(c, "name"); delete!(c, "description"); delete!(c["time"], "steps"); delete!(c["time"], "fields_every"); c)
     @test strip(a5) == strip(r48) && a5["time"]["fields_every"] == 829
     # what is not one case is refused: A5's own cadence, the λ₀/32 case without the envelope's key
     @test_throws ErrorException scan_same_case([cases[1], a5, cases[3]])
-    @test_throws ErrorException scan_same_case([TOML.parsefile(CASE_FILES[2]), cases[2], cases[3]])
+    @test_throws ErrorException scan_same_case([read_case(CASE_FILES[2]), cases[2], cases[3]])
     # Smilei's plane-wave factor on each grid, (Δx² + Δt²)/16 above 1 to second order
     f = smilei_launch_factor.(D)
     @test f[1] ≈ 1.004474 atol = 1e-6
@@ -1411,10 +1413,10 @@ end
 
 @testset "T-719 Smilei's last window move before an output: the iteration at whose end its back went from one patch to the next, and how far c has come since [A5, WP-054]" begin
     for file in ALL_FILES
-        case = TOML.parsefile(file)
+        case = read_case(file)
         d = derived(case)
-        patch = d.nx ÷ Int(case["grid"]["smilei_patches"][1])
-        @test smilei_last_move(case, 0) === nothing && smilei_last_move(case, floor(Int, case["window"]["start"] / d.dt)) === nothing
+        patch = d.nx ÷ Int(case.codes.smilei_patches[1])
+        @test smilei_last_move(case, 0) === nothing && smilei_last_move(case, floor(Int, case.window.start / d.dt)) === nothing
         for k in (output_steps(case)[5], output_steps(case)[8] + 3, d.steps)
             mv = smilei_last_move(case, k)
             back = smilei_window_back(case, k)
@@ -1425,7 +1427,7 @@ end
         end
     end
     # the scan's λ₀/48 outputs with maps, and WP-053's (829 steps apart): the same move, 2 and 9, 2 and 14 steps before
-    c48 = TOML.parsefile(SCAN_FILES[2])
+    c48 = read_case(SCAN_FILES[2])
     @test [smilei_last_move(c48, k).iteration for k in (5796, 5803, 9936, 9948)] == [5794, 5794, 9934, 9934]
     @test [smilei_last_move(c48, k).steps for k in (5796, 5803, 9936, 9948)] == [2, 9, 2, 14]
 end
@@ -1446,19 +1448,19 @@ end
     @test 14 < err(0.2) / err(0.1) < 18
     # the axis lineout is the mean of the rows at ±Δy/2: for the case's beam, the axis's field times the factor, later by the delay
     for file in SCAN_FILES
-        case = TOML.parsefile(file)
-        d, L = derived(case), case["laser"]
-        l = GaussianLaser(; a0 = L["a0"], waist = L["waist"], duration = L["duration"], delay = L["delay"], focus = L["focus"],
+        case = read_case(file)
+        d, L = derived(case), case.laser
+        l = GaussianLaser(; a0 = L.a0, waist = L.waist, duration = L.duration, delay = L.delay, focus = L.focus,
                           position = 0.0, center = 0.0, envelope = WavefrontTime())
         for x in (0.0, 150.0, 320.0, 700.0)
             ax = axis_sampling(case, x)
-            ξ = x - L["focus"]
+            ξ = x - L.focus
             @test all(s -> isapprox(laser_field(l, ξ, d.dy / 2, s)[1], ax.amplitude * laser_field(l, ξ, 0.0, s - ax.phase)[1]; atol = 1e-13), (-20.0, -3.0, 0.4, 11.0))
         end
         @test axis_sampling(case, 320.0).amplitude ≈ exp(-(d.dy / 2)^2 / 28^2) && axis_sampling(case, 320.0).phase == 0
     end
-    @test 1 - axis_sampling(TOML.parsefile(SCAN_FILES[1]), 320.0).amplitude ≈ 1.97e-4 rtol = 0.01       # λ₀/32: 0.020 % at the focus
-    @test 1 - axis_sampling(TOML.parsefile(SCAN_FILES[3]), 320.0).amplitude ≈ 4.9e-5 rtol = 0.01        # λ₀/64: 0.005 %
+    @test 1 - axis_sampling(read_case(SCAN_FILES[1]), 320.0).amplitude ≈ 1.97e-4 rtol = 0.01       # λ₀/32: 0.020 % at the focus
+    @test 1 - axis_sampling(read_case(SCAN_FILES[3]), 320.0).amplitude ≈ 4.9e-5 rtol = 0.01        # λ₀/64: 0.005 %
     # the order of three values: recovered where there is one, with the limit; none where the three do not support one
     for p in (1.0, 2.0, 2.5, 3.0), (f0, C) in ((0.7, 3.0), (-2.0, -40.0))
         o = observed_order([f0 + C * n^-p for n in (32, 48, 64)])
@@ -1496,7 +1498,7 @@ end
     @test !haskey(half, "min") && !haskey(half, "min_x")
     # the axial Yee values: the scheme's dispersion relation as an identity, the group velocity as its derivative, the leading terms
     for file in SCAN_FILES
-        d = derived(TOML.parsefile(file))
+        d = derived(read_case(file))
         y = yee_axis(d)
         @test sin(d.dt / 2) / d.dt ≈ sin(y.k * d.dx / 2) / d.dx rtol = 1e-14
         ω(k) = 2 / d.dt * asin(d.dt / d.dx * sin(k * d.dx / 2))
@@ -1504,8 +1506,8 @@ end
         @test y.k - 1 ≈ (d.dx^2 - d.dt^2) / 24 rtol = 0.01
         @test 1 - y.vg ≈ (d.dx^2 - d.dt^2) / 8 rtol = 0.01
     end
-    @test yee_axis(derived(TOML.parsefile(SCAN_FILES[2]))).k - 1 ≈ 1.0770e-4 rtol = 1e-4       # λ₀/48, as the report has it
-    @test 1 - yee_axis(derived(TOML.parsefile(SCAN_FILES[3]))).vg ≈ 1.8169e-4 rtol = 1e-4      # λ₀/64
+    @test yee_axis(derived(read_case(SCAN_FILES[2]))).k - 1 ≈ 1.0770e-4 rtol = 1e-4       # λ₀/48, as the report has it
+    @test 1 - yee_axis(derived(read_case(SCAN_FILES[3]))).vg ≈ 1.8169e-4 rtol = 1e-4      # λ₀/64
     # a dual lineout anywhere, by the cubic through four points: exact for a cubic, dual_to_primal's value on a node
     dual = [cubic((m0 + i - 1 - 0.5) * dx) for i in 1:12]
     @test all(x -> isapprox(dual_at(dual, m0, dx, x), cubic(x); rtol = 1e-12), (0.57, 0.6, 0.931, 1.3999))
@@ -1553,7 +1555,7 @@ end
 @testset "T-716 PIConGPU's launch term in the model of T-713 on the scan's three grids: its surface and absorber are counted in cells, so the term changes with the grid and with a cell of the layout [A5, WP-054]" begin
     ky = 1 / 28
     term = map(SCAN_FILES) do file
-        d = derived(TOML.parsefile(file))
+        d = derived(read_case(file))
         c(; kw...) = (1 - oblique_launch(:plane_wave_b, ky, d.dx, d.dy, d.dt; kw...) / oblique_launch(:plane_wave_b, 0.0, d.dx, d.dy, d.dt; kw...)) / ky^2
         (pic = c(; surface = HUYGENS + 1, absorber = PIC_ABSORBER), free = c(; surface = 2400),      # 2400 cells: the edge out of reach on the finest grid too
          nearer = c(; surface = HUYGENS, absorber = PIC_ABSORBER), further = c(; surface = HUYGENS + 2, absorber = PIC_ABSORBER),
@@ -1582,9 +1584,9 @@ end
 end
 
 @testset "T-717 compare_scan end to end: each code's planted orders across three grids, the wake on its window, the distances output by output with one that falls and one that stays [A5, A7, WP-054]" begin
-    cases = TOML.parsefile.(SCAN_FILES)
+    cases = read_case.(SCAN_FILES)
     D = derived.(cases)
-    kp = sqrt(cases[1]["plasma"]["density"])
+    kp = sqrt(cases[1].plasma.density)
     # the same fields on the three lattices but for what is planted: amplitude and wake second order, the pulse's place (four
     # cells behind, so a shared node further back on the coarsest grid than on the finest) and the
     # bunch first order, the carrier second order, a dip in the wake 1.25 λ_p behind the pulse first order; Smilei's
@@ -1595,7 +1597,7 @@ end
     growth(t) = 0.5 + t / 2600
     mktempdir() do root
         runs = map(zip(SCAN_FILES, cases, D)) do (file, case, d)
-            dir = joinpath(root, case["name"])
+            dir = joinpath(root, case.name)
             st = scan_stride(d)
             for code in ("pm", "smilei"), medium in ("vacuum", "plasma")
                 v = planted(code, d)
@@ -1604,18 +1606,18 @@ end
                 cp(file, joinpath(run, "case.toml"); force = true)
                 outs = map(output_steps(case)) do k
                     t = k * d.dt
-                    m0 = st * 8 * max(0, floor(Int, (t - case["window"]["start"]) / (π)))        # the window's back on a shared node, the same place on every grid
+                    m0 = st * 8 * max(0, floor(Int, (t - case.window.start) / (π)))        # the window's back on a shared node, the same place on every grid
                     # what only the outputs a distance does not count hold: Smilei's carrier 4 mrad further off in its plasma run before
                     # the pulse reaches the plasma (t = 364), and its bunch 10 % heavier up to t = 750, 2 % after
                     early = code == "smilei" && medium == "plasma" && t < 364 ? 4e-3 : 0.0
                     heavy = code == "smilei" ? (t < 750 ? 1.10 : 1.02) : 1.0
-                    o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case["laser"]["delay"] - v.lag, φ = v.φ + early, a0 = v.a0 * (1 + v.grow * growth(t)), w = v.w,
+                    o = synthetic_output(case, k; m0, n = d.nx, x0 = t - case.laser.delay - v.lag, φ = v.φ + early, a0 = v.a0 * (1 + v.grow * growth(t)), w = v.w,
                                          plasma = medium == "plasma", bunch = v.bunch * heavy, feature = (v.dip * v.w, 1.25 * λp, 6.0),
                                          bunch_bin = code == "smilei" ? 41 : 40)        # Smilei's bunch one bin higher
                     medium == "plasma" && (o["spectrum"] ./= spectrum_scale(code, d); o["spectrum_region"] = collect(spectrum_region(case, k)))
                     o
                 end
-                write_summary(run, outs; code, stride = Int.(case["diagnostics"]["map_stride"]), extra = Dict{String,Any}("seconds" => 1.0, "spectrum_edges" => spectrum_edges(case)))
+                write_summary(run, outs; code, stride = collect(Int, case.diagnostics.map_stride), extra = Dict{String,Any}("seconds" => 1.0, "spectrum_edges" => spectrum_edges(case)))
                 rm(joinpath(run, "maps.h5"))
             end
             dir
@@ -1654,7 +1656,7 @@ end
         # the wake against the finest grid's over the 1.5 λ_p behind the anchor, from what was planted: the sine and the dip
         # 1.25 λ_p behind, which a window of one λ_p would miss and one without an end would drown in the bump 3 λ_p behind
         tl = rp["t"]
-        Ex(r, x) = (v = planted("pm", D[r]); x0 = tl - cases[r]["laser"]["delay"] - v.lag;
+        Ex(r, x) = (v = planted("pm", D[r]); x0 = tl - cases[r].laser.delay - v.lag;
                     (x < x0 ? -v.w * sin(kp * (x - x0)) : 0.0) + v.dip * v.w * exp(-((x - (x0 - 1.25 * λp)) / 6)^2))
         nodes = rp["wake_anchor_x"] .- (0:round(Int, 1.5 * λp / (π / 8))) .* (π / 8)
         @test rp["wake_Ex_relrms"] ≈ [relrms(Ex.(r, nodes), Ex.(3, nodes)) for r in 1:2] rtol = 2e-3
@@ -1679,7 +1681,7 @@ end
         @test res["yee"]["finest"]["pm"]["centroid_x"] ≈ -(1 - Y[3].vg) * ending["centroid_x"][3] / Y[3].vg
         @test all(isempty, res["back_columns"]) && length(res["back_columns"]) == 3      # these synthetic runs keep no maps
         # the bunch bin by bin at the last output, in full-density macro-particle weights: the one bin the synthetic spectrum has
-        mw = [cases[r]["plasma"]["density"] * D[r].dx * D[r].dy / 4 for r in 1:3]
+        mw = [cases[r].plasma.density * D[r].dx * D[r].dy / 4 for r in 1:3]
         bb = res["bunch_bins"]
         @test [b["macro_weight"] for b in bb["pm"]] ≈ mw && all(b -> b["t"] == res["self"]["pm"]["plasma"][end]["t"], bb["pm"])
         @test [only(b["weights"]) for b in bb["pm"]] ≈ 1e-3 .* (1 .+ dx) ./ mw rtol = 1e-12
@@ -1758,7 +1760,7 @@ end
 end
 
 @testset "T-718 launch_fit recovers what two launches differ by from a pair's vacuum rows: the oblique term and the focus, from the amplitude and from the phase, and what they do to the centroid [A5, WP-054]" begin
-    case = TOML.parsefile(SCAN_FILES[2])
+    case = read_case(SCAN_FILES[2])
     w0, zR, focus = 28.0, 392.0, 320.0
     # b launches 0.82 of the oblique term more than a and focuses 0.45 further out, 0.04 mrad apart besides
     rows = map(0:13) do k
@@ -1778,7 +1780,7 @@ end
     @test launch_fit(rows[1:5], case) === nothing                             # three outputs past t = 150: too few to fit
     # what the two terms do to the centroid of E_y²: against the centroid of a Gaussian pulse of the case's duration times
     # the amplitude ratio they make, summed on a fine grid, at each output's place
-    τ = Float64(case["laser"]["duration"])
+    τ = Float64(case.laser.duration)
     ratio(ξ) = 1 + 0.82 / (2 * w0^2 * (1 + (ξ / zR)^2)) - 0.45 * ξ / (2 * (zR^2 + ξ^2))
     moved(ξ) = (u = -130.0:0.05:130.0; wgt = @. exp(-2 * u^2 / τ^2) * ratio(ξ + u)^2; sum(u .* wgt) / sum(wgt))
     largest = maximum(abs(moved(r["centroid_x"][1] - focus)) for r in rows if r["t"] > 150 && r["carrier_phase"] !== nothing)
@@ -1789,7 +1791,7 @@ end
     # with a focus 0.47 further out for PIConGPU, from the amplitude and from the phase
     old = joinpath(@__DIR__, "..", "..", "..", "reports", "lwfa-2d-a5", "lwfa-a5-3-compare", "comparison.json")
     if isfile(old)
-        third, a5 = JSON.parsefile(old), TOML.parsefile(CASE_FILES[1])
+        third, a5 = JSON.parsefile(old), read_case(CASE_FILES[1])
         g, h = launch_fit(third["picongpu_vacuum"], a5), launch_fit(third["vacuum"], a5)
         @test g["oblique"] ≈ [0.82, 0.83] atol = 0.02
         @test g["focus"] ≈ [0.47, 0.47] atol = 0.02
@@ -1858,6 +1860,7 @@ end
 
 # the ionization case (WP-081)
 include(joinpath(@__DIR__, "ionization.jl"))
+include(joinpath(@__DIR__, "case_reader.jl"))
 
 # the 3D GPU benchmark against PIConGPU (WP-090), which builds on the ionization case
 include(joinpath(@__DIR__, "..", "..", "bench3d", "test", "bench3d.jl"))

@@ -1,0 +1,12 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-witness/manifest.toml"
+bytes = 1010
+sha256 = "7d3a3831cafb7bd1705dffc39346995f8b88fbfeee66c624d3767532febadff0"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-witness/witness.json"
+bytes = 2220883
+sha256 = "4ba4599c9cef6f754d0094b016fa2e09aaab82448f0be8a7d15c3f169056ea61"
