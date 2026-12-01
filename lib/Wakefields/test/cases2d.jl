@@ -430,3 +430,25 @@ end
     @test eltype(ionization_electrons(stn).w) == ForwardDiff.Dual{Nothing,Float32,1}
     @test trapped_capacity(16, 1) == BCASE.capacity && trapped_capacity(64, 4) == 2_560_000
 end
+
+@testset "T-1370 the case's particle counts and particle shape as keywords, the defaults unchanged [A2, WP-104]" begin
+    x = TCASE.x0
+    base = trapped_problem(x...; ppl = 8, t_end = 1.0)
+    more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), dopant_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
+    @test base.species[1].ppc == (2, 2) && base.ionization.ppc == (1, 1)                # the case file's values
+    @test more.species[1].ppc == (4, 4) && more.ionization.ppc == (2, 2)
+    @test more.species[1].density == base.species[1].density                            # more particles, the same plasma
+    @test more.ionization.density == base.ionization.density
+    alive(st) = count(==(ALIVE), Array(st.species[1].status))
+    s1, _, _ = start_of(base; ppl = 8, ny = 1)
+    s4, _, _ = start_of(more; ppl = 8, ny = 1)
+    @test alive(s4) == 4 * alive(s1)
+    # the same charge in 4× the particles, to the density ramp's quadrature at 4× the points (measured 4.2e-5)
+    @test sum(Array(s4.species[1].w)) ≈ sum(Array(s1.species[1].w)) rtol = 1e-4
+    @test born_numerics(8).shape === Quadratic                                          # the module's default stays
+    @test born_numerics(8; particle_shape = Linear).shape === Linear
+    sl, _, _ = start_of(base; ppl = 8, ny = 1, particle_shape = Linear)
+    @test sl.numerics.shape === Linear && s1.numerics.shape === Quadratic
+    @test EMNumerics(Wakefields.TRAPPED_CASE; particle_shape = Linear).shape === Linear
+    @test EMNumerics(Wakefields.TRAPPED_CASE).shape === Quadratic
+end
