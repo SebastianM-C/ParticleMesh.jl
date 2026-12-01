@@ -628,8 +628,9 @@ end
     @test maximum(abs, sort(Array(free.s1.species[1].u[1])) .- sort(Array(free.u0))) > 1e-4
     @test same_bits(free.E0, driven.E0) && same_bits(free.u0, driven.u0)                 # the same start
     # the kinetic energy is the chunks' sums over the particle slots, which a step without current
-    # neither sorts nor reads in another order: the two modes give the same bits (the momenta are
-    # the same bits, the pushes read a field nothing changes), and K as the step leaves it is a new sum
+    # does not sort, and refreshed it is the bits the step left. The two modes hold the same particles
+    # (the momenta are the same bits, the pushes read a field nothing changes) in other slots, since
+    # the Reference deposition of ρ in initialize! sorts them, so their sums agree to the sums' order
     kin = map((Reference(), Fast())) do mode
         s1 = EMState(p1, EMNumerics(; current = NoCurrent(), mode))
         initialize!(s1, p1)
@@ -640,7 +641,9 @@ end
         ParticleMeshElectromagnetic.refresh_caches!(s1)
         (; K, again = Array(s1.K), cells = Array(s1.species[1].cell[1]))
     end
-    @test same_bits(kin[1].K, kin[1].again) && same_bits(kin[1].K, kin[2].K) && kin[1].cells == kin[2].cells
+    @test same_bits(kin[1].K, kin[1].again) && same_bits(kin[2].K, kin[2].again)
+    @test sort(kin[1].cells) == sort(kin[2].cells)
+    @test sum(kin[1].K) ≈ sum(kin[2].K) rtol = 64 * eps(T)
     @test length(kin[1].K) == cld(capacity(EMState(p1, EMNumerics()).species[1]), ParticleMeshElectromagnetic.KINETIC_CHUNK) * length(p1.species)
     # a profile without a window stays refused, and the message says how to get the static box
     wp = window_plasma_3d(T)
