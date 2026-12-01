@@ -207,7 +207,7 @@ end
         # While a job holds the GPU, --fill leaves the backlog alone; it runs after that job.
         write(joinpath(backlog, "09-late"), "echo late >> $order\n")
         read(gq("-d", "-t", "holder", "--", "sleep", "3"), String)
-        @test wait_for(() -> isfile(joinpath(q, "holder")) && contains(read(joinpath(q, "holder"), String), "tag=holder"))
+        @test wait_for(() -> any(f -> contains(read(joinpath(q, "running", f), String), "tag=holder"), readdir(joinpath(q, "running"))))
         run(gq("--fill"))
         @test isfile(joinpath(backlog, "09-late"))
         @test wait_for(() -> last(readlines(order)) == "late")
@@ -218,5 +218,32 @@ end
             run(ignorestatus(gq("-t", "badprep", "--prep", "exit 4", "--", "true")))
         end
         @test wait_for(() -> last(readlines(order)) == "hold=unset")
+    end
+end
+
+@testset "T-1215 --share jobs run side by side within the memory budget, other jobs alone, all in queue order [A6]" begin
+    q, env, gq = queue_env()
+    log = joinpath(q, "events.txt")
+    job(name, secs) = "echo start $name >> $log; sleep $secs; echo end $name >> $log"
+    withenv(env..., "GPU_QUEUE_SHARE_GB" => "10") do
+        # A and B (4 + 4 GB) share; C (4 GB) does not fit beside them and waits for one of them;
+        # X, without --share, waits for all of them; D, a --share job behind X, waits for X.
+        for (tag, sh, secs) in (("A", "4", 1.0), ("B", "4", 2.0), ("C", "4", 0.5), ("X", "0", 0.5), ("D", "2", 0.2))
+            read(gq("-d", "-t", tag, "--share", sh, "--", "sh", "-c", job(tag, secs)), String)
+            sleep(0.15)
+        end
+        @test wait_for(() -> isfile(log) && "end D" in readlines(log))
+        ev = readlines(log)
+        at(e) = findfirst(==(e), ev)
+        @test at("start B") < at("end A")                  # A and B overlap
+        @test at("start C") > at("end A")                  # C waited for room
+        @test at("start C") < at("end B")                  # and then shared with B
+        @test at("start X") > max(at("end B"), at("end C")) # X ran alone
+        @test at("start D") > at("end X")                  # D kept its place behind X
+        # Without a budget, a --share job takes the card alone.
+        withenv("GPU_QUEUE_SHARE_GB" => nothing, "PATH" => "/usr/bin:/bin") do
+            @test success(gq("-t", "nobudget", "--share", "2", "--", "true"))
+        end
+        @test_throws ProcessFailedException run(pipeline(gq("--share", "x", "--", "true"); stderr = devnull))
     end
 end
