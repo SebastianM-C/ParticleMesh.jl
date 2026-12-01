@@ -4,866 +4,1123 @@
       {
         "group": "bump_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.09730827586206897,
-        "share": 6.125004361158168e-5,
+        "memory": 0.10724719999999999,
+        "share": 0.000223139573803414,
         "sm": 0.0
       },
       {
         "group": "refill_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.10635,
-        "share": 7.365511573544633e-5,
+        "memory": 0.10650000000000001,
+        "share": 0.00028947836601523984,
         "sm": 0.0
       },
       {
         "group": "load_atoms_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.05119736842105264,
-        "share": 0.00018219949681926197,
-        "sm": 0.00030000000000000003
+        "memory": 0.04970357142857143,
+        "share": 0.0007146497161001234,
+        "sm": 0.0003
       },
       {
         "group": "mapreduce_1d_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.07611101083032491,
-        "share": 0.000278338805779213,
-        "sm": 0.0023189530685920573
-      },
-      {
-        "group": "reset_segments_kernel",
-        "limiter": "latency_bound",
-        "memory": 0.13466204620462047,
-        "share": 0.0003132280711275823,
-        "sm": 0.029532673267326733
+        "memory": 0.0752824275362319,
+        "share": 0.00111569786901707,
+        "sm": 0.0023065217391304346
       },
       {
         "group": "retire_x_kernel",
         "limiter": "latency_bound",
-        "memory": 0.38100197238658773,
-        "share": 0.00032950972829015466,
-        "sm": 0.05179368836291913
+        "memory": 0.3810225680933853,
+        "share": 0.0011820366612288959,
+        "sm": 0.05226770428015564
       },
       {
-        "group": "retire_kernel",
+        "group": "reset_segments_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3742984496124031,
-        "share": 0.00036052240859981626,
-        "sm": 0.05447422480620155
-      },
-      {
-        "group": "shift_particles_kernel",
-        "limiter": "latency_bound",
-        "memory": 0.2101551554828151,
-        "share": 0.0003938610399327025,
-        "sm": 0.047533715220949256
+        "memory": 0.12972767999999998,
+        "share": 0.0012242522562727852,
+        "sm": 0.028203199999999998
       },
       {
         "group": "yee_e_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7597048403707517,
-        "share": 0.0005000794699932935,
-        "sm": 0.08756076210092688
+        "memory": 0.7612556701030928,
+        "share": 0.0016343466081277082,
+        "sm": 0.07838556701030928
+      },
+      {
+        "group": "retire_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.388270633397313,
+        "share": 0.0018273321854712012,
+        "sm": 0.0515975047984645
+      },
+      {
+        "group": "shift_particles_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.20699371980676326,
+        "share": 0.001963025169540845,
+        "sm": 0.04506827697262479
       },
       {
         "group": "refill_kernel",
         "limiter": "latency_bound",
-        "memory": 0.019699716713881016,
-        "share": 0.0005496997584887521,
-        "sm": 0.0021
+        "memory": 0.01949943181818182,
+        "share": 0.0021349029493623935,
+        "sm": 0.0021000000000000003
       },
       {
         "group": "fill_kernel",
         "limiter": "mixed",
-        "memory": 0.5767315357561549,
-        "share": 0.0005543516605352013,
-        "sm": 0.03232520515826495
+        "memory": 0.5646203619909502,
+        "share": 0.0025781666973232298,
+        "sm": 0.032457805429864255
       },
       {
         "group": "pml_shift_kernel",
         "limiter": "latency_bound",
-        "memory": 0.08955946547884189,
-        "share": 0.0006954593559441618,
-        "sm": 0.006564068299925762
+        "memory": 0.08499281138790038,
+        "share": 0.002719890480684858,
+        "sm": 0.006322989323843418
       },
       {
         "group": "perm_from_keys_kernel",
-        "limiter": "mixed",
-        "memory": 0.40895071123755333,
-        "share": 0.0007450796444396202,
-        "sm": 0.17384580369843528
+        "limiter": "latency_bound",
+        "memory": 0.3997176552686671,
+        "share": 0.00282542946829458,
+        "sm": 0.171689323098395
       },
       {
         "group": "shift_columns_kernel",
         "limiter": "latency_bound",
-        "memory": 0.34719148648648646,
-        "share": 0.0009668203086537009,
-        "sm": 0.05077695945945947
+        "memory": 0.3556327935222673,
+        "share": 0.0032867856141313686,
+        "sm": 0.05048083670715249
       },
       {
         "group": "yee_b_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6939165245901638,
-        "share": 0.0010397001073814056,
-        "sm": 0.0828206557377049
+        "memory": 0.6931691549295773,
+        "share": 0.003968265934125579,
+        "sm": 0.0918319718309859
       },
       {
         "group": "segments_from_keys_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3890398526456797,
-        "share": 0.0010528804965130119,
-        "sm": 0.21123523107836573
+        "memory": 0.3869265182186235,
+        "share": 0.004061743323151333,
+        "sm": 0.2065802968960864
       },
       {
         "group": "sharpen_x_kernel",
         "limiter": "latency_bound",
-        "memory": 0.35176590776415634,
-        "share": 0.0010815672257994487,
-        "sm": 0.07891039112667833
+        "memory": 0.34131330668189597,
+        "share": 0.0041522053125310964,
+        "sm": 0.07607081667618504
       },
       {
         "group": "fold_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.04902598703594578,
-        "share": 0.0011815831197981076,
-        "sm": 0.0017997642899233947
-      },
-      {
-        "group": "ionize_kernel",
-        "limiter": "memory_bound",
-        "memory": 0.608028552631579,
-        "share": 0.001994115343911242,
-        "sm": 0.11139100877192981
+        "memory": 0.04820314318975552,
+        "share": 0.00428789829660074,
+        "sm": 0.001747497089639115
       },
       {
         "group": "sort_key_nd_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6291187043795622,
-        "share": 0.0020390837303602516,
-        "sm": 0.046523965936739665
+        "memory": 0.6795021512605043,
+        "share": 0.007357575136220678,
+        "sm": 0.051878319327731084
+      },
+      {
+        "group": "ionize_kernel",
+        "limiter": "mixed",
+        "memory": 0.4963590432801822,
+        "share": 0.0076922844969258,
+        "sm": 0.10594815489749432
       },
       {
         "group": "pml_correct_kernel",
         "limiter": "latency_bound",
-        "memory": 0.10732279326364692,
-        "share": 0.0022321376652878946,
-        "sm": 0.015381271777003484
+        "memory": 0.10944248120300752,
+        "share": 0.00859087359143144,
+        "sm": 0.015221341816078659
       },
       {
         "group": "zero_x_guards_kernel",
         "limiter": "latency_bound",
-        "memory": 0.061277466174661774,
-        "share": 0.002591109439872228,
-        "sm": 0.0007117097170971709
+        "memory": 0.06119785963165755,
+        "share": 0.009745771655846409,
+        "sm": 0.0006997262319561971
       },
       {
         "group": "merge_tile_kernel",
         "limiter": "mixed",
-        "memory": 0.21664783620288502,
-        "share": 0.004768974914618214,
-        "sm": 0.4882931751202109
+        "memory": 0.2163136496238293,
+        "share": 0.018023043684094672,
+        "sm": 0.4875552587133426
       },
       {
         "group": "fill_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.06703455052913133,
-        "share": 0.005337282281292762,
-        "sm": 0.0013052564251657174
+        "memory": 0.06622716163246481,
+        "share": 0.020359978409738536,
+        "sm": 0.0012914918146183995
       },
       {
-        "group": "flux_reduce_2d_kernel",
+        "group": "flux_reduce_kernel",
         "limiter": "memory_bound",
-        "memory": 0.916196489138052,
-        "share": 0.011348315042312925,
-        "sm": 0.05379976874562018
+        "memory": 0.9189618046276111,
+        "share": 0.0417753466955743,
+        "sm": 0.05382415781700542
       },
       {
         "group": "merge_pass_kernel",
         "limiter": "latency_bound",
-        "memory": 0.17088889563609266,
-        "share": 0.018335471916079687,
-        "sm": 0.19441701675453363
+        "memory": 0.1695003681318682,
+        "share": 0.06814501659977507,
+        "sm": 0.1941688928571429
       },
       {
         "group": "gather_all_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7515192283411934,
-        "share": 0.021476281114440665,
-        "sm": 0.05200638345278324
+        "memory": 0.752474122975359,
+        "share": 0.08319487623292153,
+        "sm": 0.053535000383818226
       },
       {
         "group": "push_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7540567653096134,
-        "share": 0.045774716137060543,
-        "sm": 0.09711747348614437
+        "memory": 0.7359535726927938,
+        "share": 0.17931073994891913,
+        "sm": 0.09569032785503583
       },
       {
-        "group": "flux_patch_2d_kernel",
+        "group": "flux_patch_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.28918337019469786,
-        "share": 0.8737427265573212,
-        "sm": 0.06924320877506505
+        "memory": 0.3213519302071974,
+        "share": 0.51561524706677,
+        "sm": 0.04307755902030712
       }
     ],
     "5090 2d-f32": [
       {
         "group": "bump_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.10931317829457364,
-        "share": 0.0009947081526280187,
+        "memory": 0.10785873015873015,
+        "share": 0.00098131522762535,
         "sm": 0.0
       },
       {
         "group": "refill_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.10404656488549618,
-        "share": 0.0013262775368373585,
+        "memory": 0.10136791044776118,
+        "share": 0.0013261016589531758,
         "sm": 0.0
       },
       {
         "group": "load_atoms_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.07884999999999999,
-        "share": 0.0019098396530457962,
-        "sm": 0.0002
+        "memory": 0.07824855491329478,
+        "share": 0.0018963253723030412,
+        "sm": 0.00019999999999999998
       },
       {
         "group": "yee_e_kernel",
         "limiter": "mixed",
-        "memory": 0.5179118343195266,
-        "share": 0.0020026790806244115,
-        "sm": 0.05655266272189349
+        "memory": 0.5245321981424148,
+        "share": 0.0022941558699889945,
+        "sm": 0.05525572755417956
       },
       {
         "group": "refill_kernel",
         "limiter": "latency_bound",
-        "memory": 0.05361292775665399,
-        "share": 0.0029575989071473096,
-        "sm": 0.002852471482889734
+        "memory": 0.05398301158301159,
+        "share": 0.0029572066994655822,
+        "sm": 0.0028521235521235524
       },
       {
         "group": "retire_x_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3748615087040618,
-        "share": 0.0032759055159882755,
-        "sm": 0.053569439071566735
+        "memory": 0.3744015444015444,
+        "share": 0.0033417761805620023,
+        "sm": 0.050551544401544406
       },
       {
         "group": "mapreduce_1d_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.07768622641509436,
-        "share": 0.004588920277457259,
-        "sm": 0.0022647169811320757
+        "memory": 0.07419946043165468,
+        "share": 0.004667877839515178,
+        "sm": 0.0022003597122302165
       },
       {
         "group": "ionize_kernel",
         "limiter": "latency_bound",
-        "memory": 0.152889841986456,
-        "share": 0.005079642966087082,
-        "sm": 0.050141534988713314
+        "memory": 0.15050378619153673,
+        "share": 0.0051983185030964486,
+        "sm": 0.04600801781737194
       },
       {
         "group": "yee_b_kernel",
         "limiter": "latency_bound",
-        "memory": 0.372739552238806,
-        "share": 0.005212270719770818,
-        "sm": 0.056051492537313424
+        "memory": 0.3710801484230056,
+        "share": 0.005370711718760362,
+        "sm": 0.054105380333951764
       },
       {
         "group": "retire_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3692446564885497,
-        "share": 0.005318372922717807,
-        "sm": 0.05275286259541985
-      },
-      {
-        "group": "reset_segments_kernel",
-        "limiter": "latency_bound",
-        "memory": 0.1352189627228525,
-        "share": 0.005636679531558773,
-        "sm": 0.029968719611021065
+        "memory": 0.3850189723320159,
+        "share": 0.005543104934424275,
+        "sm": 0.05184525691699605
       },
       {
         "group": "shift_particles_kernel",
         "limiter": "latency_bound",
-        "memory": 0.21288066666666666,
-        "share": 0.006061088343346728,
-        "sm": 0.0474275
+        "memory": 0.2059824,
+        "share": 0.00619289474731133,
+        "sm": 0.044499040000000004
       },
       {
-        "group": "fold_guards_axis_kernel",
+        "group": "reset_segments_kernel",
         "limiter": "latency_bound",
-        "memory": 0.08433121801432959,
-        "share": 0.007148635923553361,
-        "sm": 0.0008480040941658136
+        "memory": 0.13225987261146496,
+        "share": 0.0071609489583471485,
+        "sm": 0.02893805732484077
       },
       {
         "group": "shift_columns_kernel",
         "limiter": "latency_bound",
-        "memory": 0.10808499999999997,
-        "share": 0.007546519184604568,
-        "sm": 0.047618600000000004
+        "memory": 0.10153116883116882,
+        "share": 0.007598562505801697,
+        "sm": 0.04204588744588744
+      },
+      {
+        "group": "fold_guards_axis_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.0850619937694704,
+        "share": 0.007651606572159823,
+        "sm": 0.0008631360332294912
       },
       {
         "group": "sharpen_x_kernel",
         "limiter": "latency_bound",
-        "memory": 0.10955200421940929,
-        "share": 0.008753431743126566,
-        "sm": 0.053875421940928266
+        "memory": 0.1127199148029819,
+        "share": 0.008579877733427044,
+        "sm": 0.051396485623003196
       },
       {
         "group": "pml_shift_kernel",
         "limiter": "latency_bound",
-        "memory": 0.09718220858895704,
-        "share": 0.010543906417857,
-        "sm": 0.0046439964943032425
+        "memory": 0.09499320557491288,
+        "share": 0.010542508188677748,
+        "sm": 0.004591463414634147
       },
       {
         "group": "perm_from_keys_kernel",
         "limiter": "mixed",
-        "memory": 0.40011858839972037,
-        "share": 0.01246700884627117,
-        "sm": 0.1713835779175402
+        "memory": 0.40588491895701206,
+        "share": 0.01245209457757032,
+        "sm": 0.1711169837914024
       },
       {
         "group": "segments_from_keys_kernel",
         "limiter": "latency_bound",
-        "memory": 0.38044592105263164,
-        "share": 0.014350322948580217,
-        "sm": 0.2104096710526316
-      },
-      {
-        "group": "flux_reduce_2d_kernel",
-        "limiter": "memory_bound",
-        "memory": 0.7599526577102805,
-        "share": 0.014482950702263957,
-        "sm": 0.10919494742990656
+        "memory": 0.3919426755852843,
+        "share": 0.014215809783978043,
+        "sm": 0.20528795986622078
       },
       {
         "group": "sort_key_nd_kernel",
         "limiter": "mixed",
-        "memory": 0.43658174071819855,
-        "share": 0.014748206209631427,
-        "sm": 0.09210925136944616
+        "memory": 0.4335045077105575,
+        "share": 0.014268853850336173,
+        "sm": 0.08784460260972715
       },
       {
         "group": "push_kernel",
         "limiter": "mixed",
-        "memory": 0.4803109191430547,
-        "share": 0.01680393639172933,
-        "sm": 0.2729192812715964
+        "memory": 0.4660876675603218,
+        "share": 0.017252582582980815,
+        "sm": 0.2818848525469169
+      },
+      {
+        "group": "flux_reduce_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.7662652265226522,
+        "share": 0.01734540969910754,
+        "sm": 0.14526108610861085
       },
       {
         "group": "zero_x_guards_kernel",
         "limiter": "latency_bound",
-        "memory": 0.1140777316735823,
-        "share": 0.020079841907717607,
-        "sm": 0.0012032733978792072
+        "memory": 0.10937794441993827,
+        "share": 0.018499118142396805,
+        "sm": 0.0011632995147772393
       },
       {
         "group": "pml_correct_kernel",
         "limiter": "latency_bound",
-        "memory": 0.07802281942479962,
-        "share": 0.020557301820979056,
-        "sm": 0.007429985855728429
+        "memory": 0.07294313638382939,
+        "share": 0.019825219801349978,
+        "sm": 0.006949711239449133
       },
       {
         "group": "fill_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.08513902510644543,
-        "share": 0.051433042878552764,
-        "sm": 0.0008048451035090291
+        "memory": 0.0822095224478124,
+        "share": 0.050431646089989283,
+        "sm": 0.0007720045753503
       },
       {
         "group": "gather_all_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7822049362058149,
-        "share": 0.053250043104019935,
-        "sm": 0.08993392595691278
+        "memory": 0.7856715105554417,
+        "share": 0.05214231723003888,
+        "sm": 0.09174183234269317
       },
       {
         "group": "merge_tile_kernel",
         "limiter": "mixed",
-        "memory": 0.21727834700510756,
-        "share": 0.0799877982466611,
-        "sm": 0.48978314502399006
+        "memory": 0.2153246952172554,
+        "share": 0.07956609953719054,
+        "sm": 0.48514240387621127
       },
       {
         "group": "merge_pass_kernel",
         "limiter": "latency_bound",
-        "memory": 0.17001459916544623,
-        "share": 0.30066711760102915,
-        "sm": 0.19589810429159646
+        "memory": 0.16739156332977473,
+        "share": 0.299380710525269,
+        "sm": 0.195265495058991
       },
       {
-        "group": "flux_patch_2d_kernel",
+        "group": "flux_patch_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.1405642409558025,
-        "share": 0.32281595246621303,
-        "sm": 0.03139899740997577
+        "memory": 0.147563565607172,
+        "share": 0.3233168454693738,
+        "sm": 0.03088351263243684
+      }
+    ],
+    "5090 2d-rev": [
+      {
+        "group": "reset_segments_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.1320125786163522,
+        "share": 0.002718325261677863,
+        "sm": 0.028598742138364774
+      },
+      {
+        "group": "perm_from_keys_kernel",
+        "limiter": "mixed",
+        "memory": 0.40636487252124653,
+        "share": 0.0039368848617403526,
+        "sm": 0.1710145892351275
+      },
+      {
+        "group": "segments_from_keys_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.38839050802139036,
+        "share": 0.004522730823308859,
+        "sm": 0.20094518716577534
+      },
+      {
+        "group": "broadcast_kernel_linear",
+        "limiter": "latency_bound",
+        "memory": 0.1408617777777778,
+        "share": 0.004952351195125761,
+        "sm": 0.023904355555555555
+      },
+      {
+        "group": "sort_key_nd_kernel",
+        "limiter": "mixed",
+        "memory": 0.4422152380952381,
+        "share": 0.005202312138728323,
+        "sm": 0.08628166666666666
+      },
+      {
+        "group": "fill_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.20532104121475056,
+        "share": 0.005358537728479925,
+        "sm": 0.02851995661605206
+      },
+      {
+        "group": "flux_reduce_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.7566031416716065,
+        "share": 0.006475550695203874,
+        "sm": 0.14386318909306461
+      },
+      {
+        "group": "flux_pullback_2d_kernel",
+        "limiter": "mixed",
+        "memory": 0.4880921122286925,
+        "share": 0.015825652241837213,
+        "sm": 0.20322689253573317
+      },
+      {
+        "group": "gather_all_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.7281594139440889,
+        "share": 0.02345727230120294,
+        "sm": 0.07333499494779387
+      },
+      {
+        "group": "scatter_perm_kernel",
+        "limiter": "mixed",
+        "memory": 0.4394790160268355,
+        "share": 0.02500390563974379,
+        "sm": 0.050025419306746144
+      },
+      {
+        "group": "merge_tile_kernel",
+        "limiter": "mixed",
+        "memory": 0.2160322378716745,
+        "share": 0.025738165911576315,
+        "sm": 0.486888200312989
+      },
+      {
+        "group": "mapreduce_1d_kernel",
+        "limiter": "occupancy_limited",
+        "memory": 0.10119944790739091,
+        "share": 0.02865958443993126,
+        "sm": 0.0061525378450578835
+      },
+      {
+        "group": "flux_patch_kernel",
+        "limiter": "occupancy_limited",
+        "memory": 0.25137349624060146,
+        "share": 0.06401343540071863,
+        "sm": 0.04313718045112782
+      },
+      {
+        "group": "merge_pass_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.1669569036747119,
+        "share": 0.09485236681768472,
+        "sm": 0.19557759295499025
+      },
+      {
+        "group": "aug_fwd",
+        "limiter": "mixed",
+        "memory": 0.42984753913220247,
+        "share": 0.3425636619278237,
+        "sm": 0.03196744742845529
+      },
+      {
+        "group": "rev_active",
+        "limiter": "latency_bound",
+        "memory": 0.1639501913335034,
+        "share": 0.3467192626152163,
+        "sm": 0.013070636685010387
       }
     ],
     "5090 3d-dual4": [
       {
-        "group": "refill_count_kernel",
+        "group": "bump_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.10339999999999999,
-        "share": 6.878550478471973e-6,
+        "memory": 0.1047,
+        "share": 6.564223060848363e-6,
         "sm": 0.0
       },
       {
-        "group": "bump_count_kernel",
+        "group": "refill_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.11,
-        "share": 6.878550478471973e-6,
+        "memory": 0.106,
+        "share": 7.022192111605225e-6,
         "sm": 0.0
       },
       {
         "group": "merge_tile_kernel",
         "limiter": "mixed",
-        "memory": 0.18789999999999998,
-        "share": 7.291263507180291e-5,
-        "sm": 0.426
+        "memory": 0.1819,
+        "share": 7.235911001958428e-5,
+        "sm": 0.4119
       },
       {
         "group": "refill_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3038,
-        "share": 9.079686631583004e-5,
-        "sm": 0.0437
+        "memory": 0.3054,
+        "share": 9.174646650162479e-5,
+        "sm": 0.043899999999999995
       },
       {
         "group": "load_atoms_kernel",
         "limiter": "latency_bound",
-        "memory": 0.023700000000000002,
-        "share": 0.00013329102260505689,
-        "sm": 0.0007000000000000001
+        "memory": 0.0255,
+        "share": 0.0001331163374199947,
+        "sm": 0.0007
       },
       {
         "group": "reset_segments_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8119021650879568,
-        "share": 0.00022118361205219876,
-        "sm": 0.14396244925575102
-      },
-      {
-        "group": "shift_particles_kernel",
-        "limiter": "mixed",
-        "memory": 0.561054646017699,
-        "share": 0.00027239059894749014,
-        "sm": 0.11459638643067846
+        "memory": 0.811760608108108,
+        "share": 0.00021845123721102343,
+        "sm": 0.1439722297297297
       },
       {
         "group": "retire_x_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7707814685314684,
-        "share": 0.00028018628948975837,
-        "sm": 0.08798146853146854
+        "memory": 0.7777306351183063,
+        "share": 0.0002634848605354482,
+        "sm": 0.09408530510585306
+      },
+      {
+        "group": "shift_particles_kernel",
+        "limiter": "mixed",
+        "memory": 0.5594494822485206,
+        "share": 0.0002760026812561358,
+        "sm": 0.11489038461538462
       },
       {
         "group": "merge_pass_kernel",
         "limiter": "latency_bound",
-        "memory": 0.13357860148915507,
-        "share": 0.00028339627971304526,
-        "sm": 0.14991126578180639
+        "memory": 0.13690198741305068,
+        "share": 0.000280887684464209,
+        "sm": 0.15371189135475327
       },
       {
         "group": "tile_aggregates_kernel",
         "limiter": "mixed",
-        "memory": 0.5596177896945674,
-        "share": 0.00031213333504532815,
-        "sm": 0.09037363021683376
-      },
-      {
-        "group": "zero_x_guards_kernel",
-        "limiter": "mixed",
-        "memory": 0.5944663081193616,
-        "share": 0.00038596311018092733,
-        "sm": 0.04585780707841777
+        "memory": 0.5455904140414041,
+        "share": 0.00028928378372808486,
+        "sm": 0.08713607110711069
       },
       {
         "group": "mapreduce_1d_kernel",
         "limiter": "memory_bound",
-        "memory": 0.755819498024634,
-        "share": 0.00041225445867642017,
-        "sm": 0.0320464327213572
+        "memory": 0.7546885694412243,
+        "share": 0.0003987383868589749,
+        "sm": 0.03194273127753305
+      },
+      {
+        "group": "zero_x_guards_kernel",
+        "limiter": "mixed",
+        "memory": 0.586003704974271,
+        "share": 0.00040743979882335534,
+        "sm": 0.04528421955403088
       },
       {
         "group": "retire_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8648646973012399,
-        "share": 0.0004189801524775929,
-        "sm": 0.0742893508388038
+        "memory": 0.8723616110304789,
+        "share": 0.0004207209012953043,
+        "sm": 0.07392148040638608
       },
       {
         "group": "pml_shift_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6678984932349324,
-        "share": 0.0004298329765658486,
-        "sm": 0.09374753997539977
+        "memory": 0.6683887218045111,
+        "share": 0.00042514793545262065,
+        "sm": 0.09556500626566414
       },
       {
         "group": "fold_guards_axis_kernel",
         "limiter": "mixed",
-        "memory": 0.49926180821917815,
-        "share": 0.0004911285041628989,
-        "sm": 0.03980030136986302
+        "memory": 0.501021278972354,
+        "share": 0.0005223900305633279,
+        "sm": 0.04058492041329238
       },
       {
         "group": "perm_from_keys_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8826420347003153,
-        "share": 0.0005330112337429281,
-        "sm": 0.36363351735015775
+        "memory": 0.8810436354112099,
+        "share": 0.0005388769163905748,
+        "sm": 0.3623347040335254
       },
       {
         "group": "scan_tile_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3928333285302594,
-        "share": 0.0006222795332857645,
-        "sm": 0.13423306916426517
+        "memory": 0.37289060967063764,
+        "share": 0.0006211586891765579,
+        "sm": 0.13046667133847226
       },
       {
         "group": "segments_from_keys_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8268920056764429,
-        "share": 0.0006450551782033716,
-        "sm": 0.42813457899716184
+        "memory": 0.8260623781212839,
+        "share": 0.0006524532409782767,
+        "sm": 0.4297796195005944
       },
       {
         "group": "fill_kernel",
         "limiter": "memory_bound",
-        "memory": 0.9428618439183263,
-        "share": 0.0012159748679165454,
-        "sm": 0.047499887260428406
+        "memory": 0.9391595001883714,
+        "share": 0.001212702046404172,
+        "sm": 0.047632939846791414
       },
       {
         "group": "fill_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3450409292035398,
-        "share": 0.001995696778820668,
-        "sm": 0.04598467130214917
+        "memory": 0.3583568331101334,
+        "share": 0.00196468722774694,
+        "sm": 0.04640998023085261
       },
       {
         "group": "pml_correct_kernel",
         "limiter": "memory_bound",
-        "memory": 0.778935786026201,
-        "share": 0.002212753260585784,
-        "sm": 0.11510677583697233
+        "memory": 0.7842637803590286,
+        "share": 0.0022510705408202315,
+        "sm": 0.11931087645195354
       },
       {
         "group": "yee_e_kernel",
         "limiter": "memory_bound",
-        "memory": 0.9077,
-        "share": 0.0026214920156843184,
-        "sm": 0.0911
+        "memory": 0.9026999999999998,
+        "share": 0.0026621740920496416,
+        "sm": 0.08779999999999999
       },
       {
         "group": "sharpen_x_kernel",
         "limiter": "memory_bound",
-        "memory": 0.856527313845946,
-        "share": 0.002740720223977833,
-        "sm": 0.15096713697427933
+        "memory": 0.8610192940569144,
+        "share": 0.002740334143378813,
+        "sm": 0.1441095373298058
       },
       {
         "group": "radix_histogram_atomic_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8578018494981813,
-        "share": 0.002818371416045917,
-        "sm": 0.14590239733532018
+        "memory": 0.8580557073255611,
+        "share": 0.002845819681403144,
+        "sm": 0.1447453584478859
       },
       {
         "group": "shift_columns_kernel",
         "limiter": "memory_bound",
-        "memory": 0.890403010719988,
-        "share": 0.0028873097775079354,
-        "sm": 0.11811556298943209
+        "memory": 0.8918127042543794,
+        "share": 0.0028565056259208035,
+        "sm": 0.114292536434565
       },
       {
         "group": "sort_key_nd_kernel",
         "limiter": "memory_bound",
-        "memory": 0.9418912958389636,
-        "share": 0.0034327024021121133,
-        "sm": 0.05376564465775127
+        "memory": 0.942052670264235,
+        "share": 0.0034341572552754594,
+        "sm": 0.05363786285820617
       },
       {
         "group": "yee_b_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8552690979458172,
-        "share": 0.004119181739863616,
-        "sm": 0.09692565867817801
+        "memory": 0.8561649122807017,
+        "share": 0.00411882098615697,
+        "sm": 0.09691929824561403
       },
       {
         "group": "radix_scatter_chunked_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6308246342972011,
-        "share": 0.009553389474533772,
-        "sm": 0.5178079263955467
+        "memory": 0.6415885761385345,
+        "share": 0.009572011129869183,
+        "sm": 0.5154028378628213
       },
       {
         "group": "ionize_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7357,
-        "share": 0.014879527538353272,
-        "sm": 0.096
+        "memory": 0.7304999999999999,
+        "share": 0.014869033827273306,
+        "sm": 0.09539999999999997
       },
       {
         "group": "gather_all_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8358174666253864,
-        "share": 0.0331836560749218,
-        "sm": 0.04634579472937567
+        "memory": 0.8364066892843129,
+        "share": 0.03314810520648222,
+        "sm": 0.04625010131782409
       },
       {
-        "group": "flux_reduce_3d_kernel",
+        "group": "flux_reduce_kernel",
         "limiter": "memory_bound",
-        "memory": 0.9519323355043618,
-        "share": 0.13014095219927133,
-        "sm": 0.05855135823389361
+        "memory": 0.9542155620894632,
+        "share": 0.12978171210508374,
+        "sm": 0.08641649725008393
       },
       {
-        "group": "flux_patch_3d_kernel",
+        "group": "flux_patch_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7674478420749924,
-        "share": 0.36983153359881493,
-        "sm": 0.0922251908863738
+        "memory": 0.764492454493888,
+        "share": 0.3705714583612249,
+        "sm": 0.09186945867555324
       },
       {
         "group": "push_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7404758613842313,
-        "share": 0.4127481857440972,
-        "sm": 0.09280858116669012
+        "memory": 0.737669579214336,
+        "share": 0.4123455632950629,
+        "sm": 0.09284114017549704
       }
     ],
     "5090 3d-f32": [
       {
         "group": "bump_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.1013,
-        "share": 5.000875153151802e-5,
+        "memory": 0.09939999999999999,
+        "share": 5.0483411021693634e-5,
         "sm": 0.0
       },
       {
         "group": "refill_count_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.1091,
-        "share": 5.92208899715345e-5,
+        "memory": 0.1073,
+        "share": 5.954453607686941e-5,
         "sm": 0.0
       },
       {
         "group": "refill_kernel",
         "limiter": "latency_bound",
-        "memory": 0.11740000000000002,
-        "share": 0.0001947709270174912,
-        "sm": 0.08839999999999999
+        "memory": 0.1131,
+        "share": 0.0001889891797222377,
+        "sm": 0.09119999999999999
       },
       {
         "group": "load_atoms_kernel",
         "limiter": "latency_bound",
-        "memory": 0.0232,
-        "share": 0.0004132302100235963,
+        "memory": 0.023,
+        "share": 0.00040516173461000273,
         "sm": 0.0012
       },
       {
         "group": "merge_tile_kernel",
         "limiter": "mixed",
-        "memory": 0.1925,
-        "share": 0.0007119666994355591,
-        "sm": 0.43620000000000003
-      },
-      {
-        "group": "zero_x_guards_kernel",
-        "limiter": "latency_bound",
-        "memory": 0.14819189627228524,
-        "share": 0.001072556118373347,
-        "sm": 0.10589505672609395
+        "memory": 0.1883,
+        "share": 0.0006951177363756277,
+        "sm": 0.42639999999999995
       },
       {
         "group": "fold_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.23804145454545453,
-        "share": 0.0011015085534705417,
-        "sm": 0.05167645454545455
+        "memory": 0.27856469517743404,
+        "share": 0.0010549738457097516,
+        "sm": 0.05048316651501366
+      },
+      {
+        "group": "zero_x_guards_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.14486887999999998,
+        "share": 0.0010562682921462052,
+        "sm": 0.10269527999999997
       },
       {
         "group": "pml_shift_kernel",
         "limiter": "latency_bound",
-        "memory": 0.31809944055944056,
-        "share": 0.0011659935225506568,
-        "sm": 0.1739794405594406
+        "memory": 0.304282027027027,
+        "share": 0.001098985024549177,
+        "sm": 0.17530344594594596
       },
       {
         "group": "ionize_kernel",
         "limiter": "occupancy_limited",
-        "memory": 0.319,
-        "share": 0.0016068601478943026,
-        "sm": 0.1856
+        "memory": 0.3195,
+        "share": 0.0015611024023631413,
+        "sm": 0.1863
       },
       {
         "group": "reset_segments_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8119882470119522,
-        "share": 0.002109579702763773,
-        "sm": 0.14612171314741035
+        "memory": 0.8106808100929614,
+        "share": 0.0020167475479948376,
+        "sm": 0.14618605577689245
       },
       {
         "group": "retire_x_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7808520000000001,
-        "share": 0.0021845928300610502,
-        "sm": 0.0944661875
+        "memory": 0.7654474870017332,
+        "share": 0.002179847798988002,
+        "sm": 0.08729618717504332
       },
       {
         "group": "shift_particles_kernel",
         "limiter": "mixed",
-        "memory": 0.5575941434846265,
-        "share": 0.0023596234604213633,
-        "sm": 0.11963543191800878
+        "memory": 0.5738495880149813,
+        "share": 0.0023235313534343605,
+        "sm": 0.11670232209737828
       },
       {
         "group": "tile_aggregates_kernel",
         "limiter": "mixed",
-        "memory": 0.5628352296572627,
-        "share": 0.0025715026445417427,
-        "sm": 0.09285320587549546
+        "memory": 0.544890800180832,
+        "share": 0.0024918093901733396,
+        "sm": 0.0892915461121157
       },
       {
         "group": "merge_pass_kernel",
         "limiter": "latency_bound",
-        "memory": 0.14000884896872923,
-        "share": 0.0026978405431476826,
-        "sm": 0.15707551563539585
+        "memory": 0.13765144927536235,
+        "share": 0.002645848516111328,
+        "sm": 0.15804591567852438
+      },
+      {
+        "group": "shift_columns_kernel",
+        "limiter": "mixed",
+        "memory": 0.5721769548539393,
+        "share": 0.0027662320347015207,
+        "sm": 0.3555676895839481
       },
       {
         "group": "mapreduce_1d_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7410658919876051,
-        "share": 0.0028373386395250744,
-        "sm": 0.030732625055334226
-      },
-      {
-        "group": "shift_columns_kernel",
-        "limiter": "memory_bound",
-        "memory": 0.6187347260909936,
-        "share": 0.00296236051835387,
-        "sm": 0.37306657381615593
+        "memory": 0.7455096811195229,
+        "share": 0.002770115374010881,
+        "sm": 0.03169513649919706
       },
       {
         "group": "retire_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8715279305354559,
-        "share": 0.0036190543871493304,
-        "sm": 0.07396338639652678
+        "memory": 0.8655084548104957,
+        "share": 0.003577849950357979,
+        "sm": 0.07459635568513119
       },
       {
         "group": "pml_correct_kernel",
         "limiter": "mixed",
-        "memory": 0.5041984933663145,
-        "share": 0.003846725808595452,
-        "sm": 0.14091886665167525
+        "memory": 0.515355802126676,
+        "share": 0.004111161882176897,
+        "sm": 0.14513622283865005
       },
       {
         "group": "yee_e_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8751000000000001,
-        "share": 0.004311280789927711,
-        "sm": 0.16249999999999998
+        "memory": 0.8759999999999999,
+        "share": 0.004332512222810477,
+        "sm": 0.1629
       },
       {
         "group": "perm_from_keys_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8854940211640212,
-        "share": 0.004736355177945614,
-        "sm": 0.36726502645502646
+        "memory": 0.8770744845985933,
+        "share": 0.004693662778581053,
+        "sm": 0.3365741450400195
       },
       {
         "group": "sharpen_x_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6352819479695432,
-        "share": 0.005249602891032247,
-        "sm": 0.38090688451776644
+        "memory": 0.6329086586901762,
+        "share": 0.005189435763742814,
+        "sm": 0.3874778967254408
       },
       {
         "group": "scan_tile_kernel",
         "limiter": "latency_bound",
-        "memory": 0.3749676940319418,
-        "share": 0.005519386945347015,
-        "sm": 0.13210941440179322
+        "memory": 0.3678117537580527,
+        "share": 0.005474213979762625,
+        "sm": 0.13603418754473867
       },
       {
         "group": "segments_from_keys_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8234660786065208,
-        "share": 0.005772062742558894,
-        "sm": 0.4050387673068334
+        "memory": 0.82024207530648,
+        "share": 0.005646375355810965,
+        "sm": 0.39734778896672507
       },
       {
         "group": "yee_b_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8287476646160857,
-        "share": 0.005953673471804934,
-        "sm": 0.1633997721576669
+        "memory": 0.8275361287398005,
+        "share": 0.00582759785691448,
+        "sm": 0.16581251133272895
       },
       {
         "group": "fill_guards_axis_kernel",
         "limiter": "latency_bound",
-        "memory": 0.16737173081012108,
-        "share": 0.006631423657034721,
-        "sm": 0.05185014884116521
+        "memory": 0.1674998637316562,
+        "share": 0.006630154647515764,
+        "sm": 0.05086688679245286
       },
       {
         "group": "sort_key_nd_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8887742325888438,
-        "share": 0.011941563457815644,
-        "sm": 0.1241824073055342
+        "memory": 0.8966059505501004,
+        "share": 0.011650017928083145,
+        "sm": 0.13361171181828932
       },
       {
         "group": "radix_histogram_atomic_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8568544430758401,
-        "share": 0.024354261995849277,
-        "sm": 0.14792548829843394
+        "memory": 0.8568126849434292,
+        "share": 0.024048225896436518,
+        "sm": 0.1470796301131419
       },
       {
         "group": "push_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6292613622345582,
-        "share": 0.02991707759384208,
-        "sm": 0.26568721473257556
+        "memory": 0.621856223814029,
+        "share": 0.029135400391699495,
+        "sm": 0.2705883632923368
       },
       {
         "group": "radix_scatter_chunked_kernel",
         "limiter": "memory_bound",
-        "memory": 0.6328011876884462,
-        "share": 0.08342117765345779,
-        "sm": 0.5141947732525216
+        "memory": 0.6312886952252363,
+        "share": 0.08202389289232405,
+        "sm": 0.5165204599852706
       },
       {
         "group": "gather_all_kernel",
         "limiter": "memory_bound",
-        "memory": 0.8237627318503411,
-        "share": 0.08484116299299747,
-        "sm": 0.04964388743705781
+        "memory": 0.8296223434224318,
+        "share": 0.0826568771997499,
+        "sm": 0.050948864976415084
       },
       {
-        "group": "flux_reduce_3d_kernel",
+        "group": "flux_reduce_kernel",
         "limiter": "memory_bound",
-        "memory": 0.9243032238508919,
-        "share": 0.2363887364499314,
-        "sm": 0.21830709853419733
+        "memory": 0.8602412116391666,
+        "share": 0.24708523023671541,
+        "sm": 0.3294461376265794
       },
       {
-        "group": "flux_patch_3d_kernel",
+        "group": "flux_patch_kernel",
         "limiter": "memory_bound",
-        "memory": 0.7699221660852248,
-        "share": 0.45939749982562744,
-        "sm": 0.06845605108980601
+        "memory": 0.7690675385712248,
+        "share": 0.4545526328393294,
+        "sm": 0.06777439555111935
+      }
+    ],
+    "5090 3d-rev": [
+      {
+        "group": "merge_tile_kernel",
+        "limiter": "mixed",
+        "memory": 0.1857,
+        "share": 0.0001618555663698597,
+        "sm": 0.4208
+      },
+      {
+        "group": "reset_segments_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.8130654054054053,
+        "share": 0.0004667963767739109,
+        "sm": 0.14406635135135135
+      },
+      {
+        "group": "merge_pass_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.1401957327158452,
+        "share": 0.0006323444655704595,
+        "sm": 0.15333304664240824
+      },
+      {
+        "group": "tile_aggregates_kernel",
+        "limiter": "mixed",
+        "memory": 0.5618946863295878,
+        "share": 0.0006735776326684844,
+        "sm": 0.09445428370786516
+      },
+      {
+        "group": "broadcast_kernel_linear",
+        "limiter": "memory_bound",
+        "memory": 0.7493938170241287,
+        "share": 0.0007532745750445181,
+        "sm": 0.11967680965147454
+      },
+      {
+        "group": "perm_from_keys_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.9007581827568404,
+        "share": 0.0011052950463888518,
+        "sm": 0.35713247289623123
+      },
+      {
+        "group": "scan_tile_kernel",
+        "limiter": "latency_bound",
+        "memory": 0.3802370190937589,
+        "share": 0.0013290003634057492,
+        "sm": 0.13504448560843546
+      },
+      {
+        "group": "segments_from_keys_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.825332434350603,
+        "share": 0.0013508477877636575,
+        "sm": 0.42779138869174343
+      },
+      {
+        "group": "fill_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.7667583017975403,
+        "share": 0.0013862344610194256,
+        "sm": 0.1440942762535478
+      },
+      {
+        "group": "sort_key_nd_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.9014364098923204,
+        "share": 0.002922939210926421,
+        "sm": 0.1327537687847592
+      },
+      {
+        "group": "mapreduce_1d_kernel",
+        "limiter": "mixed",
+        "memory": 0.47961062161552376,
+        "share": 0.0031143349567097915,
+        "sm": 0.031825722021660646
+      },
+      {
+        "group": "radix_histogram_atomic_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.8581808306989812,
+        "share": 0.005883726776726402,
+        "sm": 0.14605115911485775
+      },
+      {
+        "group": "scatter_perm_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.8809277589569858,
+        "share": 0.013383855245735831,
+        "sm": 0.08937720203264551
+      },
+      {
+        "group": "radix_scatter_chunked_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.6338895982838711,
+        "share": 0.01958883147358416,
+        "sm": 0.5160477367779375
+      },
+      {
+        "group": "gather_all_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.8347538305608287,
+        "share": 0.019622987306031032,
+        "sm": 0.04989730847195855
+      },
+      {
+        "group": "flux_pullback_3d_kernel",
+        "limiter": "mixed",
+        "memory": 0.5554266126418153,
+        "share": 0.02067966414046848,
+        "sm": 0.5554266126418153
+      },
+      {
+        "group": "flux_reduce_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.8619502948291903,
+        "share": 0.058732030878103386,
+        "sm": 0.32729837777482385
+      },
+      {
+        "group": "flux_patch_kernel",
+        "limiter": "memory_bound",
+        "memory": 0.7718751126481646,
+        "share": 0.10757087104450076,
+        "sm": 0.06728811870390035
+      },
+      {
+        "group": "aug_fwd",
+        "limiter": "memory_bound",
+        "memory": 0.7421253860262705,
+        "share": 0.23975794284652246,
+        "sm": 0.06071301813488022
+      },
+      {
+        "group": "rev_active",
+        "limiter": "latency_bound",
+        "memory": 0.20588287752543472,
+        "share": 0.5008835898456864,
+        "sm": 0.022835261718176972
       }
     ]
   },
   "runs": {
-    "5090": "scripts/runs/counters-5090"
+    "5090": "scripts/runs/counters-5090-v2rev",
+    "inlined": "scripts/runs/counters-5090-inline"
   }
 }

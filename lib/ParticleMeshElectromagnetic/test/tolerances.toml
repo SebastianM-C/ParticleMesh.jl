@@ -367,6 +367,13 @@ measured = { Float32 = 4.74, Float64 = 3.56, "Dual{Float32,3}" = 4.74 }
 measured_energy = { Float32 = 0.26, Float64 = 0.255, "Dual{Float32,3}" = 0.26 }
 status = "proposed"
 
+["T-1421"]
+quantity = "the recorded 1D kinetic energy against a serial sum of m·w·(γ − 1)·Δx on the host over every species, at the first entry and after six steps"
+scale = "terms·|sum| (alive particles of all species)"
+C = 1
+measured = { Float32 = 0.0131, Float64 = 0.00653, "Dual{Float32,3}" = 0.0131 }
+status = "proposed"
+
 ["T-355"]
 quantity = "the 2D kinetic energy and Ex energy of the diagnostics against serial sums on the host, both deposition modes"
 scale = "terms·|sum| (particles for K, cells for W_Ex)"
@@ -1481,13 +1488,6 @@ measured_tail = { Float32 = 0.35, Float64 = 0.863, "Dual{Float32,3}" = 0.35 }
 measured_device = { "Float32 on CUDABackend" = 0.0973, "Float64 on CUDABackend" = 0.113, "Dual{Float32,3} on CUDABackend" = 0.0629 }
 effect = "on the absorbers' rows the same ratio is 2.5e4 (Float32) to 2.8e13 (Float64), and the test asserts more than 1e4 there; 735 to 768 of 2880 particles leave at N = 2 and 3604 to 3843 of 16128 at N = 3"
 status = "proposed; the largest over N, the absorbers and the modes (Fast's moves from run to run at more than one thread). tail: of a leaving particle's current, the component along the open axis on the two faces after its last one, relative to eps(T)·max|component| (the Reference deposit's roundoff sum of the weight changes, T-840; exact zeros in Fast with atomics). measured_device is T-1259 on an RTX 4080 SUPER at 368e8db, without the tail, which runs on the CPU only"
-
-["T-1257"]
-quantity = "the 1D step without current, Reference against Fast after 30 steps of the two beams in their initial field: the kinetic energy density K, folded, the largest difference over the cells"
-scale = "eps(T)·max|K| (the momenta are the same bits in both modes, so the difference is the order of the deposit's sums; 8 particles per cell)"
-C = 16
-measured = { Float64 = 4.27 }
-status = "proposed; in Reference mode K is also the bits of a sort and a new deposit, which the test asserts; Fast's sums move from run to run at more than one thread"
 
 ["T-1260"]
 quantity = "a 3D witness in a uniform Ex: |u_x − (u₀ₓ + n·(q/m)·Ex·Δt)| after n pushes, the largest over the bunch (C); the gain and the weighted mean against m·(γ − γ₀) of that momentum, in the same units; weights: the largest |w − exp(−Σ z_d²/2)|/w over the lattice, in eps(T)"

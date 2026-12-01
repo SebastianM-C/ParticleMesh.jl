@@ -72,8 +72,7 @@ end
 end
 
 @inline record_kinetic!(::Val{false}, h, K, len, dA, k, ::Type{T}) where {T} = nothing
-# Sums every entry of `K` in index order: at N = 1 the kinetic energy density, deposited with
-# guards and not folded; at N = 2 the chunks.
+# Sums every entry of `K`, the chunks' kinetic energies, in index order.
 @inline function record_kinetic!(::Val{true}, h, K, len::Int32, dA, k::Int32, ::Type{T}) where {T}
     kin = zero(T)
     @inbounds for j in Int32(1):len
@@ -519,7 +518,7 @@ energy of the particles as they are.
 - anything else is called as `observer(state, k)`.
 
 At N = 1 the recorder's entry is one work item's sums over the grid in index order: the field
-energies ½Σ(component)²·Δx, the kinetic energy Σ K·Δx and the Fourier amplitude 2/n·Σ a·e^{−ikx}
+energies ½Σ(component)²·Δx, the kinetic energy Σ m·w·(γ − 1)·Δx and the Fourier amplitude 2/n·Σ a·e^{−ikx}
 of Ex, Ey and Bz at the recorder's wavenumber, each over the positions of its own stagger.
 
 At N = 2 it is the field energies ½Σ(component)²·ΔxΔy (per unit length along z), the kinetic

@@ -17,7 +17,7 @@ function states_1d_2d()
     return (st1, p1, prob1), (state_2d(prob2; current = Esirkepov()), params(prob2), prob2)
 end
 
-@testset "T-755 step! and initialize! are one method each for N = 1 and N = 2, and N is a dispatch in the kinetic energy and the initial field [A2, A9, WP-057]" begin
+@testset "T-755 step! and initialize! are one method each for N = 1 and N = 2, and N is a dispatch in the initial field alone [A2, A9, WP-057, WP-109]" begin
     (st1, p1, prob1), (st2, p2, prob2) = states_1d_2d()
     @test st1 isa EMState{1} && st2 isa EMState{2}
     one_method(f, a1, a2) = which(f, map(typeof, a1)) === which(f, map(typeof, a2))
@@ -30,11 +30,11 @@ end
     @test one_method(check_setup, (st1, prob1), (st2, prob2)) && one_method(check_aux_setup, (st1, prob1, identity), (st2, prob2, identity))
     @test one_method(reset_convolution!, (st1,), (st2,)) && one_method(evolved, (st1,), (st2,))
     @test one_method(solve_fields!, (Yee(), st1.fields, st1.grid, st1.dt, st1.modifiers, p1, 1), (Yee(), st2.fields, st2.grid, st2.dt, st2.modifiers, p2, 1))
-    # the two that stay per N, because each gives other bits than its counterpart
-    @test !one_method(kinetic!, (st1,), (st2,)) && !one_method(initial_field!, (st1,), (st2,))
-    @test ndims(st1.K) == 1 && size(st1.K) == size(st1.ρ)                                   # a deposited density
-    @test length(st2.K) == sum(s -> cld(capacity(s), 256), st2.species)                      # chunk sums
-    @test !one_method(refresh_caches!, (st1,), (st2,))                                       # K's: the 1D deposit reads the sort
+    # the one that stays per N, because it gives other bits than its counterpart (the 1D Gauss solve is a periodic sum)
+    @test !one_method(initial_field!, (st1,), (st2,))
+    # the kinetic energy is the chunk sums at every N (WP-109), and so is its cache after a restore
+    @test one_method(kinetic!, (st1,), (st2,)) && one_method(refresh_caches!, (st1,), (st2,))
+    @test all(st -> length(st.K) == sum(s -> cld(capacity(s), ParticleMeshElectromagnetic.KINETIC_CHUNK), st.species), (st1, st2))
     # the one step is the run: both dimensions step, and what an N = 1 problem cannot have is refused there too
     run!(st1, p1, 3)
     run!(st2, p2, 3)
@@ -84,29 +84,25 @@ function randomize_fields!(st, seed)
 end
 
 """
-One particle's momentum update and move at N = 1 written out with the engine's scalar calls (the
-1D kernel before WP-057): the gathers on the bare staggers of `FIELD_LAYOUT`, the scalar `advance`.
+One particle's momentum update and move written out with the engine's calls (the 2D kernel before
+WP-057, at N = 1 and 2): the gathers on the layout with one stagger per axis, `advance` per axis.
 `move = false` is the kick.
 """
-function pushed_1d(f, c::Int32, δ, u, pusher, shape, g, qm_h, dt_dx, n; move = true)
-    L = FIELD_LAYOUT
-    E = (gather_at(f.Ex, c, δ, shape, L.Ex, g), gather_at(f.Ey, c, δ, shape, L.Ey, g), gather_at(f.Ez, c, δ, shape, L.Ez, g))
-    B = (gather_at(f.Bx, c, δ, shape, L.Bx, g), gather_at(f.By, c, δ, shape, L.By, g), gather_at(f.Bz, c, δ, shape, L.Bz, g))
-    v = push_momentum(pusher, u, E, B, qm_h)
-    move || return v, (c,), (δ,)
-    c′, δ′ = advance(c, δ, v[1] / lorentz_factor(v) * dt_dx, n)
-    return v, (c′,), (δ′,)
-end
+# The staggers the push reads each component at, written out from the Yee layout (architecture-draft
+# §0, `field_layout`): the oracle of T-756, independent of the module's `gather_layout`.
+const PUSH_STAGGERS = (
+    (Ex = (Center(),), Ey = (Node(),), Ez = (Node(),), Bx = (Node(),), By = (Center(),), Bz = (Center(),)),
+    (Ex = (Center(), Node()), Ey = (Node(), Center()), Ez = (Node(), Node()),
+     Bx = (Node(), Center()), By = (Center(), Node()), Bz = (Center(), Center())))
 
-"The same at N = 2 (the 2D kernel before WP-057): the gathers on `FIELD_LAYOUT_2D`, `advance` per axis."
-function pushed_2d(f, c::NTuple{2,Int32}, δ, u, pusher, shape, g, qm_h, dt_dx, n; move = true)
-    L = FIELD_LAYOUT_2D
+function pushed(f, c::NTuple{N,Int32}, δ, u, pusher, shape, g, qm_h, dt_dx, n; move = true) where {N}
+    L = PUSH_STAGGERS[N]
     E = (gather_at(f.Ex, c, δ, shape, L.Ex, g), gather_at(f.Ey, c, δ, shape, L.Ey, g), gather_at(f.Ez, c, δ, shape, L.Ez, g))
     B = (gather_at(f.Bx, c, δ, shape, L.Bx, g), gather_at(f.By, c, δ, shape, L.By, g), gather_at(f.Bz, c, δ, shape, L.Bz, g))
     v = push_momentum(pusher, u, E, B, qm_h)
     move || return v, c, δ
     γ = lorentz_factor(v)
-    c′, δ′ = advance(c, δ, (v[1] / γ * dt_dx[1], v[2] / γ * dt_dx[2]), n)
+    c′, δ′ = advance(c, δ, ntuple(d -> v[d] / γ * dt_dx[d], Val(N)), n)
     return v, c′, δ′
 end
 
@@ -148,8 +144,7 @@ function body_T756(be)
                 u = (before.u[1][i], before.u[2][i], before.u[3][i])
                 c = ntuple(d -> before.cell[d][i], N)
                 δ = ntuple(d -> before.offset[d][i], N)
-                v, c′, δ′ = N == 1 ? pushed_1d(f, c[1], δ[1], u, pusher, shape, g, qm_h, dt_dx[1], n[1]; move) :
-                                     pushed_2d(f, c, δ, u, pusher, shape, g, qm_h, dt_dx, n; move)
+                v, c′, δ′ = pushed(f, c, δ, u, pusher, shape, g, qm_h, dt_dx, n; move)
                 ok &= all(d -> same_value(after.u[d][i], v[d]), 1:3)
                 ok &= all(d -> after.cell[d][i] === c′[d] && same_value(after.offset[d][i], δ′[d]), 1:N)
                 moved += δ′ != δ
@@ -166,81 +161,8 @@ function body_T756(be)
     end
 end
 
-# The 1D push and kick kernels as they were before WP-057 (commit 0eeca89, `step.jl`), for the backend
-# the package's kernels run on: a device compiler may contract a multiplication and an addition
-# into one rounding, so the host's arithmetic above is no reference there, and the kernels are.
-@inline function fields_1d(f, c::Int32, δ, shape, g::Int32)
-    L = FIELD_LAYOUT
-    E = (gather_at(f.Ex, c, δ, shape, L.Ex, g), gather_at(f.Ey, c, δ, shape, L.Ey, g), gather_at(f.Ez, c, δ, shape, L.Ez, g))
-    B = (gather_at(f.Bx, c, δ, shape, L.Bx, g), gather_at(f.By, c, δ, shape, L.By, g), gather_at(f.Bz, c, δ, shape, L.Bz, g))
-    return E, B
-end
-@kernel function push_1d_kernel!(s, f, pusher, shape, g::Int32, qm_h, dt_dx, n::Int32)
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        c = s.cell[1][i]
-        δ = s.offset[1][i]
-        s.extras.old_cell_1[i] = c
-        s.extras.old_offset_1[i] = δ
-        E, B = fields_1d(f, c, δ, shape, g)
-        u = push_momentum(pusher, (s.u[1][i], s.u[2][i], s.u[3][i]), E, B, qm_h)
-        s.u[1][i] = u[1]
-        s.u[2][i] = u[2]
-        s.u[3][i] = u[3]
-        c′, δ′ = advance(c, δ, u[1] / lorentz_factor(u) * dt_dx, n)
-        s.cell[1][i] = c′
-        s.offset[1][i] = δ′
-    end
-end
-@kernel function kick_1d_kernel!(s, f, pusher, shape, g::Int32, qm_h)
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        E, B = fields_1d(f, s.cell[1][i], s.offset[1][i], shape, g)
-        u = push_momentum(pusher, (s.u[1][i], s.u[2][i], s.u[3][i]), E, B, qm_h)
-        s.u[1][i] = u[1]
-        s.u[2][i] = u[2]
-        s.u[3][i] = u[3]
-    end
-end
-
-"""
-On the backend `be`: the package's push and kick at N = 1 against the 1D kernels of before WP-057,
-on two states of the same load and the same fields, over several pushes (so that the momenta and
-the offsets leave their loaded values), bit for bit in every array, for each element type, both
-shapes and two pushers.
-"""
-function body_T756_kernels(be)
-    for T in TYPES, shape in (Quadratic, Linear), pusher in (Boris(), HigueraCary())
-        mk() = (prob = problem_from_case(load_case("landau"), T; ppc = 16, t_end = 1, amplitude = seeded(T, 1 // 100));
-                st = EMState(prob, EMNumerics(; pusher, shape); backend = be); initialize!(st, prob); st)
-        a, b = mk(), mk()
-        f = random_fields(be, T, a.grid, 95)
-        foreach(st -> foreach(copyto!, values(st.fields), values(f)), (a, b))
-        g, n, dt = Int32(guards(a.grid)), Int32(ncells(a.grid)), a.dt
-        dt_dx = dt / cellsize(a.grid)
-        sa, sb = first(a.species), first(b.species)
-        start = host(sa)
-        qk = -sa.q / sa.m * dt / 4
-        launcher(kick_kernel!, be, nothing)(sa, a.fields, pusher, shape, g, qk; ndrange = capacity(sa))
-        launcher(kick_1d_kernel!, be, nothing)(sb, b.fields, pusher, shape, g, qk; ndrange = capacity(sb))
-        KernelAbstractions.synchronize(be)
-        same_particles(x, y) = all(map(same_bits, (x.cell..., x.offset..., x.u..., values(x.extras)...), (y.cell..., y.offset..., y.u..., values(y.extras)...)))
-        @test same_particles(host(sa), host(sb))
-        @test !same_bits(host(sa).u[1], start.u[1])
-        qp = sa.q / sa.m * dt / 2
-        for _ in 1:8
-            launcher(push_kernel!, be, nothing)(sa, a.fields, pusher, shape, g, qp, (dt_dx,), (n,); ndrange = capacity(sa))
-            launcher(push_1d_kernel!, be, nothing)(sb, b.fields, pusher, shape, g, qp, dt_dx, n; ndrange = capacity(sb))
-        end
-        KernelAbstractions.synchronize(be)
-        @test same_particles(host(sa), host(sb))
-        @test !same_bits(host(sa).offset[1], start.offset[1]) && !same_bits(host(sa).u[2], start.u[2])
-    end
-end
-
-@testset "T-756 the push and the kick, one kernel each over N, are the 1D and the 2D push written out with the engine's calls, bit for bit, and at N = 1 the 1D kernels of before on their backend [A2, A4, A8, WP-057]" begin
+@testset "T-756 the push and the kick, one kernel each over N, are the push written out with the engine's calls, bit for bit, at N = 1 and 2 [A2, A4, A8, WP-057, WP-109]" begin
     body_T756(CPU())
-    body_T756_kernels(CPU())
 end
 
 # --- T-757 -----------------------------------------------------------------------------------------
@@ -407,4 +329,27 @@ end
 @testset "T-757 the one step of a periodic state is the 1D step and the 2D step written out from their pieces, bit for bit in Reference mode, and a window's current its pieces [A2, A4, WP-057]" begin
     body_T757(CPU())
     body_T757_window(CPU())
+end
+
+# --- T-1421 ----------------------------------------------------------------------------------------
+
+@testset "T-1421 the recorded 1D kinetic energy is Σ m·w·(γ − 1)·Δx over the alive particles of every species, at the start and after steps [A7, A8, WP-109]" begin
+    C = emC("T-1421")
+    for T in TYPES, name in ("landau", "weibel")
+        st, p, prob, _ = case_state(name, T; ppc = 8, t_end = 1)
+        dx = cellsize(st.grid)[1]
+        for (k, before) in ((1, 0), (7, 6))
+            before > 0 && run!(st, p, before; observer = nothing)
+            kin, terms = zero(T), 0
+            for s in st.species
+                alive = findall(==(ALIVE), Array(s.status))
+                kin += sum(i -> KineticEnergy()(s, i), alive) * dx
+                terms += length(alive)
+            end
+            observe!(st.recorder, st, k)
+            r = absdiff(histories(st).K[k], kin) / (base_eps(T) * terms * absmax(kin))
+            record!("T-1421 $name", T, r)
+            @test r <= C
+        end
+    end
 end

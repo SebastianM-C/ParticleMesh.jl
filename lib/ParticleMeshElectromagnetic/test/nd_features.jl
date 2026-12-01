@@ -625,30 +625,26 @@ end
     @test maximum(abs, free.E0) > 0
     @test same_bits(free.s1.fields.Ex, free.E0) && !same_bits(driven.s1.fields.Ex, driven.E0)
     @test all(c -> all_plus_zero(getfield(free.s1.fields, c)), (:Jx, :Jy, :Jz, :Ey, :Ez, :By, :Bz))
-    @test maximum(abs, sort(Array(free.s1.species[1].u[1])) .- sort(Array(free.u0))) > 1e-4   # as sets: the step's sort permutes the slots
+    @test maximum(abs, sort(Array(free.s1.species[1].u[1])) .- sort(Array(free.u0))) > 1e-4
     @test same_bits(free.E0, driven.E0) && same_bits(free.u0, driven.u0)                 # the same start
-    # the kinetic energy at N = 1 is a deposition from the segments of the step's sort, and a step
-    # without current sorts all the same: K as the step leaves it has the bits of a sort and a new
-    # deposit (`refresh_caches!`, the identity permutation), the two modes agree on it to the
-    # roundoff of their sums (the momenta are the same bits: the pushes read a field nothing
-    # changes); the particles have changed cells, so the order of `initialize!` is stale
+    # the kinetic energy is the chunks' sums over the particle slots, which a step without current
+    # does not sort, and refreshed it is the bits the step left. The two modes hold the same particles
+    # (the momenta are the same bits, the pushes read a field nothing changes) in other slots, since
+    # the Reference deposition of ρ in initialize! sorts them, so their sums agree to the sums' order
     kin = map((Reference(), Fast())) do mode
         s1 = EMState(p1, EMNumerics(; current = NoCurrent(), mode))
         initialize!(s1, p1)
-        cells() = map(s -> copy(Array(s.cell[1])), s1.species)
-        folded() = (a = copy(s1.K); fold_guards!(a, s1.grid); collect(interior_view(Array(a), s1.grid)))
-        start = cells()
+        w0 = copy(Array(s1.species[1].w))
         run!(s1, params(p1), 30)
         ParticleMeshElectromagnetic.kinetic!(s1)
-        K, order = folded(), cells()
+        K = copy(Array(s1.K))
         ParticleMeshElectromagnetic.refresh_caches!(s1)
-        (; K, again = folded(), same_order = order == cells(), moved = order != start)
+        (; K, again = Array(s1.K), cells = Array(s1.species[1].cell[1]))
     end
-    @test same_bits(kin[1].K, kin[1].again) && kin[1].same_order && kin[1].moved
-    worstK = maximum(abs, kin[1].K .- kin[2].K) / (eps(T) * maximum(abs, kin[1].K))
-    record!("T-1257 K", T, worstK)
-    @test worstK <= emC("T-1257")
+    @test same_bits(kin[1].K, kin[1].again) && same_bits(kin[2].K, kin[2].again)
+    @test sort(kin[1].cells) == sort(kin[2].cells)
     @test sum(kin[1].K) ≈ sum(kin[2].K) rtol = 64 * eps(T)
+    @test length(kin[1].K) == cld(capacity(EMState(p1, EMNumerics()).species[1]), ParticleMeshElectromagnetic.KINETIC_CHUNK) * length(p1.species)
     # a profile without a window stays refused, and the message says how to get the static box
     wp = window_plasma_3d(T)
     @test_throws "MovingWindow(; start = Inf)" EMProblem("p", wp.length, wp.cells, wp.dt, 2, wp.species, 1, wp.kmode; profile = wp.profile)

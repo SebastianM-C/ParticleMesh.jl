@@ -31,12 +31,12 @@ function pulse_check_rows(cdir, point)
     return rows
 end
 
-"Which parameters of `x` sit on a bound of `PULSE_BOX`, as `name=lo` or `name=hi`."
-function pulse_on_bounds(x)
+"Which parameters of `x` sit on a bound of `box` ([`pulse_box`](@ref)), as `name=lo` or `name=hi`."
+function pulse_on_bounds(x, box = PULSE_BOX)
     out = String[]
     for i in eachindex(x)
-        x[i] <= PULSE_BOX.lo[i] && push!(out, "$(PCASE.names[i])=lo")
-        x[i] >= PULSE_BOX.hi[i] && push!(out, "$(PCASE.names[i])=hi")
+        x[i] <= box.lo[i] && push!(out, "$(PCASE.names[i])=lo")
+        x[i] >= box.hi[i] && push!(out, "$(PCASE.names[i])=hi")
     end
     return isempty(out) ? "none" : join(out, ", ")
 end
@@ -68,6 +68,7 @@ function pulse_report(out, dir)
     names = sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
     paths = Dict(n => pulse_path(results[n], points) for n in names)
     ref = points[point_key(collect(PCASE.x0))]
+    box = pulse_box(get(TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"], "focus_hi", PULSE_BOX.hi[1]))
     colors = Makie.wong_colors()
 
     # the paths: J, Strehl ratio, launched share and the five parameters along each start's solver
@@ -79,7 +80,7 @@ function pulse_report(out, dir)
     paxs = [Axis(fig[2, i]; xlabel = "point of the solver", ylabel = PCASE.names[i], title = "$(PCASE.names[i]) (dashed: the box)") for i in 1:5]
     hlines!(axJ, [ref["J"]]; color = :black, linestyle = :dot)
     sidecar = Dict{String,Any}("run" => basename(dir), "reference" => Dict("J" => ref["J"], "gradient" => ref["gradient"]),
-                               "box" => Dict("lo" => PULSE_BOX.lo, "hi" => PULSE_BOX.hi, "names" => collect(PCASE.names)), "starts" => Dict{String,Any}())
+                               "box" => Dict("lo" => box.lo, "hi" => box.hi, "names" => collect(PCASE.names)), "starts" => Dict{String,Any}())
     for (k, n) in enumerate(names)
         P = paths[n]
         it = collect(1:length(P))
@@ -97,7 +98,7 @@ function pulse_report(out, dir)
                                                 "envelope_duration" => [p["envelope_duration"] for p in P], "dark_weight" => [p["dark_weight"] for p in P])
     end
     for i in 1:5
-        hlines!(paxs[i], [PULSE_BOX.lo[i], PULSE_BOX.hi[i]]; color = :gray, linestyle = :dash)
+        hlines!(paxs[i], [box.lo[i], box.hi[i]]; color = :gray, linestyle = :dash)
     end
     axislegend(axJ; position = :rb)
     save_plot(out, "pulse2d_paths", fig, sidecar)
@@ -138,7 +139,7 @@ function pulse_report(out, dir)
         r = results[n]
         q = points[r["key"]]
         println(io, "| $n | ", join(pfmt.(r["start"]; d = 3), ", "), " | ", join(pfmt.(r["free"]; d = 4), ", "), " | $(pfmt(r["J"])) | $(pfmt(r["J"] / ref["J"]; d = 3)) | ",
-                "$(pfmt(q["strehl"]; d = 3)) | $(pfmt(q["envelope_duration"]; d = 3)) | $(pulse_on_bounds(r["free"])) | $(r["retcode"]) | $(r["iterations"]) | $(r["points_run"]) | ",
+                "$(pfmt(q["strehl"]; d = 3)) | $(pfmt(q["envelope_duration"]; d = 3)) | $(pulse_on_bounds(r["free"], box)) | $(r["retcode"]) | $(r["iterations"]) | $(r["points_run"]) | ",
                 "$(pfmt(r["projected_gradient"]; d = 3)) | $(round(Int, r["seconds"])) |")
     end
     secs = [q["seconds"] for q in values(points)]
