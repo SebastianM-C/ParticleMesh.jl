@@ -109,6 +109,39 @@ end
     @test engine_refusal(r, 7, :fill_guards_axis_kernel!) && occursin(": $msg.", r.msg)
 end
 
+@testset "T-1420 the N = 1 methods of gather!, deposit! and load_quiet! take a workgroupsize to the N-axis kernels they call [A4, A9, WP-109]" begin
+    # the one-line N = 1 methods hand their keywords on: an oversized workgroupsize reaches the
+    # launcher, which refuses it by name (T-501), and one that fits runs with the default's bits
+    grid = PeriodicGrid(16, 0.25, guard_width(Quadratic))
+    s = Species(backend, Float64, 16 * 8; q = -1, m = 1)
+    p = (1.0, 1 / 20, 2π / (16 * 0.25))
+    load_quiet!(s, grid, N1Density(), p, 8; vth = (0.05, 0.05, 0.05), seed = 1, stream = 1)
+    ws = Workspace(s, grid)
+    sort_by_cell!(s, grid, ws)
+    ρ = field(backend, Float64, grid)
+    out = similar(s.w)
+    wmax = KI.max_work_group_size(backend)
+    refusal(f) = try f(); nothing catch e e end
+    refuses(err, kernel) = engine_refusal(err, 2wmax, kernel)
+    @test refuses(refusal(() -> gather!(out, ρ, s, Quadratic, Center(), grid; workgroupsize = 2wmax)), :gather_kernel!)
+    @test refuses(refusal(() -> deposit!(Fast(), ρ, s, Quadratic, Center(), grid, ws; workgroupsize = 2wmax)), :deposit_atomic_kernel!)
+    err = refusal(() -> deposit!(Reference(), ρ, s, Quadratic, Center(), grid, ws; workgroupsize = 2wmax))
+    @test err isa ArgumentError && occursin("workgroupsize = $(2wmax) does not fit", err.msg)
+    s2 = Species(backend, Float64, 16 * 8; q = -1, m = 1)
+    err = refusal(() -> load_quiet!(s2, grid, N1Density(), p, 8; vth = (0.05, 0.05, 0.05), seed = 1, stream = 1, workgroupsize = 2wmax))
+    @test err isa ArgumentError && occursin("workgroupsize = $(2wmax) does not fit", err.msg)
+    for mode in (Reference(), Fast())
+        a, b = field(backend, Float64, grid), field(backend, Float64, grid)
+        deposit!(mode, a, s, Quadratic, Center(), grid, ws; workgroupsize = 3)
+        deposit!(mode, b, s, Quadratic, Center(), grid, ws)
+        mode isa Reference ? (@test a == b) : (@test isapprox(a, b; rtol = 1e-14))
+    end
+    o3 = similar(s.w)
+    gather!(o3, ρ, s, Quadratic, Center(), grid; workgroupsize = 3)
+    gather!(out, ρ, s, Quadratic, Center(), grid)
+    @test o3 == out
+end
+
 @testset "T-502 the tuned workgroupsize runs the Dual{Float64,2} 2D quadratic flux over 1024 cells with the bits of a small one [A4, A8]" begin
     # #375: KernelAbstractions 0.10.4 and 0.10.5 tuned the CPU work-group without regard to the
     # kernel's private memory, and the flux patch kernel's three NTuple{36,T} accumulators (2592 B

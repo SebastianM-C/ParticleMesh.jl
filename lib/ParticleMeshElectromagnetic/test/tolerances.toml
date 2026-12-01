@@ -288,7 +288,7 @@ quantity = "a y-invariant 2D run (48 × 8 cells) against the 1D run (C) and the 
 scale = "steps·max|field|"
 C = 0.1
 C_exchange = 0.2
-measured = { Float32 = 0.0, Float64 = 0.0, "Dual{Float32,3}" = 0.0 }
+measured = { Float32 = 0.0131, Float64 = 0.00653, "Dual{Float32,3}" = 0.0131 }
 measured_exchange = { Float32 = 0.05, Float64 = 0.0322, "Dual{Float32,3}" = 0.0379 }
 status = "proposed; the y-invariant run is bitwise the 1D run for every element type, the exchanged run is not (the curl terms add in the other order), recorded, not asserted"
 
@@ -365,6 +365,13 @@ C = 12
 C_energy = 1
 measured = { Float32 = 4.74, Float64 = 3.56, "Dual{Float32,3}" = 4.74 }
 measured_energy = { Float32 = 0.26, Float64 = 0.255, "Dual{Float32,3}" = 0.26 }
+status = "proposed"
+
+["T-1421"]
+quantity = "the recorded 1D kinetic energy against a serial sum of m·w·(γ − 1)·Δx on the host over every species, at the first entry and after six steps"
+scale = "terms·|sum| (alive particles of all species)"
+C = 1
+measured = { Float32 = 0.0131, Float64 = 0.00653, "Dual{Float32,3}" = 0.0131 }
 status = "proposed"
 
 ["T-355"]

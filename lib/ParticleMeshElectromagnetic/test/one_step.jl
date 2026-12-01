@@ -88,8 +88,15 @@ One particle's momentum update and move written out with the engine's calls (the
 WP-057, at N = 1 and 2): the gathers on the layout with one stagger per axis, `advance` per axis.
 `move = false` is the kick.
 """
+# The staggers the push reads each component at, written out from the Yee layout (architecture-draft
+# §0, `field_layout`): the oracle of T-756, independent of the module's `gather_layout`.
+const PUSH_STAGGERS = (
+    (Ex = (Center(),), Ey = (Node(),), Ez = (Node(),), Bx = (Node(),), By = (Center(),), Bz = (Center(),)),
+    (Ex = (Center(), Node()), Ey = (Node(), Center()), Ez = (Node(), Node()),
+     Bx = (Node(), Center()), By = (Center(), Node()), Bz = (Center(), Center())))
+
 function pushed(f, c::NTuple{N,Int32}, δ, u, pusher, shape, g, qm_h, dt_dx, n; move = true) where {N}
-    L = ParticleMeshElectromagnetic.gather_layout(Val(N))
+    L = PUSH_STAGGERS[N]
     E = (gather_at(f.Ex, c, δ, shape, L.Ex, g), gather_at(f.Ey, c, δ, shape, L.Ey, g), gather_at(f.Ez, c, δ, shape, L.Ez, g))
     B = (gather_at(f.Bx, c, δ, shape, L.Bx, g), gather_at(f.By, c, δ, shape, L.By, g), gather_at(f.Bz, c, δ, shape, L.Bz, g))
     v = push_momentum(pusher, u, E, B, qm_h)
@@ -322,4 +329,27 @@ end
 @testset "T-757 the one step of a periodic state is the 1D step and the 2D step written out from their pieces, bit for bit in Reference mode, and a window's current its pieces [A2, A4, WP-057]" begin
     body_T757(CPU())
     body_T757_window(CPU())
+end
+
+# --- T-1421 ----------------------------------------------------------------------------------------
+
+@testset "T-1421 the recorded 1D kinetic energy is Σ m·w·(γ − 1)·Δx over the alive particles of every species, at the start and after steps [A7, A8, WP-109]" begin
+    C = emC("T-1421")
+    for T in TYPES, name in ("landau", "weibel")
+        st, p, prob, _ = case_state(name, T; ppc = 8, t_end = 1)
+        dx = cellsize(st.grid)[1]
+        for (k, before) in ((1, 0), (7, 6))
+            before > 0 && run!(st, p, before; observer = nothing)
+            kin, terms = zero(T), 0
+            for s in st.species
+                alive = findall(==(ALIVE), Array(s.status))
+                kin += sum(i -> KineticEnergy()(s, i), alive) * dx
+                terms += length(alive)
+            end
+            observe!(st.recorder, st, k)
+            r = absdiff(histories(st).K[k], kin) / (base_eps(T) * terms * absmax(kin))
+            record!("T-1421 $name", T, r)
+            @test r <= C
+        end
+    end
 end
