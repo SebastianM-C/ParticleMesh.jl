@@ -19,14 +19,7 @@ using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: problem_from_case, numerics_from_case
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-if BACKEND_NAME == "cuda"
-    @eval using CUDACore: CUDACore, CUDABackend
-    @eval const BE = CUDABackend()
-elseif BACKEND_NAME == "cpu"
-    const BE = CPU()
-else
-    error("checks_cost.jl: the first argument is cpu or cuda, got $BACKEND_NAME")
-end
+const BE = backend_named(BACKEND_NAME)       # engine2d/common.jl loads CUDACore at the top level
 const SMALL = "small" in ARGS
 const SETTINGS = (:off, :run, :step)
 const STEPS = SMALL ? 4 : 10
@@ -104,13 +97,10 @@ function table(rows, T)
 end
 
 function main()
-    gpu = BACKEND_NAME == "cuda" ? CUDACore.name(CUDACore.device()) : nothing
-    extra = gpu === nothing ? Dict{String,Any}() : Dict{String,Any}("gpu" => gpu, "cudacore" => string(pkgversion(CUDACore)))
+    gpu = get(hardware(BE), "gpu", nothing)
     types = BACKEND_NAME == "cuda" ? (Float32,) : (Float64,)
     dir = run_dir("checks-cost-$BACKEND_NAME" * (SMALL ? "-small" : ""), @__FILE__; prefix = "optim", work_package = "WP-100",
-                  backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                  params = Dict{String,Any}("steps" => STEPS, "rounds" => ROUNDS, "small" => SMALL, "types" => string.(collect(types))),
-                  extra_inputs = [joinpath(@__DIR__, f) for f in ("wake2d_case.jl", "trapped2d_case.jl", "trapped3d_case.jl")], extra)
+                  backend = BE, params = Dict{String,Any}("steps" => STEPS, "rounds" => ROUNDS, "small" => SMALL, "types" => string.(collect(types))))
     where_ = gpu === nothing ? "$(Threads.nthreads()) threads, $(Sys.cpu_info()[1].model)" : gpu
     out = Dict{String,Any}("where" => where_, "rows" => Dict{String,Any}())
     tables = "Milliseconds per step, the median of $ROUNDS blocks of $STEPS steps per setting ($where_):\n\n"
