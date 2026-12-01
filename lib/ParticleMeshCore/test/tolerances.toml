@@ -585,6 +585,13 @@ C = 8
 measured = { "Float32 on CUDABackend" = 1.12, "Float64 on CUDABackend" = 0.709, "Dual{Float32,3} on CUDABackend" = 0.881 }
 status = "proposed: measured on an RTX 4080 SUPER"
 
+["T-1390"]
+quantity = "per node, Fast()'s flux (the adds of structural zeros left out) against the host's sum of every value of each particle's own frame in slot order, N = 1, 2, 3, Float32 and Float64; on the CPU backend at one thread the same bits and nothing is measured"
+scale = "per node, eps(T) times the sum of the |values| of the particles' own frames there"
+C = 8
+measured = {}
+status = "proposed: C is T-1310's; the atomics add in another order each run, and a device's values differ from the host's by their own roundoff"
+
 ["T-1311"]
 quantity = "at N = 1, a Jx value of a cell's or a node bin's frame past the particle's own frame: the prefix sum of all weight changes"
 scale = "|q·w·Δx/Δt| per particle"

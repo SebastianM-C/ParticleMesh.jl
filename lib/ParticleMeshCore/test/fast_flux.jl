@@ -111,11 +111,13 @@ function body_T1390(be)
         if be isa CPU && Threads.nthreads() == 1
             @test same_bits.(H, J) == (true, true, true)
         else
-            # a sum of k terms in any order is within (k - 1)·eps·Σ|terms| of the one in slot order (to first order)
-            @test all(1:3) do C
+            # the adds in another order, and on a device the values' own roundoff (its contractions
+            # into fma): per node against eps·Σ|values|, as T-1310's device scale
+            worst = maximum(1:3) do C
                 h, j = H[C], Array(J[C])
-                all(I -> abs(Float64(j[I]) - Float64(h[I])) <= 2 * max(K[C][I] - 1, 0) * eps(T) * A[C][I], eachindex(h))
+                maximum(I -> iszero(A[C][I]) ? (iszero(j[I]) ? 0.0 : Inf) : abs(Float64(j[I]) - Float64(h[I])) / (eps(T) * A[C][I]), eachindex(h))
             end
+            @test record!("T-1390", T, worst, be) <= tolC("T-1390")
         end
         @test all(Jc -> any(!iszero, Array(Jc)), J)
     end
