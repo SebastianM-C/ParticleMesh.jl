@@ -1,6 +1,6 @@
 # ParticleMesh: open items
 
-What is still open in the plan: thin spots (B), what can wait (C), and the dependencies and risks to keep visible (D). The goals and decisions are in `docs/goals/`, the factory settings F1 to F4 in `factory-and-observability.md` section 5.
+What is still open in the plan: thin spots (B), what can wait (C), and the dependencies and risks to keep visible (D). The goals and decisions are in `docs/goals/`, the factory settings F1 to F4 in `factory-and-observability.md` section 2.
 
 ## B. Thin spots in the plan (fill in during planning or as the first spike of a phase)
 
@@ -14,7 +14,6 @@ B5. **FP32 validity.** JAX-in-Cell reports deviations in 32-bit; the cell-plus-o
 
 B6. **Symbolic spike acceptance.** The claim that an MTK-generated force runs inside a KA kernel with duals needs a pass/fail test: generated function inlined into a GPU kernel, correct on CPU and GPU, `Dual` inputs accepted. DiffEqGPU does this already, so the risk is low, but the team should not discover the details mid-phase.
 
-B8. **Machine availability.** Hardware: a local RTX 4080 SUPER, a workstation with an RTX 5090, and rented GPU VMs. GPU runs are started on demand by the project's threads through Remote Control, under each machine's GPU lock (`CLAUDE.md`, "GPU machines"); unattended GPU work is deferred, with rented GPU VMs as the later option. Cloud means Anthropic-hosted agent sessions (CPU only) for CPU-side work, and rented GPU VMs when a second or larger GPU is needed; EDM's campaign backends (`orchestration/backends/` in ElectronDynamicsModels.jl: local, Hot Aisle, RunPod, Verda) can be borrowed for those. Plan phases 1 to 3 around one local GPU; treat anything larger as rented.
 
 B9. **Reactant compatibility spike** (parked with Reactant, A9; it runs right after the smoke-test package once Reactant supports GPUCompiler 2 and KernelAbstractions 0.10). Compile one step of the electromagnetic module on an electrostatic case with no transverse fields (A9; KA kernels through `ReactantBackend`) with `@compile` on CPU; check raising (`raise=true`) of gather, both deposition variants, sort and compaction, and the Yee stencils; measure compile time; run `Enzyme.gradient` on the raised step with `raise_first=true`; find out whether `Dual`-valued locals inside a raised kernel survive (if not, forward mode on the Reactant path is Enzyme-MLIR forward, rule 8 of §0.4); check scatter-add determinism on the GPU. Outcomes become run records; failures become upstream issues with minimal reproducers. Include the harness: one `SimpleFunctionMap` solve around the step under `@compile`, reusing the existing SimpleDiffEq-on-Reactant work, and a note on OrdinaryDiffEq PR #4436's status, including whether it covers `FunctionMap` in `OrdinaryDiffEqFunctionMap` (unverified).
 
@@ -22,7 +21,6 @@ B10. **Molly interface study.** Reading Molly's `System`, interaction and simula
 
 B7. **Multi-GPU prerequisites.** Check CUDA-aware MPI and the device interconnect topology on the rented multi-GPU instance before the 3D phase; decide device-to-device copies versus MPI for the single-node case.
 
-B11. **Unverified platform fact.** Whether workflow agents fire Claude Code hooks is not confirmed (`factory-and-observability.md` §3); check it before relying on hooks to attribute cost to work packages for workflow runs.
 
 ## C. Can wait (phase 4 and later)
 

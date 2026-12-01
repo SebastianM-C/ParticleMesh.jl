@@ -1,6 +1,6 @@
 # Trace: links from the goals to the work
 
-Git holds the history and the diffs. This directory adds only the links between the owner's goals, the work packages and the tests, and one check over them. Background: `docs/plan/factory-and-observability.md` section 1.
+Git holds the history and the diffs. This directory adds only the links between the owner's goals, the work packages and the tests, and one check over them.
 
 ## The three kinds of file
 

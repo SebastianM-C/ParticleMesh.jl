@@ -1,12 +1,13 @@
-# Tier-2 paths. A change here needs the repository owner's approval in addition to the automated
-# review (ruleset "main" requires review from Code Owners). Paths not listed are tier 0 or 1 and
-# merge on green required checks plus the automated review. The last matching pattern wins.
+# Owner paths. A pull request that changes one waits for the owner: he enables its auto-merge (a PR
+# from the factory app also needs his approval, since the ruleset requires review from Code Owners).
+# A pull request that changes none merges on its own, on green required checks and the automated
+# review (F4). The last matching pattern wins.
 
 # The owner's aims and binding decisions: the root everything else is derived from
 /docs/goals/                @SebastianM-C
 
 # How the factory runs: the contract, the roles, the saved workflows, the permission settings,
-# the factory settings F1 to F4 and the tier definitions
+# the factory settings F1 to F4
 /CLAUDE.md                  @SebastianM-C
 /.claude/                   @SebastianM-C
 /docs/plan/factory-and-observability.md  @SebastianM-C
