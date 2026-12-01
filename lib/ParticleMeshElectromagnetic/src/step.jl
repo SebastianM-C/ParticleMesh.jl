@@ -691,7 +691,7 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
-   `NoCurrent()`: J stays as it is (at N = 1 the step still sorts where the mode needs it, for
+   `NoCurrent()`: J stays as it is, apart from a PML's layer rows (item 6) (at N = 1 the step still sorts where the mode needs it, for
    the kinetic energy's deposition);
 5. with an open axis 2 (WP-027), retire the particles that crossed the box edge, after the current
    of their last move is deposited;

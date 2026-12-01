@@ -35,7 +35,7 @@ end
 # the layer, Jy and Jz, WP-105), advancing its convolution fields only
 # where asked; a shift moves ψ one column back with the last column zero; no step zeroes ψ (they
 # are part of what a run evolves, WP-056), a snapshot of the start or `reset_convolution!` does.
-@testset "T-571 a zero-profile back-edge PML is the window's step bit for bit; corrections, shift and reset [A2, A4, A8, WP-034]" begin
+@testset "T-571 a zero-profile back-edge PML is the window's step bit for bit; corrections, shift and reset [A2, A4, A8, WP-034, WP-105]" begin
     for T in TYPES
         prob = back_lwfa(T; nsteps = 120)
         a = back_state(prob; back = PML(; cells = 6, sigma_max = 0, kappa_max = 1, alpha_max = 0))
@@ -84,10 +84,10 @@ end
         end
     end
     L = back_absorber(st)
-    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(29), size(getfield(L.ψ, c)))), (:By, :Bz, :Ey, :Ez))
-    old = map(c -> copy(getfield(L.ψ, c)), (:By, :Bz, :Ey, :Ez))
+    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(29), size(getfield(L.ψ, c)))), keys(L.ψ))
+    old = map(c -> copy(getfield(L.ψ, c)), keys(L.ψ))
     shift_absorber!(L, nothing)
-    for (c, o) in zip((:By, :Bz, :Ey, :Ez), old)
+    for (c, o) in zip(keys(L.ψ), old)
         @test getfield(L.ψ, c)[1:5, :] == o[2:6, :] && all(iszero, getfield(L.ψ, c)[6, :])
     end
     # the convolution fields are part of what a run evolves (WP-056), so no step zeroes them: a state
@@ -96,7 +96,7 @@ end
     fresh = back_state(prob; back = pml)
     used = back_state(prob; back = pml)
     start = snapshot(used, 0)
-    stale!() = foreach(c -> (getfield(back_absorber(used).ψ, c) .= 1), (:By, :Bz, :Ey, :Ez))
+    stale!() = foreach(c -> (getfield(back_absorber(used).ψ, c) .= 1), keys(back_absorber(used).ψ))
     same_fields() = all(c -> bits(Array(getfield(fresh.fields, c))) == bits(Array(getfield(used.fields, c))), keys(fresh.fields))
     step!(fresh, params(prob), 1)
     stale!()

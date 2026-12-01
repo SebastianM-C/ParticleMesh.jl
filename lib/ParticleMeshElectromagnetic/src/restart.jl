@@ -71,7 +71,8 @@ later sort overwrites; take a fresh `evolved(state)` after a step:
 1. per species: the cells and the offsets per axis, the momenta `u[1:3]`, the weights, the status
    and the alive count;
 2. the fields of [`field_layout`](@ref), in its order: E and B, and the current J of the last step
-   (a step with `Esirkepov()` writes it before reading it; with `NoCurrent()` it is kept as it is);
+   (a step with `Esirkepov()` writes it before reading it; with `NoCurrent()` it is kept as it is, except on
+   a PML's layer rows, where the E step writes back the stretched current, WP-105);
 3. at N = 2 and 3, where the state has them: the six convolution fields of each open axis' PML
    (`values(ψ)`: along y `ψ.Bx`, `ψ.Bz`, `ψ.Ex`, `ψ.Ez`, `ψ.Jx`, `ψ.Jz`; along z `ψ.Bx`, `ψ.By`,
    `ψ.Ex`, `ψ.Ey`, `ψ.Jx`, `ψ.Jy`;

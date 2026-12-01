@@ -13,12 +13,14 @@ using ParticleMeshElectromagnetic: PMLFields, BackPMLFields, pml_profile, pml_si
 # energy settles as it does with the loop in the interior; with the plain current it grew as N²
 # (2.4·10⁵ at 2¹⁰ steps to 6.2·10⁷ at 2¹⁴, α = 0), at every α. The same in the y layer of a
 # box with the profile's frequency shift and a uniform one, and on the back edge of a static window
-# (Jy along that layer, Jx normal to it).
-@testset "T-1380 a static current loop inside the PML settles like one in the interior: the y layer at three α profiles and the window's back edge [A2, A7, WP-105]" begin
+# (Jy along that layer, Jx normal to it), and with κ_max = 3, where the E step's current J/κ + ψ_J
+# has both parts. 2¹⁴ steps; the report's run holds the 10⁵ of the work package.
+@testset "T-1380 a static current loop inside the PML settles like one in the interior: the y layer at three α profiles and κ_max = 3, the window's back edge [A2, A7, WP-105]" begin
     C = emC("T-1380")
     marks = (2^12, 2^14)
     for (name, pml) in (("α = 0", PML(; cells = 6)), ("α_max = 0.2", PML(; cells = 6, alpha_max = 0.2)),
-                        ("α = 0.2 uniform", PML(; cells = 6, alpha_max = 0.2, alpha_order = 0)))
+                        ("α = 0.2 uniform", PML(; cells = 6, alpha_max = 0.2, alpha_order = 0)),
+                        ("κ_max = 3, α_max = 0.2", PML(; cells = 6, kappa_max = 3, alpha_max = 0.2)))
         w = Dict{String,Vector{Float64}}()
         for (where, j0) in (("layer", 2), ("interior", 12))
             prob, st = open_vacuum(Float64, (6, 24); absorber = pml, nsteps = last(marks))
