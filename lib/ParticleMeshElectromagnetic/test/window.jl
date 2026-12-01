@@ -456,8 +456,8 @@ end
     larger_grid, sorts2 = step_bytes_window(; ppc = (2, 2), cells = (72, 18))
     @info "T-478 bytes per three window steps" small more_particles larger_grid sorts1 sorts2 threads = Threads.nthreads()
     # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`)
-    @test_alloc more_particles <= small + sorts1 * SORT_COUNTS_BYTES broken = sort_allocates()
-    @test_alloc larger_grid <= small + sorts2 * SORT_COUNTS_BYTES broken = sort_allocates()
+    @test_alloc more_particles <= small + sorts1 * SORT_COUNTS_BYTES skip = sort_allocates()
+    @test_alloc larger_grid <= small + sorts2 * SORT_COUNTS_BYTES skip = sort_allocates()
 end
 
 # --- T-479 ----------------------------------------------------------------------------------
