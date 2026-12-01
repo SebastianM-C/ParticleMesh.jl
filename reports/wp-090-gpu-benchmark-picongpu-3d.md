@@ -6,15 +6,16 @@
 - ParticleMesh's Fast mode (atomic deposition) is slower than its Reference mode on every uniform plasma, 5.3× at 8 per cell, and drifts slower over the run; PIConGPU is 2.1× (1 per cell) to 16× (27 per cell) faster than it there.
 - In Float64 (128³, 8 per cell) the gap closes to 1.9× against Reference.
 - WP-082's LWFA case in Float64: ParticleMesh's Fast mode takes 31 ms per step with the dopant and 21 ms without, PIConGPU 55 and 47 ms, but PIConGPU computes 2.5× the cells (its hidden window domain) and twice the electrons; per particle-step the two are within 15 %. Reference mode takes 109 and 60 ms.
-- PIConGPU's Float32 deck of the LWFA case goes non-finite at step 22, before the laser reaches the plasma, so the LWFA comparison is in Float64 (the precision WP-082 validated).
-- Start-up: ParticleMesh builds and initializes in 13 to 20 s (compilation included) and takes 0.8 to 3.9 s for its first step; PIConGPU initializes in 3.2 to 5.8 s after a 68 to 81 s compile per binary.
+- The same case in Float32: PIConGPU takes 10.1 ms per step with the dopant and 8.7 ms without, ParticleMesh's Fast mode 17.4 and 10.0 ms, Reference 50.1 and 26.3 ms; per particle-step PIConGPU is 3.4× and 2.4× faster than Fast. PIConGPU's step is 5.4× shorter in Float32 than in Float64, ParticleMesh's Fast step 1.8× and 2.1×.
+- PIConGPU's Float32 run of the case needs a weighting floor: its PML damps the weighting of the plasma in it every step down to `MIN_WEIGHTING`, and at the deck's floor of 10⁻²⁰ the electrons' energy overflows in Float32 by step 22. With a floor of 10⁻⁶ (below every weighting the deck creates) its Float32 run ends with the field energies of its Float64 run to 2 × 10⁻⁶.
+- Start-up: ParticleMesh builds and initializes in 13 to 20 s (compilation included) and takes 0.8 to 3.9 s for its first step; PIConGPU initializes in 3.2 to 5.8 s after a 68 to 84 s compile per binary.
 - These are times on one GPU model at a few sizes, not a scaling study.
 
 | | |
 |---|---|
 | Work package | WP-090 (`trace/wp/WP-090-gpu-benchmark-picongpu-3d.md`); goals A5, A7 |
-| Cases | `scripts/bench3d/cases/gpu-3d.toml` (uniform plasmas, LWFA in Float32), `gpu-3d-lwfa64.toml` (LWFA in Float64), `gpu-3d-lwfa32-diag.toml` (where Float32 fails); driver `scripts/bench3d/bench3d.jl`, tests T-1200 to T-1204 |
-| Code and runs | Batch 1 at `63ce52d` in runs/bench3d-5090; the two-rank control, the Float64 LWFA case and the Float32 diagnostic at `dbf9e14` in runs/bench3d-5090-r2, runs/bench3d-5090-lwfa64 and runs/bench3d-5090-diag32; the 25-step Float32 run with dumps in runs/bench3d-5090-nan25. Each root's `published.toml` is in `wp-090-gpu-benchmark-picongpu-3d/runs/<root>/`, each run's manifest on its branch |
+| Cases | `scripts/bench3d/cases/gpu-3d.toml` (uniform plasmas, LWFA in Float32), `gpu-3d-lwfa64.toml` (LWFA in Float64), `gpu-3d-lwfa32-floor.toml` (PIConGPU's LWFA in Float32 with the weighting floor), `gpu-3d-lwfa32-diag.toml` (where Float32 fails); driver `scripts/bench3d/bench3d.jl`, tests T-1200 to T-1204 |
+| Code and runs | Batch 1 at `63ce52d` in runs/bench3d-5090; the two-rank control, the Float64 LWFA case and the Float32 diagnostic at `dbf9e14` in runs/bench3d-5090-r2, runs/bench3d-5090-lwfa64 and runs/bench3d-5090-diag32; the 25-step Float32 run with dumps in runs/bench3d-5090-nan25; the plasma-edge diagnostics at `b134ac9` in runs/bench3d-5090-edge32 and runs/bench3d-5090-nowin-dump; PIConGPU's Float32 LWFA runs with the floor at `1bba834` in runs/bench3d-5090-floor32. Each root's `published.toml` is in `wp-090-gpu-benchmark-picongpu-3d/runs/<root>/`, each run's manifest on its branch |
 | Environment | RTX 5090 (driver 615.71.09), AMD Ryzen 9 9950X host. ParticleMesh: Julia 1.13.4, CUDA backend. PIConGPU 0.8.0 (6bb3470), CUDA 12.9, sm_120, in its container |
 | Data | `wp-090-gpu-benchmark-picongpu-3d/compare/`: `comparison.json`, `steps.png` with its sidecar, and the manifest with the hashes of every timing.json compared |
 | Review | none yet |
@@ -46,10 +47,12 @@ Printed by `bench3d.jl table compare/comparison.json`. "Steady" is the time per 
 | c128-p8-f64 | Float64 | 16777216 | PIConGPU 0.8.0 | 29.6 | 1.76 | 14.1 |  |
 | LWFA | precision | code | cells computed | electrons (steady mean) | ms per step (steady) | loop after step 1 (s) | ns per cell-step | ns per particle-step | PIConGPU / this |
 |---|---|---|---|---|---|---|---|---|---|
-| plasma | Float32 | ParticleMesh, Reference | 448 × 128 × 128 | 7.61e6 | 50.1 | 81.0 | 6.82 | 6.58 | – |
-| plasma | Float32 | ParticleMesh, Fast | 448 × 128 × 128 | 7.66e6 | 17.4 | 32.0 | 2.37 | 2.27 | – |
-| plasma-nodopant | Float32 | ParticleMesh, Reference | 448 × 128 × 128 | 7.3e6 | 26.3 | 43.4 | 3.58 | 3.61 | – |
-| plasma-nodopant | Float32 | ParticleMesh, Fast | 448 × 128 × 128 | 7.3e6 | 10.0 | 23.9 | 1.37 | 1.37 | – |
+| plasma | Float32 | ParticleMesh, Reference | 448 × 128 × 128 | 7.61e6 | 50.1 | 81.0 | 6.82 | 6.58 | 0.202 |
+| plasma | Float32 | ParticleMesh, Fast | 448 × 128 × 128 | 7.66e6 | 17.4 | 32.0 | 2.37 | 2.27 | 0.583 |
+| plasma | Float32 | PIConGPU 0.8.0 (MIN_WEIGHTING 1.0e-6) | 1104 × 128 × 128 | 1.54e7 | 10.1 | 16.7 | 0.56 | 0.66 |  |
+| plasma-nodopant | Float32 | ParticleMesh, Reference | 448 × 128 × 128 | 7.3e6 | 26.3 | 43.4 | 3.58 | 3.61 | 0.33 |
+| plasma-nodopant | Float32 | ParticleMesh, Fast | 448 × 128 × 128 | 7.3e6 | 10.0 | 23.9 | 1.37 | 1.37 | 0.868 |
+| plasma-nodopant | Float32 | PIConGPU 0.8.0 (MIN_WEIGHTING 1.0e-6) | 1104 × 128 × 128 | 1.53e7 | 8.69 | 14.2 | 0.481 | 0.566 |  |
 | plasma | Float64 | ParticleMesh, Reference | 448 × 128 × 128 | 7.61e6 | 109.0 | 177.0 | 14.9 | 14.3 | 0.503 |
 | plasma | Float64 | ParticleMesh, Fast | 448 × 128 × 128 | 7.66e6 | 31.1 | 52.8 | 4.24 | 4.06 | 1.76 |
 | plasma | Float64 | PIConGPU 0.8.0 | 1104 × 128 × 128 | 1.54e7 | 54.9 | 89.0 | 3.03 | 3.57 |  |
@@ -61,20 +64,20 @@ Left out: bench3d-5090/picongpu-lwfa-plasma-nodopant, its fields non-finite by s
 
 ![Steady time per step](wp-090-gpu-benchmark-picongpu-3d/compare/steps.png)
 
-In Float64 the two codes' LWFA runs end with the magnetic field energy within 0.15 % of each other and PIConGPU's electric field energy 9.6 % above ParticleMesh's (PIConGPU's sum includes its hidden domain and absorber); both runs of ParticleMesh give WP-082's born weight, 2.70 × 10⁻³.
+In Float64 the two codes' LWFA runs end with the magnetic field energy within 0.15 % of each other and PIConGPU's electric field energy 9.6 % above ParticleMesh's (PIConGPU's sum includes its hidden domain and absorber); both runs of ParticleMesh give WP-082's born weight, 2.70 × 10⁻³. In Float32 each code ends with its Float64 field energies: PIConGPU's within 2 × 10⁻⁶ (with the floor), ParticleMesh's within 10⁻⁶. The rows of PIConGPU's first Float32 runs, at the deck's floor of 10⁻²⁰, are left out ("Left out" above).
 
 c128-p8-r2 is PIConGPU alone as two ranks on the one GPU (`-d 1 2 1 -r 2`), the layout its moving window needs: 3.1× its one-rank time on the same plasma. Its LWFA runs pay this, ParticleMesh's do not.
 
-## Why PIConGPU's Float32 LWFA runs go non-finite
+## Why PIConGPU's Float32 LWFA runs need a weighting floor
 
-- Its field energy is finite through step 21 and nan in every component from step 22 (`bench3d-5090-nan25`, field energy every step). At step 20 the plasma run's field energy equals the vacuum run's to all digits, and the laser is still about 57 c/ω₀ from the plasma.
-- The vacuum run in Float32 and both Float64 runs stay finite (`bench3d-5090-diag32`, `bench3d-5090-lwfa64`); without the dopant it goes non-finite too.
-- The dumps at steps 0, 5 and 10 show PIConGPU multiplying the weighting of the electrons at rest in the outer 12 cells of each transverse side, the absorber's width, by a fixed factor each step: about 0.47 per step in an edge cell and 0.22 in a corner (2.7 × 10⁻⁷ over 10 steps); cells 12 to 115 are untouched. WP-082's report notes that PIConGPU's absorber damps particle weights.
-- At that rate a corner electron at the start of the ramp (weighting 0.565) reaches about 2 × 10⁻¹⁵ by step 22, where the square of its mass, (weighting × mₑ)² in PIConGPU's units, falls below the smallest normal Float32. That underflow giving the nan is the likely cause but is not shown: the dumps at steps 15 to 25 were lost when PIConGPU hung at exit.
+- PIConGPU's absorbing particle boundary, the default on an open side, multiplies the weighting of every particle inside the field PML by exp(−∫σ dt) each step and rescales its momentum with it, down to `particles::MIN_WEIGHTING` (`particles/boundary/Absorbing.hpp`, `DampWeightsInPml`, after Lehe et al. 2022). WP-082's deck sets that floor to 10⁻²⁰ so that the ramp's first cells and the dopant are loaded (PIConGPU's default floor is 10).
+- The dumps of a 6-step run show the factor per step graded through the 12 PML cells, from 0.99999 at the inner edge to 0.049 at the wall (runs/bench3d-5090-nowin-dump, the plasma-edge deck with the window held, its weight map read from dumps at steps 0 and 5). At that rate an electron's weighting falls below about 10⁻¹⁵ within 14 to 22 steps, and the electrons' kinetic energy then overflows in Float32 (inf, then nan in the fields two steps later). Float64 holds.
+- The plasma lies in the PML in three places: along both transverse sides from the start (non-finite by step 22, runs/bench3d-5090-nan25); along the window's axis at the front when the window is held (by step 14); and at the back after the window's first slide at step 1224, which moves the window by one rank's domain (552 cells) and puts the plasma into the back PML (by step 1236, with the plasma kept out of the transverse PML, `picongpu-edge-diag`). With the window on, PIConGPU switches the front PML off for the whole run. A particle boundary that deletes electrons before the transverse PML changes nothing at step 1236 (`picongpu-edge-pbc`).
+- With `MIN_WEIGHTING = 10⁻⁶` every energy stays finite through step 1704 (field and electron energies every step, runs/bench3d-5090-floor32, `picongpu-floor-diag`), and the field energies at the end equal those of the Float64 run to 2 × 10⁻⁶. The plasma's weightings start at 0.57 (the dumps) and the dopant's at about 10⁻² in the first cells of its section (estimated from its profile, not read from a dump), so the floor removes no particle at the load; it stops the damping of a particle in the PML at 10⁻⁶, against the plateau's 3 × 10⁴.
 
 ## Not shown
 
-- The per-run marks (every 40 or 85 steps), the energies and the start-up of every run are in each run's `timing.json` and in `comparison.json`; the Float32 LWFA timings of PIConGPU are left out of the comparison and listed in it under `excluded`.
+- The per-run marks (every 40 or 85 steps), the energies and the start-up of every run are in each run's `timing.json` and in `comparison.json`; PIConGPU's Float32 LWFA timings at the deck's floor of 10⁻²⁰ are left out of the comparison and listed in it under `excluded`.
 - Why ParticleMesh's step is slower: no per-kernel split was measured here (WP-091 and the Fast-mode work, #550, take that up).
 - Other GPUs, more ranks or GPUs, and sizes beyond 256³.
 

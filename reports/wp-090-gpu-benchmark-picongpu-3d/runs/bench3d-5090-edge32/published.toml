@@ -1,0 +1,802 @@
+branch = "runs/bench3d-5090-edge32"
+commit = "39825afd37b0842ecb787209ffc64ea52a954d30"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/compare.log"
+bytes = 561
+sha256 = "1f1a75d5a7e30f7371c35e47d05dadd12740a1cce5757a7fcd96e5570e3bce91"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/NOTE.txt"
+bytes = 996
+sha256 = "55b53e6a152667f2cccbf5b0dd8e16037863bf29599576d8ee32ff74677a8683"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/arguments.txt"
+bytes = 224
+sha256 = "693e4539dc053ca13a42645df54169c016af330cae012f6e694e6ce49ba56271"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/build.log"
+bytes = 17084
+sha256 = "bbf984ff42a3be3a8079eb33b952006f569322bd18b2d40351dc55e29e8cc5c8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/case.toml"
+bytes = 4682
+sha256 = "1b79d291f8f3938bca5e6cbfdf391494ad4544410f9b882c8c5f97f157b41f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/container.txt"
+bytes = 574
+sha256 = "bd7d9842ce3f41eac01a81ac7e62a7994ab2a4887b44eb2049f4328d90dc9a92"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/e_energy_all.dat"
+bytes = 65614
+sha256 = "4ceb9385f2cf6cc897c8aeaf3558601ac80ca3ad17fa734cd8739e175a83ae1b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/e_macroParticlesCount.dat"
+bytes = 551
+sha256 = "f0592249c772f2a40cf8db6106f934bb146ebd5ac2f61dcfccc1d2aa2504b840"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/entry.toml"
+bytes = 89
+sha256 = "8663c3a2df618b1611b8f4a7b934dd0b5cd7682aeb170b81c6de080d60535db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/fields_energy.dat"
+bytes = 134881
+sha256 = "62f7c30d832ad7c62e528a95c7a8f0a41e0b6b66cda233668cb30498270f23f4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/manifest.toml"
+bytes = 2121
+sha256 = "26d36c88ff4c8260d04862271990286e0603264cfd5e5e2a0511e243cce7234a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/density.param"
+bytes = 3411
+sha256 = "a398a9a770f8655278e76f9040eecdff4bbb3c15bd0ceea55e91d0aae884bc47"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/particle.param"
+bytes = 1191
+sha256 = "63906352cbbdf7ce44ea290578a40e951adb36d3aa398354a56ee8a4483c7f8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/random.param"
+bytes = 509
+sha256 = "1f0e12a2c85cc1bcd98b7db57726c0d000c5381de00fb547953f7043b1a26eb6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/speciesDefinition.param"
+bytes = 2169
+sha256 = "5022f659666ef9ff4c75804a5427d972ee880cb4178b0e719fd0a2d9eaf87602"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/params/speciesInitialization.param"
+bytes = 503
+sha256 = "d654753e682fd6c4b33bff8e12ee395c4cdf9752ce89ccde44119f62e9c58c0b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/picongpu-attempt1.log"
+bytes = 1027
+sha256 = "c7e2b8d0565b4f349d34f7a81fb987922f279936ea6fdfd206965e63e9be5a6a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/picongpu.log"
+bytes = 3705
+sha256 = "c46efb88ecd94723d7a9b9bc052fe53cb4850b63d1065f7e06f33d955360db69"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/run.sh"
+bytes = 905
+sha256 = "1bb19e7b0f3cbd0bf4b319e3c358b006c438dfa4360aca0b039f0259a6f36c98"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/timing.json"
+bytes = 2983
+sha256 = "d5bd89f4848ae7c35bcfd2366bf577a9be91fc90e02089ba11939e250f8d3fa0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-diag/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/NOTE.txt"
+bytes = 889
+sha256 = "a96d6cc6be3c52934ba09c6f2e4d4c0f2ad7fda5418aea931d49a3a9373ffab2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/arguments.txt"
+bytes = 224
+sha256 = "693e4539dc053ca13a42645df54169c016af330cae012f6e694e6ce49ba56271"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/build.log"
+bytes = 17084
+sha256 = "bbf984ff42a3be3a8079eb33b952006f569322bd18b2d40351dc55e29e8cc5c8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/case.toml"
+bytes = 4682
+sha256 = "1b79d291f8f3938bca5e6cbfdf391494ad4544410f9b882c8c5f97f157b41f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/container.txt"
+bytes = 701
+sha256 = "c780f77395029353c0a9a63e3b171e25ccf5b1a5dacce50984f024c0e5e51427"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/e_energy_all.dat"
+bytes = 21604
+sha256 = "c9e946a261cfe4e7f97a230af7b864a0ead57a5af20e077b88464a84a64c7401"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/e_macroParticlesCount.dat"
+bytes = 545
+sha256 = "20e52b07be907c6e893fd5044d689cad7084a22adc742efe9f281fd05c13a062"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/entry.toml"
+bytes = 89
+sha256 = "8663c3a2df618b1611b8f4a7b934dd0b5cd7682aeb170b81c6de080d60535db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/fields_energy.dat"
+bytes = 55326
+sha256 = "cabdde95a9357d459c8b42452a5b0c2cdccf00716f97c4122814aa0d9cdc9de0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/manifest.toml"
+bytes = 2121
+sha256 = "26d36c88ff4c8260d04862271990286e0603264cfd5e5e2a0511e243cce7234a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/density.param"
+bytes = 3411
+sha256 = "a398a9a770f8655278e76f9040eecdff4bbb3c15bd0ceea55e91d0aae884bc47"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/particle.param"
+bytes = 1191
+sha256 = "63906352cbbdf7ce44ea290578a40e951adb36d3aa398354a56ee8a4483c7f8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/random.param"
+bytes = 509
+sha256 = "1f0e12a2c85cc1bcd98b7db57726c0d000c5381de00fb547953f7043b1a26eb6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/speciesDefinition.param"
+bytes = 2169
+sha256 = "5022f659666ef9ff4c75804a5427d972ee880cb4178b0e719fd0a2d9eaf87602"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/params/speciesInitialization.param"
+bytes = 503
+sha256 = "d654753e682fd6c4b33bff8e12ee395c4cdf9752ce89ccde44119f62e9c58c0b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/picongpu.log"
+bytes = 3706
+sha256 = "ffe38cf371a86e2af4fc8cc72bba7913b3354e59fdc9e53853da650609aa9bca"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/run.sh"
+bytes = 865
+sha256 = "d3d150fb5a83d250800f9ccd7656c95ab9b16dcf942b576c933892475e9feb80"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/timing.json"
+bytes = 2983
+sha256 = "d5bd89f4848ae7c35bcfd2366bf577a9be91fc90e02089ba11939e250f8d3fa0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-nowin/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/NOTE.txt"
+bytes = 960
+sha256 = "96097f10c0430d2d7ad6f390a205bbc1d7e67eee03ffac6b25551e7c34fa8dcd"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/arguments.txt"
+bytes = 224
+sha256 = "693e4539dc053ca13a42645df54169c016af330cae012f6e694e6ce49ba56271"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/build.log"
+bytes = 17084
+sha256 = "bbf984ff42a3be3a8079eb33b952006f569322bd18b2d40351dc55e29e8cc5c8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/case.toml"
+bytes = 4682
+sha256 = "1b79d291f8f3938bca5e6cbfdf391494ad4544410f9b882c8c5f97f157b41f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/container.txt"
+bytes = 701
+sha256 = "a214ee8c2ead985279f94c2412d20aee6454f44c9f6064759231215a0db81fbc"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/e_energy_all.dat"
+bytes = 65614
+sha256 = "03d7d2ccdcb0cd2030f84b7a1e7279ceeecef7100975ce29f4894fc5a03dd580"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/e_macroParticlesCount.dat"
+bytes = 551
+sha256 = "55f3c2af16ddb5847f4f9010ee9d778effc0904d6a4d546828f736a053c4e740"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/entry.toml"
+bytes = 89
+sha256 = "8663c3a2df618b1611b8f4a7b934dd0b5cd7682aeb170b81c6de080d60535db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/fields_energy.dat"
+bytes = 134880
+sha256 = "aee26fd9b86d3193103862cad95fa2cf2ddbad4d90bb79703975f832b643d090"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/manifest.toml"
+bytes = 2121
+sha256 = "26d36c88ff4c8260d04862271990286e0603264cfd5e5e2a0511e243cce7234a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/density.param"
+bytes = 3411
+sha256 = "a398a9a770f8655278e76f9040eecdff4bbb3c15bd0ceea55e91d0aae884bc47"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/particle.param"
+bytes = 1191
+sha256 = "63906352cbbdf7ce44ea290578a40e951adb36d3aa398354a56ee8a4483c7f8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/random.param"
+bytes = 509
+sha256 = "1f0e12a2c85cc1bcd98b7db57726c0d000c5381de00fb547953f7043b1a26eb6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/speciesDefinition.param"
+bytes = 2169
+sha256 = "5022f659666ef9ff4c75804a5427d972ee880cb4178b0e719fd0a2d9eaf87602"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/params/speciesInitialization.param"
+bytes = 503
+sha256 = "d654753e682fd6c4b33bff8e12ee395c4cdf9752ce89ccde44119f62e9c58c0b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/picongpu.log"
+bytes = 3705
+sha256 = "fac94b799c40d0c009ec2d271333a5149c02c6a447a106caab2b8f9b3994dc21"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/run.sh"
+bytes = 975
+sha256 = "b434d9ae6e574df26afc3024b1309ab4dad4eba6d8b2fb9998eb6757584c2654"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/timing.json"
+bytes = 2983
+sha256 = "d5bd89f4848ae7c35bcfd2366bf577a9be91fc90e02089ba11939e250f8d3fa0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-edge-pbc/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/arguments.txt"
+bytes = 224
+sha256 = "693e4539dc053ca13a42645df54169c016af330cae012f6e694e6ce49ba56271"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/build.log"
+bytes = 17084
+sha256 = "bbf984ff42a3be3a8079eb33b952006f569322bd18b2d40351dc55e29e8cc5c8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/case.toml"
+bytes = 4682
+sha256 = "1b79d291f8f3938bca5e6cbfdf391494ad4544410f9b882c8c5f97f157b41f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/container.txt"
+bytes = 358
+sha256 = "f76fa56de92979b3743cf35d8869bbd99f788a2c80091d971505633a77a1d37e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/e_macroParticlesCount.dat"
+bytes = 551
+sha256 = "f0592249c772f2a40cf8db6106f934bb146ebd5ac2f61dcfccc1d2aa2504b840"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/entry.toml"
+bytes = 89
+sha256 = "8663c3a2df618b1611b8f4a7b934dd0b5cd7682aeb170b81c6de080d60535db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/fields_energy.dat"
+bytes = 150
+sha256 = "960350f22243d47e568a30a44e5573321936bba1e59ec9c82a6c4ea61532f647"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/manifest.toml"
+bytes = 2121
+sha256 = "26d36c88ff4c8260d04862271990286e0603264cfd5e5e2a0511e243cce7234a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/density.param"
+bytes = 3411
+sha256 = "a398a9a770f8655278e76f9040eecdff4bbb3c15bd0ceea55e91d0aae884bc47"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/particle.param"
+bytes = 1191
+sha256 = "63906352cbbdf7ce44ea290578a40e951adb36d3aa398354a56ee8a4483c7f8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/random.param"
+bytes = 509
+sha256 = "1f0e12a2c85cc1bcd98b7db57726c0d000c5381de00fb547953f7043b1a26eb6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/speciesDefinition.param"
+bytes = 2169
+sha256 = "5022f659666ef9ff4c75804a5427d972ee880cb4178b0e719fd0a2d9eaf87602"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/params/speciesInitialization.param"
+bytes = 503
+sha256 = "d654753e682fd6c4b33bff8e12ee395c4cdf9752ce89ccde44119f62e9c58c0b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/picongpu.log"
+bytes = 3705
+sha256 = "b2d699f8954dbe648e204345a40072120ef33bac3da0ab00b72702f0dd0f4dc3"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/run.sh"
+bytes = 866
+sha256 = "e4550bdfe39c86a5f0640ff974e5969914a37a21f1c256f42883876e04ab5fa9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/timing.json"
+bytes = 2983
+sha256 = "d5bd89f4848ae7c35bcfd2366bf577a9be91fc90e02089ba11939e250f8d3fa0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma-nodopant/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/arguments.txt"
+bytes = 259
+sha256 = "93a5e6f6ec51d37ea6878190af56fcf314452d12ebd3a182d266cb4c81a054e2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/build.log"
+bytes = 17084
+sha256 = "5d12f33400670355231538ec22d7c3e9cd92dbcfc586b464bd22a2ab5aedc770"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/case.toml"
+bytes = 4682
+sha256 = "1b79d291f8f3938bca5e6cbfdf391494ad4544410f9b882c8c5f97f157b41f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/container.txt"
+bytes = 358
+sha256 = "944af07d71ef5616098b678257f9756f327b8ff8c971b96bd09841a886c97765"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/e_macroParticlesCount.dat"
+bytes = 551
+sha256 = "1c3ce8a992f9995c2d746fdabcdd8baff157021fa7ba555f88c6d53c0a868b3c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/eb_macroParticlesCount.dat"
+bytes = 449
+sha256 = "56b5d239977706a1531165e4b9d33d86cb34410550a6001fbd3c520d57c451b1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/entry.toml"
+bytes = 89
+sha256 = "8663c3a2df618b1611b8f4a7b934dd0b5cd7682aeb170b81c6de080d60535db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/fields_energy.dat"
+bytes = 150
+sha256 = "960350f22243d47e568a30a44e5573321936bba1e59ec9c82a6c4ea61532f647"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/kind.txt"
+bytes = 7
+sha256 = "c13b688d1b0efda817626def7b3bd7d2970c84bbef6f8885b69b9c63e9f820eb"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/manifest.toml"
+bytes = 2112
+sha256 = "e7721f839d07eda1c62304ac7e26512a0b07fb60e3497256eb63c2d78c1b1c52"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/density.param"
+bytes = 3402
+sha256 = "6fe821d2e9eb9d38f62941a4af44ee5fca9f5b496ccbd115f7cda465fe04bb63"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/particle.param"
+bytes = 1182
+sha256 = "ce4216866c914a8df3193a8e2f74effe3f9a5b0a54c98d421fe96cd823b3036b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/random.param"
+bytes = 500
+sha256 = "56fa74d7092f398b3adecb2af31ce3d3c628655b87b5941f1baa0c25f8a8411e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/speciesDefinition.param"
+bytes = 2175
+sha256 = "c728cbc922f872b6595347e0f6e4105a9a6eb7d808940c93e0c2dcf8f11e7ad7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/params/speciesInitialization.param"
+bytes = 778
+sha256 = "8c781b252203ce25b845cb4d937e7fe28ac4b5174f2cc842463a41baea89a5b7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/picongpu.log"
+bytes = 3535
+sha256 = "f34e1ca71f12ec31559e04f47b2845c57476a1476db8668fe944f2837aab0f96"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/run.sh"
+bytes = 901
+sha256 = "05b86c1ea1b1eb2863306d460e4647aea2744464e1912f83cbe2ede0d05b75ef"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/timing.json"
+bytes = 2955
+sha256 = "f6849ac50bdf41b43dfc4169106914b0ac14d1cfe71e6a58211753720f7111df"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/picongpu-lwfa-plasma/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090-edge32/runs.txt"
+bytes = 51
+sha256 = "3d32004276952f7ce500339645813e4cc9087b9faf62058fffa735a328461da2"
