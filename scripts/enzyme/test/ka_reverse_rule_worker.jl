@@ -1,13 +1,13 @@
-# WP-098: the subprocess of T-1331 (CPU) and T-1332 (CUDA), which runs Enzyme's reverse mode through
-# KernelAbstractions kernels first with KernelAbstractions' own rule and then through
-# scripts/enzyme/ka_reverse_rule.jl, and prints one `KARULE|<key>|<value>` line per result for the
-# parent testset (lib/ParticleMeshElectromagnetic/test/ka_reverse_rule.jl) to check. Its own process,
-# since the patch replaces the rule for every kernel of the process it is installed in.
+# The subprocess of T-1331 (CPU) and T-1332 (CUDA), which runs Enzyme's reverse mode through
+# KernelAbstractions kernels with the reverse rule of the KernelAbstractions fork that the test
+# environment pins, and prints one `KARULE|<key>|<value>` line per result for the parent testset
+# (lib/ParticleMeshElectromagnetic/test/ka_reverse_rule.jl) to check. Its own process, since the
+# rule's options hold for every kernel of the process.
 #
-#     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/test/ka_reverse_rule_worker.jl cpu|cuda [quick] [overwritten=... kaconst=...]
+#     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/test/ka_reverse_rule_worker.jl cpu|cuda [quick] [overwritten=... kaconst=... tape=... sync=...]
 #
-# It loads the patch as the drivers do, through scripts/enzyme/common.jl, which takes the switches
-# out of ARGS. `quick`: only the installation, the switches as installed and the manifest.
+# It sets the rule up as the drivers do, through scripts/enzyme/common.jl, which takes the options
+# out of ARGS. `quick`: only the installation, the options as installed and the manifest.
 #
 # The cases: #546's two examples (an Active scalar and an Active isbits struct, a struct of an
 # array and a scalar as MixedDuplicated), a reduction over 1000 threads with a struct that holds an
@@ -65,20 +65,15 @@ function mwe1()
     return r[1][3], r[1][4].b
 end
 
-# 1. KernelAbstractions' own rule refuses an Active argument (#546)
-msg = try
-    mwe1(); "no error"
-catch e
-    sprint(showerror, e)
-end
-out("unpatched_refuses", occursin("Active kernel arguments not supported", msg))
+# 1. this KernelAbstractions carries the rule (the fork), so its Enzyme extension has the options
+out("rule_from", isdefined(Base.get_extension(KernelAbstractions, :EnzymeExt), :set_reverse_options!))
 
-# 2. the patch, through the drivers' loader: common.jl includes it and installs it with the switches
-# it takes out of ARGS
+# 2. the rule's options, through the drivers' loader: common.jl sets them from the options it takes
+# out of ARGS
 ENV["PM_BACKEND"] = WHERE
 include(joinpath(@__DIR__, "..", "common.jl"))
 st = KA_RULE_STATE[]
-out("installed", st === nothing ? "nothing" : "$(st.overwritten);$(st.kaconst)")
+out("installed", st === nothing ? "nothing" : join(values(st), ";"))
 out("args_left", join(ARGS, " "))
 out("same_options_again", install_ka_reverse_rule!(; st...) == st)
 out("other_options_refused", try
@@ -86,7 +81,7 @@ out("other_options_refused", try
 catch e
     occursin("one process has one setting", sprint(showerror, e))
 end)
-# the switches as installed: what the rule takes as overwritten for a kernel with a Const and an
+# the options as installed: what the rule takes as overwritten for a kernel with a Const and an
 # Active argument when Enzyme marks nothing overwritten, and where `@Const`'s constify comes from
 let KAExt = Base.get_extension(KernelAbstractions, :EnzymeExt)
     config = Enzyme.EnzymeRules.RevConfig{false, false, 1, (false, false, false), false, false}()
@@ -94,8 +89,9 @@ let KAExt = Base.get_extension(KernelAbstractions, :EnzymeExt)
 end
 out("constify_from", basename(string(which(KernelAbstractions.constify, Tuple{Any}).file)))
 m = ka_rule_manifest()
-out("manifest", join((m["installed"], m["overwritten"], m["kaconst"], m["versions"]["KernelAbstractions"], m["versions"]["Enzyme"],
-                      m["versions"]["EnzymeCore"], m["sha256"] == bytes2hex(open(sha256, joinpath(@__DIR__, "..", "ka_reverse_rule.jl")))), ";"))
+out("manifest", join((m["installed"], m["overwritten"], m["kaconst"], m["tape"], m["sync"],
+                      occursin("SebastianM-C/KernelAbstractions.jl", get(m["kernelabstractions"], "repo-url", "")),
+                      m["sha256"] == bytes2hex(open(sha256, joinpath(@__DIR__, "..", "ka_reverse_rule.jl")))), ";"))
 QUICK && (out("done", true); exit(0))
 
 # 3. #546's first example: da = Σx = 10, ds.b = Σx² = 30, exactly in Float32
@@ -141,7 +137,7 @@ out("mwe2_dv", repr(Array(dv)))
 out("mwe2_dc", repr(r[1][3]))
 out("dropped", join(ka_rule_manifest()["scalar_adjoints_dropped"], ";"))
 
-# 7. on CUDA: one engine step through the patch against a forward-mode dual
+# 7. on CUDA: one engine step through the rule against a forward-mode dual
 if WHERE == "cuda"
     include(joinpath(@__DIR__, "..", "contract.jl"))       # scalar_dot
     # common.jl's steps_density!: `k` steps from the start, then the field energy density per node into E2

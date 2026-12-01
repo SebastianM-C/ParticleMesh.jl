@@ -30,7 +30,7 @@ groups = [
     ["em3d_ionization.jl"],
     # the 3D step's compensated gather, which reuses no other file
     ["em3d_gather.jl"],
-    # checkpointed reverse mode through Checkpointing.jl, and the Enzyme patch of scripts/enzyme/, which reuse no other file
+    # checkpointed reverse mode through Checkpointing.jl, and the reverse rule's options of scripts/enzyme/, which reuse no other file
     ["checkpointing.jl", "ka_reverse_rule.jl"],
     # the Zernike pupil beam and its table on the 3D antenna, after the 3D antenna (its helpers), and the M4 solver with it
     ["em3d_step.jl", "em3d_open.jl", "em3d_antenna.jl", "zernike.jl", "em3d_zernike.jl", "m4_zernike_3d.jl"],

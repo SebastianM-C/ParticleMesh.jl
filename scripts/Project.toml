@@ -27,6 +27,7 @@ Wakefields = "5bac17cb-53d0-4222-aee2-a23d4db0f8e8"
 
 [sources]
 GPUDiagnostics = {rev = "03fdf1c4daeb61b2d9d5156b2f37e35f94525902", url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"}
+KernelAbstractions = {rev = "c6bd959a1d28395653036ec25671e74319fb7665", url = "https://github.com/SebastianM-C/KernelAbstractions.jl"}
 ParticleMesh = {path = ".."}
 ParticleMeshElectromagnetic = {path = "../lib/ParticleMeshElectromagnetic"}
 RunManifests = {path = "../lib/RunManifests"}

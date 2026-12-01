@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "d3c5da1d0189a8dc126e658d19862594ed1101e5"
+project_hash = "25c1cc598463330522eed608587fed90aa3ac0e2"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -907,8 +907,9 @@ version = "1.12.0"
 
 [[deps.KernelAbstractions]]
 deps = ["Adapt", "Atomix", "GPUCompiler", "GPUToolbox", "KernelInterface", "LLVM", "MacroTools", "PrecompileTools", "Printf", "Random", "Random123", "RandomNumbers", "SPIRVIntrinsics", "SPIRV_LLVM_Backend_jll", "SPIRV_Tools_jll", "StaticArraysCore", "ThreadTeams", "UnsafeAtomics", "pocl_standalone_jll"]
-git-tree-sha1 = "33ee3c9dc4b275a979c8b1ce90b912d70be35ea7"
-registries = "General"
+git-tree-sha1 = "a9d17634068de017a957e21664ecff52f81925fa"
+repo-rev = "c6bd959a1d28395653036ec25671e74319fb7665"
+repo-url = "https://github.com/SebastianM-C/KernelAbstractions.jl"
 uuid = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 version = "0.10.8"
 
