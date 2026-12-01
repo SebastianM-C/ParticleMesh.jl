@@ -10,7 +10,7 @@ Software: a generic particle–mesh engine with pluggable physics modules, the e
 
 Validation: the 1D benchmarks and one matched 2D LWFA case against Smilei and PIConGPU (A5), conservation residuals and gradient checks to the tolerances of A7, FP32-versus-FP64 drift (open-items B5).
 
-Factory: the owner sets the goals (A0) and plans and reviews outside the repository; the links are in `trace/README.md`, and the compute split, the human interface and the merge policy in `factory-and-observability.md` (§2, §3e, F4).
+Factory: the owner sets the goals (A0) and plans and reviews outside the repository; the links are in `trace/README.md`, and how the factory runs and its merge policy in `factory-and-observability.md` (§1, F4).
 
 ```
  you ──edit docs/goals, answer questions─────────────────────────────────┐
@@ -24,11 +24,11 @@ Factory: the owner sets the goals (A0) and plans and reviews outside the reposit
 
 ## 2. What is decided (pointers)
 
-The full text is in `docs/goals/` (A0 to A10) and in `factory-and-observability.md` section 5 (F1 to F4).
+The full text is in `docs/goals/` (A0 to A10) and in `factory-and-observability.md` section 2 (F1 to F4).
 
 A0 Aims · A1 Units and normalization · A2 Baseline numerical scheme · A3 How parameters enter the simulation · A4 Determinism policy · A5 Canonical benchmark cases with numbers · A6 Repository and environment · A7 Acceptance criteria and budgets per work package · A8 Element type is a user-level choice · A9 Scope: a generic particle–mesh framework · A10 Problem description separated from numerical implementation · factory settings: F1 Package environments · F2 Dependencies · F3 Results, plots and reports · F4 Merge policy.
 
-Derived design choices without a goal id (2D Cartesian first with the envelope model instead of quasi-3D RZ, ForwardDiff first with about three parameters, the KernelAbstractions core, Checkpointing.jl only as a weak dependency, threads of the owner's Claude project as the production line with Managed Agents as a bounded track) are in `architecture-draft.md` (constraints, §3), `open-items.md` D and `factory-and-observability.md` §4.
+Derived design choices without a goal id (2D Cartesian first with the envelope model instead of quasi-3D RZ, ForwardDiff first with about three parameters, the KernelAbstractions core, Checkpointing.jl only as a weak dependency, threads of the owner's Claude project as the production line) are in `architecture-draft.md` (constraints, §3), `open-items.md` D and `factory-and-observability.md` §1.
 
 ## 3. Design decisions still open, by when they bite
 
@@ -54,8 +54,7 @@ Derived design choices without a goal id (2D Cartesian first with the envelope m
 
 ### Process
 15. **Cost model.** Per-package and monthly ceilings, alerts, and what happens when a pool runs out mid-package.
-16. **The tier thresholds**: which paths are tier 2 (`.github/CODEOWNERS`) and when a package type moves between tiers, adjusted on evidence (F4).
 
 ## 4. Suggested order for closing them
 
-Items 1 to 4 come first. Items 5 to 10 can be written while the CPU-side work runs, since they bite only when GPU work starts. Items 11 to 13 are deferred by decision (A0, open-items D); the level-0 reduced model will produce the first data for them. Items 14 to 16 can wait for evidence.
+Items 1 to 4 come first. Items 5 to 10 can be written while the CPU-side work runs, since they bite only when GPU work starts. Items 11 to 13 are deferred by decision (A0, open-items D); the level-0 reduced model will produce the first data for them. Items 14 and 15 can wait for evidence.
