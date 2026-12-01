@@ -177,6 +177,7 @@ using TOML
 using Statistics: mean
 
 export read_picongpu_scalars, read_picongpu_fields, picongpu_output, yaverage
+public picongpu_units
 
 "The run directory's units.toml, looked up in `dir` and its parent (a seed directory's run)."
 function picongpu_units(dir)

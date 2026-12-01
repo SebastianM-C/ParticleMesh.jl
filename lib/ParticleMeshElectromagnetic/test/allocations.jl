@@ -3,8 +3,9 @@
 # Reference sort allocates per particle in AcceleratedKernels' threaded CPU sample sort (#82,
 # the open item of the engine's T-144), and not in every step: at four threads the Landau case's
 # step grew with the particles and the Weibel case's did not, so these checks can neither pass
-# there nor be marked broken reliably, and are skipped (`sort_allocates`; T-445, T-548 and T-956
-# alike). At one thread each sort may allocate Base's radix count buffer, a bound whatever the size
+# there nor be marked broken reliably, and are skipped (`sort_allocates`; every step allocation check
+# of the module that reaches a full sort alike, while a step that sorts from the last order, T-1258,
+# holds at any thread count). At one thread each sort may allocate Base's radix count buffer, a bound whatever the size
 # (`SORT_COUNTS_BYTES`, as T-144).
 
 # The case's dt on a grid of `cells` cells, scaled down with Δx when the grid is finer than the

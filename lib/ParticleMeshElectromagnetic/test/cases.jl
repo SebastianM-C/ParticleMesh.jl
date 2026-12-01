@@ -7,9 +7,9 @@ using Test
 include("setup.jl")          # engine test setup, fd_scan, tolerances, case files
 include(joinpath(CORE_TEST, "digest.jl"))   # `bits`, `fnv_digest`
 include("em_helpers.jl")
-include(joinpath(REPO, "scripts", "crosscode", "analysis.jl"))   # the case files' observables
+using LinearModes: Observables, Theory   # the case files' observables and their linear theory
 using .Observables: damping_from_peaks, growth_from_window
-include("theory.jl")
+using .Theory: landau_root, two_stream_cold_growth, landau_rate_relativistic, weibel_cold_growth, weibel_dispersion
 include("determinism_cases.jl")
 include("yee_nd_cases.jl")     # WP-022: grids, random fields and digests of yee_nd.jl
 include("em2d_cases.jl")       # WP-024: the 2D problems and digests of em2d.jl

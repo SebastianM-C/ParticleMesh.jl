@@ -1,0 +1,242 @@
+branch = "runs/wp104-pulse2d-steps"
+commit = "bedb2209f8468ce57f958c3271451c26ef8db28b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-f64-grad.json"
+bytes = 1293
+sha256 = "dcc8e9ec6a6f8dbff0bb3c06ff6fe351486ef1612fd03d9ae0d364fe998518e1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-aberration3-m.json"
+bytes = 1210
+sha256 = "5ceaf95671f22ff00ce9115c5e1d77b25800ebeb91972f58dee49c2ac9f49456"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-aberration3-p.json"
+bytes = 1205
+sha256 = "02fa4a3ea74414423c7b839bbac962d340ffea669f3a4c5a7ca384d041305bef"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-aberration4-m.json"
+bytes = 1210
+sha256 = "9de62a0b2447a34f3b50cfabca9e51e19dc05b716dac63a1b35264fe0be5b810"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-aberration4-p.json"
+bytes = 1207
+sha256 = "f4e30bf7c433769a194539b5be2708d561dd421615a9b97ee41d013229214b57"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-focus-m.json"
+bytes = 1206
+sha256 = "13ef60673c8f21c76dbf17f0e5e6a34ce6564f425e31517e0cc835cafdbcd74e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-focus-p.json"
+bytes = 1207
+sha256 = "1d1071233acc7b85ffcff42761eb54b0f3e3f92b19b875052a1220e08ea83535"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-gdd-m.json"
+bytes = 1192
+sha256 = "ebe5fbcddd1e4748b9f23c5cbfad33929210312b46683f672b8370466a610474"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-gdd-p.json"
+bytes = 1196
+sha256 = "489b3b751f068a23922f459556e1257868b6750c6b875156f48d02b0aaecac09"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-tod-m.json"
+bytes = 1216
+sha256 = "0e2af8be26f4c8aa46fef8ca334a55a7406d8642ca6602db81c70cb829cb3c54"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/best-fd-tod-p.json"
+bytes = 1212
+sha256 = "40128b14e5b1ede3bd7bb996e6a7a7f7da75b70bf56a63da4dcdefeb6eff2474"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p10/check.toml"
+bytes = 132
+sha256 = "ac38dacfb80c2df8309adedf444f16b97f19f043d01a487ed91853ab5d0f0580"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-f64-grad.json"
+bytes = 1293
+sha256 = "532631e3e78f29e22506ecc75359bdfa1029b01cee4b7574602469f5f71c09ba"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-aberration3-m.json"
+bytes = 1201
+sha256 = "3dfa04d0894b6c9d7d3040cc08ca4dd9d84ce5e65183e5bd5d686fba1d6918a0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-aberration3-p.json"
+bytes = 1199
+sha256 = "33e61d936b5144663e7cf6f9d83d9116f067c860b55ebad8f9ed6da6c7f37a0c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-aberration4-m.json"
+bytes = 1202
+sha256 = "05f2a26826d18d7fe087e60f6c606c6ad7447b4ecdb7ac16f9e5d8a606cb9a61"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-aberration4-p.json"
+bytes = 1201
+sha256 = "714d5a64f738ab7507c325f790098f640daca29bf02ef0e42e145d52d2ddaa3f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-focus-m.json"
+bytes = 1191
+sha256 = "048f369302d205006effd0d0e70a33a817b1d4419d3a674ac31c876a19f5dc48"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-focus-p.json"
+bytes = 1194
+sha256 = "a62ad129ca55a2522e4a9df6e518fd3a011ace3b10c121a21b36f6fd0ed64984"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-gdd-m.json"
+bytes = 1190
+sha256 = "f3111e35139f08ae8c8d7bb0e495ec0d4be5821eff0514ae1d0e8b652fcfa732"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-gdd-p.json"
+bytes = 1187
+sha256 = "84881e08eb4f754608fc70ce62fbb1ed66561f55e3789af005aadf1cf55c053d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-tod-m.json"
+bytes = 1197
+sha256 = "9eb5660c54e4a8c17d393b77ba9e1beab86db30335a0d165948514a4fe78d859"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/best-fd-tod-p.json"
+bytes = 1198
+sha256 = "38816024d41473b7a968ac337d0e1dfa95c4969e7a4a094072ea300861e8ae63"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p5/check.toml"
+bytes = 131
+sha256 = "cff9538b72f8c2375502cff828637eca0b946b16d0db34ecc2d7e8a7510ab33e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-f64-grad.json"
+bytes = 1293
+sha256 = "ce33f4bfafd3cef0645d8da97035f9d7353fab3c9f52140c5882ac25ed0485ff"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-aberration3-m.json"
+bytes = 1204
+sha256 = "c07741e2233668f74d306ecefb56b19e2ce7229c776fe34ce59d40620e85e4ab"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-aberration3-p.json"
+bytes = 1203
+sha256 = "2dff92f2f0a91b7c9398d774f3f9a997963deae9d624125250f14074f56f34c2"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-aberration4-m.json"
+bytes = 1204
+sha256 = "90e0d8d8d6d1614cc1b49802dffd96a9c7d7ea946546d45fd17309db4a4d33f9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-aberration4-p.json"
+bytes = 1203
+sha256 = "a59c2e2e4e20a6568b3fc974ca347bdbbe04ab730b6007564be67ad938451033"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-focus-m.json"
+bytes = 1200
+sha256 = "e700b82a386f6a118080d163eeb8bb4658fd97d1b76940c8c8cfd36af37bab38"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-focus-p.json"
+bytes = 1197
+sha256 = "3f3431660cfb6420d549e5aef1db9839d9a8852089fc021e7cfdcd0b61480ae9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-gdd-m.json"
+bytes = 1187
+sha256 = "a35e521f7d41c0fb7360fd7b71514f7e8327dd9e5aeb04321508c4879e28ba63"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-gdd-p.json"
+bytes = 1192
+sha256 = "94ed20531c1c7d65cde06b6c14d6b784d5a318b19473eb200f47161aa6f12941"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-tod-m.json"
+bytes = 1207
+sha256 = "c3944f1fc0dd21566bc9a8b1781d67d4cf2c7f762c45d7659e53f2e1d48431e4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/best-fd-tod-p.json"
+bytes = 1204
+sha256 = "ab3cc2d2b750df1f14347a5198728df04a8f28e174f7340164239e21a26514a4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check-p7/check.toml"
+bytes = 131
+sha256 = "bc57ea60ed31f8a0f754f8a91917c86a1b0ca5f8d292fc7a2f3f14ef55881f9a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-f64-grad.json"
+bytes = 1293
+sha256 = "10d13eca959d862f3f42244fee0721a914083c1928e19bf6b6bac057463723e1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-aberration3-m.json"
+bytes = 1211
+sha256 = "eb28a6db518b1ca6e5cca8a1920ad98ef2ff954245e767676cf34755f0f95a79"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-aberration3-p.json"
+bytes = 1211
+sha256 = "bc6e00ad80d571652f9bc37c4288ac8d06ea400cad9d982a415eb257e9eb5ff4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-aberration4-m.json"
+bytes = 1209
+sha256 = "14baa00b5b60cd8bf22e35c5b06294569e96fcef6dbacc25c754580f50f07d09"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-aberration4-p.json"
+bytes = 1207
+sha256 = "eb0d912ae809ea3fc42a491f828d9e2d49d3a1785189865ad0ae558ae546db84"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-focus-m.json"
+bytes = 1219
+sha256 = "43d0948732c157c719c941847dd7f3fcee83c481c0564d8e48d916d103c35be2"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-focus-p.json"
+bytes = 1213
+sha256 = "994d61f19e557b79296973a2454810a827e45c688858a9a75fa2b41d9409018e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-gdd-m.json"
+bytes = 1196
+sha256 = "a6880e2fff90c77b959f87f272ecbb1ae7bcdb73373c8a7568429c134ca3c284"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-gdd-p.json"
+bytes = 1198
+sha256 = "6a3f462b887e36cb67a5f995d012207d5aa6703cf0a9a373824b6658bfbcb45c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-tod-m.json"
+bytes = 1224
+sha256 = "66c795a2e438d70b5b4b66b025b1ca77e5ecbf44827ffdcae1feea18789449fc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/best-fd-tod-p.json"
+bytes = 1221
+sha256 = "4e128e2b72850b0f1ce27be865a687c80284bedac723cf6989bfead56b6dfe4d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-opt-4080/check/check.toml"
+bytes = 132
+sha256 = "e242c32719f9f6281619c16673847c8f58dbcc8913855ede9eb0dedf242fcfa2"

@@ -10,9 +10,7 @@
 #
 # Writes <out dir>/landau-relativistic.png, its sidecar landau-relativistic.json, and manifest.toml.
 
-@isdefined(Observables) || include(joinpath(@__DIR__, "analysis.jl"))
-@isdefined(Ensemble) || include(joinpath(@__DIR__, "ensemble.jl"))
-@isdefined(Theory) || include(joinpath(@__DIR__, "theory.jl"))
+using LinearModes: Observables, Ensemble, Theory
 using .Observables, .Ensemble, RunManifests, .Theory
 using CairoMakie, JSON, TOML
 
@@ -79,8 +77,8 @@ function compare_theory(runs, out)
         joinpath(out, "landau-relativistic.json"), "w")
     root = dirname(dirname(@__DIR__))
     write_manifest(out; root, extra = Dict{String,Any}("inputs" => merge(
-        Dict{String,Any}(relpath(joinpath(@__DIR__, f), root) => "sha256:" * file_hash(joinpath(@__DIR__, f))
-                         for f in ("landau_relativistic.jl", "theory.jl", "ensemble.jl")),
+        Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f)
+                         for f in (joinpath(@__DIR__, "landau_relativistic.jl"), joinpath(root, "lib", "LinearModes", "src", "theory.jl"), joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"))),
         Dict{String,Any}(basename(normpath(r)) * "/" * f => "sha256:" * file_hash(joinpath(r, f))
                          for r in runs for f in ("seed-coefficients.json", "observables.json"))),
         "runs" => basename.(normpath.(runs)), "work_package" => "WP-025", "kind" => "post-hoc theory comparison", "julia" => string(VERSION)))
