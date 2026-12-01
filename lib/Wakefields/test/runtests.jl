@@ -182,6 +182,7 @@ end
 
 include("case.jl")
 include("cases2d.jl")
+include("rate_fidelity.jl")
 
 using Aqua
 @testset "T-1243 Wakefields patches nothing: no piracy, no eval, no stale dependencies or missing compat [A6, A9, WP-092]" begin

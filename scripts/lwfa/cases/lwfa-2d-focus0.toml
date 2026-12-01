@@ -6,19 +6,18 @@
 # (z_R = 392 c/ω₀, the run covers three Rayleigh lengths). Everything but `name`, `description`
 # and `laser.focus` is lwfa-2d.toml's; the plasma entries are not used by vacuum runs.
 
-schema = "lwfa-proposal-1"
+schema = "wakefields-1"
 name = "lwfa-2d-focus0"
 description = "the laser of the 2D LWFA case (A5) focused on its injection plane, for vacuum runs: a0 = 2, w0 = 28, tau = 26 (1/e field), dx = λ0/48, moving window from t = 256, periodic in y"
-lambda0_um = 0.8                  # only for the SI numbers of reports, and PIConGPU's SI input
+dimensions = 2
 
 [grid]
-dx = 0.1308996938995747           # λ₀/48 = 2π/48
-dy = 0.5235987755982988           # 4·dx
-cells = [2304, 384]               # 301.6 × 201.1 c/ω₀ ahead of the injection plane; multiples of 8 (PIConGPU's supercell)
-antenna_cells = 60                # ParticleMesh only: 7.85 c/ω₀ behind the antenna plane, as in lwfa-2d-a2
+cells_per_wavelength = 48         # Δx = λ₀/48 = 2π/48
+y_cells_per_wavelength = 12       # Δy = 4·Δx
+length_wavelengths = 48           # 2304 cells: 301.6 × 201.1 c/ω₀ ahead of the injection plane; multiples of 8 (PIConGPU's supercell)
+rows = 384
 transverse = "periodic"           # all codes; the box is 7.2 waists wide
-smilei_patches = [64, 8]          # 36 × 48 cells per patch; Smilei's window moves by a patch
-picongpu_devices = 2              # PIConGPU: local domains along y on the one GPU, the window and the hidden one (scripts/lwfa/picongpu.jl)
+origin = "injection_plane"        # x = 0 on the laser's injection plane, the antenna's columns behind it
 
 [time]
 courant = 0.95                    # dt = courant / sqrt(1/dx² + 1/dy²) = 0.1206, Yee's 2D limit; a0·dt = 0.241
@@ -34,6 +33,8 @@ focus = 0.0                       # on the injection plane: a flat wavefront the
 polarization = "y"                # E along y, in the simulation plane
 envelope = "wavefront"            # envelope and carrier on one time along the curved wavefront, t − delay − (y − y_c)²/(2R): the pulse
                                   # Smilei and PIConGPU launch; ParticleMesh's WavefrontTime (its default has the envelope in t − delay alone)
+wavelength = 0.8e-6               # only for the SI numbers of reports, and PIConGPU's SI input
+antenna = {cells = 60, cells_per_wavelength = 48} # ParticleMesh only: 7.85 c/ω₀ behind the antenna plane, as in lwfa-2d-a2
 
 [window]
 start = 256.0                     # the antenna plane is passed at 256 + 60·dx = 263.9, after delay + 6·duration = 260
@@ -45,7 +46,14 @@ ramp = 60.0                       # sin² up-ramp over 60 c/ω₀, then the plat
 particles_per_cell = [2, 2]       # 4 electrons per cell on a regular 2 × 2 lattice; ions immobile
 seed = 1                          # unused by a cold load, recorded
 
+[numerics]
+mode = "reference"                # no PML: periodic in y, field-free behind the window
+
 [diagnostics]
 spectrum_ekin = [0.0, 100.0, 500] # electron kinetic-energy histogram, mₑc² units: min, max, bins, 0.2 wide (lwfa-2d-a2 went to 20 in bins of 0.1; its fastest electron had 66)
 map_stride = [6, 3]               # the 2D maps keep every 6th column and 3rd row: lwfa-2d-a2's map spacing
 map_outputs = [4, 8, 13]          # which outputs (1-based, of 13) keep a 2D map
+
+[codes]
+smilei_patches = [64, 8]          # 36 × 48 cells per patch; Smilei's window moves by a patch
+picongpu_devices = 2              # PIConGPU: local domains along y on the one GPU, the window and the hidden one (scripts/lwfa/picongpu.jl)

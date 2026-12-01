@@ -18,14 +18,14 @@ echo "[$(stamp)] instantiate"
 julia +1.13 --project -e 'using Pkg; Pkg.instantiate(workspace = true)' > "$OUT/instantiate.log" 2>&1
 # The runs in reports/wp-078-reverse-mode-at-production-size.md also loaded
 # scripts/enzyme/spike/unrolled_species.jl, at b3e46201. Since WP-086 the engine carries its
-# flag sum and ramp (through sin rather than a sinpi rule), so only active_reduce.jl is patched in.
-P="scripts/enzyme/active_reduce.jl"
+# flag sum and ramp (through sin rather than a sinpi rule), so only the reverse rule of
+# ka_reverse_rule.jl (which common.jl installs) is patched in.
 for m in primal dual1 dual4 reverse; do
     reps=3; [ "$m" = reverse ] && reps=2
     echo "[$(stamp)] cost: $m"
     nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader -lms 100 > "$OUT/smi-$m.csv" 2>&1 &
     SMI=$!
-    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 PM_ENZYME_PATCH="$P" JULIA_LOAD_PATH="@:$W:@stdlib" \
+    PM_BACKEND=cuda PM_CUDA_HEAP=1073741824 JULIA_LOAD_PATH="@:$W:$W/lib/Wakefields:@stdlib" \
         timeout 5400 julia +1.13 -t $NT --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped.jl cost method=$m reps=$reps \
         > "$OUT/cost-$m.log" 2>&1
     echo "[$(stamp)] cost: $m exit $?"

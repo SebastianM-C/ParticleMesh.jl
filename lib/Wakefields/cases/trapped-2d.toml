@@ -48,6 +48,10 @@ ramp = 40.0
 particles_per_cell = [2, 2]
 
 [dopant]
+# Tong and Lin's barrier-suppressed rate with its fit's conventions, in place of born-2d.toml's
+# ADK with FBPIC's (WP-101): of the case reader's two laws it is the one that follows the MCTDHF
+# rates of N⁵⁺ about the fields the atoms see (T-1361). WP-065's runs had "adk".
+law = "tong-lin"
 element = "N"
 levels = [6, 7]
 fraction = 0.01                 # in place of a density: the dopant is this fraction of the plasma's at every density

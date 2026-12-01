@@ -9,8 +9,8 @@ cd "$(dirname "$0")/../.."
 out="scripts/runs/enzyme-checkpointed-gpu-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$out"
 J=(julia +1.13 --startup=no -t 2 --project=lib/ParticleMeshElectromagnetic/test)
-export PM_BACKEND=cuda PM_ENZYME_PATCH="${PM_ENZYME_PATCH:-scripts/enzyme/spike/active_args.jl}"
-{ echo "# commit $(git rev-parse HEAD), patches $PM_ENZYME_PATCH, started $(date -u +%FT%TZ)"; nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; } > "$out/summary.txt"
+export PM_BACKEND=cuda
+{ echo "# commit $(git rev-parse HEAD), patch scripts/enzyme/ka_reverse_rule.jl $(git hash-object scripts/enzyme/ka_reverse_rule.jl), started $(date -u +%FT%TZ)"; nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; } > "$out/summary.txt"
 runs=("$@")
 [ ${#runs[@]} -eq 0 ] && runs=(
     "check dim=2 T=Float64 mode=reference steps=32 c=4 plain=1"

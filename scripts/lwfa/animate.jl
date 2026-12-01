@@ -24,7 +24,7 @@ backend_named(name) = name == "cpu" ? CPU() : name == "cuda" ? CUDABackend() : e
 function run_frames(case_path, out; backend = "cuda", frames = 200, mode = "fast", stride = (3, 1))
     mkpath(out)
     cp(case_path, joinpath(out, "case.toml"); force = true)
-    case = TOML.parsefile(case_path)
+    case = read_case(case_path)
     d = derived(case)
     be = backend_named(backend)
     prob = pm_problem(case; plasma = true)
@@ -35,12 +35,12 @@ function run_frames(case_path, out; backend = "cuda", frames = 200, mode = "fast
     ρbuf = field(be, Float64, st.grid)
     g, n = guards(st.grid), ncells(st.grid)
     I, J = (g + 1):stride[1]:(g + n[1]), (g + 1):stride[2]:(g + n[2])
-    n0 = case["plasma"]["density"]
+    n0 = case.plasma.density
     at = unique(round.(Int, range(0, prob.nsteps; length = frames)))
     t0 = time()
     h5open(joinpath(out, "frames.h5"), "w") do f
         HDF5.attributes(f)["dx"], HDF5.attributes(f)["dy"] = d.dx * stride[1], d.dy * stride[2]
-        HDF5.attributes(f)["a0"], HDF5.attributes(f)["n0"] = case["laser"]["a0"], n0
+        HDF5.attributes(f)["a0"], HDF5.attributes(f)["n0"] = case.laser.a0, n0
         function frame!(i, k)
             window_charge!(ρbuf, st)
             fr = create_group(f, "frame$(lpad(i, 4, '0'))")
