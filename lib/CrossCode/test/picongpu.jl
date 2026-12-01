@@ -1,6 +1,5 @@
 # Tests of the PIConGPU deck generator and reader (WP-017). Included by runtests.jl, which
 # defines CC and loads SmileiDeck, SmileiRead and Observables.
-include(joinpath(CC, "picongpu.jl"))
 using .PIConGPUDeck
 using .PIConGPUDeck: picongpu_density, background_field, deposit_form_factor, tsc
 using .PIConGPURead

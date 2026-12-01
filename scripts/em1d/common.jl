@@ -20,9 +20,9 @@ using RunManifests: write_manifest, backend_named, hardware
 # backend's methods are then older than every call that uses them. It loads on a machine without
 # a GPU too, where `backend_named("cuda")` refuses.
 using CUDACore: CUDACore, CUDABackend
-include(joinpath(REPO, "scripts", "crosscode", "analysis.jl"))
+using LinearModes: Observables, Theory
 using .Observables: damping_from_peaks, growth_from_window
-include(joinpath(EM_TEST, "theory.jl"))             # Theory (Landau, two-stream) and weibel_cold_growth; reads REPO
+using .Theory: landau_root, two_stream_cold_growth, landau_rate_relativistic, weibel_cold_growth, weibel_dispersion
 
 load_case(name) = TOML.parsefile(joinpath(CASES, "$name.toml"))
 

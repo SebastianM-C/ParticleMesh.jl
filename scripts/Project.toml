@@ -2,6 +2,7 @@
 CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
 CUDACore = "bd0ed864-bdfe-4181-a5ed-ce625a5fdea2"
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+CrossCode = "5a5ce863-a9c4-4cb5-9504-5a0bd7e74226"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
@@ -9,6 +10,7 @@ GPUDiagnostics = "5ccc9b3c-1187-41e2-9266-b19f02873332"
 HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
+LinearModes = "6110ba7a-b0a5-4c3d-9ca2-790071aec3ae"
 MadNLP = "2621e9c9-9eb4-46b1-8089-e8c72242dfb6"
 Optimization = "7f7a1694-90dd-40f0-9382-eb1efda571ba"
 OptimizationBase = "bca83a33-5cc9-4baa-983d-23429ab6bcbb"
@@ -26,7 +28,9 @@ TimerOutputs = "a759f4b9-e2f1-59dc-863e-4aeb61b1ea8f"
 Wakefields = "5bac17cb-53d0-4222-aee2-a23d4db0f8e8"
 
 [sources]
+CrossCode = {path = "../lib/CrossCode"}
 GPUDiagnostics = {rev = "03fdf1c4daeb61b2d9d5156b2f37e35f94525902", url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"}
+LinearModes = {path = "../lib/LinearModes"}
 ParticleMesh = {path = ".."}
 ParticleMeshElectromagnetic = {path = "../lib/ParticleMeshElectromagnetic"}
 RunManifests = {path = "../lib/RunManifests"}
@@ -35,11 +39,13 @@ Wakefields = {path = "../lib/Wakefields"}
 [compat]
 CUDA = "6.5"
 CUDACore = "6"
+CrossCode = "0.1"
 DifferentiationInterface = "0.7"
 ForwardDiff = "1"
 GPUDiagnostics = "0.9"
 HDF5 = "0.17"
 KernelAbstractions = "0.10.8"
+LinearModes = "0.1"
 MadNLP = "0.11"
 Optimization = "5"
 OptimizationBase = "5"

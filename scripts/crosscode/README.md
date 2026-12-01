@@ -12,7 +12,9 @@ julia +1.13 --project=scripts scripts/crosscode/smilei.jl prepare landau-oblique
 julia +1.13 --project=scripts scripts/crosscode/smilei.jl prepare landau-oblique-2d --load-check [--gpu] [--patches 4x4]     # one step, the t = 0 load
 julia +1.13 --project=scripts scripts/crosscode/loadcheck.jl <load-check run a> <load-check run b> <out dir>                 # same particles?
 julia +1.13 --project=scripts scripts/crosscode/compare.jl <run a> <run b> <out dir>   # two codes, two precisions or two builds on one case
-julia +1.13 --project=scripts scripts/crosscode/test/runtests.jl              # T-010 to T-161, T-180 to T-188, T-250 to T-256, T-270 to T-275, T-390 to T-396, T-410 to T-416, T-430 to T-436, T-490 to T-492
+julia +1.13 --project=scripts scripts/crosscode/test/runtests.jl              # T-013, T-182, T-188, T-253, T-390, T-392, T-393, T-395, T-396, T-410 to T-417, T-430, T-432, T-434 to T-436, T-490 to T-492, T-554, T-1290 to T-1298
+julia +1.13 --project=lib/CrossCode -e 'using Pkg; Pkg.test()'               # the generators and readers: T-010, T-012, T-181, T-185, T-250 to T-256, T-270 to T-275, T-391, T-431, T-433, T-550, T-551, T-1460, T-1461
+julia +1.13 --project=lib/LinearModes -e 'using Pkg; Pkg.test()'             # the theory and the fits: T-160, T-161, T-180, T-183, T-186, T-187, T-394, T-552, T-553, T-1462
 julia +1.13 --project=scripts scripts/crosscode/seed_count.jl <difference> <separation> <run a> <run b>   # seeds per code for a two-code comparison
 julia +1.13 --project=scripts scripts/crosscode/subensembles.jl <run a> <run b> <out dir>   # the ensemble rule on disjoint groups of seeds, both runs
 julia +1.13 --project=scripts -t 16 scripts/em1d/crosscode.jl run landau       # the ParticleMesh column, one run per seed
@@ -34,25 +36,27 @@ Inside the factory the session starts the run with the machine's GPU command (th
 
 ## Files
 
+The generators and readers are the package `CrossCode` (`lib/CrossCode`), the linear theory, the fits and the seed ensemble the package `LinearModes` (`lib/LinearModes`); neither loads ParticleMesh (WP-113). The scripts here use them, and the rows below name where each piece lives.
+
 | File | Role |
 |---|---|
 | `cases/<case>.toml` | The case in the units of A1, with its observables and their linear-theory values |
-| `theory.jl` | Dispersion relations the theory values come from, with the 2D Weibel relation derived in its header (T-160, T-273); Landau damping with the relativistic push for a given thermal load, by the linearized initial-value problem in time (T-394, post hoc for WP-025); `cold_ivp`, the exact linear solution of a cold case's initial state, two-stream and Weibel (T-410, T-411, WP-031) |
+| `lib/LinearModes/src/theory.jl` (`LinearModes.Theory`) | Dispersion relations the theory values come from, with the 2D Weibel relation derived in its header (T-160, T-273); Landau damping with the relativistic push for a given thermal load, by the linearized initial-value problem in time (T-394, post hoc for WP-025); `cold_ivp`, the exact linear solution of a cold case's initial state, two-stream and Weibel (T-410, T-411, WP-031) |
 | `convergence.jl` | WP-031's resolution scans of the cold cases: `derive_case` (a case with named changes of cells, Δt, amplitude, particles per cell, seed; T-412), `prepare_scan` (the Smilei runs and the CPU box request), `summarize_scan` (the series per point, run on the box; T-414, T-415), `point_fits` (the pre-registered fit and the same fit on the linear solution over the same samples; T-413) |
 | `convergence_report.jl` | The report of a scan: residuals from the linear solution, the Δx and Δt families, observed orders and Richardson limits, window sensitivity, figures; `compare_codes` for two codes on the same points (T-416) |
 | `convergence_pm.jl` | ParticleMesh on the points of a 1D scan, in the summary format |
 | `scans/<scan>.toml` | WP-031's scan points, fixed before the runs |
-| `smilei.jl` | `load_case` and `case_view` (both schemas), `smilei_parameters` (the unit conversion, T-010, T-271), `namelist`, `prepare_run`; the GPU build, patch layouts and the load check (T-431 to T-433). The input is `namelist.py`, because Smilei writes its expanded namelist to `smilei.py` in the working directory (#256); run directories before WP-030 have `smilei.py`, overwritten by that dump |
+| `lib/CrossCode/src/smilei.jl` (`CrossCode.SmileiDeck`), with its command line `smilei.jl` here | `load_case` and `case_view` (both schemas), `smilei_parameters` (the unit conversion, T-010, T-271), `namelist`, `prepare_run`; the GPU build, patch layouts and the load check (T-431 to T-433). The input is `namelist.py`, because Smilei writes its expanded namelist to `smilei.py` in the working directory (#256); run directories before WP-030 have `smilei.py`, overwritten by that dump |
 | `loadcheck.jl` | Two load-check runs compared particle by particle (matched by position), with their first scalars and t = 0 fields (T-434) |
-| `picongpu.jl` | `picongpu_parameters` (the conversion to PIConGPU's SI input, T-250), `param_files`, `background_field` (the initial field, T-255), `run_arguments`, `run_script`, `prepare_run`; schema-1 cases as quasi-1D runs (T-254) |
+| `lib/CrossCode/src/picongpu.jl` (`CrossCode.PIConGPUDeck`), with its command line `picongpu.jl` here | `picongpu_parameters` (the conversion to PIConGPU's SI input, T-250), `param_files`, `background_field` (the initial field, T-255), `run_arguments`, `run_script`, `prepare_run`; schema-1 cases as quasi-1D runs (T-254) |
 | `compare.jl` | Two runs of one case (two codes, one code in two precisions, or Smilei's two builds): the difference of each observable in units of the seed spreads and standard errors, and the overlay plot; for two Smilei runs with the same seeds and patch layout (the same loads, `paired_loads`) also the per-seed differences (T-435) |
-| `test/namelist-hashes.toml` | Hashes of the schema-1 namelists, recorded before schema 2 (T-270) |
+| `lib/CrossCode/test/namelist-hashes.toml` | Hashes of the schema-1 namelists, recorded before schema 2 (T-270) |
 | `containers/smilei.Containerfile` | The Smilei image (T-013); build and tag convention in `containers/README.md` |
 | `containers/smilei-gpu.Containerfile` | The Smilei GPU image (T-430), with `smilei-gpu/` (the guide's environment file, the cc89 probe, `pm-versions`) |
 | `run-smilei.sh` | Plain `podman run` of a prepared run directory, for runs outside the factory |
-| `read.jl` | Readers for `scalars.txt` and `Fields<n>.h5`, 1D and 2D (T-012, T-275); PIConGPU's openPMD and energy files, with the y-average of the quasi-1D runs (T-252) |
-| `analysis.jl` | Rate fits, mode amplitudes, the complex mode coefficient (1D, and 2D with the projection on k) (T-161, T-274); `checked_fit` refuses a fit on too few points (T-186) |
-| `ensemble.jl` | The ensemble fit with the jackknife over seeds, per-seed fits at the ensemble's maxima, `aggregate_seeds`, the seeds' scatter (T-180, T-183, T-187) |
+| `lib/CrossCode/src/read.jl` (`CrossCode.SmileiRead`, `CrossCode.PIConGPURead`) | Readers for `scalars.txt` and `Fields<n>.h5`, 1D and 2D (T-012, T-275); PIConGPU's openPMD and energy files, with the y-average of the quasi-1D runs (T-252) |
+| `lib/LinearModes/src/observables.jl` (`LinearModes.Observables`) | Rate fits, mode amplitudes, the complex mode coefficient (1D, and 2D with the projection on k) (T-161, T-274); `checked_fit` refuses a fit on too few points (T-186) |
+| `lib/LinearModes/src/ensemble.jl` (`LinearModes.Ensemble`) | The ensemble fit with the jackknife over seeds, per-seed fits at the ensemble's maxima, `aggregate_seeds`, the seeds' scatter (T-180, T-183, T-187) |
 | `ensemble_report.jl` | The ensemble observable of either code, its plots, sidecars and `observables.json`; the two-code overlay |
 | `ensemble_bias.jl` | Post hoc: the bias of the ensemble rule on synthetic ensembles at a run's measured noise |
 | `landau_relativistic.jl` | Post hoc: two seeded Landau runs against linear theory with each code's load and the relativistic push |
