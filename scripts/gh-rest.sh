@@ -14,6 +14,8 @@
 #   pr-comment <n> <body-file>
 #   pr-ready <n>                         mark a draft ready for review
 #   pr-auto-merge <n>                    enable auto-merge, squash
+#   pr-draft <n>                         put a PR back into draft
+#   pr-auto-merge-off <n>                turn auto-merge off
 #   issue-list [label] [search words]    open issues
 #   issue-view <n>                       body and comments
 #   issue-create <title> <body-file> [label...]
@@ -69,6 +71,12 @@ case "$cmd" in
   pr-auto-merge)
     need $# 1 "pr-auto-merge <n>"; num "$1"
     call -X PUT "$R/pulls/$1/ccr/auto_merge" -f merge_method=squash ;;
+  pr-draft)
+    need $# 1 "pr-draft <n>"; num "$1"
+    call -X POST "$R/pulls/$1/ccr/convert_to_draft" ;;
+  pr-auto-merge-off)
+    need $# 1 "pr-auto-merge-off <n>"; num "$1"
+    call -X DELETE "$R/pulls/$1/ccr/auto_merge" ;;
   issue-list)
     q="repo:$REPO is:issue is:open"
     [ $# -ge 1 ] && [ -n "$1" ] && q="$q label:$1"
@@ -85,5 +93,5 @@ case "$cmd" in
     for l in "${@:3}"; do args+=(-f "labels[]=$l"); done
     call "$R/issues" "${args[@]}" --jq '"#\(.number) \(.html_url)"' ;;
   *)
-    sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
