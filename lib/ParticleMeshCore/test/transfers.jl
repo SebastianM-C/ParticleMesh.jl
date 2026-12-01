@@ -251,7 +251,7 @@ function body_T990(be = CPU())
                     v = gather_at(F, c, δ, shapes, st, g)
                     ref = prod(1:N) do d
                         f1 = [T(fs[d](j)) for j in 1:size(F, d)]
-                        gather_at(f1, c[d], δ[d], shapes[d], st[d], g)
+                        gather_at(f1, (c[d],), (δ[d],), shapes[d], (st[d],), g)
                     end
                     err = abs(v - ref) / eps(T)
                     worst = max(worst, err)
@@ -268,8 +268,8 @@ end
         @test shape_weights(Shape{0}(), Center(), T(δ)) === (Int32(0), (one(T),))
         @test shape_weights(Shape{0}(), Node(), T(δ)) === (Int32(δ >= 0.5), (one(T),))
         a = T.(collect(1:10))
-        @test gather_at(a, Int32(4), T(δ), Shape{0}(), Center(), Int32(2)) === T(6)                 # centre 4, two guards
-        @test gather_at(a, Int32(4), T(δ), Shape{0}(), Node(), Int32(2)) === T(δ >= 0.5 ? 7 : 6)    # edge 4 or 5
+        @test gather_at(a, (Int32(4),), (T(δ),), Shape{0}(), (Center(),), Int32(2)) === T(6)                 # centre 4, two guards
+        @test gather_at(a, (Int32(4),), (T(δ),), Shape{0}(), (Node(),), Int32(2)) === T(δ >= 0.5 ? 7 : 6)    # edge 4 or 5
     end
     @test ParticleMeshCore.stencil_reach(Shape{0}(), Center()) == (0, 0) && ParticleMeshCore.stencil_reach(Shape{0}(), Node()) == (0, 1)
     body_T990(CPU())

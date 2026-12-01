@@ -72,34 +72,10 @@ component with its [`component_shape`](@ref)).
     return E, B
 end
 
-# At N = 1 the gathers are the engine's 1D calls on the bare staggers of `FIELD_LAYOUT`, as the 1D
-# step has always made them. A dispatch on N that stays: the N-axis gather gives the same bits at
-# N = 1 (T-756), but compiles to another shape for duals with the quadratic shape (its per-axis
-# weights are a `map` whose closure is not inlined there), and the 1D step keeps its code.
-@inline function fields_at(f, c::NTuple{1,Int32}, δ::NTuple{1,Any}, shape, g::Int32)
-    L = FIELD_LAYOUT
-    c1, δ1 = c[1], δ[1]
-    E = (gather_at(f.Ex, c1, δ1, component_shape(shape, L.Ex), L.Ex, g), gather_at(f.Ey, c1, δ1, component_shape(shape, L.Ey), L.Ey, g),
-         gather_at(f.Ez, c1, δ1, component_shape(shape, L.Ez), L.Ez, g))
-    B = (gather_at(f.Bx, c1, δ1, component_shape(shape, L.Bx), L.Bx, g), gather_at(f.By, c1, δ1, component_shape(shape, L.By), L.By, g),
-         gather_at(f.Bz, c1, δ1, component_shape(shape, L.Bz), L.Bz, g))
-    return E, B
-end
-
-# The particle's cell and offset after a move by Δt·u_d/γ along each resolved axis. At N = 1 the
-# move is written as the 1D step has always written it, a dispatch on N that stays because the bits
-# differ on a device: a device compiler may contract a multiplication and an addition into one
-# rounding, which of them depends on the shape of the expression, and with duals at N = 1 the
-# N-tuple form rounds the new offset's value otherwise than the 1D form does (CUDA; the CPU's bits
-# are the same in both forms). T-756 holds both kernels against the 1D kernels of before WP-057
-# on the backend they run on.
+# The particle's cell and offset after a move by Δt·u_d/γ along each resolved axis.
 @inline function moved(c::NTuple{N}, δ::NTuple{N}, u, dt_dx, n) where {N}
     γ = lorentz_factor(u)
     return advance(c, δ, ntuple(d -> (@inline; u[d] / γ * dt_dx[d]), Val(N)), n)
-end
-@inline function moved(c::NTuple{1}, δ::NTuple{1}, u, dt_dx, n)
-    c′, δ′ = advance(c[1], δ[1], u[1] / lorentz_factor(u) * dt_dx[1], n[1])
-    return (c′,), (δ′,)
 end
 
 @inline function set_position!(s, i, c::NTuple{N}, δ::NTuple{N}) where {N}
@@ -110,8 +86,7 @@ end
 # Store the old position per axis (the engine's `store_old_position!`, where deposit_flux! reads
 # it), push the momentum in Eⁿ, Bⁿ at xⁿ, and move the particle by Δt·u_d/γ along each resolved axis
 # (less than one cell per axis below the Courant limit, as deposit_flux! requires). One kernel over
-# N: at N = 1 the cell, the offset, `dt_dx` and `n` are 1-tuples, and the gather (`fields_at`) and
-# the move (`moved`) are its two leaves that are per N.
+# N: at N = 1 the cell, the offset, `dt_dx` and `n` are 1-tuples.
 @kernel function push_kernel!(s, f, pusher, shape, g::Int32, qm_h, dt_dx::NTuple{N}, n::NTuple{N,Int32}) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
@@ -220,8 +195,8 @@ allocated once from a problem and its numerics; no parameter of [`EMParams`](@re
   window's counters `lost` and `fast` and a dopant's atoms, populations and electrons, and the witness bunch's particles. With the
   step index and the parameters they are a complete restart ([`snapshot`](@ref),
   [`restore!`](@ref)).
-- The cache: the kinetic energy buffer `K` for the next observation (at N = 1 the kinetic energy
-  density, a field; at N = 2 and 3 the kinetic energy of fixed chunks of particle slots, in order), a
+- The cache: the kinetic energy buffer `K` for the next observation (the kinetic energy of fixed
+  chunks of particle slots, in order), a
   function of the evolved momenta, weights and status, and `fresh`, a host flag that says
   whether `K` is that of the evolved arrays as they are. A step leaves `K` current where its
   observer reads it at the next step ([`reads_kinetic`](@ref)) and stale otherwise;
@@ -350,8 +325,9 @@ function EMState(problem::EMProblem{1,T}, numerics::EMNumerics; backend = CPU(),
                                record)
     check_gather(numerics.gather, numerics.shape, grid)
     fields = em_fields(backend, T, grid)
+    nK = sum(s -> cld(capacity(s), KINETIC_CHUNK), species; init = 0)
     return EMState(numerics, grid, problem.dt, species, ws, fields, gather_scratch(numerics.gather, fields), field(backend, T, grid),
-                   field(backend, T, grid), recorder, map(species_setup, problem.species), (), NamedTuple(), Ref(false))
+                   KernelAbstractions.zeros(backend, T, nK), recorder, map(species_setup, problem.species), (), NamedTuple(), Ref(false))
 end
 
 # The mode the depositions of `s` run in: the step sorts when it is `Reference()` and passes it,
@@ -375,18 +351,6 @@ sort_bins(numerics::EMNumerics, ::Val{N}; window::Bool = false) where {N} =
     numerics.node_bins ? NodeBins(numerics.shape, ntuple(_ -> RHO_STAGGER, Val(N)); open = ntuple(d -> d == 1 && window, Val(N))) :
     CellBins()
 sorts(st::EMState, s) = deposit_mode(st, s) isa Reference
-
-"Deposit the kinetic energy density at the current momenta into `st.K` (positions sorted if the mode needs it)."
-function kinetic!(st::EMState{1})
-    (; numerics, grid) = st
-    fill!(st.K, zero(eltype(st.K)))
-    for (s, ws) in zip(st.species, st.ws)
-        deposit!(deposit_mode(st, s), st.K, s, numerics.shape, RHO_STAGGER, grid, ws; quantity = KineticEnergy(),
-                 workgroupsize = numerics.workgroupsize)
-    end
-    st.fresh[] = true
-    return st
-end
 
 # The uniform background fields of the problem, added to every entry (guards included, so they
 # stay filled) of each component whose background is nonzero; a zero background leaves the
@@ -615,17 +579,8 @@ transverse_currents(::Val{2}) = (; quantity_z = CurrentZ())
 transverse_currents(::Val{3}) = (;)
 
 # The current of the step, by the numerics' choice: none, or the charge-conserving one. Without a
-# current nothing in the step at N ≥ 2 reads the particles' order. At N = 1 the kinetic energy is
-# a deposition (`kinetic!`), which in a mode that sorts reads the segments of the step's sort, so
-# the 1D step sorts here as the step with a current does (T-1257).
+# current nothing in the step reads the particles' order.
 current!(::NoCurrent, st::EMState) = st
-function current!(::NoCurrent, st::EMState{1})
-    map(deposited_species(st), deposited_workspaces(st)) do s, ws
-        sorts(st, s) && resort_by_cell!(s, st.grid, ws; workgroupsize = st.numerics.workgroupsize, check = resort_check(st))
-        return nothing
-    end
-    return st
-end
 
 # Sort where the deposition mode needs it (the old positions in the extras follow the
 # particles), zero Jx, Jy, Jz, add every species' current with the engine's `deposit_flux!`
@@ -691,8 +646,7 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
-   `NoCurrent()`: J stays as it is (at N = 1 the step still sorts where the mode needs it, for
-   the kinetic energy's deposition);
+   `NoCurrent()`: J stays as it is;
 5. with an open axis 2 (WP-027), retire the particles that crossed the box edge, after the current
    of their last move is deposited;
 6. the mesh solve of the numerics, [`solve_fields!`](@ref) (Yee: B half step, E full step with J,
@@ -738,13 +692,10 @@ Under Enzyme the time step is a constant: the engine's rules take `dt` as a cons
 exactly zero, not as a partial gradient that looks right (#535). `dt` is configuration, not a
 parameter (A3); differentiate with respect to a parameter of [`EMParams`](@ref).
 
-Three pieces of the step are per N by dispatch, because each gives other bits than its
-counterpart: the kinetic energy (`kinetic!`: a deposited density at N = 1, sums over fixed chunks
-of particle slots at N = 2 and 3), in `initialize!` the initial field, and the move of a particle
-(`moved`: on a device the N-tuple form rounds a dual's new offset otherwise than the 1D form).
-Besides them N enters through the engine's conventions only: its 1D gather on a bare stagger
-(`fields_at`), a bare stagger in the 1D depositions (`rho_stagger`), and which components of the
-current are per-particle quantities (`transverse_currents`).
+One piece of the step is per N by dispatch: in `initialize!` the initial field (at N = 1 the
+periodic prefix sum `cumsum_periodic!`, above it the spectral solve). Besides it N enters through
+the engine's conventions only: a bare stagger in its N = 1 depositions (`rho_stagger`), and which
+components of the current are per-particle quantities (`transverse_currents`).
 """
 function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     check_params(st, p)

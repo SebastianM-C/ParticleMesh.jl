@@ -5,6 +5,7 @@
 - All five starts reach J = 0.197 to 0.226, against 0.0250 at the unaberrated, transform-limited pulse focused at 80: 7.9 to 9.0 times as much. The best is r1's, J = 0.2263 at (focus, P₃, P₄, GDD, TOD) = (110, −0.006, −0.118, 10.48, −30). All of it is the ionization's electrons; the plasma injects none at any point.
 - Four of the five starts end at the same pulse: the focus on its upper bound of 110, P₃ near zero (−0.006 to 0.060), P₄ = −0.117 to −0.118, GDD 9.4 to 10.5 and TOD −22 to −30 (J = 0.220 to 0.226). The fifth (r3) ends at focus 110, P₃ 0.048, P₄ −0.135, GDD 6.5 and TOD −1.3, at J = 0.197.
 - The wavefront mostly moves the focus beyond its bound. At P₄ ≈ −0.12 the vacuum peak intensity along the beam lies 20.5 to 24 c/ω₀ past the nominal focus, at x ≈ 131, the end of the dopant's section (108 to 132), with 0.98 to 0.99 of the unaberrated peak; the focal-plane Strehl ratio is 0.94 to 0.96.
+- With the focus's upper bound raised to 140 and the same starts ("Focus bound at 140"), J reaches 0.222 to 0.375: r5 ends at 0.3755 on the new bound with P₄ = 0.003, r1 at 0.267 at focus 129, and every start puts the vacuum beam's brightest point at 132 to 139.5, at or past the dopant's end. r5's J holds at 0.369 to 0.377 when P₄ moves by 0.005 or the GDD by 0.25, and falls to 0.228 at focus 134. No start converged, and r5 is on the bound again.
 - At the four common optima the GDD and TOD stretch the envelope from a duration of 6 to 7.3 to 8.4 (`envelope_extent`) and lower its peak intensity by 11 to 13 %.
 - No start converged: all five stopped at 25 iterations with a projected gradient of 0.008 to 0.062 in z, against `pgtol` 0.0023. Over the last ten points of each path J varies by less than 0.5 % in all but r3, whose line search still tried far points.
 - ForwardDiff's gradient is J's derivative: at the reference, Float64 central differences at 2⁻¹³ of each scale agree with it to 10⁻⁵ to 1.5·10⁻³, and at the best point, where the gradient is near zero, central differences at 2⁻¹⁶ agree to 0.8 to 14 %. At 2⁻¹³ there they differ by up to a factor of 6 (P₃, GDD): near the optimum J has bumps of a few 10⁻⁶ (about 2.5·10⁻⁵ of J) on that scale, larger than its slope.
@@ -14,11 +15,11 @@
 | | |
 |---|---|
 | Work package | WP-087 (`trace/wp/WP-087-pulse-shape-study.md`); goals A0, A3, A7, A8 |
-| Commits | optimization `1a1a158` (`dirty = false`); check at 2⁻¹³ `c13b3ea`, at 2⁻¹⁰ and 2⁻¹⁶ `9c91abc` (the box's request commits are those plus the run directory); figures and tables rebuilt by the report script at the pull request's head |
-| Runs | `optim-pulse2d-opt-4080` on branch `runs/wp087-pulse2d-4080-opt`, `scripts/optim/pulse2d_opt.jl opt` with its defaults (stopped by the GPU wrapper's 6 h limit during r5 and resumed from its records); the check `pulse2d_opt.jl check scripts/runs/optim-pulse2d-opt-4080 backend=cpu` on the CPU box, branch `runs/wp087-pulse2d-check-cpu`, and with `points=best power=10` and `power=16`, branch `runs/wp087-pulse2d-check-steps-cpu`; `report` |
+| Commits | optimization `1a1a158` (`dirty = false`); at focus bound 140 and its single runs `d444695` (`dirty = false`); check at 2⁻¹³ `c13b3ea`, at 2⁻¹⁰ and 2⁻¹⁶ `9c91abc` (the box's request commits are those plus the run directory); figures and tables rebuilt by the report script at the pull request's head |
+| Runs | `optim-pulse2d-opt-4080` on branch `runs/wp087-pulse2d-4080-opt`, `scripts/optim/pulse2d_opt.jl opt` with its defaults (stopped by the GPU wrapper's 6 h limit during r5 and resumed from its records); the check `pulse2d_opt.jl check scripts/runs/optim-pulse2d-opt-4080 backend=cpu` on the CPU box, branch `runs/wp087-pulse2d-check-cpu`, and with `points=best power=10` and `power=16`, branch `runs/wp087-pulse2d-check-steps-cpu`; `report`; at focus bound 140 `optim-pulse2d-opt140-4080` on branch `runs/wp087-pulse2d-opt140-4080` (`opt ... focus_hi=140 float=64`), and its single runs `wp087-pulse2d-f140-scan` on branch `runs/wp087-pulse2d-f140-scan` (`scripts/optim/pulse2d_frames.jl frames ... float=64 frames=2`, and `vacuum` over the run's store) |
 | Input hashes | SHA-256 of every input in the run's `manifest.toml` under `wp-087-pulse-shape-study/optim-pulse2d-opt-4080/` |
-| Environment | Julia 1.13.3; NVIDIA GeForce RTX 4080 SUPER, KernelAbstractions CUDA, Reference mode, Intel Core i9-14900K host; the check on 16 cores of an AMD EPYC 9655, KernelAbstractions CPU, Float64 |
-| Figures | `wp-087-pulse-shape-study/pulse2d_paths.png`, `pulse2d_shapes.png`, each with its JSON sidecar |
+| Environment | Julia 1.13.3; NVIDIA GeForce RTX 4080 SUPER, KernelAbstractions CUDA, Reference mode, Intel Core i9-14900K host; the check on 16 cores of an AMD EPYC 9655, KernelAbstractions CPU, Float64; the single runs at focus bound 140 on 4 cores of an Intel Xeon at 2.10 GHz, KernelAbstractions CPU, Float64 |
+| Figures | `wp-087-pulse-shape-study/pulse2d_paths.png`, `pulse2d_shapes.png`, and at focus bound 140 `wp-087-pulse-shape-study/focus140/pulse2d_paths.png`, `pulse2d_shapes.png`, each with its JSON sidecar |
 | Status | measured; not rerun by a breaker; not independently reviewed, so no number here is to leave the repository before that review |
 
 ## Setup
@@ -89,15 +90,37 @@ Check at the best point, Float64 at ppl 32, ny 2, central differences at 2^-16 o
 | gdd | -0.00795245 | -0.00842086 | 0.056 |
 | tod | -0.00614013 | -0.00608476 | 0.0091 |
 
+### Focus bound at 140
+
+The same five starts and settings with the focus's upper bound at 140 (`pulse_box(140)`; at its worst corner the antenna's interior rows still launch 93 % of the power, T-1188), computed in Float64 (`float=64`).
+
+![paths at focus bound 140](wp-087-pulse-shape-study/focus140/pulse2d_paths.png)
+
+![shapes at focus bound 140](wp-087-pulse-shape-study/focus140/pulse2d_shapes.png)
+
+From `wp-087-pulse-shape-study/focus140/tables.md`:
+
+| start | start x | optimum x | J | J/J_ref | Strehl | h | on bounds | retcode | iterations | points run | max proj. grad. (z) | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r1 | 77.7, -0.0366, -0.0597, 2.81, 8.85 | 128.8, 0.01156, -0.03996, 10.09, -27.9 | 0.2671 | 10.7 | 0.995 | 8.06 | none | MaxIters | 25 | 54 | 3.84 | 4861 |
+| r2 | 72.2, 0.162, 0.0393, 5.35, 15.6 | 116.1, -0.02151, -0.09033, 9.434, -28.29 | 0.2283 | 9.13 | 0.973 | 7.98 | none | MaxIters | 25 | 52 | 0.0667 | 4774 |
+| r3 | 96.9, -0.0441, 0.216, 5.45, 15.0 | 118.2, 0.04299, -0.08198, 8.579, -18.77 | 0.2218 | 8.87 | 0.976 | 6.75 | none | MaxIters | 25 | 51 | 0.0342 | 4751 |
+| r4 | 75.7, -0.123, 0.0208, -1.5, -20.5 | 140.0, 0.01899, 0.003468, 10.56, -28.13 | 0.2304 | 9.21 | 0.999 | 8.18 | focus=hi | MaxIters | 25 | 43 | 0.0444 | 3859 |
+| r5 | 80.5, -0.079, 0.0912, -0.523, 1.33 | 140.0, 0.01042, 0.003333, 9.398, -29.46 | 0.3755 | 15.0 | 1.0 | 8.1 | focus=hi | MaxIters | 25 | 59 | 0.392 | 5241 |
+
+r4 and r5 end on the new bound with P₄ ≈ 0, so their vacuum focus is the nominal one (brightest point 139.5); r2 and r3 stop at focus 116 and 118 and keep P₄ at −0.09 and −0.08, which moves their brightest point to 131.9 and 132.5; r1 stops at 128.8 with P₄ −0.04 and its brightest point at 135.8 (the `vacuum` run over the store). TOD stays near its lower bound in four starts. r5's last points jump (J 0.315, 0.034, 0.209, 0.375 at points 57 to 60): the low ones are line-search trials far from the end point (point 58 puts P₃ at 0.21 and the GDD at −8.7).
+
+Single Float64 runs on the CPU (`wp087-pulse2d-f140-scan`, J from each label's JSON) around the end points: r5's end point gives J = 0.375454383315308 against the card's 0.37545438331528. With r5's other four parameters, the focus at 139, 138, 136, 134 and 132 gives 0.3482, 0.3459, 0.3316, 0.2282 and 0.2260; P₄ ∓ 0.005 gives 0.3772 and 0.3691, the GDD ∓ 0.25 gives 0.3741 and 0.3714. r1's focus ∓ 1 gives 0.2338 and 0.2876 against 0.2671, consistent with its projected gradient of 3.8. The dark-current weight (plasma electrons behind the counted region, `trapped_summary`) is 0.62 to 0.67 at every one of these runs, as at the pilot's optima.
+
 ## Not shown
 
 The rest of `tables.md`: every point the solvers reported. The sidecars hold each path's J, Strehl ratio, launched share, envelope duration and dark-current weight per point, and each optimum's wavefront, focal-plane and on-axis vacuum intensity and envelope. The trapped weight of the born electrons rises from 0.00203 at the reference to 0.0119 at the best point. The flat-top's Fresnel ringing reaches the box's y walls at 4 to 18 % of the peak field; a box 1.5 times as high changes J by −2.3 to +1.2 % at four points at λ₀/16 (`questions/wp-087-pulse-shape-study.md` §6).
 
 ## Open
 
-- The focus is on its bound in every start, and P₄ moves the vacuum focus another 20 c/ω₀ beyond it. Whether the wavefront does anything besides moving the focus needs a run with the focus bound raised past the dopant's section.
+- At focus bound 140, r5 ends on the bound again with J rising towards it (0.332 at 136, 0.375 at 140), so the optimum may lie beyond 140, where the antenna launches less of the power through its interior rows; a larger box in x, or the 3D case, would be needed to follow it. J also changes by about half between focus 134 and 136 at r5's other parameters, which a gradient method only sees as a steep slope.
 - No start converged in 25 iterations, consistent with J's bumps near the optimum being larger than its slope there; the optima are not checked in resolution either (no λ₀/48 run).
 
 ## Data
 
-`wp-087-pulse-shape-study/optim-pulse2d-opt-4080/` holds the run's `manifest.toml` and `published.toml`, which names its run branch with every point's record and each start's `result.json` and the SHA-256 of each. `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/optim-pulse2d-opt-4080/published.toml` brings it back into `scripts/runs/optim-pulse2d-opt-4080/`, and `julia +1.13 --project=scripts scripts/optim/pulse2d_opt.jl report reports/wp-087-pulse-shape-study scripts/runs/optim-pulse2d-opt-4080` rebuilds the figures and tables. `wp087-pulse2d-check-cpu/` and `wp087-pulse2d-check-steps-cpu/` hold the box's `box-status.toml` and a `published.toml` of the check's records; fetching them after the run puts the checks into its directory, and the report then prints their tables.
+`wp-087-pulse-shape-study/optim-pulse2d-opt-4080/` holds the run's `manifest.toml` and `published.toml`, which names its run branch with every point's record and each start's `result.json` and the SHA-256 of each. `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/optim-pulse2d-opt-4080/published.toml` brings it back into `scripts/runs/optim-pulse2d-opt-4080/`, and `julia +1.13 --project=scripts scripts/optim/pulse2d_opt.jl report reports/wp-087-pulse-shape-study scripts/runs/optim-pulse2d-opt-4080` rebuilds the figures and tables. `wp087-pulse2d-check-cpu/` and `wp087-pulse2d-check-steps-cpu/` hold the box's `box-status.toml` and a `published.toml` of the check's records; fetching them after the run puts the checks into its directory, and the report then prints their tables. At focus bound 140: `wp-087-pulse-shape-study/focus140/optim-pulse2d-opt140-4080/` (the run, `pulse2d_opt.jl report reports/wp-087-pulse-shape-study/focus140 scripts/runs/optim-pulse2d-opt140-4080` rebuilds its figures and tables) and `focus140/wp087-pulse2d-f140-scan/` (the single runs and the vacuum peaks of the run's points), each with its `manifest.toml` and `published.toml`.

@@ -1,4 +1,4 @@
-# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891, T-892, T-1192 and T-1198; WP-069, T-989; WP-071, T-1004; WP-077, T-1066; WP-100, T-1354. Included last by runtests.jl, after the
+# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891, T-892, T-1192 and T-1198; WP-069, T-989; WP-071, T-1004; WP-077 and WP-110, T-1066; WP-100, T-1354. Included last by runtests.jl, after the
 # files that define the shared bodies; the testsets run only when the GPU switch says so
 # (gpu_switch.jl), otherwise the suite prints one line.
 
@@ -350,7 +350,7 @@ else
         rerun_on(GPU, (("T-135", body_T135), ("T-113", body_T113_faces), ("T-265 nodes", body_T265_nodes)))
     end
 
-    @testset "T-1066 the pullbacks on CUDA against the CPU: flux at N = 1 and 2, deposit and gather at N = 1 to 3, the sort bitwise [A7, A8, WP-077]" begin
+    @testset "T-1066 the pullbacks on CUDA against the CPU: flux, deposit and gather at N = 1 to 3, the sort bitwise [A7, A8, WP-077, WP-110]" begin
         # The same kernels on both backends: each entry within C·eps(T) of the CPU's, scaled by the
         # largest entry of its array (a device may contract to FMAs; the gather's adjoint field is
         # added by atomics in another order).
@@ -373,6 +373,15 @@ else
                 x̄ = zero_like(s); y = zero_like(s)
                 flux_pullback!(x̄, J̄..., s, shape, st, grid; dt = T(1 // 4), quantity_z = QZ2)
                 on(GPU, flux_pullback!, y, J̄..., s, shape, st, grid; dt = T(1 // 4), quantity_z = QZ2)
+                @test all(close(b, a, T) for ((_, a), (_, b)) in zip(float_arrays(x̄), float_arrays(y)))
+            end
+            for shape in SHAPES, st in FLUX3D_TRIPLES
+                grid = flux_grid3(T, shape, st)
+                s = flux_species_3d(T, grid, 200; seed = 9)
+                J̄ = ntuple(k -> T.(lcg_field(field(backend, T, grid), 40 + k)), 3)
+                x̄ = zero_like(s); y = zero_like(s)
+                flux_pullback!(x̄, J̄..., s, shape, st, grid; dt = T(1 // 4))
+                on(GPU, flux_pullback!, y, J̄..., s, shape, st, grid; dt = T(1 // 4))
                 @test all(close(b, a, T) for ((_, a), (_, b)) in zip(float_arrays(x̄), float_arrays(y)))
             end
             for (N, s, grid, staggers, quantities) in deposit_cases(T), shape in SHAPES, st in staggers

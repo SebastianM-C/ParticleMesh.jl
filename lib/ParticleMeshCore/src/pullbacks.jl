@@ -140,182 +140,126 @@ function gather_pullback!(ā, s̄, ō::AbstractVector, a::AbstractArray, s::Spec
     return ō
 end
 
-"`Σ_k u[k]·a[b + k - 1]`, in increasing `k`."
-@inline function lin1(u::NTuple{M,Any}, a, b::Int32, ::Type{T}) where {M,T}
-    acc = zero(T)
-    @inbounds for k in 1:M
-        acc += u[k] * a[b + Int32(k - 1)]
-    end
-    return acc
-end
+# The flux pullback. Each component of the flux is linear in its scale `k` (`flux_scale`) and in each
+# axis' weights `(Wo, Wn)` (`flux_factors`), so its derivative with respect to the new offset of
+# axis `d` is the same component with that axis' weights replaced by `(0, dWn)`, and with respect
+# to the old offset by `(dWo, 0)` (`flux_axis_slopes`), at N = 1, 2 and 3 alike.
 
-"`Σ_{k1,k2} u[k1]·v[k2]·a[b1 + k1 - 1, b2 + k2 - 1]`, each row of axis 1 summed first."
-@inline function lin2(u::NTuple{M1,Any}, v::NTuple{M2,Any}, a, b1::Int32, b2::Int32, ::Type{T}) where {M1,M2,T}
-    acc = zero(T)
-    @inbounds for k2 in 1:M2
-        row = zero(T)
-        for k1 in 1:M1
-            row += u[k1] * a[b1 + Int32(k1 - 1), b2 + Int32(k2 - 1)]
+"""
+    axis_contractions(G, f::NTuple{N,Tuple}, b::NTuple{N,Int}, Val(D)) -> NTuple{N,Tuple}
+
+The contractions of `G` on the block of `D` nodes per axis at the field index `b` with the outer
+product of the factors `f` (one per axis, `length(f[d]) == D[d]`) on every axis but one: entry `m`
+of the `d`th is `Σ G[b + I - 1]·Π_{e ≠ d} f[e][I_e]` over the block's indices `I` with `I_d = m`,
+summed column-major, the products in increasing `e`. So `Σ_m f[d][m]·g[d][m]` is `G` read on the
+whole product for every `d`, and the same with `f[d]` replaced by its derivative is the
+derivative of that read along axis `d`. Written out.
+"""
+@generated function axis_contractions(G, f::NTuple{N,Tuple}, b::NTuple{N,Int}, ::Val{D}) where {N,D}
+    ci = CartesianIndices(D)
+    gather(I) = :(G[$((:(b[$d] + $(I[d] - 1)) for d in 1:N)...)])
+    weight(I, d) = foldl((x, y) -> :($x * $y), [:(f[$e][$(I[e])]) for e in 1:N if e != d])
+    term(I, d) = N == 1 ? gather(I) : :($(weight(I, d)) * $(gather(I)))
+    per_axis = map(1:N) do d
+        entries = map(1:D[d]) do m
+            Is = [Tuple(I) for I in ci if I[d] == m]
+            foldl((x, y) -> :($x + $y), [term(I, d) for I in Is])
         end
-        acc += v[k2] * row
+        :(($(entries...),))
     end
-    return acc
-end
-
-@inline front_prefix(t) = Base.front(prefix_sums(t))
-@inline halve(t) = map(x -> x / 2, t)
-
-# N = 1, in the particle's frame: Jx = -(q·w·sx)·P on the P + 1 nodes of the prefix sums of
-# ΔS = Wn - Wo, Jy = quantity_y·A and Jz = quantity_z·A with A = (Wo + Wn)/2 on P + 2.
-@kernel function flux_pullback_1d_kernel!(s̄, @Const(Ēx), @Const(Ēy), @Const(Ēz), s, shape, st, n::Int32, g::Int32, sx,
-                                          quantity_y, quantity_z)
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        T = eltype(s.w)
-        c, δ, c0, δ0 = s.cell[1][i], s.offset[1][i], s.extras.old_cell_1[i], s.extras.old_offset_1[i]
-        f, Wo, Wn = flux_axis_frame(shape, st, c, δ, c0, δ0, n)
-        dWo, dWn = flux_axis_slopes(shape, st, c, δ, c0, δ0, n)
-        A = map((a, b) -> (a + b) / 2, Wo, Wn)
-        b = c + f + g
-        X, Y, Z = lin1(front_prefix(map(-, Wn, Wo)), Ēx, b, T), lin1(A, Ēy, b, T), lin1(A, Ēz, b, T)
-        qw = s.q * s.w[i]
-        qy, qz = quantity_y(s, i), quantity_z(s, i)
-        kx = -(qw * sx)
-        s̄.w[i] += s.q * -(sx * X)
-        pullback_quantity!(s̄, quantity_y, s, i, Y)
-        pullback_quantity!(s̄, quantity_z, s, i, Z)
-        s̄.offset[1][i] += kx * lin1(front_prefix(dWn), Ēx, b, T) + qy * lin1(halve(dWn), Ēy, b, T) + qz * lin1(halve(dWn), Ēz, b, T)
-        s̄.extras.old_offset_1[i] += -(kx * lin1(front_prefix(dWo), Ēx, b, T)) + qy * lin1(halve(dWo), Ēy, b, T) +
-                                    qz * lin1(halve(dWo), Ēz, b, T)
+    return quote
+        $(Expr(:meta, :inline))
+        @inbounds return ($(per_axis...),)
     end
 end
 
-# N = 2, in the particle's frame: Jx = -(q·w·sx₁)·P₁ ⊗ A₂, Jy = -(q·w·sx₂)·A₁ ⊗ P₂ and
-# Jz = quantity_z·(A₁ ⊗ A₂ + ΔS₁ ⊗ ΔS₂/12) (`flux_stencil`). The derivatives with respect to the
-# new offsets δ_d take ∂Wn_d = dWn_d (so ∂A_d = dWn_d/2, ∂ΔS_d = dWn_d), those with respect to the
-# old offsets ∂Wo_d = dWo_d (∂A_d = dWo_d/2, ∂ΔS_d = -dWo_d).
-@kernel function flux_pullback_2d_kernel!(s̄, @Const(Ēx), @Const(Ēy), @Const(Ēz), s, shape, st, n::NTuple{2,Int32}, g::Int32, sx,
-                                          quantity_z)
+"`Σ_k u[k]·v[k]`, in increasing `k`."
+@inline dot_tuple(u::NTuple{M,Any}, v::NTuple{M,Any}) where {M} = foldl(+, map(*, u, v))
+
+"The factors of each term of component `kind` (`flux_terms`), one per axis in axis order, from its parts."
+@generated function term_factors(kind::Union{Along,Across}, parts::Tuple, ::Val{N}) where {N}
+    terms = flux_terms(kind, N)
+    return :(($((:(($((:(parts[$j]) for j in t)...),)) for t in terms)...),))
+end
+
+# The axis with its weights replaced by their derivatives with respect to the new offset, `(0, dWn)`,
+# or the old one, `(dWo, 0)`.
+@inline new_slopes((f, Wo, Wn), (dWo, dWn)) = (f, map(zero, dWn), dWn)
+@inline old_slopes((f, Wo, Wn), (dWo, dWn)) = (f, dWo, map(zero, dWo))
+
+"`(f(Val(1)), …, f(Val(N)))`, each axis a static value."
+@inline per_axis(f::F, ::Val{1}) where {F} = (f(Val(1)),)
+@inline per_axis(f::F, ::Val{2}) where {F} = (f(Val(1)), f(Val(2)))
+@inline per_axis(f::F, ::Val{3}) where {F} = (f(Val(1)), f(Val(2)), f(Val(3)))
+
+# The read of `G` on the component with axis `d`'s weights replaced by their slopes (`replace`,
+# `new_slopes` or `old_slopes`): Σ over the terms of its factor on axis `d` against the term's
+# contraction on the other axes.
+@inline function axis_read(kind, replace::R, ax::NTuple{N,Any}, sl, gs, ::Val{d}, ::Type{T}) where {R,N,d,T}
+    ax′ = Base.setindex(ax, replace(ax[d], sl[d]), d)
+    fs = term_factors(kind, flux_factors(kind, ax′, one(T), Val(false)), Val(N))
+    return foldl(+, map((f, g) -> dot_tuple(f[d], g[d]), fs, gs))
+end
+
+"""
+    component_pullback(G, Val(C), ax, sl, b, T) -> (U, n::NTuple{N}, o::NTuple{N})
+
+For component `C` of a particle's flux in its own frame (`ParticleFrame()`, no closing column, as
+`Fast()` adds it), with `G` its field's adjoint, the frame's axes `ax` and their slopes `sl`: the
+read `U` of `G` on the component's values at scale one (`flux_factors`), and its derivatives with
+respect to each axis' new offset (`n`) and old offset (`o`), the same read with that axis' weights
+replaced by their slopes. The values are a sum of outer products (`flux_terms`), linear in each
+axis' factor, so each term contracts `G` once on all axes but one (`axis_contractions`) and every
+read along that axis is a dot product with it. The component is `k·U` for its scale `k`.
+"""
+@inline function component_pullback(G, vC::Val, ax::NTuple{N,Any}, sl::NTuple{N,Any}, b::NTuple{N,Int}, ::Type{T}) where {N,T}
+    kind = flux_kind(vC, Val(N))
+    parts = flux_factors(kind, ax, one(T), Val(false))
+    dims = Val(flux_dims(kind, parts))
+    fs = term_factors(kind, parts, Val(N))
+    gs = map(f -> axis_contractions(G, f, b, dims), fs)
+    U = foldl(+, map((f, g) -> dot_tuple(f[1], g[1]), fs, gs))
+    n = per_axis(vd -> axis_read(kind, new_slopes, ax, sl, gs, vd, T), Val(N))
+    o = per_axis(vd -> axis_read(kind, old_slopes, ax, sl, gs, vd, T), Val(N))
+    return U, n, o
+end
+
+# The adjoint of a component's scale: `-(sx_C·U)` into the weight for `Along{C}()` (summed over the
+# components first), `U` into the module's quantity for `Across()`.
+@inline weight_adjoint(::Along{C}, U, sx) where {C} = -(sx[C] * U)
+@inline quantity_pullback!(s̄, ::Along, s, i, quantity, U) = nothing
+@inline quantity_pullback!(s̄, ::Across, s, i, quantity, U) = pullback_quantity!(s̄, quantity, s, i, U)
+
+# The first N entries of a tuple of three, each by a literal index (the kinds are of distinct types).
+@inline resolved(t::NTuple{3,Any}, ::Val{1}) = (t[1],)
+@inline resolved(t::NTuple{3,Any}, ::Val{2}) = (t[1], t[2])
+@inline resolved(t::NTuple{3,Any}, ::Val{3}) = t
+
+@inline function add_old_offsets!(s̄, i, v::NTuple{N}) where {N}
+    map((a, x) -> (@inbounds a[i] += x; nothing), old_offsets(s̄), v)
+    return nothing
+end
+
+# One work item per particle, in its own frame: the three components' contractions and their
+# derivatives (`component_pullback`), summed into the particle's slots of the shadow species.
+@kernel function flux_pullback_kernel!(s̄, @Const(J̄x), @Const(J̄y), @Const(J̄z), s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32,
+                                       sx, quantities) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE
         T = eltype(s.w)
-        c = particle_cell(s, i, Val(2))
-        δ = particle_offset(s, i, Val(2))
+        c, δ = particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N))
         c0, δ0 = old_position(s, i)
-        f1, Wo1, Wn1 = flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
-        f2, Wo2, Wn2 = flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
-        dWo1, dWn1 = flux_axis_slopes(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
-        dWo2, dWn2 = flux_axis_slopes(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
-        D1, D2 = map(-, Wn1, Wo1), map(-, Wn2, Wo2)
-        A1, A2 = map((a, b) -> (a + b) / 2, Wo1, Wn1), map((a, b) -> (a + b) / 2, Wo2, Wn2)
-        p1, p2 = front_prefix(D1), front_prefix(D2)
-        b1, b2 = c[1] + f1 + g, c[2] + f2 + g
-        X = lin2(p1, A2, Ēx, b1, b2, T)
-        Y = lin2(A1, p2, Ēy, b1, b2, T)
-        Z = lin2(A1, A2, Ēz, b1, b2, T) + lin2(D1, D2, Ēz, b1, b2, T) / 12
-        # the derivatives of X, Y, Z with respect to δ₁, δ₂ (n) and δ0₁, δ0₂ (o)
-        Xn1 = lin2(front_prefix(dWn1), A2, Ēx, b1, b2, T)
-        Xo1 = -lin2(front_prefix(dWo1), A2, Ēx, b1, b2, T)
-        Xn2 = lin2(p1, dWn2, Ēx, b1, b2, T) / 2
-        Xo2 = lin2(p1, dWo2, Ēx, b1, b2, T) / 2
-        Yn1 = lin2(dWn1, p2, Ēy, b1, b2, T) / 2
-        Yo1 = lin2(dWo1, p2, Ēy, b1, b2, T) / 2
-        Yn2 = lin2(A1, front_prefix(dWn2), Ēy, b1, b2, T)
-        Yo2 = -lin2(A1, front_prefix(dWo2), Ēy, b1, b2, T)
-        Zn1 = lin2(dWn1, A2, Ēz, b1, b2, T) / 2 + lin2(dWn1, D2, Ēz, b1, b2, T) / 12
-        Zo1 = lin2(dWo1, A2, Ēz, b1, b2, T) / 2 - lin2(dWo1, D2, Ēz, b1, b2, T) / 12
-        Zn2 = lin2(A1, dWn2, Ēz, b1, b2, T) / 2 + lin2(D1, dWn2, Ēz, b1, b2, T) / 12
-        Zo2 = lin2(A1, dWo2, Ēz, b1, b2, T) / 2 - lin2(D1, dWo2, Ēz, b1, b2, T) / 12
-        qw = s.q * s.w[i]
-        qz = quantity_z(s, i)
-        kx, ky = -(qw * sx[1]), -(qw * sx[2])
-        s̄.w[i] += s.q * (-(sx[1] * X) - sx[2] * Y)
-        pullback_quantity!(s̄, quantity_z, s, i, Z)
-        s̄.offset[1][i] += kx * Xn1 + ky * Yn1 + qz * Zn1
-        s̄.offset[2][i] += kx * Xn2 + ky * Yn2 + qz * Zn2
-        s̄.extras.old_offset_1[i] += kx * Xo1 + ky * Yo1 + qz * Zo1
-        s̄.extras.old_offset_2[i] += kx * Xo2 + ky * Yo2 + qz * Zo2
-    end
-end
-
-"`Σ_{k1,k2,k3} u[k1]·v[k2]·w[k3]·a[b1 + k1 - 1, b2 + k2 - 1, b3 + k3 - 1]`, each row of axis 1 summed first, then each plane of axes 1 and 2."
-@inline function lin3(u::NTuple{M1,Any}, v::NTuple{M2,Any}, w::NTuple{M3,Any}, a, b::NTuple{3,Int32}, ::Type{T}) where {M1,M2,M3,T}
-    acc = zero(T)
-    @inbounds for k3 in 1:M3
-        plane = zero(T)
-        for k2 in 1:M2
-            row = zero(T)
-            for k1 in 1:M1
-                row += u[k1] * a[b[1] + Int32(k1 - 1), b[2] + Int32(k2 - 1), b[3] + Int32(k3 - 1)]
-            end
-            plane += v[k2] * row
-        end
-        acc += w[k3] * plane
-    end
-    return acc
-end
-
-# The vectors of component C's own axis (`x`) and of its two other axes `a < b` (`y`, `z`), in
-# axis order, for `lin3`.
-@inline in_axis_order(::Val{1}, x, y, z) = (x, y, z)
-@inline in_axis_order(::Val{2}, x, y, z) = (y, x, z)
-@inline in_axis_order(::Val{3}, x, y, z) = (y, z, x)
-
-"`lin3` of the vectors `x` on component C's own axis and `y`, `z` on its other two axes `a < b`."
-@inline lin3c(vC::Val, x, y, z, a, b, ::Type{T}) where {T} = lin3(in_axis_order(vC, x, y, z)..., a, b, T)
-
-# Component C of the 3D flux, with `a < b` its other axes, is J_C = k_C·P_C ⊗ (A_a ⊗ A_b + ΔS_a ⊗ ΔS_b/12)
-# with k_C = -(q·w·sx_C) and P_C the prefix sums of ΔS_C (`Along`, flux.jl). With `G` its adjoint read on
-# the particle's frame, this returns ⟨G, P_C ⊗ (…)⟩ and its derivatives with respect to the new
-# offsets (`n`, in axis order) and the old ones (`o`): along the component's own axis ∂P_C is the
-# prefix sum of dWn (of -dWo), across it ∂A = dW/2 and ∂ΔS = ±dW, as at N = 2.
-@inline function flux_component_pullback_3d(vC::Val{C}, G, fr, sl, b::NTuple{3,Int32}, ::Type{T}) where {C,T}
-    a_, b_ = transverse_axes(vC)
-    (_, Wo_c, Wn_c), (_, Wo_a, Wn_a), (_, Wo_b, Wn_b) = fr[C], fr[a_], fr[b_]
-    (dWo_c, dWn_c), (dWo_a, dWn_a), (dWo_b, dWn_b) = sl[C], sl[a_], sl[b_]
-    P = front_prefix(map(-, Wn_c, Wo_c))
-    Aa, Ab = map((x, y) -> (x + y) / 2, Wo_a, Wn_a), map((x, y) -> (x + y) / 2, Wo_b, Wn_b)
-    Da, Db = map(-, Wn_a, Wo_a), map(-, Wn_b, Wo_b)
-    V = lin3c(vC, P, Aa, Ab, G, b, T) + lin3c(vC, P, Da, Db, G, b, T) / 12
-    dPn, dPo = front_prefix(dWn_c), front_prefix(dWo_c)
-    nC = lin3c(vC, dPn, Aa, Ab, G, b, T) + lin3c(vC, dPn, Da, Db, G, b, T) / 12
-    oC = -(lin3c(vC, dPo, Aa, Ab, G, b, T) + lin3c(vC, dPo, Da, Db, G, b, T) / 12)
-    na = lin3c(vC, P, halve(dWn_a), Ab, G, b, T) + lin3c(vC, P, dWn_a, Db, G, b, T) / 12
-    oa = lin3c(vC, P, halve(dWo_a), Ab, G, b, T) - lin3c(vC, P, dWo_a, Db, G, b, T) / 12
-    nb = lin3c(vC, P, Aa, halve(dWn_b), G, b, T) + lin3c(vC, P, Da, dWn_b, G, b, T) / 12
-    ob = lin3c(vC, P, Aa, halve(dWo_b), G, b, T) - lin3c(vC, P, Da, dWo_b, G, b, T) / 12
-    n = ntuple(d -> d == C ? nC : d == a_ ? na : nb, Val(3))
-    o = ntuple(d -> d == C ? oC : d == a_ ? oa : ob, Val(3))
-    return V, n, o
-end
-
-# N = 3, in the particle's frame: every component in space, J_C = -(q·w·sx_C)·P_C ⊗ (A_a ⊗ A_b + ΔS_a ⊗ ΔS_b/12).
-@kernel function flux_pullback_3d_kernel!(s̄, @Const(Ēx), @Const(Ēy), @Const(Ēz), s, shape, st, n::NTuple{3,Int32}, g::Int32, sx)
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        T = eltype(s.w)
-        c = particle_cell(s, i, Val(3))
-        δ = particle_offset(s, i, Val(3))
-        c0, δ0 = old_position(s, i)
-        # written out per axis: the staggers are a tuple of distinct types, which an index by a
-        # closure's argument would not infer
-        fr = (flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1]), flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2]),
-              flux_axis_frame(shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3]))
-        sl = (flux_axis_slopes(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1]), flux_axis_slopes(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2]),
-              flux_axis_slopes(shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3]))
-        b = (c[1] + fr[1][1] + g, c[2] + fr[2][1] + g, c[3] + fr[3][1] + g)
-        Vx, nx, ox = flux_component_pullback_3d(Val(1), Ēx, fr, sl, b, T)
-        Vy, ny, oy = flux_component_pullback_3d(Val(2), Ēy, fr, sl, b, T)
-        Vz, nz, oz = flux_component_pullback_3d(Val(3), Ēz, fr, sl, b, T)
-        qw = s.q * s.w[i]
-        kx, ky, kz = -(qw * sx[1]), -(qw * sx[2]), -(qw * sx[3])
-        s̄.w[i] += s.q * (-(sx[1] * Vx) - sx[2] * Vy - sx[3] * Vz)
-        s̄.offset[1][i] += kx * nx[1] + ky * ny[1] + kz * nz[1]
-        s̄.offset[2][i] += kx * nx[2] + ky * ny[2] + kz * nz[2]
-        s̄.offset[3][i] += kx * nx[3] + ky * ny[3] + kz * nz[3]
-        s̄.extras.old_offset_1[i] += kx * ox[1] + ky * oy[1] + kz * oz[1]
-        s̄.extras.old_offset_2[i] += kx * ox[2] + ky * oy[2] + kz * oz[2]
-        s̄.extras.old_offset_3[i] += kx * ox[3] + ky * oy[3] + kz * oz[3]
+        ax = particle_axes(ParticleFrame(), s, i, shape, st, n)
+        sl = map((h, a, x, a0, x0, m) -> flux_axis_slopes(shape, h, a, x, a0, x0, m), st, c, δ, c0, δ0, n)
+        b = map((a, f) -> Int(a + f[1] + g), c, ax)
+        kinds = (flux_kind(Val(1), Val(N)), flux_kind(Val(2), Val(N)), flux_kind(Val(3), Val(N)))
+        rs = (component_pullback(J̄x, Val(1), ax, sl, b, T), component_pullback(J̄y, Val(2), ax, sl, b, T),
+              component_pullback(J̄z, Val(3), ax, sl, b, T))
+        ks = map((kind, q) -> flux_scale(kind, s, i, sx, q), kinds, quantities)
+        pullback_quantity!(s̄, ChargeWeight(), s, i, foldl(+, map((kind, r) -> weight_adjoint(kind, r[1], sx), resolved(kinds, Val(N)), resolved(rs, Val(N)))))
+        map((kind, q, r) -> quantity_pullback!(s̄, kind, s, i, q, r[1]), kinds, quantities, rs)
+        add_offsets!(s̄, i, ntuple(d -> foldl(+, map((k, r) -> k * r[2][d], ks, rs)), Val(N)))
+        add_old_offsets!(s̄, i, ntuple(d -> foldl(+, map((k, r) -> k * r[3][d], ks, rs)), Val(N)))
     end
 end
 
@@ -326,12 +270,14 @@ The pullback of `deposit_flux!(mode, Jx, Jy, Jz, species, shape, stagger, grid, 
 quantity_z)` at N = 1, 2 and 3, in either mode: with `J̄x`, `J̄y`, `J̄z` the adjoints of the three
 fields (guards included), add into the shadow species `s̄`, for every alive particle, the adjoints
 of its weight, of the deposited transverse quantities (through `pullback_quantity!`), of its current offsets and of its old offsets (`s̄`'s extras of `flux_extras`).
-It reads `J̄` with Esirkepov's weights along the move in the particle's frame (the frame of the
-`Fast()` path, whose left-out column has zero derivative, as its weight changes sum to zero) and
-with their derivatives (`flux_axis_slopes`). The `J̄` are left as they are: the deposition adds.
-One work item per particle writing its own slots. The cells and the old cells are integers and
-take no adjoint; the derivative is that of the stencil within the cells the particle has
-(piecewise smooth in the positions, as the shape functions are).
+One kernel at every `N`, on the forward's own parts ([`Along`](@ref), [`Across`](@ref),
+`flux_factors`): it reads `J̄` on Esirkepov's values along the move in the particle's frame (the
+frame of the `Fast()` path, whose left-out column has zero derivative, as its weight changes sum to
+zero) and on the same values with one axis' weights replaced by their derivatives
+(`flux_axis_slopes`), as each value is linear in each axis' weights. The `J̄` are left as they are:
+the deposition adds. One work item per particle writing its own slots. The cells and the old cells
+are integers and take no adjoint; the derivative is that of the stencil within the cells the
+particle has (piecewise smooth in the positions, as the shape functions are).
 
 Guards: the pullback reads `J̄` where `Fast()` (and `Reference()` with `CellBins`) writes. With
 `NodeBins`, a `Reference()` deposit writes some contributions into the guard on the other side,
@@ -350,16 +296,10 @@ function flux_pullback!(s̄::Species{N}, J̄x, J̄y, J̄z, s::Species{N}, shape:
     quantities = flux_quantities(Val(N), quantity_y, quantity_z)
     foreach(q -> q isa NoQuantity || check_pullback(q, s̄, s), quantities)
     sx = map(h -> h / dt, grid.dx)                            # as deposit_flux! forms it
-    launch_flux_pullback!(s̄, (J̄x, J̄y, J̄z), s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, workgroupsize)
+    launcher(flux_pullback_kernel!, get_backend(s), workgroupsize)(s̄, J̄x, J̄y, J̄z, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx,
+                                                                  quantities; ndrange = capacity(s))
     return s̄
 end
-
-launch_flux_pullback!(s̄, J̄, s::Species{1}, shape, st, n, g, sx, q, workgroupsize) =
-    launcher(flux_pullback_1d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st[1], n[1], g, sx[1], q[2], q[3]; ndrange = capacity(s))
-launch_flux_pullback!(s̄, J̄, s::Species{2}, shape, st, n, g, sx, q, workgroupsize) =
-    launcher(flux_pullback_2d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st, n, g, sx, q[3]; ndrange = capacity(s))
-launch_flux_pullback!(s̄, J̄, s::Species{3}, shape, st, n, g, sx, q, workgroupsize) =
-    launcher(flux_pullback_3d_kernel!, get_backend(s), workgroupsize)(s̄, J̄..., s, shape, st, n, g, sx; ndrange = capacity(s))
 
 @kernel function scatter_perm_kernel!(dst, @Const(src), @Const(perm))
     i = @index(Global, Linear)
