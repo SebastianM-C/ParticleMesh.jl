@@ -329,7 +329,7 @@ function body_T996(be)
         g = Int32(guards(grid))
         n1 = ncells(grid)[1]
         for (j, name) in enumerate(GATHER_NAMES)
-            s1 = N == 1 ? component_shape(rd, L[name]) : component_shape(rd, L[name])[1]
+            s1 = component_shape(rd, L[name])[1]
             Ts = comp ? 1 + 4 * big(sharpening_beta(cg, s1, h)) * sin(big(x))^2 : big(1)
             mean = Ts * gather_lattice_mean(order(s1), x, M)
             nc = length(components(zero(T)))
