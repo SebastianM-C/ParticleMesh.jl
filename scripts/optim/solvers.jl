@@ -22,7 +22,6 @@ const STARTS = ("start A" => (4.5, 70.0), "start B" => (8.5, 125.0))
 
 function main()
     dir = run_dir("solvers", @__FILE__; prefix = "optim", work_package = "WP-058",
-                  extra_inputs = [joinpath(@__DIR__, "wake2d_case.jl"), joinpath(@__DIR__, "problem.jl")],
                   params = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
                                             "solvers" => Dict(name => Dict(string(k) => v for (k, v) in pairs(kw)) for (name, (_, kw)) in SOLVERS)))
     rows = Dict{String,Any}[]

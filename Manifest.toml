@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "d3c5da1d0189a8dc126e658d19862594ed1101e5"
+project_hash = "de7fbed2e1fe799708258a62d4550dc6dc17e08b"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1508,10 +1508,14 @@ weakdeps = ["Distributed"]
     DistributedExt = "Distributed"
 
 [[deps.RunManifests]]
-deps = ["Dates", "SHA", "TOML"]
+deps = ["Dates", "KernelAbstractions", "SHA", "TOML"]
 path = "lib/RunManifests"
 uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 version = "0.1.0-DEV"
+weakdeps = ["CUDACore"]
+
+    [deps.RunManifests.extensions]
+    RunManifestsCUDACoreExt = "CUDACore"
 
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]
@@ -1836,6 +1840,12 @@ version = "1.2.3"
 
     [deps.TimerOutputs.weakdeps]
     FlameGraphs = "08572546-2f56-4bcf-ba4e-bab62c3a3f89"
+
+[[deps.TraceCheck]]
+deps = ["TOML"]
+path = "lib/TraceCheck"
+uuid = "a9dc0846-6c44-4874-b768-9ccc29dcb2d4"
+version = "0.1.0-DEV"
 
 [[deps.Tracy]]
 deps = ["ExprTools", "LibTracyClient_jll", "Libdl"]

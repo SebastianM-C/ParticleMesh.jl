@@ -132,13 +132,7 @@ function pulse_manifest(dir, o)
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                                                          "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    cuda = o["backend"] == "cuda"
-    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params,
-                   backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                   extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
-                   extra_inputs = [joinpath(@__DIR__, f) for f in ("problem.jl", "trapped2d_opt.jl", "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "src/pulses.jl", "cases/born-2d.toml",
-                                                                                                  "cases/trapped-2d.toml", "cases/pulse-2d.toml")])
+    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -221,17 +215,8 @@ end
 
 const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference")
 
-"The backend a check runs on: its `backend=` option, or the optimization's from the run's manifest."
-check_backend(args) = (o = parse_options(args[3:end], PULSE_CHECK_DEFAULTS)[1]; isempty(o["backend"]) ? TOML.parsefile(joinpath(args[2], "manifest.toml"))["parameters"]["backend"] : o["backend"])
-
 const PULSE_USAGE = "usage: pulse2d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE_USAGE)
-
-if abspath(PROGRAM_FILE) == (@__FILE__)
-    # the backend loads at top level, so that the runs that follow see its methods (world age)
-    ARGS[1] == "opt" && parse_options(ARGS[2:end], PULSE_OPT_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
-    ARGS[1] == "check" && check_backend(ARGS) == "cuda" && opt_backend("cuda")
-end
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
     if ARGS[1] == "opt"

@@ -158,9 +158,7 @@ function run_case(name)
     path = joinpath(CASES, "$name.toml")
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    inputs = joinpath.(CROSSCODE, ["ensemble.jl", "ensemble_report.jl", "smilei.jl", "read.jl"])
-    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-012", extra_inputs = inputs,
-        params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
+    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-012", params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "momenta_at" => string(MOMENTA_AT),
                                   "density_at" => string(DENSITY_AT)))
     cp(path, joinpath(dir, "case.toml"))
