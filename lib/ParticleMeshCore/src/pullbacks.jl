@@ -48,13 +48,13 @@ field read with the tensor-product weights in which axis `d`'s weights are repla
 @inline function gather_slopes_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape, stagger::NTuple{N,Stagger},
                                   g::Int32) where {N,T}
     sh = axis_shapes(shape, Val(N))
-    fw = map((h, s, x) -> shape_weights(h, s, x), sh, stagger, δ)
-    dw = map((h, s, x) -> shape_slopes(h, s, x), sh, stagger, δ)
+    fw = map((h, s, x) -> (@inline; shape_weights(h, s, x)), sh, stagger, δ)
+    dw = map((h, s, x) -> (@inline; shape_slopes(h, s, x)), sh, stagger, δ)
     acc = ntuple(_ -> zero(T), Val(N))
     @inbounds for K in CartesianIndices(map(h -> Base.OneTo(order(h) + 1), sh))
         k = Tuple(K)
         v = a[ntuple(d -> c[d] + fw[d][1] + g + Int32(k[d] - 1), Val(N))...]
-        t = ntuple(d -> prod(ntuple(e -> e == d ? dw[e][2][k[e]] : fw[e][2][k[e]], Val(N))) * v, Val(N))
+        t = ntuple(d -> unrolled_prod(ntuple(e -> e == d ? dw[e][2][k[e]] : fw[e][2][k[e]], Val(N))) * v, Val(N))
         acc = map(+, acc, t)
     end
     return acc

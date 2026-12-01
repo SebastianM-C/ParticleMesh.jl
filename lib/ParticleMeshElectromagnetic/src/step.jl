@@ -75,7 +75,7 @@ end
 # The particle's cell and offset after a move by Δt·u_d/γ along each resolved axis.
 @inline function moved(c::NTuple{N}, δ::NTuple{N}, u, dt_dx, n) where {N}
     γ = lorentz_factor(u)
-    return advance(c, δ, ntuple(d -> u[d] / γ * dt_dx[d], Val(N)), n)
+    return advance(c, δ, ntuple(d -> (@inline; u[d] / γ * dt_dx[d]), Val(N)), n)
 end
 
 @inline function set_position!(s, i, c::NTuple{N}, δ::NTuple{N}) where {N}

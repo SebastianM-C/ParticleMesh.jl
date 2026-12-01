@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "6254e8459248d152f07a121a29f5f297e069c8a5"
+project_hash = "521e00ff0ef3720f171b472813f8496cb5a5f1ba"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -944,11 +944,11 @@ version = "2.23.4"
 
 [[deps.GPUDiagnostics]]
 deps = ["Adapt", "KernelAbstractions", "LinearAlgebra", "Statistics", "TOML", "Tables"]
-git-tree-sha1 = "0f6e3859f22d3520fbac64c5036d26d40777c39d"
-repo-rev = "681f6691cbf4bc59c6a4ff179c60a57cc0aa5df9"
+git-tree-sha1 = "1bb3ebeabe5c965d9464a23687dbee0dde83482c"
+repo-rev = "03fdf1c4daeb61b2d9d5156b2f37e35f94525902"
 repo-url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"
 uuid = "5ccc9b3c-1187-41e2-9266-b19f02873332"
-version = "0.6.0"
+version = "0.9.0"
 
     [deps.GPUDiagnostics.extensions]
     GPUDiagnosticsAMDGPUExt = ["AMDGPU", "GPUCompiler", "LLVM"]

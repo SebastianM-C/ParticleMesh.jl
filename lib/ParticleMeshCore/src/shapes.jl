@@ -22,6 +22,24 @@ abstract type Stagger end
 struct Node <: Stagger end
 struct Center <: Stagger end
 
+"""
+    unrolled_foldl(op, init, t::Tuple)
+
+`op(…op(op(init, t[1]), t[2])…, t[end])`: the order of `foldl(op, t; init)`, written out and inlined.
+Base folds a tuple through `afoldl`, which a device compiler leaves as a call once the terms are
+large (duals): the call passes them through the stack, so every term is a local-memory store and
+load (WP-091's push kernel).
+"""
+@generated function unrolled_foldl(op, init, t::Tuple)
+    ex = :init
+    for i in 1:fieldcount(t)
+        ex = :(op($ex, t[$i]))
+    end
+    return Expr(:block, Expr(:meta, :inline), ex)
+end
+"The product of a tuple's entries left to right, as `prod` of a tuple, through `unrolled_foldl`."
+@inline unrolled_prod(t::Tuple) = unrolled_foldl(*, first(t), Base.tail(t))
+
 @inline stagger_offset(::Node, ::Type{T}) where {T} = zero(T)
 @inline stagger_offset(::Center, ::Type{T}) where {T} = one(T) / 2
 
@@ -136,7 +154,7 @@ node `c + f + k - 1` (per axis) is the tensor product `w_1[k_1] · w_2[k_2]`, mu
 order; [`tensor_weights`](@ref) lists them.
 """
 @inline shape_weights(shape::Shape, st::NTuple{N,Stagger}, δ::NTuple{N,T}) where {N,T} =
-    map((s, x) -> shape_weights(shape, s, x), st, δ)      # `map`: a mixed stagger tuple is heterogeneous
+    map((s, x) -> (@inline; shape_weights(shape, s, x)), st, δ)      # `map`: a mixed stagger tuple is heterogeneous
 
 """
     tensor_weights(shape, stagger::NTuple{2,Stagger}, δ::NTuple{2,T}) -> ((f1, f2), W)
@@ -162,6 +180,6 @@ periodic axis, so a diagonal move through a corner wraps both. On periodic axes 
 single-device particle exchange.
 """
 @inline function advance(cell::NTuple{N,Int32}, δ::NTuple{N,T}, Δ::NTuple{N,T}, n::NTuple{N,Int32}) where {N,T}
-    r = ntuple(d -> advance(cell[d], δ[d], Δ[d], n[d]), Val(N))
+    r = ntuple(d -> (@inline; advance(cell[d], δ[d], Δ[d], n[d])), Val(N))
     return (ntuple(d -> r[d][1], Val(N)), ntuple(d -> r[d][2], Val(N)))
 end
