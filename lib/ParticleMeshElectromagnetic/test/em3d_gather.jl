@@ -4,10 +4,9 @@
 # the laser's and the window's axis, by E + β(2E_i − E_{i−1} − E_{i+1}), every transverse line of
 # the 3D arrays alike; the mesh solve, the current and the diagnostics keep the grid's fields. The
 # helpers of the transfer are gather_cases.jl's, and the problems with a dopant and WP-075's helpers
-# for them (`born_3d`, `ion_gauss_3d`, `ion3d_objectives`, the ionization worker) em3d_cases.jl's.
+# for them (`born_3d`, `ion_gauss_3d`, `ion3d_objectives`) em3d_cases.jl's.
 
 using ParticleMeshElectromagnetic: ionization_frame, state_view
-haskey(ENV, "PM_NO_ION3D_WORKER") || foreach(start_ion3d_worker, (1, 4))   # beside this file's in-process runs
 
 # --- T-1050 ---------------------------------------------------------------------------------
 
@@ -173,7 +172,7 @@ function body_T1052(be)
         if mode isa Reference
             again = ion_state_3d(prob; mode, be, gather = cg, workgroupsize = 64)
             run!(again, p, prob.nsteps)
-            @test ion_digest_3d(again) == ion_digest_3d(st)
+            @test state_digest(again) == state_digest(st)
         end
         wp = ion_window_3d(T; nsteps = 120)
         ws = ion_state_3d(wp; mode, be, gather = cg)
@@ -316,8 +315,7 @@ end
 # --- T-1054 ---------------------------------------------------------------------------------
 
 # Reference mode is bitwise with the compensated gather in 3D: the runs of `ion3d_digests` with it
-# hash to the same bits across reruns and launch shapes, and on the CPU at 1 and 4 threads (the
-# worker, `EM3DG`), and they differ from the plain runs' digests (the option acts in both runs).
+# hash to the same bits across reruns and launch shapes, and they differ from the plain runs' digests (the option acts in both runs).
 function body_T1054(be)
     ref = ion3d_digests(; be, gather = CompensatedGather())
     @test ref == ion3d_digests(; be, gather = CompensatedGather())
@@ -328,19 +326,10 @@ function body_T1054(be)
     return ref
 end
 
-@testset "T-1054 the 3D step with the compensated gather is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-076]" begin
+@testset "T-1054 the 3D step with the compensated gather is bitwise across reruns and launch shapes in Reference mode [A4, WP-076]" begin
     ref = body_T1054(CPU())
-    plain = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in split.(ion3d_worker_lines(1, "EM3DI ")))
-    for nt in (1, 4)
-        fields = split.(ion3d_worker_lines(nt, "EM3DG "))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-            @test get(plain, (label, type_label(T)), nothing) != d
-        end
-    end
+    plain = ion3d_digests()
+    @test first.(plain) == first.(ref) && all(((a, b),) -> last(a) != last(b), zip(plain, ref))
 end
 
 # --- T-1055 ---------------------------------------------------------------------------------
@@ -413,5 +402,5 @@ end
     small = gather3d_step_bytes(; cells = (72, 8, 8))
     larger = gather3d_step_bytes(; cells = (72, 12, 12))
     @info "T-1056 bytes per four steps" small larger threads = Threads.nthreads()
-    Threads.nthreads() == 1 && @test_alloc larger <= small + 4 * 2 * SORT_COUNTS_BYTES
+    @test_alloc larger <= small + 4 * 2 * SORT_COUNTS_BYTES broken = sort_allocates()
 end

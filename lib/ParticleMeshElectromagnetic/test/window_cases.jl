@@ -111,7 +111,7 @@ function window_digests(; workgroupsize = nothing, be = CPU())
         prob = window_lwfa(T; nsteps = 120)
         st = window_state(prob; workgroupsize, be)
         run!(st, params(prob), prob.nsteps)
-        push!(out, (T, state_digest_2d(st)))
+        push!(out, (T, state_digest(st)))
     end
     return out
 end

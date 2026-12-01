@@ -36,6 +36,7 @@ groups = [
     # antenna kernel pair over N
     ["em3d_step.jl", "em3d_open.jl", "em3d_antenna.jl", "zernike.jl", "em3d_zernike.jl", "m4_zernike_3d.jl",
      "antenna_kernels.jl"],
-    # the filter and the resort of the 3D step, the filter beside an open axis and the 3D witness bunch, which reuse no other file
-    ["nd_features.jl", "em3d_witness.jl"],
+    # the filter and the resort of the 3D step, the filter beside an open axis and the 3D witness bunch, which reuse no other file;
+    # the state digest and the digest driver
+    ["nd_features.jl", "em3d_witness.jl", "digests.jl"],
 ]

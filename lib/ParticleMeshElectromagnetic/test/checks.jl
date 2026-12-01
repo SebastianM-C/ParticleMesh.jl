@@ -30,7 +30,7 @@ function body_T1355(be)
     state(checks) = (st = EMState(prob, EMNumerics(; current = Esirkepov(), resort = true, checks); backend = be); initialize!(st, p); st)
     # a run within every precondition: nothing flagged, the same bits with every setting
     runs = map(c -> run!(state(c), p, 6), (:run, :step, :off))
-    @test allequal(map(state_digest_2d, runs))
+    @test allequal(map(state_digest, runs))
     @test all(st -> check_preconditions(st) === nothing, runs)
     @test runs[3].ws[1].flags === nothing && all(st -> flagged(st.ws[1]) == (), runs)
     # a particle written two cells on before the step's sort from the last order: `:run` throws at the end of

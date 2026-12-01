@@ -1,5 +1,5 @@
 # The computations of the WP-011 contract tests (T-172 to T-177), shared by engine.jl and by
-# threads_worker.jl, which repeats them with 1 and 4 threads. Needs setup.jl, helpers.jl and
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl, helpers.jl and
 # digest.jl.
 
 using KernelAbstractions: @kernel, @index
@@ -265,17 +265,6 @@ function thread_digests(be = CPU(); wgs = WG_SIZES)
             ρ = deposit_case(T, Reference(), shape, stagger; quantity, uy, workgroupsize = wg, be)
             push!(lines, "deposit|$(type_label(T))|$(order(shape)),$(nameof(typeof(stagger))),$qlabel|$wg|$(fnv_digest(ρ))")
         end
-    end
-    return lines
-end
-
-"`FASTSPIKE|type|case|flag`: the Fast default deposit bitwise against the spike's kernel (meaningful on one thread only)."
-function fast_spike_lines()
-    lines = String[]
-    for T in (Float32, Float64), shape in SHAPES, stagger in STAGGERS
-        ρ = deposit_case(T, Fast(), shape, stagger)
-        ρs = deposit_case(T, Fast(), shape, stagger; spike = true)
-        push!(lines, "FASTSPIKE|$(type_label(T))|$(order(shape)),$(nameof(typeof(stagger)))|$(same_bits(ρ, ρs))")
     end
     return lines
 end

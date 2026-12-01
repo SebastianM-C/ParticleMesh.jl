@@ -288,16 +288,14 @@ end
         @info "T-752 bytes per solve" N base sizes = join(sizes, ", ")
     end
     # a state's step: 36 modifiers of the test's around the package's four cost its step nothing
-    if Threads.nthreads() == 1
-        st, ps = modifier_state(Float64, PML(; cells = 4, alpha_max = 0.2), CPU())
-        plain = state_step_bytes(st, ps)
-        st2, _ = modifier_state(Float64, PML(; cells = 4, alpha_max = 0.2), CPU())
-        many = with_modifiers(st2, (ntuple(_ -> Idle(), 18)..., st2.modifiers..., ntuple(i -> isodd(i) ? one_ : Idle(), 18)...))
-        @test length(many.modifiers) == 40
-        loaded = state_step_bytes(many, ps)
-        @info "T-752 bytes per step" plain loaded
-        @test_alloc loaded == plain
-    end
+    st, ps = modifier_state(Float64, PML(; cells = 4, alpha_max = 0.2), CPU())
+    plain = state_step_bytes(st, ps)
+    st2, _ = modifier_state(Float64, PML(; cells = 4, alpha_max = 0.2), CPU())
+    many = with_modifiers(st2, (ntuple(_ -> Idle(), 18)..., st2.modifiers..., ntuple(i -> isodd(i) ? one_ : Idle(), 18)...))
+    @test length(many.modifiers) == 40
+    loaded = state_step_bytes(many, ps)
+    @info "T-752 bytes per step" plain loaded
+    @test_alloc loaded == plain
     # the accessors are inferred, for the package's tuples and past 32 elements
     st, _ = modifier_state(Float64, PML(; cells = 4), CPU())
     @test @inferred(open_absorber(st)) isa PMLFields && @inferred(back_absorber(st)) isa BackPMLFields && @inferred(antenna_planes(st)) isa Tuple{AntennaPlane{Float64}}

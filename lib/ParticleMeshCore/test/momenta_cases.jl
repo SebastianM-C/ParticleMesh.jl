@@ -1,5 +1,5 @@
 # WP-033: the shared loads, the quadrature references and the digests of momenta.jl (T-530 to
-# T-538), and the digest lines that threads_worker.jl repeats with 1 and 4 threads (T-536).
+# T-538), with the digest lines of T-536.
 # Needs setup.jl, helpers.jl (CosineDensity), digest.jl and engine2d_cases.jl (ObliqueDensity).
 
 "`n` particles (a multiple of 128) of `dist` from a uniform N = 1 load: 128 per cell, the in-cell index and the cell in the counter."

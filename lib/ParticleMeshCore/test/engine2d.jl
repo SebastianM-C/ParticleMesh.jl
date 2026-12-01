@@ -1,25 +1,17 @@
 # WP-018, the engine at N = 2 on the CPU backend: T-260 to T-269.
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 @testset "T-260 the port keeps N = 1 bit for bit [A0, A4, WP-018]" begin
-    # The N = 1 engine digests recorded before the port (n1_digests.jl), in process and in the
-    # subprocesses at 1 and 4 threads. Atomic Fast() bits are an A4 claim on one thread only.
+    # The N = 1 engine digests recorded before the port (n1_cases.jl), but for the atomic
+    # Fast() lines, whose bits depend on the order of the adds.
     nonatomic(lines) = filter(l -> !startswith(l, "depositfast|"), lines)
-    inprocess = n1_lines()
     @test length(N1_RECORDED) == 81
-    @test nonatomic(inprocess) == nonatomic(N1_RECORDED)
-    Threads.nthreads() == 1 && @test inprocess == N1_RECORDED
-    n1_worker(nt) = [chopprefix(l, "N1 ") for l in worker_lines(nt) if startswith(l, "N1 ")]
-    @test n1_worker(1) == N1_RECORDED
-    @test nonatomic(n1_worker(4)) == nonatomic(N1_RECORDED)
+    @test nonatomic(n1_digests()) == nonatomic(N1_RECORDED)
 end
 
 # The 2D tests run on the non-square grids of engine2d_cases.jl: 16 × 12 cells of 1/4 × 3/8,
 # 2 × 3 particles per cell when loading, a few hundred hand-placed particles otherwise.
 
 const INPROCESS_2D = engine2d_digests()
-e2d_worker(nt) = [chopprefix(l, "E2D ") for l in worker_lines(nt) if startswith(l, "E2D ")]
 
 @testset "T-261 the 2D grid, linearization and advance [A7, A8, WP-018]" begin
     for T in TYPES
@@ -308,7 +300,7 @@ end
         @test all(same_bits.(before, species_arrays(s)))
         @test ws.perm == 1:capacity(s)
     end
-    # Reference results: one digest per case for reruns and the three launch shapes, in process and at 1 and 4 threads,
+    # Reference results: one digest per case for reruns and the three launch shapes,
     @test engine2d_digests() == INPROCESS_2D
     groups = Dict{String,Vector{String}}()
     for l in INPROCESS_2D
@@ -316,9 +308,6 @@ end
         push!(get!(groups, join(f[1:3], '|'), String[]), f[5])
     end
     @test all(v -> length(v) == length(WG_SIZES) && allequal(v), values(groups))
-    for nt in (1, 4)
-        @test e2d_worker(nt) == INPROCESS_2D
-    end
     # and the bits recorded on a commit (recorded_2d.jl, WP-037), so a change to them fails here
     @test length(E2D_RECORDED) == 14 * length(TYPES)
     @test recorded_2d_lines(INPROCESS_2D) == E2D_RECORDED
@@ -398,7 +387,7 @@ end
     # the in-cell index must fit the counter layout
     @test_throws ArgumentError load_quiet!(Species(backend, Float64, 2^17; q = -1, m = 1, N = 2), PeriodicGrid((4, 4), (1.0, 1.0), 2),
                                            ObliqueDensity(), (1.0, 0.0, 0.0, 0.0), (256, 256); seed = 1, stream = 1)
-    # the 1- and 4-thread loads are T-266's digests (`load2d`)
+    # the loads' bits are T-266's digests (`load2d`)
 end
 
 # Unsorted cells for every particle, from a fixed multiplicative hash of the slot (no RNG, so the
@@ -448,11 +437,11 @@ end
         @info "T-268 bytes per call" T extras = keys(extras) bytes nthreads = Threads.nthreads()
         for name in ("sort", "reference", "fast", "gather", "fill", "fold", "load")
             small = bytes[(name, (16, 12), (2, 3))]
-            sort_allocates = name == "sort" && Threads.nthreads() > 1
+            sorting = name == "sort" && sort_allocates()
             # One task: Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`).
-            small += name == "sort" && !sort_allocates ? SORT_COUNTS_BYTES : 0
-            @test_alloc bytes[(name, (16, 12), (4, 6))] <= small broken = sort_allocates
-            @test_alloc bytes[(name, (32, 24), (2, 3))] <= small broken = sort_allocates
+            small += name == "sort" && !sorting ? SORT_COUNTS_BYTES : 0
+            @test_alloc bytes[(name, (16, 12), (4, 6))] <= small broken = sorting
+            @test_alloc bytes[(name, (32, 24), (2, 3))] <= small broken = sorting
         end
     end
 end

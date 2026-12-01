@@ -349,7 +349,7 @@ function open_step_digests(; workgroupsize = nothing, be = CPU())
         prob, ab = open_plasma_2d(T; nsteps = 20)
         st = open_state(prob, ab; workgroupsize, be)
         run!(st, params(prob), prob.nsteps)
-        push!(out, (T, state_digest_2d(st)))
+        push!(out, (T, state_digest(st)))
     end
     return out
 end
