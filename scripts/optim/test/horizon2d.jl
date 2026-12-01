@@ -191,6 +191,10 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     # With two cases the file opens with the overview: per case J and each knob's dual (difference at 2^-7).
     @test startswith(md, "Every case at WP-087's 2D best point") && occursin("| case | J | focus | gdd |", md)
     @test occursin("| ADK, 2×2 and 1×1 | 0.3 | none | 0.5 (0.192) |", md) && occursin("| Tong–Lin, 4×4 and 2×2 | 0.25 | 80.0 (none) | 1.0 (0.0256) |", md)
+    fs = JSON.parsefile(joinpath(run, "pulse-cases.json"))
+    @test isfile(joinpath(run, "pulse-cases.png")) && fs["cases"] == ["ADK, 2×2 and 1×1", "Tong–Lin, 4×4 and 2×2"]
+    @test fs["points"]["best"]["gdd"]["dual"] ≈ [0.5, 1.0] && fs["points"]["best"]["gdd"]["differences"]["7"] ≈ [0.192, 0.0256]
+    @test fs["points"]["best"]["gdd"]["differences"]["5"][2] === nothing && fs["points"]["best"]["focus"]["dual"][1] === nothing
     @test JSON.parsefile(joinpath(run, "pulse-steps.json"))["tong-lin-ppc4-ion2"]["best"]["J"] == 0.25
     rm(run; recursive = true)
 end

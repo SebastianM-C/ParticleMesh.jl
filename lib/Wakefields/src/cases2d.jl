@@ -355,8 +355,9 @@ trapped_state(duration, waist, focus, delay, density; ppl::Integer = BCASE.ppl, 
     return ifelse(status == ALIVE, w * (sqrt(1 + u1 * u1 + u2 * u2 + u3 * u3) - 1) * smooth_rise(x, lo, hi) * smooth_rise(u1, ulo, uhi), zero(w))
 end
 
-# One species' sum, in slot order on the host (as `born_energy`, so that a run with duals gives
-# the plain run's bits).
+# One species' sum, in slot order on the host (as `born_energy`), so that the sum adds no rounding
+# of its own between a run with duals and a plain run; their runs still differ, by about 2·10⁻⁶ of
+# J in Float32 (#622).
 function species_trapped(s, h1, lo, hi, ulo, uhi)
     T = eltype(s.w)
     return foldl(+, Array(slot_trapped.(s.status, s.cell[1], s.offset[1], s.u[1], s.u[2], s.u[3], s.w, h1, T(lo), T(hi), T(ulo), T(uhi))); init = zero(T))

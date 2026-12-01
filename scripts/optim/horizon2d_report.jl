@@ -509,11 +509,46 @@ function pulse_overview(io, side, cases; power = 7)
 end
 
 """
+    pulse_overview_figure(outdir, side, cases)
+
+`pulse-cases.png` and its sidecar: per point (rows) and knob (columns) the dual (star) and the
+central differences at each step (circles) of every case, the cases along the x axis in the order
+of [`pulse_cases`](@ref), so that a dual that settles with more particles, or does not, shows.
+"""
+function pulse_overview_figure(outdir, side, cases)
+    points = [p for p in ("best", "reference") if any(c -> haskey(get(side, case_key(c), Dict()), p), cases)]
+    idx = Dict(k => v["index"] for c in cases for p in points for (k, v) in get(get(side, case_key(c), Dict()), p, Dict()) if v isa AbstractDict)
+    knobs = sort(collect(keys(idx)); by = k -> idx[k])
+    fig = Figure(; size = (300 * length(knobs), 300 * length(points) + 80))
+    sidecar = Dict{String,Any}("cases" => [case_short(c) for c in cases], "points" => Dict{String,Any}())
+    xs = 1:length(cases)
+    for (row, point) in enumerate(points), (col, k) in enumerate(knobs)
+        ax = Axis(fig[row, col]; title = "$k, $point point", ylabel = col == 1 ? "dJ/dz" : "", xticks = (xs, [case_short(c) for c in cases]),
+                  xticklabelrotation = π / 3, xticklabelsize = 9)
+        xlims!(ax, 0.5, length(cases) + 0.5)
+        hlines!(ax, [0.0]; color = :gray, linewidth = 0.5)
+        recs = [get(get(get(side, case_key(c), Dict()), point, Dict()), k, nothing) for c in cases]
+        steps = sort(unique(parse(Int, q) for r in recs if r !== nothing for q in keys(r["steps"])))
+        for (j, q) in enumerate(steps)
+            ys = [r === nothing ? NaN : Float64(something(get(r["steps"], string(q), nothing), NaN)) for r in recs]
+            scatter!(ax, xs, ys; marker = :circle, color = Makie.wong_colors()[mod1(j + 1, 7)], label = "difference 2^-$q")
+        end
+        dual = [r === nothing ? NaN : Float64(something(get(r, "dual", nothing), NaN)) for r in recs]
+        scatter!(ax, xs, dual; marker = :star5, markersize = 14, color = Makie.wong_colors()[1], label = "dual")
+        get!(sidecar["points"], point, Dict{String,Any}())[k] = Dict("dual" => [r === nothing ? nothing : get(r, "dual", nothing) for r in recs], "steps" => steps,
+            "differences" => Dict(string(q) => [r === nothing ? nothing : get(r["steps"], string(q), nothing) for r in recs] for q in steps))
+        row == 1 && col == 1 && Legend(fig[length(points) + 1, :], ax; orientation = :horizontal, framevisible = false)
+    end
+    save_plot(outdir, "pulse-cases", fig, sidecar)
+end
+
+"""
     main_pulse_steps(outdir, rundir)
 
 `pulse-steps.md` and `pulse-steps.json` in `outdir`: [`pulse_steps`](@ref) for every case of the
 run directory's checks and each point (`best`, `reference`) they ran, one table each, after
-[`pulse_overview`](@ref)'s tables over the cases when there are several.
+[`pulse_overview`](@ref)'s tables over the cases when there are several, which
+[`pulse_overview_figure`](@ref) also plots.
 """
 function main_pulse_steps(outdir, rundir)
     mkpath(outdir)
@@ -539,6 +574,7 @@ function main_pulse_steps(outdir, rundir)
         ov = IOBuffer()
         pulse_overview(ov, side, cases)
         text = String(take!(ov)) * text
+        pulse_overview_figure(outdir, side, cases)
     end
     write(joinpath(outdir, "pulse-steps.md"), text)
     open(io -> JSON.print(io, side, 2), joinpath(outdir, "pulse-steps.json"), "w")
