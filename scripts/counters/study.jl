@@ -36,6 +36,8 @@
 # `reduce` turns each cell's two collections into `<cell>/kernels.json`: one row per kernel group
 # (`kernel_name_stem`), with the `time` share, the `detail` collection's `hw_counter_by_kernel`
 # columns and limiter, and the duration-weighted mean of every raw counter of the detail export.
+# Every reader is told how its collection was made (`hw_counter_provenance` of the keywords that
+# built the command), and `kernels.json` and `known.toml` record it under `collection`.
 # `report.jl` makes the figures and tables from those files. The run's manifest (F3) is written by
 # `collect` into the out dir. `collect` without cell names runs the four forward cells; the
 # reverse cells (`rev`: Enzyme's reverse pass of one step, `reverse.jl`) run when named. `memory`
@@ -152,9 +154,10 @@ plain(x) = x isa Symbol ? String(x) : x isa Pair ? Dict("reason" => first(x), "c
 "One cell's `kernels.json`: the rows of the detail collection by kernel group, with the time collection's shares."
 function reduce_cell(cdir)
     tcsv, dcsv = joinpath(cdir, "time_ncu.csv"), joinpath(cdir, "detail_ncu.csv")
-    trows = hw_counter_by_kernel(tcsv)
+    prov = Dict(k => hw_counter_provenance(NsightCompute(); collection_opts(k)...) for k in ("time", "detail"))
+    trows = hw_counter_by_kernel(tcsv; provenance = prov["time"])
     tshare = Dict(r.group => (share = r.share, time_s = r.time_s, dispatches = r.dispatches) for r in trows)
-    hcs = hw_counter_kernels(dcsv)
+    hcs = hw_counter_kernels(dcsv; provenance = prov["detail"])
     byg = Dict{String,Vector{HWCounters}}()
     for h in hcs
         push!(get!(() -> HWCounters[], byg, kernel_name_stem(h.kernel)), h)
@@ -174,7 +177,7 @@ function reduce_cell(cdir)
     sort!(rows; by = r -> something(r["time_share"], -1.0), rev = true)
     missing_in_detail = [g for g in keys(tshare) if !haskey(byg, g)]
     info = Dict(k => TOML.parsefile(joinpath(cdir, "workload-$k.toml")) for k in ("time", "detail") if isfile(joinpath(cdir, "workload-$k.toml")))
-    out = Dict{String,Any}("cell" => basename(cdir), "rows" => rows, "workload" => info, "groups_only_in_time" => missing_in_detail,
+    out = Dict{String,Any}("cell" => basename(cdir), "rows" => rows, "workload" => info, "groups_only_in_time" => missing_in_detail, "collection" => prov,
                            "total_time_s_unflushed" => sum(r -> something(r.time_s, 0.0), trows))
     open(io -> JSON.print(io, out, 1), joinpath(cdir, "kernels.json"), "w")
     return out
@@ -209,16 +212,17 @@ function known(dir)
     foreach(((k, v),) -> println("study.jl known: ", k, " = ", v), info)
     # the known count: launches 2 and 3 of counter_probe, 131072 DFMA thread instructions each
     kdir = mkpath(joinpath(dir, "known"))
-    cmd = hw_counter_command(NsightCompute(), julia_cmd(joinpath(@__DIR__, "probe_kernel.jl")); set = :fp64, dir = kdir, name = "probe",
-                             kernel = "counter_probe", launch_skip = 1, launch_count = 2, timeout_s = 600)
+    opts = (; set = :fp64, kernel = "counter_probe", launch_skip = 1, launch_count = 2)
+    cmd = hw_counter_command(NsightCompute(), julia_cmd(joinpath(@__DIR__, "probe_kernel.jl")); dir = kdir, name = "probe", timeout_s = 600, opts...)
     ok = gpu_turn(() -> success(pipeline(cmd; stdout = joinpath(kdir, "probe.log"), stderr = joinpath(kdir, "probe.log"))))
     println("study.jl known: known-count run ", ok ? "ran" : "FAILED (see $(joinpath(kdir, "probe.log")) and probe_ncu.csv)")
     if ok
         hc = hw_counters(kdir; name = "probe", kernel = "counter_probe", slots = 4096 * 32,
-                         required_metrics = COUNTER_SETS[:nvidia][:fp64].metrics)
+                         required_metrics = COUNTER_SETS[:nvidia][:fp64].metrics, provenance = hw_counter_provenance(NsightCompute(); opts...))
         dfma = hc["smsp__sass_thread_inst_executed_op_dfma_pred_on.sum"]
         println("study.jl known: DFMA per launch ", dfma, " (expected 131072 each): ", all(==(131072), dfma) ? "ok" : "WRONG")
-        open(io -> TOML.print(io, Dict("dfma_per_launch" => collect(dfma), "expected" => 131072, "ok" => all(==(131072), dfma))), joinpath(kdir, "known.toml"), "w")
+        open(io -> TOML.print(io, Dict("dfma_per_launch" => collect(dfma), "expected" => 131072, "ok" => all(==(131072), dfma),
+                                       "collection" => hc.provenance)), joinpath(kdir, "known.toml"), "w")
         ok = all(==(131072), dfma)
     end
     return ok
