@@ -14,7 +14,8 @@ on:
 
 # A new push to a pull request replaces the run of the commit before it, its review included, and a
 # new push to main replaces main's run, since each merge was tested as its pull request. The weekly
-# and manual runs are never replaced.
+# and manual runs are never replaced. Closing or merging a pull request cancels its run
+# (stop-closed.yml, which joins this group).
 concurrency:
   group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
@@ -37,6 +38,7 @@ jobs:
       manifests: ${{ steps.diff.outputs.manifests }}
       versions: ${{ steps.versions.outputs.versions }}
       suites: ${{ steps.groups.outputs.suites }}
+      scripts_suites: ${{ steps.groups.outputs.scripts_suites }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -111,8 +113,9 @@ jobs:
         # Core, Electromagnetic, Wakefields and the root; one to lib/RunManifests/ runs RunManifests
         # alone). A change to a package's tests runs its suite and the suites whose tests read them
         # (`"<package>", "test"` in a test file), and a change under scripts/ the suites whose tests read
-        # it (`"scripts", "<name>"`). The root manifest, a root Project file or this workflow runs
-        # everything, as do pushes and the weekly and manual runs.
+        # it (`"scripts", "<name>"`). The root manifest or a root Project file runs everything, as do
+        # pushes and the weekly and manual runs; this workflow, the cheapest suite of each kind (`SMOKE`).
+        # The step also picks the scripts' suites for the `scripts` job.
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -154,9 +157,20 @@ jobs:
                   paths |= {"scripts/" + m for m in re.findall(r'"scripts",\s*"([^"]+)"', text)}
                   paths |= {pkgs[m]["test"] for m in re.findall(r'"(\w+)",\s*"test"', text) if m in pkgs and m != name}
               uses[name] = {"pkgs": (names & set(pkgs)) - {name}, "paths": paths}
+          # The suites of scripts/ (the `scripts` job), each a directory and its test files.
+          SCRIPTS = [
+              {"name": "crosscode", "files": "scripts/crosscode/test/runtests.jl"},
+              {"name": "lwfa", "files": "scripts/lwfa/test/runtests.jl"},
+              {"name": "optim", "files": "scripts/optim/test/runtests.jl scripts/optim/test/snapshots.jl"},
+              {"name": "deposition", "files": "scripts/deposition/test/runtests.jl"},
+              {"name": "rundata", "files": "scripts/rundata/test/runtests.jl"},
+          ]
+          # A change to this workflow alone runs the cheapest suite of each kind, which exercises every
+          # job (matrix, cache, instantiate, summary); pushes to main and the weekly run run them all.
+          SMOKE = ({"ParticleMesh", "RunManifests"}, ["rundata"])
           def everything(why):
               print(f"{why}: every suite", file=sys.stderr)
-              return set(pkgs)
+              return set(pkgs), [s["name"] for s in SCRIPTS]
           def changed():
               if os.environ["EVENT"] != "pull_request":
                   return everything("not a pull request")
@@ -165,8 +179,8 @@ jobs:
               if diff.returncode != 0:
                   return everything("git diff failed")
               files = diff.stdout.split()
-              if any(re.fullmatch(r"(Project|Manifest(-v[0-9.]+)?)\.toml|\.github/workflows/CI\.yml", f) for f in files):
-                  return everything("the root manifest, a root Project file or this workflow changed")
+              if any(re.fullmatch(r"(Project|Manifest(-v[0-9.]+)?)\.toml", f) for f in files):
+                  return everything("the root manifest or a root Project file changed")
               under = lambda f, d: f == d or f.startswith(d + "/")
               code = {name for name, p in pkgs.items()
                       if any(not under(f, p["test"]) and (under(f, p["dir"]) if p["dir"] != "." else under(f, "src") or under(f, "benchmark")) for f in files)}
@@ -178,12 +192,23 @@ jobs:
                   code |= more
               tests = {name for name, p in pkgs.items()
                        if any(under(f, d) for f in files for d in [p["test"], *uses[name]["paths"]])}
-              return code | tests
-          run = changed()
+              run = code | tests
+              # The scripts' suites: all of them when scripts/ or a package that scripts/Project.toml
+              # names changed.
+              loaded = {n for section in ("deps", "sources") for n in toml("scripts/Project.toml").get(section, {})}
+              scripts = [s["name"] for s in SCRIPTS] if run & loaded or any(under(f, "scripts") for f in files) else []
+              if ".github/workflows/CI.yml" in files:
+                  print("this workflow changed: at least the cheapest suite of each kind", file=sys.stderr)
+                  run |= SMOKE[0]
+                  scripts = scripts or SMOKE[1]
+              return run, scripts
+          run, scripts = changed()
           print("packages tested: " + (", ".join(sorted(run)) or "none"), file=sys.stderr)
+          print("scripts suites: " + (", ".join(scripts) or "none"), file=sys.stderr)
           print("suites=" + json.dumps([s for name, p in pkgs.items() if name in run for s in p["suites"]]))
+          print("scripts_suites=" + json.dumps([s for s in SCRIPTS if s["name"] in scripts]))
           EOF
-          grep '^suites=' "$GITHUB_OUTPUT"
+          grep '^suites=\|^scripts_suites=' "$GITHUB_OUTPUT"
 
   # The Julia tests, one job per suite group, in parallel, on 1.13 and, in the weekly and manual runs,
   # on the pre-release (`versions` above). Each job instantiates the workspace and runs one group in a fresh
@@ -312,22 +337,17 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
-    # The goal links, test tags and engine dependencies of the whole repository, on every pull request.
+    # The goal links, test tags and engine dependencies of the whole repository, on every pull request,
+    # by lib/TraceCheck (whose own tests are a package suite of the julia job). It uses only the
+    # standard library, so it needs no cache, instantiate or precompile.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
         with:
           version: '1.13'
-      - uses: julia-actions/cache@v3
-      - name: Instantiate scripts/ without precompiling the plotting stack
-        env:
-          JULIA_PKG_PRECOMPILE_AUTO: '0'
-        run: julia --project=scripts -e 'using Pkg; Pkg.instantiate()'
-      - name: Tests of the trace checker
-        run: julia --project=scripts scripts/trace/test/runtests.jl
       - name: Goal links, test tags and engine dependencies
-        run: julia --project=scripts scripts/trace/build.jl --check
+        run: julia --startup-file=no --project=lib/TraceCheck -m TraceCheck --check
 
   # The test suites of scripts/, one job per directory, in parallel, when the pull request touches
   # scripts/ or code (`scripts` in `changes`), each file in a process of its own. scripts/optim's long
@@ -335,17 +355,13 @@ jobs:
   scripts:
     name: Scripts (${{ matrix.suite.name }})
     needs: changes
-    if: needs.changes.outputs.scripts == 'true'
+    if: needs.changes.outputs.scripts == 'true' && needs.changes.outputs.scripts_suites != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        suite:
-          - { name: crosscode, files: scripts/crosscode/test/runtests.jl }
-          - { name: lwfa, files: scripts/lwfa/test/runtests.jl }
-          - { name: optim, files: scripts/optim/test/runtests.jl scripts/optim/test/snapshots.jl }
-          - { name: deposition, files: scripts/deposition/test/runtests.jl }
-          - { name: rundata, files: scripts/rundata/test/runtests.jl }
+        # the list and its selection: `SCRIPTS` in the changes job's group step
+        suite: ${{ fromJSON(needs.changes.outputs.scripts_suites) }}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
@@ -383,12 +399,13 @@ jobs:
       - env:
           CHANGES: ${{ needs.changes.result }}
           SCRIPTS: ${{ needs.changes.outputs.scripts }}
+          SUITES: ${{ needs.changes.outputs.scripts_suites }}
           RESULT: ${{ needs.scripts.result }}
         run: |
           if [ "$CHANGES" != success ]; then
             echo "the changed-paths job did not succeed ($CHANGES), so no tests ran" >&2
             exit 1
-          elif [ "$SCRIPTS" != true ] && [ "$RESULT" = skipped ]; then
+          elif { [ "$SCRIPTS" != true ] || [ "$SUITES" = '[]' ]; } && [ "$RESULT" = skipped ]; then
             echo "The pull request touches neither scripts/ nor code; the scripts' suites are skipped."
           elif [ "$RESULT" != success ]; then
             echo "a scripts suite did not pass ($RESULT); see the Scripts (...) jobs" >&2
@@ -591,9 +608,9 @@ jobs:
             run the tests of the root package and of every lib/ package on Julia 1.13 (the pre-release is
             tested weekly, not on pull requests), split into the groups of each package's
             test/groups.toml, for the packages whose code or tests the diff changes and the packages
-            that depend on them (every package when it changes a root Project or Manifest file or this
-            workflow; the "Changed paths" job's log names them); the trace job runs the tests of scripts/trace,
-            and the Scripts (...) jobs those of scripts/crosscode, scripts/lwfa, scripts/optim,
+            that depend on them (every package when it changes a root Project or Manifest file, the
+            cheapest suites when it changes this workflow; the "Changed paths" job's log
+            names them, lib/TraceCheck's among them); the Scripts (...) jobs run those of scripts/crosscode, scripts/lwfa, scripts/optim,
             scripts/deposition and scripts/rundata when the diff touches scripts/ or code, scripts/optim
             without the long testsets of scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
             they run weekly, so do not run them yourself. For those tests, that is the result your
