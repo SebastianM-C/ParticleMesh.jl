@@ -292,5 +292,9 @@ ParticleMeshElectromagnetic.step!(st::CountingState, p, k::Integer) = (push!(st.
         @test t["steady"]["seconds_per_step"] ≈ 40 / 935 && t["check"]["fields_energy"][2][2] ≈ 10 && t["check"]["fields_energy"][3][2] === nothing
         tab = bench_table(Dict("groups" => Dict("lwfa/plasma" => Dict("kind" => "lwfa", "entry" => "plasma", "rows" => Dict("picongpu" => t)))))
         @test occursin("| plasma | Float32 | PIConGPU 0.8.0 (fields non-finite by step 1700) | 1104 × 128 × 128 |", tab)
+        # a comparison of LWFA runs alone (gpu-3d-lwfa64.toml): the legend goes on the LWFA panel
+        cp(joinpath(dir, "timing.json"), mkpath(joinpath(dir, "runs", "picongpu-lwfa-plasma")) * "/timing.json")
+        cl = compare_bench(joinpath(dir, "runs"), joinpath(dir, "cmp"))
+        @test haskey(cl["groups"], "lwfa/plasma") && isfile(joinpath(dir, "cmp", "steps.png"))
     end
 end

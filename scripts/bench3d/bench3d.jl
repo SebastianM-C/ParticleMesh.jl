@@ -832,7 +832,7 @@ function plot_bench(out, c)
             side["$(kind)_$l"] = Dict("x" => xs, "y" => ys, "entries" => [g["entry"] for g in sub if haskey(g["rows"], l)])
         end
     end
-    axislegend(ax1; position = :lt)
+    any(k -> startswith(k, "uniform_"), keys(side)) ? axislegend(ax1; position = :lt) : axislegend(ax2; position = :lt)   # a case may hold LWFA runs alone
     save_plot(out, "steps", fig, side)
 end
 
