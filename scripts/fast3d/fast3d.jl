@@ -4,6 +4,7 @@
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl check                      # CPU, the variants against the module's step!
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl plot <run dir>              # figures with their sidecars
 #   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl summary <summary.json> <out>  # the sizes figure of a summary
+#   julia +1.13 --project=scripts scripts/fast3d/fast3d.jl profile <cpu|cuda> <out.toml> [key=value ...]  # the workload of counters.jl
 #
 # The case is the `uniform` plasma of WP-090's 3D GPU benchmark against PIConGPU: electrons on a quiet
 # lattice in a periodic cube of λ₀/32 cells, 0.072 n_c, v_th = 0.05 c per component, Δt at 0.95 of
@@ -39,8 +40,12 @@ const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 using RunManifests: write_manifest, file_hash
 
 const CMD = isempty(ARGS) ? "check" : ARGS[1]
-if CMD == "run" && length(ARGS) >= 2 && ARGS[2] == "cuda"
+if CMD in ("run", "profile") && length(ARGS) >= 2 && ARGS[2] == "cuda"
     @eval using CUDACore: CUDACore, CUDABackend
+end
+CMD == "profile" && length(ARGS) >= 2 && ARGS[2] == "cuda" && @eval begin
+    using CUDA: CUDA   # GPUDiagnostics' CUDA extension
+    using GPUDiagnostics: hw_counter_window
 end
 CMD in ("plot", "summary") && @eval using CairoMakie   # at top level, so the plots below see its names
 
@@ -286,6 +291,54 @@ function run_sweep(backend_name, tag, kv)
     return dir
 end
 
+"""
+    profile(backend_name, out, kv)
+
+The workload of `counters.jl`: one variant on one size, run unprofiled to step `at`, then `tsteps`
+steps timed, then `window` steps inside GPUDiagnostics' profiling window (`hw_counter_window`),
+which an Nsight Compute started with `profile_from_start = false` profiles and nothing else does.
+Without ncu it is a plain run. Keys (defaults): cells=128 ppc=2x2x2 variant=fast-sort5 at=400
+tsteps=20 window=5 float=32. `window` = 5 holds one sort of `fast-sort5` (at step `at` + `tsteps`
++ 1 when that is 1 mod 5). `out` gets the case, the steps, ms per step and the particle count.
+"""
+function profile(backend_name, out, kv)
+    be = backend_name == "cuda" ? CUDABackend() : CPU()
+    c = parse(Int, get(kv, "cells", "128"))
+    cells = (c, c, c)
+    ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
+    v = parse_variant(get(kv, "variant", "fast-sort5"))
+    at = parse(Int, get(kv, "at", "400"))
+    tsteps = parse(Int, get(kv, "tsteps", "20"))
+    window = parse(Int, get(kv, "window", "5"))
+    T = get(kv, "float", "32") == "64" ? Float64 : Float32
+    kend = at + tsteps + window - 1
+    st, p = new_state(cells, ppc, kend, v, be, T)
+    for k in 1:(at - 1)
+        variant_step!(st, p, k, v)
+    end
+    sync(be)
+    t = @elapsed begin
+        for k in at:(at + tsteps - 1)
+            variant_step!(st, p, k, v)
+        end
+        sync(be)
+    end
+    kw = at + tsteps
+    work() = (for k in kw:kend; variant_step!(st, p, k, v); end; sync(be))
+    be isa CPU ? work() : hw_counter_window(work, be)
+    s = only(st.species)
+    info = Dict{String,Any}("variant" => v.name, "cells" => collect(cells), "ppc" => collect(ppc), "float" => string(T),
+        "particles" => alive_count(s), "capacity" => PMC.capacity(s), "first_timed_step" => at, "timed_steps" => tsteps,
+        "ms_per_step" => 1e3 * t / tsteps, "window_first_step" => kw, "window_steps" => window,
+        "sorts_in_window" => v.every > 0 ? count(k -> (k - 1) % v.every == 0, kw:kend) : (v.mode isa Reference ? window : 0),
+        "gpu" => be isa CPU ? "none" : string(CUDACore.name(CUDACore.device())), "keys" => kv)
+    mkpath(dirname(abspath(out)))
+    open(io -> TOML.print(io, info), out, "w")
+    println("fast3d.jl profile: ", v.name, " ", join(cells, 'x'), " ppc ", join(ppc, 'x'), ": ", round(1e3 * t / tsteps; digits = 3),
+            " ms per step at step ", at, "; window at steps ", kw, " to ", kend)
+    return info
+end
+
 fmt(x) = string(round(x; sigdigits = 3))
 
 function table(results)
@@ -412,7 +465,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
         plot_run(ARGS[2])
     elseif CMD == "summary"
         plot_summary(ARGS[2], ARGS[3])
+    elseif CMD == "profile"
+        profile(ARGS[2], ARGS[3], parse_kv(ARGS[4:end]))
     else
-        error("fast3d.jl: run, check or plot")
+        error("fast3d.jl: run, check, plot, summary or profile")
     end
 end
