@@ -1,6 +1,8 @@
-# Tier-2 paths. A change here needs the repository owner's approval in addition to the automated
-# review (ruleset "main" requires review from Code Owners). Paths not listed are tier 0 or 1 and
-# merge on green required checks plus the automated review. The last matching pattern wins.
+# Tier-2 paths. The ruleset "main" requires review from Code Owners here, so a change from the
+# factory app waits for the owner's approval in addition to the automated review; a change from the
+# owner's account, which is every thread's, does not, since GitHub does not ask an author to approve
+# their own change (F4). Paths not listed are tier 0 or 1 and merge on green required checks plus
+# the automated review. The last matching pattern wins.
 
 # The owner's aims and binding decisions: the root everything else is derived from
 /docs/goals/                @SebastianM-C
