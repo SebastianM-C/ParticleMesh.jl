@@ -3,6 +3,7 @@
 #
 #   julia +1.13 --project=scripts scripts/fast3d/tiles.jl check                       # CPU: against the engine's Reference, bits across reruns
 #   julia +1.13 --project=scripts scripts/fast3d/tiles.jl time <cpu|cuda> <out.toml> [key=value ...]
+#   ncu --profile-from-start off ... julia +1.13 --project=scripts scripts/fast3d/tiles.jl profile cuda [key=value ...]
 #
 # The engine's Reference() deposit (`flux_reference.jl`) writes every bin's patch (its particles'
 # flux values on the nodes of the bin's frame, summed in slot order) to a global array and then
@@ -30,8 +31,12 @@ const CMD_TILES = isempty(ARGS) ? "check" : ARGS[1]
 empty!(ARGS)
 push!(ARGS, "none")   # fast3d.jl's own command: none of its branches runs
 include(joinpath(@__DIR__, "fast3d.jl"))
-if CMD_TILES == "time" && length(PROGRAM_ARGS) >= 2 && PROGRAM_ARGS[2] == "cuda"
+if CMD_TILES in ("time", "profile") && length(PROGRAM_ARGS) >= 2 && PROGRAM_ARGS[2] == "cuda"
     @eval using CUDACore: CUDACore, CUDABackend
+end
+CMD_TILES == "profile" && @eval begin
+    using CUDA: CUDA   # GPUDiagnostics' CUDA extension
+    using GPUDiagnostics: hw_counter_window
 end
 
 # --- the tile kernels ------------------------------------------------------------------------------
@@ -269,12 +274,37 @@ function time_tiles(backend_name, out, kv)
     return res
 end
 
+"""
+One engine Reference deposit and one tile deposit (B, layout) inside GPUDiagnostics' profiling
+window, after a warm-up of each, for ncu with `--profile-from-start off`: the kernels in the
+window are flux_patch/flux_reduce (engine) and tile_partial/tile_reduce, one launch each per
+component. Keys as `time` (one B, one layout).
+"""
+function profile_tiles(kv)
+    be = CUDABackend()
+    c = parse(Int, get(kv, "cells", "128"))
+    ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
+    B = parse(Int, get(kv, "B", "4"))
+    layout = Dict("cell" => PMC.CellMajor(), "stencil" => PMC.StencilMajor())[get(kv, "layout", "cell")]
+    T = get(kv, "float", "32") == "64" ? Float64 : Float32
+    st = reference_state((c, c, c), ppc, parse(Int, get(kv, "at", "20")), be, T)
+    Je, Jt = newJ(st), newJ(st)
+    tl = tile_setup(st, B, layout)
+    ref() = (zeroJ!(Je); engine_deposit!(Je, st, Reference()); sync(be))
+    tiles() = (zeroJ!(Jt); deposit_tiles!(Jt, tl, st); sync(be))
+    ref(); tiles()
+    hw_counter_window(() -> (ref(); tiles()), be)
+    println("tiles.jl profile: done, $(alive_count(only(st.species))) particles, B=$B $(nameof(typeof(layout)))")
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     if CMD_TILES == "check"
         check()
     elseif CMD_TILES == "time"
         time_tiles(PROGRAM_ARGS[2], PROGRAM_ARGS[3], parse_kv(PROGRAM_ARGS[4:end]))
+    elseif CMD_TILES == "profile"
+        profile_tiles(parse_kv(PROGRAM_ARGS[3:end]))
     else
-        error("tiles.jl: check or time")
+        error("tiles.jl: check, time or profile")
     end
 end
