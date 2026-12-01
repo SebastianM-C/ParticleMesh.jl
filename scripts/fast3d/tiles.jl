@@ -18,9 +18,11 @@
 # same across reruns, thread counts and launch shapes; it differs from the engine's Reference()
 # by the order of the additions (roundoff).
 #
-# Keys of `time` (defaults): cells=128 ppc=2x2x2 B=4 layout=cell,stencil reps=10 float=32 at=20.
-# `layout` is the shared patch's order: `cell` (CellMajor, bin index fastest, as the engine uses on
-# GPUs) or `stencil` (StencilMajor, one bin's values contiguous). It runs the module's
+# Keys of `time` (defaults): cells=128 ppc=2x2x2 B=4 layout=cell,bins reps=10 float=32 at=20.
+# `layout` picks the second phase: `cell` and `stencil` sum per footprint node over the tile's
+# bins, with the shared patch CellMajor (bin index fastest, as the engine on GPUs) or StencilMajor;
+# `bins` adds one bin at a time to partials held in shared memory (`BinMajor`). All three give the
+# same bits. It runs the module's
 # Reference step `at` steps (so the species is sorted and has moved), then times the engine's
 # Reference deposit, the tile deposit and the engine's Fast deposit on that state, each `reps`
 # times (least of), and records their largest difference from the engine's Reference (Fast's
@@ -103,6 +105,75 @@ end
 @inline tile_first(tc::NTuple{3,Int32}, B::Int32) = ((tc[1] - Int32(1)) * B + Int32(1), (tc[2] - Int32(1)) * B + Int32(1), (tc[3] - Int32(1)) * B + Int32(1))
 @inline plus_minus1(a::NTuple{3,Int32}, c::NTuple{3,Int32}) = (a[1] + c[1] - Int32(1), a[2] + c[2] - Int32(1), a[3] + c[3] - Int32(1))
 
+# The bin-major second phase: the shared patch is StencilMajor with a leading dimension `KP`
+# (K rounded up to odd, so that neither the per-bin writes, stride KP, nor the per-entry reads,
+# stride 1, conflict in the banks), and the footprint's partials accumulate in shared memory one
+# bin at a time, in increasing column-major order within the tile, the work items taking the
+# bin's stencil entries. A node gets at most one value per bin, so each partial is the same sum
+# in the same order as `partial_node!`'s, bit for bit, with a fixed number of barriers and no
+# per-node search over the bins.
+struct BinMajor end
+
+# The shared patch of the bin-major phase, StencilMajor with leading dimension KP, and the
+# footprint's partials after it, in one shared array (`footprint_index`).
+struct PaddedStencil{KP} end
+@inline PMC.patch_index(::PaddedStencil{KP}, k, l) where {KP} = (Int32(k) + (Int32(l) - Int32(1)) * Int32(KP),)
+
+@kernel function tile_partial_bins_kernel!(partial, s, @Const(seg_start), @Const(seg_stop), shape, st, frame, n, sx, quantities, cl,
+                                           nb::NTuple{3,Int32}, nt::NTuple{3,Int32}, vLS::Val, ::Val{B}, ::Val{K}, ::Val{F}, ::Val{D},
+                                           ::Val{B3}, ::Val{KP}, ::Val{NF}, ::Val{NS}) where {B,K,F,D,B3,KP,NF,NS}
+    l = @index(Local, Linear)
+    t = @index(Group, Linear)
+    sh = @localmem eltype(partial) (NS,)
+    b0 = tile_first(unlinear(Int32(t), nt), Int32(B))
+    b = plus_minus1(b0, unlinear(Int32(l), (Int32(B), Int32(B), Int32(B))))
+    inside = in_bins(b, nb)
+    L = inside ? PMC.linear_cell(b, nb) : Int32(1)
+    @inbounds seg = (seg_start[L], seg_stop[L])
+    tile_patch!(sh, PaddedStencil{KP}(), l, s, seg, shape, st, frame, n, sx, quantities, cl, inside, vLS)
+    zero_foot!(sh, Int32(l), Val(B3), Val(NF), Val(KP * B3))
+    @synchronize
+    ll = Int32(1)
+    while ll <= Int32(B3)
+        add_bin!(sh, Int32(l), ll, b0, nb, Val(B), Val(K), Val(F), Val(D), Val(B3), Val(KP))
+        @synchronize
+        ll += Int32(1)
+    end
+    store_foot!(partial, sh, Int32(l), Int32(t), Val(B3), Val(NF), Val(KP * B3))
+end
+
+@inline in_bins(b::NTuple{3,Int32}, nb::NTuple{3,Int32}) = (b[1] <= nb[1]) & (b[2] <= nb[2]) & (b[3] <= nb[3])
+
+@inline function zero_foot!(sh, l::Int32, ::Val{B3}, ::Val{NF}, ::Val{O}) where {B3,NF,O}
+    f = l
+    while f <= Int32(NF)
+        @inbounds sh[Int32(O) + f] = zero(eltype(sh))
+        f += Int32(B3)
+    end
+end
+
+@inline function store_foot!(partial, sh, l::Int32, t::Int32, ::Val{B3}, ::Val{NF}, ::Val{O}) where {B3,NF,O}
+    f = l
+    while f <= Int32(NF)
+        @inbounds partial[f, t] = sh[Int32(O) + f]
+        f += Int32(B3)
+    end
+end
+
+# Work item `l` adds the stencil entries `l, l + B3, ...` of local bin `ll` to the footprint;
+# a bin outside the grid is skipped (as `partial_node!` clips it), the same for the whole group.
+@inline function add_bin!(sh, l::Int32, ll::Int32, b0::NTuple{3,Int32}, nb::NTuple{3,Int32}, ::Val{B}, ::Val{K}, ::Val{F}, ::Val{D}, ::Val{B3}, ::Val{KP}) where {B,K,F,D,B3,KP}
+    lb = unlinear(ll, (Int32(B), Int32(B), Int32(B)))
+    k = in_bins(plus_minus1(b0, lb), nb) ? l : Int32(K + 1)
+    while k <= Int32(K)
+        r = unlinear(k, (Int32(D[1]), Int32(D[2]), Int32(D[3])))
+        fl = PMC.linear_cell(plus_minus1(lb, r), (Int32(F[1]), Int32(F[2]), Int32(F[3])))
+        @inbounds sh[Int32(KP * B3) + fl] += sh[k + (ll - Int32(1)) * Int32(KP)]
+        k += Int32(B3)
+    end
+    return nothing
+end
+
 # The partial of footprint node `f` of tile `t` (first bin `b0`): the shared patches of the tile's
 # bins that hold the node, in increasing column-major order within the tile.
 @inline function partial_node!(partial, sh, layout, f::Int32, t::Int32, b0::NTuple{3,Int32}, nb::NTuple{3,Int32}, ::Val{B}, ::Val{F}, vDS) where {B,F}
@@ -178,9 +249,16 @@ function deposit_tiles!(J, tl::Tiles{A,B}, st) where {A,B}
         (C, D, off) = only(reduces)
         K = prod(D)
         LS = map(R -> map(x -> (x[1], 0, x[3], x[4]), R), launches)   # values placed from 1 in the shared patch
-        tile_partial_kernel!(be, B^3)(tl.partial, s, ws.seg_start, ws.seg_stop, shape, stg, frame, n, sx, q, cl, nb, tl.nt, Val(LS), Val(B), Val(K),
-                                      Val(tl.F), Val(((D, 0),)), Val(B^3), tl.layout, Val(PMC.flux_patch_size(tl.layout, K, B^3));
-                                      ndrange = B^3 * prod(tl.nt))
+        KP = isodd(K) ? K : K + 1
+        if tl.layout isa BinMajor
+            tile_partial_bins_kernel!(be, B^3)(tl.partial, s, ws.seg_start, ws.seg_stop, shape, stg, frame, n, sx, q, cl, nb, tl.nt, Val(LS), Val(B),
+                                               Val(K), Val(tl.F), Val(D), Val(B^3), Val(KP), Val(prod(tl.F)), Val(KP * B^3 + prod(tl.F));
+                                               ndrange = B^3 * prod(tl.nt))
+        else
+            tile_partial_kernel!(be, B^3)(tl.partial, s, ws.seg_start, ws.seg_stop, shape, stg, frame, n, sx, q, cl, nb, tl.nt, Val(LS), Val(B), Val(K),
+                                          Val(tl.F), Val(((D, 0),)), Val(B^3), tl.layout, Val(PMC.flux_patch_size(tl.layout, K, B^3));
+                                          ndrange = B^3 * prod(tl.nt))
+        end
         PMC.launcher(tile_reduce_kernel!, be, nothing)(J[C], tl.partial, tl.nt, g, lo, Val(B), Val(tl.F); ndrange = size(J[C]))
     end
     return J
@@ -207,13 +285,17 @@ end
 function check()
     ok = true
     for (cells, ppc, B, T) in (((12, 12, 12), (2, 2, 2), 4, Float64), ((12, 10, 9), (1, 1, 1), 4, Float32), ((8, 8, 8), (2, 2, 2), 2, Float32)),
-        layout in (PMC.CellMajor(), PMC.StencilMajor())
+        layout in (PMC.CellMajor(), PMC.StencilMajor(), BinMajor())
         st = reference_state(cells, ppc, 3, CPU(), T)
         Je, Jt, Jt2 = newJ(st), newJ(st), newJ(st)
         zeroJ!(Je); engine_deposit!(Je, st, Reference())
         tl = tile_setup(st, B, layout)
         zeroJ!(Jt); deposit_tiles!(Jt, tl, st)
         zeroJ!(Jt2); deposit_tiles!(Jt2, tile_setup(st, B, layout), st)
+        if layout isa BinMajor
+            Jn = newJ(st); zeroJ!(Jn); deposit_tiles!(Jn, tile_setup(st, B, PMC.StencilMajor()), st)
+            ok &= all(map((a, b) -> Array(a) == Array(b), Jt, Jn)) || (println("tiles check: BinMajor differs from the per-node sums"); false)
+        end
         d = maximum(map(reldiff, Jt, Je))
         same = all(map((a, b) -> Array(a) == Array(b), Jt, Jt2))
         good = d < 100 * eps(T) && same
@@ -255,8 +337,8 @@ function time_tiles(backend_name, out, kv)
     # parts of the seam's contributions, so the two compare after the fold
     folded(J) = map(x -> (y = copy(x); PMC.fold_guards!(y, st.grid); y), J)
     res["fast_vs_reference_reldiff_folded"] = maximum(map(reldiff, folded(Jf), folded(Je)))
-    layouts = Dict("cell" => PMC.CellMajor(), "stencil" => PMC.StencilMajor())
-    for B in Bs, name in split(get(kv, "layout", "cell,stencil"), ',')
+    layouts = Dict("cell" => PMC.CellMajor(), "stencil" => PMC.StencilMajor(), "bins" => BinMajor())
+    for B in Bs, name in split(get(kv, "layout", "cell,bins"), ',')
         tl = tile_setup(st, B, layouts[name])
         key = "tiles_B$(B)_$(name)"
         res["$(key)_ms"] = time_ms(() -> (zeroJ!(Jt); deposit_tiles!(Jt, tl, st)), be, reps)
@@ -285,7 +367,7 @@ function profile_tiles(kv)
     c = parse(Int, get(kv, "cells", "128"))
     ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
     B = parse(Int, get(kv, "B", "4"))
-    layout = Dict("cell" => PMC.CellMajor(), "stencil" => PMC.StencilMajor())[get(kv, "layout", "cell")]
+    layout = Dict("cell" => PMC.CellMajor(), "stencil" => PMC.StencilMajor(), "bins" => BinMajor())[get(kv, "layout", "bins")]
     T = get(kv, "float", "32") == "64" ? Float64 : Float32
     st = reference_state((c, c, c), ppc, parse(Int, get(kv, "at", "20")), be, T)
     Je, Jt = newJ(st), newJ(st)
