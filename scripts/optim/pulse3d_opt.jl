@@ -173,8 +173,8 @@ function pulse3_manifest(dir, o)
                    extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
                    extra_inputs = [joinpath(@__DIR__, f) for f in ("problem.jl", "trapped2d_opt.jl", "pulse2d_opt.jl", "pulse3d_case.jl", "trapped3d_case.jl",
                                                                    "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", f) for f in ("atomic.jl", "case.jl", "cases2d.jl", "cases3d.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "cases", "trapped-3d.toml")])
+                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", f) for f in ("atomic.jl", "case.jl", "cases2d.jl", "cases3d.jl", "pulses.jl")] ∪
+                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "cases", f) for f in ("trapped-3d.toml", "pulse-3d.toml")])
 end
 
 """
