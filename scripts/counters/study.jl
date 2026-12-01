@@ -192,13 +192,10 @@ end
 
 function write_run_manifest(dir, cells, what)
     gpu = strip(read(ignorestatus(`nvidia-smi --query-gpu=name --format=csv,noheader`), String))
-    run_dir("counters", @__FILE__; dir, prefix = "counters", work_package = "WP-091", backend = "KernelAbstractions CUDA",
+    # this process only drives ncu; the workloads run on the GPU in its children, so the backend is named, not made here
+    run_dir("counters", @__FILE__; dir, prefix = "counters", work_package = "WP-091",
             params = Dict{String,Any}("command" => what, "cells" => [Dict("name" => n, "case" => c, "eltype" => e, "keys" => k) for (n, (c, e, k)) in cells]),
-            extra_inputs = [WORKLOAD, REVERSE, joinpath(REPO, "scripts", "enzyme", "common.jl"), joinpath(REPO, "scripts", "enzyme", "contract.jl"),
-                            joinpath(REPO, "scripts", "enzyme", "ka_reverse_rule.jl"), joinpath(@__DIR__, "probe_kernel.jl"), joinpath(REPO, "scripts", "optim", "trapped3d_case.jl"),
-                            joinpath(REPO, "scripts", "optim", "trapped2d_case.jl"), joinpath(REPO, "scripts", "optim", "born2d_case.jl"),
-                            (joinpath(REPO, "lib", "Wakefields", d, f) for d in ("src", "cases") for f in readdir(joinpath(REPO, "lib", "Wakefields", d)))...],
-            extra = merge(Dict{String,Any}("gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
+            extra = merge(Dict{String,Any}("backend" => "KernelAbstractions CUDA", "gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
 end
 
 "GPUDiagnostics' known count: launches 2 and 3 of `probe_kernel.jl` under ncu must count 131072 DFMA thread instructions each."

@@ -1077,7 +1077,7 @@ end
         @test man["backend"] == "KernelAbstractions CPU" && haskey(man, "run_seconds")
     end
     @test backend_named("cpu") isa CPU
-    @test_throws ErrorException backend_named("metal")
+    @test_throws ArgumentError backend_named("metal")
 end
 
 # --- one pair of runs (lwfa.jl's compare_pair) ------------------------------------------------------

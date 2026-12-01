@@ -36,7 +36,6 @@ const GROUP = Ref("")      # `--group=<name>` as the first argument: run directo
 
 function newdir(cmd, params)
     return run_dir("converge2d-$cmd", @__FILE__; prefix = isempty(GROUP[]) ? "optim" : "$(GROUP[])/optim", work_package = "WP-051",
-                   extra_inputs = [joinpath(@__DIR__, f) for f in ("wake2d_case.jl", "slab.jl", "problem.jl")],
                    params = merge(Dict{String,Any}("command" => cmd, "args" => copy(ARGS)), params))
 end
 

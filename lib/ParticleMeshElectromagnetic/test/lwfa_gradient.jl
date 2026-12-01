@@ -280,7 +280,7 @@ end
 # Reference run's bits, not only its values.
 function body_T610(be)
     xd = lwfa_dual_x0()
-    digest(mode; kw...) = state_digest_2d(first(lwfa_gradient_run(xd, mode; be, kw...)))
+    digest(mode; kw...) = state_digest(first(lwfa_gradient_run(xd, mode; be, kw...)))
     first_bits = digest(Reference())
     @test digest(Reference()) == first_bits
     for wgs in (64, 256)

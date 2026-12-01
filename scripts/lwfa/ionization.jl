@@ -293,14 +293,12 @@ function run_pm_ion(dir; backend = CPU(), float = Float64)
     end
     elapsed = time() - t0
     ionization_frame(st) === nothing || ionization_lost(st) == 0 || error("$(ionization_lost(st)) births found no free slot: raise dopant.capacity")
-    hardware = Dict{String,Any}("threads" => Threads.nthreads(), "cpu" => Sys.cpu_info()[1].model, "backend" => backend_label(backend),
-                                "float" => string(float))
-    backend isa CPU || (hardware["gpu"] = @eval CUDACore.name(CUDACore.device()))
+    hw = merge(hardware(backend), Dict{String,Any}("float" => string(float)))
     open(io -> JSON.print(io, merge(Dict{String,Any}("code" => "ParticleMesh", "kind" => kind, "rates" => rates, "outputs" => outs,
                                                      "seconds" => elapsed, "nsteps" => prob.nsteps,
-                                                     "spectrum_edges" => ion_spectrum_edges(case)), hardware)),
+                                                     "spectrum_edges" => ion_spectrum_edges(case)), hw)),
          joinpath(dir, "summary.json"), "w")
-    write_manifest(dir; root = REPO, extra = merge(hardware, Dict{String,Any}("run_seconds" => elapsed, "julia" => string(VERSION))))
+    write_manifest(dir; root = REPO, backend, extra = Dict{String,Any}("run_seconds" => elapsed, "float" => string(float)))
     return dir
 end
 
@@ -1466,7 +1464,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     elseif cmd == "run-pm"
         be = backend_named(get(ARGS, 3, "cpu"))
         float = get(ARGS, 4, "Float64") == "Float32" ? Float32 : Float64
-        Base.invokelatest(run_pm_ion, ARGS[2]; backend = be, float)
+        run_pm_ion(ARGS[2]; backend = be, float)
     elseif cmd == "summarize-smilei"
         summarize_smilei_ion(ARGS[2])
     elseif cmd == "summarize-picongpu"

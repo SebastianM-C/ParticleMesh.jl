@@ -1,5 +1,5 @@
 # The computations of the flux tests (T-110 to T-117), shared by flux.jl and by
-# threads_worker.jl, which repeats the Reference-mode ones with 1 and 4 threads. Needs setup.jl,
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl,
 # helpers.jl, digest.jl and engine_cases.jl.
 
 "q·w·u_z, the second transverse quantity of the flux tests (`ChargeUy` is in engine_cases.jl)."

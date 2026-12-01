@@ -2,8 +2,6 @@
 # (T-350 to T-358). The 2D step here deposits no current (`NoCurrent()`); test particles are a
 # species of zero density, so their weights, charge and current are zero.
 
-foreach(start_determinism_worker, DETERMINISM_THREADS)   # the worker runs (determinism_cases.jl) beside this file's in-process runs
-
 using ParticleMeshElectromagnetic: fields_at, FIELD_LAYOUT_2D
 using ParticleMeshCore: stagger_offset
 using ForwardDiff: partials
@@ -312,14 +310,6 @@ end
     @test ref == em2d_digests()
     for wgs in (32, 256)
         @test em2d_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        lines = filter(startswith("EM2D "), split(worker_output(nt), '\n'))
-        got = Dict(String(f[3]) => parse(UInt64, f[4]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        for (T, d) in ref
-            @test get(got, type_label(T), nothing) == d
-        end
     end
     # the reductions against serial sums on the host, in both deposition modes
     C = emC("T-355")

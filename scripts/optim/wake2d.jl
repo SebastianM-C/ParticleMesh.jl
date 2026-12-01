@@ -22,7 +22,6 @@ const SOLVE = (; maxiters = 25, reltol = 1e-4)
 
 function main()
     dir = run_dir("wake2d", @__FILE__; prefix = "optim", work_package = "WP-045",
-                  extra_inputs = [joinpath(@__DIR__, "wake2d_case.jl"), joinpath(@__DIR__, "problem.jl")],
                   params = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)))
     out = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
                            "scale" => collect(SCALE), "box_tau" => collect(TAU), "box_focus" => collect(FOCUS))

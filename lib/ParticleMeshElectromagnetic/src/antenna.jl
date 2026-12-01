@@ -401,6 +401,77 @@ end
 check_profile(::AntennaPlane, ::GaussianLaser) = nothing
 
 """
+    LASER_EDGE_WARN
+
+The largest ratio of a laser's transverse amplitude at the periodic box's transverse edge to its
+peak on the antenna plane that [`check_laser_fit`](@ref) lets pass without a warning: 1/100. The
+antenna drives the incident field on every row, so where the profile is not negligible at the edge
+the driven field jumps across the seam. T-906's beam (a flattened aberrated pupil of na 0.3) has
+the ratio 4.0e-4 in its box 200 high, where the launched beam meets its theory (1.35 of the
+tolerance's scale), and 0.030 in a box 100 high, where the angular error was about 15 times the
+scale (#487).
+"""
+const LASER_EDGE_WARN = 1 / 100
+
+"""
+    check_laser_fit(plane::AntennaPlane, laser; periodic) -> nothing
+
+The host checks of a laser against the plane a state builds for it (WP-100), once, when the
+state is built, each a warning: a `position` off the primal node the plane takes (the plane is the
+nearest node, so the laser runs there and the position's remainder is dropped: #425; once per
+session, since a round position is common and the shift is at most half a cell); a
+transverse amplitude at the box's transverse edge above [`LASER_EDGE_WARN`](@ref) of its peak on
+the plane ([`edge_ratio`](@ref); #487), over the transverse axes that are `periodic` (a tuple
+of one `Bool` per transverse axis, all `true` by default: an open axis's absorber takes the field
+at its edge); and for a [`PupilBeam`](@ref) a numerical aperture above
+[`NA_WARN`](@ref), where the paraxial model and the antenna's B to order k_y² lose accuracy
+(#487).
+"""
+function check_laser_fit(a::AntennaPlane{T,N}, l; periodic::NTuple{M,Bool} = ntuple(_ -> true, Val(N - 1))) where {T,N,M}
+    c = l.position / a.dx[1]
+    off = c - (a.ia - 1)
+    abs(off) <= 8 * eps(T) * max(one(T), abs(c)) ||
+        @warn "laser position $(l.position) is not on a primal node: the antenna runs on the nearest one, x = $(a.xa) (column $(a.ia)), $(off) cells from the position (said once per session)" maxlog = 1
+    r = any(periodic) ? edge_ratio(a, l, periodic) : nothing
+    r === nothing || r <= LASER_EDGE_WARN ||
+        @warn "the laser's transverse amplitude at the box's transverse edge is $(r) of its peak on the antenna plane (more than $(LASER_EDGE_WARN)): " *
+              "the beam overlaps its periodic images there, so the box drives a field the laser does not have; widen the box or narrow the beam"
+    check_aperture(l)
+    return nothing
+end
+
+"""
+    edge_ratio(plane::AntennaPlane, laser, periodic = all true) -> ratio or nothing
+
+The largest transverse amplitude of `laser` on the antenna plane at the box's transverse edges,
+`center ± len/2`, over its peak on the plane: for a [`GaussianLaser`](@ref)
+`exp(−(ℓ/2)²/w(ξ)²)` with ℓ the shortest box length of the `periodic` transverse axes and `w(ξ) = waist·√(1 + (ξ/z_R)²)`
+its width at the plane (ξ = position − focus); for a [`ShapedLaser`](@ref) across the 2D box its
+profile `|U(ξ, ±ℓ/2)|` over the largest `|U|` on the plane's rows; `nothing` (not checked) for a
+round 3D shaped beam, whose table [`launched_energy`](@ref) measures what the box holds.
+"""
+function edge_ratio(a::AntennaPlane{T,N}, l::GaussianLaser, periodic = ntuple(_ -> true, Val(N - 1))) where {T,N}
+    ξ = l.position - l.focus
+    zR = l.waist^2 / 2
+    half = minimum(map((len, p) -> p ? len : oftype(len, Inf), Base.tail(a.len), periodic)) / 2
+    return exp(-half^2 / (l.waist^2 * (1 + (ξ / zR)^2)))
+end
+edge_ratio(::AntennaPlane, l, periodic = ()) = nothing
+
+"""
+    NA_WARN
+
+The largest numerical aperture of a [`PupilBeam`](@ref) that [`check_laser_fit`](@ref) lets pass
+without a warning: 1/2. The antenna's magnetic field is the incident field's to order k_y²
+(`E ∓ ½∂²E/∂y²`), whose first omitted term at the pupil's edge, k_y = na, is na⁴/8 of the field
+(0.8 % at na 1/2), and the Debye (paraxial) model of the focus departs from the exact focus as
+na grows.
+"""
+const NA_WARN = 1 / 2
+
+check_aperture(l) = nothing
+
+"""
     Antenna{L,T,N}
 
 A laser ([`GaussianLaser`](@ref) or [`ShapedLaser`](@ref)) on an [`AntennaPlane`](@ref), isbits for the device: the laser and the
@@ -462,15 +533,21 @@ end
     return ifelse(abs(2 * abs(d) - a.len[axis]) * 1000 < a.dx[axis], zero(T), one(T))
 end
 
+# The two kernels of every laser at every N: one work item per row (N = 2) or (row, layer)
+# (N = 3) of the plane, guards included, adding c times what `antenna_b_rows` and `antenna_e_rows`
+# give there. `t` is the sub-step's time for a GaussianLaser and the time factor of it for a
+# ShapedLaser (`b_time`, `e_time`; shaped.jl).
+#
 # After the B half step to time t: Bz[ia−1] += c·Ey_inc(x_a, t), By[ia−1] −= c·Ez_inc(x_a, t),
-# c = h/Δx; one work item per row, guards included. Bz rows sit at Center(), By rows at Node().
+# c = h/Δx. Bz rows sit at Center(), By rows at Node() (at N = 3, (Center(), Node()) and
+# (Node(), Center()) across the plane (y, z)).
 @kernel function antenna_b_kernel!(By, Bz, a, c, t)
-    j = Int32(@index(Global, Linear))
+    J = @index(Global, Cartesian)
     i = a.g + a.ia - Int32(1)
-    bz, by = antenna_b_rows(a, j, t, typeof(c))
+    bz, by = antenna_b_rows(a, map(Int32, Tuple(J))..., t, typeof(c))
     @inbounds begin
-        Bz[i, j] += c * bz
-        By[i, j] -= c * by
+        Bz[i, J] += c * bz
+        By[i, J] -= c * by
     end
 end
 
@@ -490,12 +567,12 @@ end
 # Ey[ia] += c·Bz_inc and Ez[ia] −= c·By_inc at x_a − Δx/2, c = Δt/Δx, with Bz_inc = bp·cos θ and
 # By_inc = −bs·sin θ. The incident wave at x_a − Δx/2 is that of x_a a time ht later.
 @kernel function antenna_e_kernel!(Ey, Ez, a, c, t)
-    j = Int32(@index(Global, Linear))
+    J = @index(Global, Cartesian)
     i = a.g + a.ia
-    ey, ez = antenna_e_rows(a, j, t, typeof(c))
+    ey, ez = antenna_e_rows(a, map(Int32, Tuple(J))..., t, typeof(c))
     @inbounds begin
-        Ey[i, j] += c * ey
-        Ez[i, j] += c * ez
+        Ey[i, J] += c * ey
+        Ez[i, J] += c * ez
     end
 end
 
@@ -509,23 +586,11 @@ end
     return bp * cθ, bs * sθ
 end
 
-# The kernels at N = 3 (WP-073), one work item per (row, layer) of the plane, guards included. The
-# same four corrections as at N = 2; Ey and Bz sit at (Center(), Node()) across the plane (y, z),
-# Ez and By at (Node(), Center()), and each component of the incident wave is evaluated at its own
-# place: after a B half step to time t, Bz[ia−1] += c·Ey_inc and By[ia−1] −= c·Ez_inc at x_a; after
-# the E step, Ey[ia] += c·Bz_inc and Ez[ia] −= c·By_inc at x_a − Δx/2 a time ht later, with
-# Bz_inc = bp·cos θ − byz·sin θ and By_inc = byz·cos θ − bs·sin θ ([`laser_field`](@ref)).
-@kernel function antenna_b_kernel_3d!(By, Bz, a, c, t)
-    J = @index(Global, Cartesian)
-    j, k = Int32(J[1]), Int32(J[2])
-    i = a.g + a.ia - Int32(1)
-    bz, by = antenna_b_rows(a, j, k, t, typeof(c))
-    @inbounds begin
-        Bz[i, j, k] += c * bz
-        By[i, j, k] -= c * by
-    end
-end
-
+# The rows at N = 3 (WP-073): the same four corrections as at N = 2, each component of the
+# incident wave at its own place: after a B half step to time t, Bz[ia−1] += c·Ey_inc and
+# By[ia−1] −= c·Ez_inc at x_a; after the E step, Ey[ia] += c·Bz_inc and Ez[ia] −= c·By_inc at
+# x_a − Δx/2 a time ht later, with Bz_inc = bp·cos θ − byz·sin θ and By_inc = byz·cos θ − bs·sin θ
+# ([`laser_field`](@ref)).
 @inline function antenna_b_rows(a::Antenna{<:GaussianLaser,<:Any,3}, j::Int32, k::Int32, t, ::Type{T}) where {T}
     l = a.laser
     s = t - l.delay
@@ -535,17 +600,6 @@ end
     ey, _, _, _ = laser_field(l, ξ, antenna_d(a, 2, l.center[1], j, h), antenna_d(a, 3, l.center[2], k, zero(T)), s)
     ez, _, _, _ = laser_field(l, ξ, antenna_d(a, 2, l.center[1], j, zero(T)), antenna_d(a, 3, l.center[2], k, h), s)
     return ey * cθ, ez * sθ
-end
-
-@kernel function antenna_e_kernel_3d!(Ey, Ez, a, c, t)
-    J = @index(Global, Cartesian)
-    j, k = Int32(J[1]), Int32(J[2])
-    i = a.g + a.ia
-    ey, ez = antenna_e_rows(a, j, k, t, typeof(c))
-    @inbounds begin
-        Ey[i, j, k] += c * ey
-        Ez[i, j, k] += c * ez
-    end
 end
 
 @inline function antenna_e_rows(a::Antenna{<:GaussianLaser,<:Any,3}, j::Int32, k::Int32, t, ::Type{T}) where {T}
@@ -576,10 +630,13 @@ function antenna_b!(as::Tuple, f, h, t, wgs)
     end
     return nothing
 end
-b_source!(a::Antenna{<:GaussianLaser,<:Any,2}, f, c, t, wgs) =
-    launcher(antenna_b_kernel!, get_backend(f.Bz), wgs)(f.By, f.Bz, a, c, t; ndrange = size(f.Bz, 2))
-b_source!(a::Antenna{<:GaussianLaser,<:Any,3}, f, c, t, wgs) =
-    launcher(antenna_b_kernel_3d!, get_backend(f.Bz), wgs)(f.By, f.Bz, a, c, t; ndrange = (size(f.Bz, 2), size(f.Bz, 3)))
+# The Yee antenna's sources, for every laser and N; the M4 antenna's B source is m4_antenna.jl's.
+b_source!(a::Antenna, f, c, t, wgs) =
+    launcher(antenna_b_kernel!, get_backend(f.Bz), wgs)(f.By, f.Bz, a, c, b_time(a, t); ndrange = Base.tail(size(f.Bz)))
+# What the kernels take for the sub-step's time t: t itself for a GaussianLaser (its rows form the
+# time after the delay), for a ShapedLaser its time factor (shaped.jl).
+b_time(::Antenna{<:GaussianLaser}, t) = t
+e_time(::Antenna{<:GaussianLaser}, t) = t
 
 antenna_e!(::Tuple{}, f, dt, t, wgs) = nothing
 function antenna_e!(as::Tuple, f, dt, t, wgs)
@@ -590,10 +647,8 @@ function antenna_e!(as::Tuple, f, dt, t, wgs)
     end
     return nothing
 end
-e_source!(a::Antenna{<:GaussianLaser,<:Any,2}, f, c, t, wgs) =
-    launcher(antenna_e_kernel!, get_backend(f.Ey), wgs)(f.Ey, f.Ez, a, c, t; ndrange = size(f.Ey, 2))
-e_source!(a::Antenna{<:GaussianLaser,<:Any,3}, f, c, t, wgs) =
-    launcher(antenna_e_kernel_3d!, get_backend(f.Ey), wgs)(f.Ey, f.Ez, a, c, t; ndrange = (size(f.Ey, 2), size(f.Ey, 3)))
+e_source!(a::Antenna, f, c, t, wgs) =
+    launcher(antenna_e_kernel!, get_backend(f.Ey), wgs)(f.Ey, f.Ez, a, c, e_time(a, t); ndrange = Base.tail(size(f.Ey)))
 
 """
     AntennaPlanes(planes, clock)

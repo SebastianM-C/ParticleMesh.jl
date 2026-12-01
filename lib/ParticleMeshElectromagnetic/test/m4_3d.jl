@@ -182,28 +182,7 @@ end
 # roundoff on the nodes off every layer and M4's divergence on the centres whose stencil reads no
 # layer row (D̃_y reaches the rows j − 1 to j + 2, the β terms one row across), each absorber, all three types, both modes. And the 3D M4
 # step with the antenna, the PML on y and z and a drifting plasma is bitwise across reruns and
-# launch shapes in Reference mode, per element type.
-function m4_3d_digests(; workgroupsize = nothing, be = CPU())
-    out = Tuple{DataType,UInt64}[]
-    for T in TYPES
-        tenth = one(T) / 10
-        sp = (SpeciesDescription{T}(:electron, -one(T), one(T), tenth, zero(T), (1, 0, 0), (1, 2, 2), (3tenth, tenth, -tenth),
-                                    (tenth / 2, tenth / 2, tenth / 2), 1),)
-        prob = antenna3d_problem(T; ncx = 8, nct = 6, length = (16, 12, 12), waist = 3, duration = 2, position = 4, focus = 8,
-                                 polarization = 3 // 5, a0 = 1 // 2, tend = 15, species = sp, boundaries = (:periodic, :open, :open))
-        st = EMState(prob, EMNumerics(; workgroupsize, current = Esirkepov(), absorber = PML(; cells = 4, kappa_max = 2, alpha_max = 0.1),
-                                      solver = M4()); backend = be)
-        initialize!(st, prob)
-        run!(st, params(prob), prob.nsteps)
-        h = state_digest_3d(st)
-        for a in evolved(st)
-            h = hash(bits(a), h)
-        end
-        push!(out, (T, h))
-    end
-    return out
-end
-
+# launch shapes in Reference mode, per element type (`m4_3d_digests`, m4_cases.jl).
 function body_T1097(be)
     C, CB = emC("T-1011"), emC("T-1089", "C_divB")
     for T in TYPES, mode in (Reference(), Fast()), (label, ab) in OPEN3_ABSORBERS

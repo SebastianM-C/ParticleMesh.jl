@@ -133,22 +133,29 @@ end
     return real(u * g), real((u - uyy / 2 + uzz / 2) * g), real((u + uyy / 2 - uzz / 2) * g), real(uyz * g)
 end
 
+# The edge of a profile across the 2D box against its largest value on the plane's rows (`edge_ratio`).
+function edge_ratio(a::AntennaPlane{<:Any,2}, l::ShapedLaser, periodic = (true,))
+    ξ = l.position - l.focus
+    ly, hy = a.len[2], a.dx[2]
+    peak = maximum(j -> abs(first(profile(l.profile, ξ, (j - 1) * hy - ly / 2))), 1:Int(a.n[2]))
+    edge = max(abs(first(profile(l.profile, ξ, -ly / 2))), abs(first(profile(l.profile, ξ, ly / 2))))
+    return edge / peak
+end
+
+check_aperture(l::ShapedLaser) = check_aperture(l.profile)
+check_aperture(b::PupilBeam) =
+    (b.na <= NA_WARN || @warn "the laser's numerical aperture $(b.na) is above $(NA_WARN): the antenna's B (to order k_y², first omitted term na⁴/8) and the paraxial focus lose accuracy there"; nothing)
+
 function check_profile(a::AntennaPlane{<:Any,2}, l::ShapedLaser)
     aliasing_period(l.profile) >= 2 * a.len[2] ||
         throw(ArgumentError("the laser's profile repeats every $(aliasing_period(l.profile)) along y, less than twice the box height $(a.len[2]): raise its samples"))
     return nothing
 end
 
-# The kernels of antenna.jl with the time factor `g` of the sub-step's time in place of the time.
-@kernel function shaped_b_kernel!(By, Bz, a, c, g)
-    j = Int32(@index(Global, Linear))
-    i = a.g + a.ia - Int32(1)
-    bz, by = antenna_b_rows(a, j, g, typeof(c))
-    @inbounds begin
-        Bz[i, j] += c * bz
-        By[i, j] -= c * by
-    end
-end
+# The kernels of antenna.jl take the time factor `g` of the sub-step's time in place of the time:
+# after a B half step to t that of t, after the E step that of t + ht, half a cell behind.
+b_time(a::Antenna{<:ShapedLaser}, t) = time_factor(a.laser, t - a.laser.delay)
+e_time(a::Antenna{<:ShapedLaser}, t) = time_factor(a.laser, t + a.ht - a.laser.delay)
 
 # antenna.jl's rows with the time factor `g` in place of the time
 @inline function antenna_b_rows(a::Antenna{<:ShapedLaser,<:Any,2}, j::Int32, g, ::Type{T}) where {T}
@@ -160,16 +167,6 @@ end
     return ec * cθ, en * sθ
 end
 
-@kernel function shaped_e_kernel!(Ey, Ez, a, c, g)
-    j = Int32(@index(Global, Linear))
-    i = a.g + a.ia
-    ey, ez = antenna_e_rows(a, j, g, typeof(c))
-    @inbounds begin
-        Ey[i, j] += c * ey
-        Ez[i, j] += c * ez
-    end
-end
-
 @inline function antenna_e_rows(a::Antenna{<:ShapedLaser,<:Any,2}, j::Int32, g, ::Type{T}) where {T}
     l = a.laser
     ξ = a.xa - a.hx - l.focus
@@ -178,10 +175,3 @@ end
     _, _, bs = shaped_field(l, ξ, antenna_dy(a, j, zero(T)), g)
     return bp * cθ, bs * sθ
 end
-
-b_source!(a::Antenna{<:ShapedLaser,<:Any,2}, f, c, t, wgs) =
-    launcher(shaped_b_kernel!, get_backend(f.Bz), wgs)(f.By, f.Bz, a, c, time_factor(a.laser, t - a.laser.delay);
-                                                       ndrange = size(f.Bz, 2))
-e_source!(a::Antenna{<:ShapedLaser,<:Any,2}, f, c, t, wgs) =
-    launcher(shaped_e_kernel!, get_backend(f.Ey), wgs)(f.Ey, f.Ez, a, c, time_factor(a.laser, t + a.ht - a.laser.delay);
-                                                       ndrange = size(f.Ey, 2))

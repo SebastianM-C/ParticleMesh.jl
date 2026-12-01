@@ -1,6 +1,5 @@
 # The sort under the Reference mode: T-136 (A4). The bits of the Reference kernels across
-# reruns and thread counts are checked by T-172 to T-177, T-113, T-260 and T-266 (the
-# subprocess digests of threads_worker.jl).
+# reruns and launch shapes are checked by T-172 to T-177, T-113, T-260 and T-266.
 
 @testset "T-136 sort by cell is a stable permutation with consistent segments [A4, WP-010]" begin
     for T in TYPES

@@ -53,6 +53,10 @@ using ParticleMeshCore: cellsize
 using Random: Xoshiro
 
 const COMMAND = get(ARGS, 1, "steps")
+# `opt` runs the optimizer of trapped2d_opt.jl on reverse-mode gradients: the file is included here,
+# at the top level, so that its methods are older than the calls of `main_opt` (its own commands
+# run only when it is the script)
+COMMAND == "opt" && include(joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"))
 const OPTS = Dict(String(first(split(a, "="))) => String(last(split(a, "="; limit = 2))) for a in ARGS[2:end] if occursin("=", a))
 opt(k, d) = get(OPTS, k, d)
 const F = Float32
@@ -438,38 +442,31 @@ end
 
 function main_opt()
     dir = ARGS[2]
-    # trapped2d_opt.jl runs its own command on ARGS when included: include it with ARGS empty
-    args = copy(ARGS)
-    empty!(ARGS)
-    include(joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"))
-    append!(ARGS, args)
     C = parse(Int, opt("C", "100"))
-    o, _ = Base.invokelatest(parse_options, filter(a -> !startswith(a, "C=") && !startswith(a, "ckpt="), ARGS[3:end]), OPT_DEFAULTS)
+    o, _ = parse_options(filter(a -> !startswith(a, "C=") && !startswith(a, "ckpt="), ARGS[3:end]), OPT_DEFAULTS)
     o["gradient"] = "enzyme-reverse"; o["checkpoint_every"] = C
-    Base.invokelatest() do
-        cfg = point_config(delete!(copy(o), "gradient"))
-        d = run_manifest("trapped2d-opt-reverse", dir, delete!(delete!(copy(o), "gradient"), "checkpoint_every");
-                         extra_params = Dict{String,Any}("gradient" => "enzyme-reverse", "checkpoint_every" => C))
-        cfgr = (; ppl = cfg.ppl, ny = cfg.ny, energy = cfg.energy, read = cfg.read, objective = cfg.objective, kappa = cfg.kappa, extend = cfg.extend, C)
-        store = PointStore(joinpath(d, "points"); run = free -> reverse_point(free; cfgr...))
-        coords = coords_of(o)
-        starts = start_points(o)
-        names = isempty(o["from"]) ? split(o["starts"], ",") : ["from"]
-        zb = z_of(coords, starts[Symbol(first(names))])
-        base = record!(store, free_of(coords, zb))
-        gb = grad_z(coords, zb, base["gradient"])
-        pgtol = o["pgtol"] * maximum(abs, gb)
-        println("base point: J = $(base["J"]) at $(base["free"]), gradient in z $gb, pgtol $pgtol"); flush(stdout)
-        for name in names
-            sdir = joinpath(d, name)
-            isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
-            println("start $name from $(starts[Symbol(name)])"); flush(stdout)
-            r = optimize_start(store, starts[Symbol(name)], sdir; maxiters = o["maxiters"], pgtol, coords)
-            println("start $name: J = $(r["J"]) at $(r["free"]) (a₀ $(r["a0"])), $(r["retcode"]) after $(r["iterations"]) iterations, ",
-                    "$(r["points_run"]) points run in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
-        end
-        println("optimization done: $d")
+    cfg = point_config(delete!(copy(o), "gradient"))
+    d = run_manifest("trapped2d-opt-reverse", dir, delete!(delete!(copy(o), "gradient"), "checkpoint_every");
+                     extra_params = Dict{String,Any}("gradient" => "enzyme-reverse", "checkpoint_every" => C))
+    cfgr = (; ppl = cfg.ppl, ny = cfg.ny, energy = cfg.energy, read = cfg.read, objective = cfg.objective, kappa = cfg.kappa, extend = cfg.extend, C)
+    store = PointStore(joinpath(d, "points"); run = free -> reverse_point(free; cfgr...))
+    coords = coords_of(o)
+    starts = start_points(o)
+    names = isempty(o["from"]) ? split(o["starts"], ",") : ["from"]
+    zb = z_of(coords, starts[Symbol(first(names))])
+    base = record!(store, free_of(coords, zb))
+    gb = grad_z(coords, zb, base["gradient"])
+    pgtol = o["pgtol"] * maximum(abs, gb)
+    println("base point: J = $(base["J"]) at $(base["free"]), gradient in z $gb, pgtol $pgtol"); flush(stdout)
+    for name in names
+        sdir = joinpath(d, name)
+        isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
+        println("start $name from $(starts[Symbol(name)])"); flush(stdout)
+        r = optimize_start(store, starts[Symbol(name)], sdir; maxiters = o["maxiters"], pgtol, coords)
+        println("start $name: J = $(r["J"]) at $(r["free"]) (a₀ $(r["a0"])), $(r["retcode"]) after $(r["iterations"]) iterations, ",
+                "$(r["points_run"]) points run in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
     end
+    println("optimization done: $d")
 end
 
 # ---------------------------------------------------------------- per-method cost
