@@ -28,7 +28,8 @@
 #         (`reverse_timeline`) into `timeline.json`.
 #
 # <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
-# timed), the device memory around them, the KA rule's switches and the device's name.
+# timed), the parameters' adjoint of each timed pass, the device memory around them, the KA rule's
+# switches and the device's name.
 include(joinpath(@__DIR__, "..", "enzyme", "common.jl"))
 include(joinpath(@__DIR__, "..", "enzyme", "contract.jl"))
 include(joinpath(@__DIR__, "workload.jl"))
@@ -71,6 +72,9 @@ function reverse_window!(st, p, first, k; shared, fade = TCASE.fade, rise = TCAS
     sync()
     return dst, dpr[]
 end
+
+"The parameters' adjoint as text (every digit `show` prints), so runs with other rule options can be compared; cut at 4000 characters."
+adjoint_text(dp) = (t = sprint(show, dp); length(t) > 4000 ? first(t, 4000) * "…" : t)
 
 pool_gib() = ON_GPU ? CUDACore.MemoryInfo().pool_used_bytes / 2^30 : 0.0
 reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
@@ -145,6 +149,7 @@ function reverse_main(args)
     t_compile = @elapsed reverse_window!(deepcopy(st), p, kw, k; shared)
     println("reverse.jl: ", case, ": first reverse pass (compiles) ", round(t_compile; digits = 1), " s"); flush(stdout)
     ts = Float64[]
+    adjoints = String[]
     peak = 0.0
     for _ in 1:reps
         reclaim()
@@ -153,6 +158,7 @@ function reverse_main(args)
         t = @elapsed (r = reverse_window!(s, p, kw, k; shared))
         peak = max(peak, pool_gib() - base)
         push!(ts, t)
+        push!(adjoints, adjoint_text(r[2]))
         r = nothing; s = nothing
     end
     reclaim()
@@ -174,6 +180,7 @@ function reverse_main(args)
     info = Dict{String,Any}("case" => case, "eltype" => "f32", "mode" => "reverse", "nsteps" => prob.nsteps, "window_first_step" => kw, "window_steps" => k,
                             "plain_seconds_per_step" => t_plain / k, "reverse_compile_seconds" => t_compile, "reverse_seconds" => ts,
                             "reverse_seconds_per_step" => median(ts) / k, "pool_after_reverse_gib" => peak, "shadow" => shared ? "shared" : "full",
+                            "parameter_adjoints" => adjoints,
                             "ka_reverse_rule" => ka_rule_manifest(), "heap_bytes" => get(ENV, "PM_CUDA_HEAP", "default"),
                             "cells" => collect(st.grid.n), "particles_alive" => alive, "gpu" => ON_GPU ? CUDA.name(CUDA.device()) : "none",
                             "keys" => keys)
