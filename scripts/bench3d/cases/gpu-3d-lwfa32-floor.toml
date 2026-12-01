@@ -1,0 +1,20 @@
+# PIConGPU's Float32 deck of WP-082's LWFA case with a weighting floor, MIN_WEIGHTING = 10⁻⁶, in
+# place of the deck's 10⁻²⁰: PIConGPU damps the weighting of particles in its field PML each step
+# down to that floor, and below about 10⁻¹⁵ Float32 overflows the electron's energy
+# (reports/wp-090-gpu-benchmark-picongpu-3d.md). The deck's smallest weighting at creation is about
+# 10⁻² (the dopant section's first cells, estimated from its profile), so the floor changes no
+# particle at creation. PIConGPU alone: ParticleMesh's Float32 runs of the case are those of
+# gpu-3d.toml.
+
+schema = "bench3d-1"
+name = "gpu-3d-lwfa32-floor"
+lambda0_um = 0.8
+
+[lwfa]
+case = "scripts/lwfa/cases/ionization-3d.toml"
+kinds = ["plasma-nodopant", "plasma"]
+modes = []
+float = "Float32"
+warmup = 765
+block = 85
+min_weighting = 1.0e-6

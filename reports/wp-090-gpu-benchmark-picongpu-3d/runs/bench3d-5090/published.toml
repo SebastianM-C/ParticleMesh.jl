@@ -1,0 +1,1712 @@
+branch = "runs/bench3d-5090"
+commit = "0a206d55f9913f02a2b64e369b2282a245b67231"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/compare/comparison.json"
+bytes = 48839
+sha256 = "16dc9b1ec477a75471ec9427a3173b17660308c649648515c3e685816187890a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/compare/manifest.toml"
+bytes = 2836
+sha256 = "e60f40389cdb2146b6213043f173b3a29b19c1962a5592e2793563c7d9cec756"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/compare/steps.json"
+bytes = 1845
+sha256 = "923253436610be46dc4967be2abb5a8e73b6f526d3e4def76fecfb3ae71d89b5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/compare/steps.png"
+bytes = 115359
+sha256 = "7a2b558aff94f0665f21e2d8b706ab4237d1df876bf30ac1610cbbd4cbfd5643"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/arguments.txt"
+bytes = 147
+sha256 = "9e434857695a949a383ee1b1b2c70eac7eec01803924ca0e066e35cf056d53b1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/build.log"
+bytes = 17084
+sha256 = "6150386bed32372ad5457233494e626cae63ebac83adbf5df14819fe1b9fc82c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/container.txt"
+bytes = 358
+sha256 = "e5da080bb40ca19eea3796806a98582f2ba31539dfa3b0744632c85b538a9869"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/e_energy_all.dat"
+bytes = 121
+sha256 = "6415254d6bdd2de83581208b347d187c8ec61750b72468b2d97987c16d162b42"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/entry.toml"
+bytes = 102
+sha256 = "fe87c6251482292e071b1dd366a5812572e2a1b6e371f68b77b2c71563b683a8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/fields_energy.dat"
+bytes = 214
+sha256 = "6adfb623ac141ee3414939a30126d327a618a33823b568bb6303f260daed92a1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/manifest.toml"
+bytes = 1909
+sha256 = "a4aa0094251e4fda08ae328be225626b1132c09609f4ffff9515f6e8d6f966ad"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/density.param"
+bytes = 728
+sha256 = "2577769e295e2c94495c4629fc09d5197500d86d969c6a4042300f627d9dfa3f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/dimension.param"
+bytes = 273
+sha256 = "4ed1f80c6d4335a4f653b2339a69e93f0140842039bc4a0d14ae91575d9a633b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/fieldSolver.param"
+bytes = 362
+sha256 = "b7dc261f23ad97041f41572d530c75cd669b53bcd53917bff0e5e8d40b51fd40"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/fileOutput.param"
+bytes = 604
+sha256 = "c809a0d1af298365332b549eccc80167a3756319daabf2a550f26e1b239328e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/memory.param"
+bytes = 1371
+sha256 = "e6d5414d6ee7873a7c788bec5fa48ad083c1671ee399cb710f60024ead0462e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/particle.param"
+bytes = 1272
+sha256 = "6d25c171b3af2ab54291a81163b50d89eab1b644795198938b3395c7b373371a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/precision.param"
+bytes = 507
+sha256 = "40edded934870af1530b623f431dc35188c22da8d3a443470ab485f359539a97"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/random.param"
+bytes = 521
+sha256 = "77a548e7a010b2e7462b8a53be5125fd89939181776034a7aff6ec0aa9e70453"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/simulation.param"
+bytes = 685
+sha256 = "676bfa72d1da4c7c36b5d9e997d4b888c8ee1723b8b3507595d2bc53289749d7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/species.param"
+bytes = 845
+sha256 = "5df9f96cb03ff13fca911ea2d5a26f503800a5edc26319024539cbb9016b6be9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/speciesDefinition.param"
+bytes = 1116
+sha256 = "5076137ad68da4ae9af254680360d23471dd578e8d46371e8e44e111ce472a5a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/params/speciesInitialization.param"
+bytes = 514
+sha256 = "af6d9533dc283eda4192bb6d48481e25a1708fbc74715d3aecb64e68262ee533"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/picongpu.log"
+bytes = 3604
+sha256 = "69c6c14c9c944f6cd66126906e0e0797524298c26186ab5d2f9edbdea8f60c33"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/run.sh"
+bytes = 789
+sha256 = "8c5b5f9eae63ce15b8a51e2dcc929be57a79b94750f6574e27b25a8961f3d53b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/timing.json"
+bytes = 2029
+sha256 = "e43189c5cdefc2b416fed5d13d2e85066294933042a8c3f5913885f4f30bb216"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p1/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/arguments.txt"
+bytes = 147
+sha256 = "9e434857695a949a383ee1b1b2c70eac7eec01803924ca0e066e35cf056d53b1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/build.log"
+bytes = 17084
+sha256 = "6820df4b051185ab7c02fc1003d5f41bedc7bf5bfde44127f9bb4120f0c5ebbe"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/container.txt"
+bytes = 358
+sha256 = "b37c98247f134baaf62d389476a01da81621640f752eb3164e61c151299364e0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/e_energy_all.dat"
+bytes = 121
+sha256 = "9aa745bb6ffb433b6ffc5fcad434d5bc43c8755640d864cbdd3d85c8b71c7538"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/entry.toml"
+bytes = 103
+sha256 = "ab5a995c792e0a1dc0a6adb3052447bff1ca728321d2762082e0703c9b827ff6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/fields_energy.dat"
+bytes = 215
+sha256 = "97ed7af9d652c5226551a0009e25c5e26ec14bc240d36e1809ad6648f67b0a09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/manifest.toml"
+bytes = 1910
+sha256 = "2e6216289b20e5fec63da15fddae932dc76611dbc096ac5c6ff45c804bcc0ef0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/density.param"
+bytes = 729
+sha256 = "05d5eb9a85abb3224b483ffa8f1950894df8fd68f76a0f3b6fffaa43040d1bae"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/dimension.param"
+bytes = 274
+sha256 = "7c123538ca45211a67137c57501af8aee868164f45d5fde2661618afec00241c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/fieldSolver.param"
+bytes = 363
+sha256 = "c79e6f26fc597bbf5c804463ed7f1908f8d13f699ec5e794b60db3f57e786cd4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/fileOutput.param"
+bytes = 605
+sha256 = "36c138c7dce2cfea70ebe520863086e8f74cdf1930de877d97fa52fa9e542e12"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/memory.param"
+bytes = 1372
+sha256 = "78ef36d9a9c5ad0399e92f6ed9fcf8a7d52525187750690937ec191392133e30"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/particle.param"
+bytes = 1273
+sha256 = "d2eb7479475a79be5e4199b6bcc7fec75bc894cb113c598109c89855391a68c0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/precision.param"
+bytes = 508
+sha256 = "1b4515ba3223b84dbf37b5ff3c55ea9a6ef25ea58244fcdca4e8ea85b439fb58"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/random.param"
+bytes = 522
+sha256 = "64b278f32d081e427bfb0db422a7f66e9354a829be78fd9daf5258776d96a655"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/simulation.param"
+bytes = 687
+sha256 = "6beaa7d9636179dd3bb162843a2984d90f18137c03f9a74de190a150252aa85e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/species.param"
+bytes = 846
+sha256 = "009ef4304b73cc65fcd264499b9aac6f85daa2c491f9bc87b81e6ec609e289fd"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/speciesDefinition.param"
+bytes = 1117
+sha256 = "61f7b0d9a342739c3ecd993652a1e1ee4778cb1b137a25c8952f33ed0e71b7eb"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/params/speciesInitialization.param"
+bytes = 515
+sha256 = "0ef7ebae17bb276f730ecb7c0f8bf6d39a062f45a9e1f9eca8a8492b018ec684"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/picongpu.log"
+bytes = 3604
+sha256 = "c3d901db7239d316db275863521c1d6256422f83a58e716d77f2622f0843d025"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/run.sh"
+bytes = 789
+sha256 = "8c5b5f9eae63ce15b8a51e2dcc929be57a79b94750f6574e27b25a8961f3d53b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/timing.json"
+bytes = 2031
+sha256 = "ee732e717f338defe362b255a62debeacca9b675ebd213015d6397f680cd750c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p27/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/arguments.txt"
+bytes = 147
+sha256 = "9e434857695a949a383ee1b1b2c70eac7eec01803924ca0e066e35cf056d53b1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/build.log"
+bytes = 17084
+sha256 = "8e8a7d4242fdf5049ca13df33ef0e06386a7d7cb847a2c1b974fcf0646e82a16"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/container.txt"
+bytes = 358
+sha256 = "b94a267ed8624643808473b8355c8b56393f827cdfa56c8b14d64b1875195f66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/e_energy_all.dat"
+bytes = 121
+sha256 = "762e9bb6825664e5dba2a5413eb8e781d76fd9fb702f013949cbd14fc9ddee50"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/entry.toml"
+bytes = 106
+sha256 = "66f3040f5b13c40e9edf29e7bf9f9366cf3fff5a63385f24a38f0e3193a80486"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/fields_energy.dat"
+bytes = 215
+sha256 = "96fdb99df6fdbde5e52d7e4473b5cc2398e3a27ac7786e7d8067dc0720b47c34"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/manifest.toml"
+bytes = 1913
+sha256 = "9fc06c8b68257dfe0d41752240bf5443ae13056c67d8b7e87693d7969df8e2f3"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/density.param"
+bytes = 732
+sha256 = "456d46ee4164899594f0ca2e790e2817e5fd3ef2bdbe04367873b9715e6721ad"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/dimension.param"
+bytes = 277
+sha256 = "3c870373b89cef9f69c841572325b2f2af53b681813ac5a3c461b4d029003df1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/fieldSolver.param"
+bytes = 366
+sha256 = "f1967f3a69dde29283d47a2248779f80f87dcb09d83ccb8e92745103e9f80d2f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/fileOutput.param"
+bytes = 608
+sha256 = "c96f19c95c73fa23e05b9209ee603f12b7bc566b32a6e60bb048b332268f015a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/memory.param"
+bytes = 1375
+sha256 = "af2ac5e35bad62db58e59c54ce7a27a80a15dd38aec53b3f829189e330120f99"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/particle.param"
+bytes = 1276
+sha256 = "eba505b9fb51ad22a6723d63d80785071360914d5d02ac2eb73d1d102c3040f8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/precision.param"
+bytes = 511
+sha256 = "7f0fab1604a37b0c94afde766c827e98ab7ca389bf6619d7542094217c5a712a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/random.param"
+bytes = 525
+sha256 = "ff5fe94bfb810706f0d75be11f6b98f7190e0da1a14b3a7f96d0cdc7c4df818c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/simulation.param"
+bytes = 689
+sha256 = "67c440393913437906425d947785a41869d2992616c3556296b8ed95417e3dd0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/species.param"
+bytes = 849
+sha256 = "f0c15dfadea563d44010b4ed7dfe5b2d4da0e7fd2d1e63a31c6331f6494dfc2d"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/speciesDefinition.param"
+bytes = 1120
+sha256 = "cb2332b0887ad0c57d27d78334e480eaf2efcdb2bf134d9f1c5f91395ca2e70a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/params/speciesInitialization.param"
+bytes = 518
+sha256 = "2eae0f1dbb27cdfe31049eb4790c023a208669bb09473b6c9199af034399ffca"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/picongpu.log"
+bytes = 3605
+sha256 = "4c38379c735c130f4fbe626e92e6c969ba6b5321a03a34db1e4e91ecb15503c7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/run.sh"
+bytes = 789
+sha256 = "8c5b5f9eae63ce15b8a51e2dcc929be57a79b94750f6574e27b25a8961f3d53b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/timing.json"
+bytes = 2024
+sha256 = "cb75156396763194e8560783f9bb171f43d7f9096ec9f1bf87186bf56cac7e05"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-f64/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/arguments.txt"
+bytes = 147
+sha256 = "5483eb46dff67047b38dd20b095d031d80bfdc11176c774d30a62e018c923ecd"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/build.log"
+bytes = 17084
+sha256 = "4a9d384bff923215284e8a4b91e67650bfeb1eacd70b60355e54f64c92d8f206"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/container.txt"
+bytes = 320
+sha256 = "77e666cde77885fe7bdcff81ca0f486fe849bf4fcf6f4664b5ee5a49cc4c8bee"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/e_energy_all.dat"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/entry.toml"
+bytes = 116
+sha256 = "94e07bcfdbba63b598ddc6cf689c11e3b3ce618bdb7361db17b88581d852fa34"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/fields_energy.dat"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/manifest.toml"
+bytes = 1912
+sha256 = "5cbd42e5043d9a42e48c4ebb07ccc8855ae92dff9f2fe27f0d38e96eb5b0a404"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/density.param"
+bytes = 731
+sha256 = "e0b9bb9e10b01f218c380ca485606418dfc45077b552423806e1515dd557a6ce"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/dimension.param"
+bytes = 276
+sha256 = "5c8cdbe8e68885167da3432e646c6e5b81fedc8037c39b2c4685d8665c04626a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/fieldSolver.param"
+bytes = 365
+sha256 = "1d5037a8df9b62eccd468a7c8130c20ca878594faaa5af34c0c5284992fee3be"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/fileOutput.param"
+bytes = 607
+sha256 = "ac55b6f84073fe3350d31dda6ec0bd4c8dbea263a31160ba25a3141732d46601"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/memory.param"
+bytes = 1374
+sha256 = "5e03c5557d4c0e7a48032cfcf02bc5b5a5daafd2e268270d9512fa7c1a98f881"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/particle.param"
+bytes = 1275
+sha256 = "616ece364d50688c085687709a06339f8b22ca083d3fe685026a16a24459fb8f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/precision.param"
+bytes = 510
+sha256 = "08d26b4e331987562c2d0ac0e357f0170290f631548c4825e10989e79d2ceca7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/random.param"
+bytes = 524
+sha256 = "de7c4cebb621e65e1cf63d7b19e9e39094fad9cb10e475c16796f117a26ef793"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/simulation.param"
+bytes = 688
+sha256 = "719516abdfbd354b5f04b8207cdc046dbb5627749d0986b4aea3fa831aad7159"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/species.param"
+bytes = 848
+sha256 = "547a55b706d6233015d354f4a47b02eae7733ed6e498691df9b43b5ce56ee49e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/speciesDefinition.param"
+bytes = 1119
+sha256 = "1173bbce773593c359ad4aa6aca87fd0ef2c137ed9924dd2436396b3111401f4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/params/speciesInitialization.param"
+bytes = 517
+sha256 = "e2f6ab9b9b1f3aca47fc96fab001686652c3c8ed0e44de33ae32c39b859e18e0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/picongpu.log"
+bytes = 2067
+sha256 = "03242297c7eab60d8e530a5c1145472e5880055353a350a704de401f526650b5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/run.sh"
+bytes = 789
+sha256 = "ba21f43f6dcb56614284978ff6bc10b153bdb247f3f21990526d1be4268abb4e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/runner-run.log"
+bytes = 2067
+sha256 = "03242297c7eab60d8e530a5c1145472e5880055353a350a704de401f526650b5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8-r2/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/arguments.txt"
+bytes = 147
+sha256 = "9e434857695a949a383ee1b1b2c70eac7eec01803924ca0e066e35cf056d53b1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/build.log"
+bytes = 17084
+sha256 = "d0b6d7d81193255481d70a2cabb532852c0f1aefb90a6ede85d268a397a8065e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/container.txt"
+bytes = 358
+sha256 = "a3b5a1cc5a2dd708d1ac7cdad48a5d0583a8e6da0601cf72f1c8228d3a1da051"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/e_energy_all.dat"
+bytes = 121
+sha256 = "3e3788ecdfb0e8c4336f85c072a7ee0133d09d5fda9914d589fe2a326bd97ba9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/entry.toml"
+bytes = 102
+sha256 = "9708b059087bc0d4b037b8b4e08c31e439bc9692f40ac0b766f9f1d2d82408b7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/fields_energy.dat"
+bytes = 212
+sha256 = "43c494c6ad815d7b2455739acf45b94f2e1948d44364ef6cfe28fe7cf3c342a5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/manifest.toml"
+bytes = 1909
+sha256 = "ba113b968aa53a195cf48be423b710805e1a395999de82187c96c9d3c40e9c5c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/density.param"
+bytes = 728
+sha256 = "7651dfd6d4e7a28ecd5f03823757dc4ef619f46f9276dca07dd833690607987a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/dimension.param"
+bytes = 273
+sha256 = "9abcff7c674ff4c76d5b5ba6d26d36280a70e4ab98dcf1bd3654d31e745274f2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/fieldSolver.param"
+bytes = 362
+sha256 = "d63bab58ae5514eec65ebb0f904985d5cf9492b5bbfe78630d0808d9f52584d0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/fileOutput.param"
+bytes = 604
+sha256 = "ce4188863d3ef975842f609318a4cb558a0988baa9a112ca655d24ae2d105642"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/memory.param"
+bytes = 1371
+sha256 = "70e9722ee32b50d41668bfae86e155992765b4d809c4a82f061e123f0fab6bae"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/particle.param"
+bytes = 1272
+sha256 = "83b39c2e2ab072c9a532253133a2ba4de6bacdb193b08d17624ffe1e6390ead7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/precision.param"
+bytes = 507
+sha256 = "d812c48f744862f0ba548b84783b48c11140fa95c27d170ca95126dd2ef50807"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/random.param"
+bytes = 521
+sha256 = "5e4d728d2df72bcd9316a6b56f43a32e77b871e1c4e8faf863aed0cd403ce91a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/simulation.param"
+bytes = 685
+sha256 = "c5bc257536a0a920588ea7e0c2a014b3e078a4f48b83210408fbae26acbe8b1a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/species.param"
+bytes = 845
+sha256 = "601b8e14f3792eb399557c385e88286505dead538a5ef73fa43c045481847050"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/speciesDefinition.param"
+bytes = 1116
+sha256 = "d4abd64c4cc4660f9e8b9b599c1a97b073a1b0ef97db5af2ae8045df1931a2fa"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/params/speciesInitialization.param"
+bytes = 514
+sha256 = "7329e8c774b8a483b79b7690d6f1296b6d4389df4c0b7c34e4097e1fb7251232"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/picongpu.log"
+bytes = 3604
+sha256 = "d3b5d50232d6dd2de1ce89b36ea0720bf6403d28180efc0cf4fce29963e6c971"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/run.sh"
+bytes = 789
+sha256 = "8c5b5f9eae63ce15b8a51e2dcc929be57a79b94750f6574e27b25a8961f3d53b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/timing.json"
+bytes = 2002
+sha256 = "d7ea233765bf86e749760e54a1d1e0c2d177781737010667d78cdcd180b215a7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c128-p8/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/arguments.txt"
+bytes = 147
+sha256 = "5ce9fc8411654cab3c40d74163e0b245b9c80b33ffdc109ea48b1c790f3e3e77"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/build.log"
+bytes = 17084
+sha256 = "2a8c03b728250297c158dfce5d8b06a36431aeea01e7568375224621091dfcd5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/container.txt"
+bytes = 358
+sha256 = "91cabcc40537d15cb11007af22e97064a540c834ce958646ab27e32371139f94"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/e_energy_all.dat"
+bytes = 121
+sha256 = "f85d78aca30aa2224525712b47cfefd2b2b6ef3937bba591ae084611c824628f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/entry.toml"
+bytes = 102
+sha256 = "a1ea098d1e63cc6b1c2767e17fef906d292ce6911971a34ad2f40e3e671c5932"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/fields_energy.dat"
+bytes = 215
+sha256 = "aca4d33694ab09c81d0c289499c313b3fefd0230b9fdbe1667f204982855c5d4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/manifest.toml"
+bytes = 1909
+sha256 = "51290f0d392916aa1d8901ee18599e2e0cbd5833047568ef33e5c07acf2d3080"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/density.param"
+bytes = 728
+sha256 = "e0db2263638a1ff0c215e040100a6074992040ca7399d2e11cf9d4735650e655"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/dimension.param"
+bytes = 273
+sha256 = "25fb91a923ba9abfc842bdd464f95ea9f9035d8620cce96877d6171119e21cd1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/fieldSolver.param"
+bytes = 362
+sha256 = "afbfa8762cadead5bdf1763b7a745a8180f666fe74579088482cf113ea1753db"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/fileOutput.param"
+bytes = 604
+sha256 = "29cadfbcc6fd7c3427c195ecd24a783a45d8eee93d076fbee43dda5a15a37348"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/memory.param"
+bytes = 1371
+sha256 = "ebbab8ac27af976735d483955bd429dd463777cf8a155e8bef989a1deb0a063a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/particle.param"
+bytes = 1272
+sha256 = "7d5239c055ec8e9d69373a8ff91e039d265ddedccd8552315b886e2301a35b69"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/precision.param"
+bytes = 507
+sha256 = "d5a6dd8d02c45a90c3d1380d8b1cd3644b6cb9dbe849cac2fd93846879e15cb0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/random.param"
+bytes = 521
+sha256 = "5759055626177666069eb453144568862137f8157f455fff91147011b4a276b5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/simulation.param"
+bytes = 685
+sha256 = "f6c545774fba7659e16f9684e03f8509555752abbdb2e7f60816c45b098b1ef9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/species.param"
+bytes = 845
+sha256 = "2be7727697a4ca54e72a1708ae05198773efce732ee9862990dbb62dbe3656f3"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/speciesDefinition.param"
+bytes = 1116
+sha256 = "1669151c4a2157ace87d0d26db6353c46bc8a887e2adb310eacd804e5e2b019d"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/params/speciesInitialization.param"
+bytes = 514
+sha256 = "8fd1f86e16704864a52b610ae20d1f618fc7f70b2fc7a2f770e6aa92400fa817"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/picongpu.log"
+bytes = 3609
+sha256 = "7298a8987642f076e6df8582cc926a5f3fb00111416d5a876d695564b5cbb5f5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/run.sh"
+bytes = 789
+sha256 = "e16b3f5c58ff04c65e51f1616a0d390ad45627057906f4ab08bf70a68663f51b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/timing.json"
+bytes = 2007
+sha256 = "7d6555b541a06194b50a4152b37f690036a9d6515d11c326fba78c860f583414"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p1/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/arguments.txt"
+bytes = 147
+sha256 = "5ce9fc8411654cab3c40d74163e0b245b9c80b33ffdc109ea48b1c790f3e3e77"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/build.log"
+bytes = 17084
+sha256 = "4002a766d1a51987745f53e2ec513b03f83963c7156d743ba21823922851ce5e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/container.txt"
+bytes = 358
+sha256 = "ca704cde36966279b08b9cb9302647ae7191ca1831e8094154c5b27314605233"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/e_energy_all.dat"
+bytes = 121
+sha256 = "feab5eb5a0a7d9c78fe70454ff53d52c7d489406760ede7a773a221e9a02b8b4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/entry.toml"
+bytes = 102
+sha256 = "0640c6f7cd64693b84a737b2a9a8bf613079dd447dca90b0d48d8daa64596262"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/fields_energy.dat"
+bytes = 213
+sha256 = "468cf2b88135dcd15552923b308564abdfe491336ccb3af786ffe97b6944f8bc"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/manifest.toml"
+bytes = 1909
+sha256 = "b7c86f3fccb596511888f655d970f9e977c4de2ac2b10d6f5e2c3fe615889a87"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/density.param"
+bytes = 728
+sha256 = "8345a3a9466658b0c093b7403cc4de1bd8cd6947fe4834b8b028675cde1ff256"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/dimension.param"
+bytes = 273
+sha256 = "59d46ceacc797c43bdd05603e02ae98d29ee4812126b673e7693b883fda707af"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/fieldSolver.param"
+bytes = 362
+sha256 = "f0b0a312fff38ba1232478c2027f1933cd8ac222b35bbe794e089ec248e9e939"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/fileOutput.param"
+bytes = 604
+sha256 = "943358c159f9b9a35005c05c3c02b0ea34615e768a007a380a2520275f13d84e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/memory.param"
+bytes = 1371
+sha256 = "9fc9c6105f4dff049196ddc35f0b11d7918adb2ec3713bd6c589d5a60d3565e3"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/particle.param"
+bytes = 1272
+sha256 = "186a1ea8bbc95166410c33f177d93605faf1c9e9f826e7ff75eb8a5989efd1c8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/precision.param"
+bytes = 507
+sha256 = "8546e998c07525401d35f037df56989f627af457a4cc93c3870f6ce845f585a8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/random.param"
+bytes = 521
+sha256 = "39742126f46a78d320e15fea7961f4fec6903e9a76e204b1453141f5d680d2d7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/simulation.param"
+bytes = 685
+sha256 = "14724a81c71a8d1dabb8d0ca5fb9f4fb3593705da3fb624288e128574695b5d2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/species.param"
+bytes = 845
+sha256 = "10d6a2dd004407e406848f7ed870448bb6f12dcd5455276fc3463d3769f7edde"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/speciesDefinition.param"
+bytes = 1116
+sha256 = "984f1508a85ca46c065002c2058f672c1f1a703c6226a630be600f23a86e9d1d"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/params/speciesInitialization.param"
+bytes = 514
+sha256 = "6f4b22eeb8dfb35fe2e6164543ef7c338da5e9f0e9c100aead1fa66cc7703e9f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/picongpu.log"
+bytes = 3610
+sha256 = "29c7984310a0bc4543f6f758b39231db488fc86a7c8f36e0f8d578892261f6e9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/read.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/run.sh"
+bytes = 789
+sha256 = "e16b3f5c58ff04c65e51f1616a0d390ad45627057906f4ab08bf70a68663f51b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/timing.json"
+bytes = 2011
+sha256 = "47ed0800e5268455cb1125d40cb50e63cbdfa71b1c6b8d60af6671a5cf29b5fa"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-c256-p4/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/arguments.txt"
+bytes = 224
+sha256 = "693e4539dc053ca13a42645df54169c016af330cae012f6e694e6ce49ba56271"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/build.log"
+bytes = 17084
+sha256 = "9f99a4b3a90865a6c6a01eca30446fb911018329a1615baafc9af7f0b4f4d010"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/container.txt"
+bytes = 358
+sha256 = "4d84e113ad043002431e6856a6bd1a5097e6c357c0355fdfe1f901f61a54ba86"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/e_macroParticlesCount.dat"
+bytes = 566
+sha256 = "7b8e81f85e4f1388127fd5761943f8bd612f08a81325ae51406b30f2234d1ce8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/entry.toml"
+bytes = 66
+sha256 = "f188cbf0201f6b5f26152f0ba624f6c3aeda650ddb6cf6182ff8662fd1cae0b9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/fields_energy.dat"
+bytes = 150
+sha256 = "960350f22243d47e568a30a44e5573321936bba1e59ec9c82a6c4ea61532f647"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/manifest.toml"
+bytes = 2114
+sha256 = "10de27af5ddf11d8f5d82ae5c4200312573cbcdc9f521a32eb93402dd9cb3e56"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/density.param"
+bytes = 2857
+sha256 = "fdcfdb61c2beca67095c66db8c77b074431c71e7a7438be03f72938b7ce672db"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/particle.param"
+bytes = 1191
+sha256 = "63906352cbbdf7ce44ea290578a40e951adb36d3aa398354a56ee8a4483c7f8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/random.param"
+bytes = 509
+sha256 = "1f0e12a2c85cc1bcd98b7db57726c0d000c5381de00fb547953f7043b1a26eb6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/speciesDefinition.param"
+bytes = 2169
+sha256 = "5022f659666ef9ff4c75804a5427d972ee880cb4178b0e719fd0a2d9eaf87602"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/params/speciesInitialization.param"
+bytes = 503
+sha256 = "d654753e682fd6c4b33bff8e12ee395c4cdf9752ce89ccde44119f62e9c58c0b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/picongpu.log"
+bytes = 3705
+sha256 = "693a20468e23f9d02bdd9bdcaa3c655af70b0ce15f59d9cbe63dea2aab9e9e05"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/run.sh"
+bytes = 866
+sha256 = "e4550bdfe39c86a5f0640ff974e5969914a37a21f1c256f42883876e04ab5fa9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/timing.json"
+bytes = 2945
+sha256 = "f81d5fa854cd71371ca5822b7c218359e1e77d191b49eb4ab294bb6a657ca356"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma-nodopant/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/arguments.txt"
+bytes = 259
+sha256 = "93a5e6f6ec51d37ea6878190af56fcf314452d12ebd3a182d266cb4c81a054e2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/build.log"
+bytes = 17084
+sha256 = "3224e37b9d2f05faaf43763326d5b0c792d4f98860688ea00736dadb7ec91a47"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/build.sh"
+bytes = 785
+sha256 = "62cb9064a3c5f7f37abd0fb864d298a300237bf7ec1361a17d1e226b0fdcc9f9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/container.txt"
+bytes = 358
+sha256 = "ec741df9f2f8ac25a243853c1d5297c05f5c792fb22a72b9f081be611603247c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/e_macroParticlesCount.dat"
+bytes = 566
+sha256 = "7b8e81f85e4f1388127fd5761943f8bd612f08a81325ae51406b30f2234d1ce8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/eb_macroParticlesCount.dat"
+bytes = 419
+sha256 = "e97ebc3003be4fda3ebfc271bce5caa6d95fc96af68e082e16c7fcb1edc00f38"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/entry.toml"
+bytes = 66
+sha256 = "f188cbf0201f6b5f26152f0ba624f6c3aeda650ddb6cf6182ff8662fd1cae0b9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/fields_energy.dat"
+bytes = 150
+sha256 = "960350f22243d47e568a30a44e5573321936bba1e59ec9c82a6c4ea61532f647"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/kind.txt"
+bytes = 7
+sha256 = "c13b688d1b0efda817626def7b3bd7d2970c84bbef6f8885b69b9c63e9f820eb"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/manifest.toml"
+bytes = 2105
+sha256 = "d2c1658d687ac5140a05da5e64343bc509df94eb8045ee9470c3117708d8efe0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/density.param"
+bytes = 2848
+sha256 = "2f8f063b465af7519399c922e79bea646fd6c989c205d14ce957b5f723f7b2a4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/dimension.param"
+bytes = 279
+sha256 = "19f41d4faf7ad52132ddb7c7b5f50ddd627b6776674462051f731f102af96c09"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/fieldSolver.param"
+bytes = 368
+sha256 = "da9982e8765e78d57496209e07c01efc4b46e98850bf3f081dc02987cc528d1c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/fileOutput.param"
+bytes = 1100
+sha256 = "a8279c05ce4c99b221893dcb27abd0a42c5c6c9a3bde4d913df357361c45e58f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/incidentField.param"
+bytes = 3179
+sha256 = "96b30994396c3a00c8d7685035606f34e9ec169d9451e2dc6e6f703890b353e4"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/memory.param"
+bytes = 1429
+sha256 = "229071497566bce751e19205cb75ce526a39e1ecfc1c23247d917ccca9a54ae0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/particle.param"
+bytes = 1182
+sha256 = "ce4216866c914a8df3193a8e2f74effe3f9a5b0a54c98d421fe96cd823b3036b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/precision.param"
+bytes = 513
+sha256 = "862d7c7c4cdb56d96a81033559dc9b850efdb49db1c3b8ce85432af8b6252d71"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/random.param"
+bytes = 500
+sha256 = "56fa74d7092f398b3adecb2af31ce3d3c628655b87b5941f1baa0c25f8a8411e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/simulation.param"
+bytes = 758
+sha256 = "b04d88a5ed3facd86c1156bfe64b43a216b3115968b045c08f5f098c62b9ef27"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/species.param"
+bytes = 830
+sha256 = "3bd5f176cc5322930cf3f261a8caca5e9b2cd9e580f233267776eb4e6d1283e1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/speciesDefinition.param"
+bytes = 2175
+sha256 = "c728cbc922f872b6595347e0f6e4105a9a6eb7d808940c93e0c2dcf8f11e7ad7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/params/speciesInitialization.param"
+bytes = 778
+sha256 = "8c781b252203ce25b845cb4d937e7fe28ac4b5174f2cc842463a41baea89a5b7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/picongpu.log"
+bytes = 3535
+sha256 = "10172c12edcc646d29b2dd592b9c857694448c086ffb91ad636f4c4042bdd1da"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/run.sh"
+bytes = 901
+sha256 = "05b86c1ea1b1eb2863306d460e4647aea2744464e1912f83cbe2ede0d05b75ef"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/runner-build.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/runner-run.log"
+bytes = 0
+sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/timing.json"
+bytes = 2923
+sha256 = "1f86e82624369d787f0236cab612334065c6eafe5ebf1ce4e855f22da1c31afa"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/picongpu-lwfa-plasma/versions.toml"
+bytes = 253
+sha256 = "5b91a1a9b7fe891da151c71de61c8b920be124c226331386b8afa732e1f81e66"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-fast/entry.toml"
+bytes = 88
+sha256 = "3dca1eccf237fc46d574298c17b2c77d8e322bd20d1297ef8b58c2d88efa415a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-fast/manifest.toml"
+bytes = 680
+sha256 = "c71ae29f09b954afb40b8c263aa63b4afad3068f9ca85b57ac2fb71c2f56f285"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-fast/run.log"
+bytes = 83
+sha256 = "63c7db2ff777f3929265b682a3a8b6db0238f743c434302be41ffa592faa0582"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-fast/timing.json"
+bytes = 1970
+sha256 = "d850110996f7b9d658ed424ec7ce900508ae2f43690afc77d9850a189680f0ca"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-reference/entry.toml"
+bytes = 93
+sha256 = "b70dbd417eefee5175ca68b2745ad36b5db613a8a288ceeaecc95ed35681a48c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-reference/manifest.toml"
+bytes = 690
+sha256 = "604c806d31ed20dee90fd8392116a725c0200ec317f1e93aa5cf6712c77d2ed0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-reference/run.log"
+bytes = 89
+sha256 = "f293cc457958fc06ebd14f0a1854b3fb75c75d601bdc7d3c42c7dccf877a609f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p1-reference/timing.json"
+bytes = 1970
+sha256 = "b3c4b4a2ccff36dc42f285262b1da742259d6db3429016442c7017b7506daf08"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-fast/entry.toml"
+bytes = 89
+sha256 = "14f65186c783ff10e272945001581db4e20e885c8f0c10e07eed33d4305fd5dd"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-fast/manifest.toml"
+bytes = 681
+sha256 = "92e5314e8fc18d0f22f1cd965ab8272d447082ffa9a849aa386b5b7c6a4a1c42"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-fast/run.log"
+bytes = 87
+sha256 = "2afd0dd4f75c4d4b4acfbb945006238d7e7b302cd9463e269554ae1f82446f76"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-fast/timing.json"
+bytes = 2005
+sha256 = "f84610b961d54e4928a8f50fd8dfe4bf9d18c2ace0201f8a9c46e8d91cf1788d"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-reference/entry.toml"
+bytes = 94
+sha256 = "0c983c316cf00e4a37847f8b9abe9b69b89dae23d05aeda804e47baf8f1da842"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-reference/manifest.toml"
+bytes = 691
+sha256 = "9b5c9a5752429e0be0020e21b06ae098078d54bccaeb1183950973dfcd4ff6ca"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-reference/run.log"
+bytes = 92
+sha256 = "791b1b1b35d76780bbd16649fcb6d565300a1a4c17be5d59a3cfbecb37c2c34f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p27-reference/timing.json"
+bytes = 1999
+sha256 = "d68d78445230ab9d249eb4e92ca9c8ab265815811ca354bfe6a55d04fb59006f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-fast/entry.toml"
+bytes = 110
+sha256 = "f71e3f814e2e71d54ce4dd8af48981d9f4daa9c1b3f09afc7ebdd92513b3b55e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-fast/manifest.toml"
+bytes = 684
+sha256 = "bc5a934deae87a16565dddaa9aab0ac000550f19c27df8979e59c1bb7bb55d10"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-fast/run.log"
+bytes = 88
+sha256 = "01190e6237056c9fbe1abd3c8524b7e9103c0302e3293c33f33049cd6ca4104e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-fast/timing.json"
+bytes = 1982
+sha256 = "aa18d664ef3341aae24e28b57a52ffbca3c155f1fe5949a2ddf4c3380fa481a1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-reference/entry.toml"
+bytes = 115
+sha256 = "d7fc68c1c2d7cdf67d6ffe898b354c191a824d7043abb1e6171c7b5e67421b16"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-reference/manifest.toml"
+bytes = 694
+sha256 = "18cd3db098a17f9a1c1c36a0004c7e54163dd23787f2c5d53b6a53d7b3a56a52"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-reference/run.log"
+bytes = 93
+sha256 = "83133ad418a5ce4ff7b55f1a045d3f7e64d1ffe651f3b01220c669adf4f60a64"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-f64-reference/timing.json"
+bytes = 2003
+sha256 = "8ee16c0307e7e5a7d71072c485d4e255277d82940b7ca0946ecdf0cb264da9cf"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-fast/entry.toml"
+bytes = 88
+sha256 = "ac126c1a30a491b7bbd081f45602958777a4038b6dc7e79020f2badbe5a2524e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-fast/manifest.toml"
+bytes = 680
+sha256 = "380496b6363caaff6b5df00692574e3bce8be983bcdefc66573735761d586db5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-fast/run.log"
+bytes = 84
+sha256 = "47188633b83abbed84de5bec34b264ae6eff131c01fdaa20dd814d47b6d376f2"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-fast/timing.json"
+bytes = 1995
+sha256 = "72f2c3d07cd30cab1eb65b60be81dbf90f6f323139ffbd0a30d84475d0ea776a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-reference/entry.toml"
+bytes = 93
+sha256 = "c9f7144371e816db8c464ed0268448ac4ccd57985662009e94fcfa4cb474009c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-reference/manifest.toml"
+bytes = 690
+sha256 = "034926ed75f1e6c4daa79ad7b368e64f1593430ddb2e322a13ea7f1d4c4df75e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-reference/run.log"
+bytes = 91
+sha256 = "f0d68ca0855b6a4415365cb2343175afa16aaaf3f5f1b5c0f0a59f7ec9ce747b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c128-p8-reference/timing.json"
+bytes = 1980
+sha256 = "c1f1d55390ced9701d0d7366cadb2d327b2065f863c3f46af87f79dd608f22a7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-fast/entry.toml"
+bytes = 88
+sha256 = "a3dd493f694f61a0712fcf6baa15c9793faa102f348acfcc4eae2b7ee98bd4c0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-fast/manifest.toml"
+bytes = 680
+sha256 = "1b235499eeab81bc2f7ecac2197fd4b0028a367158108900f9c521b165c303ce"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-fast/run.log"
+bytes = 85
+sha256 = "ea48b890ad2d874635e6a499d980c48b1f552c068f5db80b2d36ccd4721402a5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-fast/timing.json"
+bytes = 1988
+sha256 = "58548be34c52ac639ade7a7735089c39b37d206a3b85bad1185f0f99c51d3ed9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-reference/entry.toml"
+bytes = 93
+sha256 = "5407eb5ceeb530fd0da55be3cddeaadcd63d293662c48e6986ef9c2c9235f6c6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-reference/manifest.toml"
+bytes = 690
+sha256 = "2b2bf498eeff361902c5429af4ecd63799c5885045babdb09916d84ed87263ac"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-reference/run.log"
+bytes = 90
+sha256 = "2d73ea9a44ca6f7f56e09ff43091aafce984b33af17e8cf20b0a227d638a4d85"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p1-reference/timing.json"
+bytes = 1996
+sha256 = "7f5c7ae5fcdda45d99bb247c488f189060146cf096c497942368bd5916f76373"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-fast/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-fast/entry.toml"
+bytes = 88
+sha256 = "2c37ff11e7b1301c35a731cd9a5be8446c253a0b9bc34e4e4e6c7d633ce15bd7"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-fast/manifest.toml"
+bytes = 680
+sha256 = "8316e22b57f745b3b354792d17fd8905973d817ce88dc6f526bc17f3afdb8ae5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-fast/run.log"
+bytes = 86
+sha256 = "799d0141e7ab0259806659b0384e77747a7337d1c2bdf337500d61f2f255f52f"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-fast/timing.json"
+bytes = 2006
+sha256 = "cc8e82bd18577a72e50aa01da8defb5107cebdad66ecf06c988bf1de6b495711"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-reference/case.toml"
+bytes = 2459
+sha256 = "e1c2803c18fbdc185df8abfb2bb829b47c94ee1f6c4dc9033c95e4dca272486b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-reference/entry.toml"
+bytes = 93
+sha256 = "bb2e67161131318a606ebe50d361f54736b58b0e362f966ebe9f4ea76c33c421"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-reference/manifest.toml"
+bytes = 690
+sha256 = "08696a6cbfec99f48fd8fd62d246a20b87c280d6ee9cfba1ab31232e022e6355"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-reference/run.log"
+bytes = 90
+sha256 = "261e0986748923cc37282edc8b78667369ae5e4cd74b545b7999de84aaf11734"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-c256-p4-reference/timing.json"
+bytes = 1998
+sha256 = "1861d758c7cca6b1a97b2074163366626f09fb759ca8c6f42d12536fd7823d9d"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/entry.toml"
+bytes = 70
+sha256 = "7bc7a30354136ed14c5fd6ad99348ef43657956f31cdd070c6e099d5ab4fc3f6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/kind.txt"
+bytes = 7
+sha256 = "c13b688d1b0efda817626def7b3bd7d2970c84bbef6f8885b69b9c63e9f820eb"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/manifest.toml"
+bytes = 771
+sha256 = "249d068904849e427af02f7ca4672a04c82231ff3e576da4ddcc7416e7d7b93c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/run.log"
+bytes = 62
+sha256 = "ba69af89fa7263b4be5e3273ec2b414c65082122469ea08cad22d345d3131bf8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-fast/timing.json"
+bytes = 2942
+sha256 = "564c0f5f2f55c7d3b1216234519adc9da8045b9ae864d66be4c1a248af0bd54c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/entry.toml"
+bytes = 70
+sha256 = "7bc7a30354136ed14c5fd6ad99348ef43657956f31cdd070c6e099d5ab4fc3f6"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/manifest.toml"
+bytes = 780
+sha256 = "63b8ae836b55489239b01d6c8c9e0a2b9281252c975592c944c67ce192223cf0"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/run.log"
+bytes = 71
+sha256 = "0b46952f0e11992dfd561b16928c3a56bc419143152264769a11c5b64f20143c"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-fast/timing.json"
+bytes = 2909
+sha256 = "2cdfecdb776737bb70be5f76ccdc0c95cd1e232de42c504273a77c52659110f5"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/entry.toml"
+bytes = 75
+sha256 = "1e5b1c53ded4190debd34ca2f93594edd372c54fae843cdf399c154baaed7a9a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/kind.txt"
+bytes = 16
+sha256 = "1309bc02f2620507ccc3e923b5ee12a534d9ad64933ecfc74ffd257c5dcb510b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/manifest.toml"
+bytes = 790
+sha256 = "a390d2ccc8c2ba7964fe1247206123471d5cd226ac53d07ec27c5e64e608c7ab"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/run.log"
+bytes = 76
+sha256 = "eb552030960c6bccb6df61f00b6d3620a8d08dff2e74e9b8de50e6fd6ad9916e"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-nodopant-reference/timing.json"
+bytes = 2915
+sha256 = "4b68b5e095d24aff50ce22aa5f930aa53d7f2d745a72d8a2462f1e4be739ace1"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/case.toml"
+bytes = 4617
+sha256 = "74cc0e700334a3f7fcb71365acec98fd411610db191919aeb8ec70c437d0c5e8"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/entry.toml"
+bytes = 75
+sha256 = "1e5b1c53ded4190debd34ca2f93594edd372c54fae843cdf399c154baaed7a9a"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/kind.txt"
+bytes = 7
+sha256 = "c13b688d1b0efda817626def7b3bd7d2970c84bbef6f8885b69b9c63e9f820eb"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/manifest.toml"
+bytes = 781
+sha256 = "990e62f1e4d12758fda30215b376bcd4974369b4c41a7686a723c805015fca8b"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/run.log"
+bytes = 67
+sha256 = "53c5db97b836b43cad5c3eef310c13e2adf878c403f574f3ecc1f08686e519d9"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/pm-lwfa-plasma-reference/timing.json"
+bytes = 2951
+sha256 = "6507ef3949b741e7000630e5a4c75ddb97a852fe35ef0c5cd8c5d10f67bc2966"
+
+[[files]]
+path = "scripts/runs/bench3d-5090/runs.txt"
+bytes = 518
+sha256 = "7ea354703dc473bbb5c47e9e4a68d3863d57f50fd3ed250ed0e69c4cb72e7d3b"

@@ -47,10 +47,11 @@ end
 
 todev(be, x) = Adapt.adapt(be, x)
 function todev(be, ws::Workspace, ds::Species, grid)
-    dws = Workspace(ds, grid; flux = ws.flux, bins = ws.bins)
+    dws = Workspace(ds, grid; flux = ws.flux, bins = ws.bins, checks = ws.flags !== nothing)
     for f in (:key, :perm, :seg_start, :seg_stop)
         copyto!(getfield(dws, f), getfield(ws, f))
     end
+    ws.flags === nothing || copyto!(dws.flags, ws.flags)
     return dws
 end
 tohost(x) = Adapt.adapt(Array, x)
@@ -61,7 +62,7 @@ copyback!(h::NamedTuple, d::NamedTuple) = (foreach(copyback!, values(h), values(
 copyback!(h::Species, d::Species) =
     (foreach(f -> copyback!(getproperty(h, f), getproperty(d, f)), (:cell, :offset, :u, :w, :status, :count, :extras)); nothing)
 copyback!(h::Workspace, d::Workspace) =
-    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop)); nothing)
+    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop, :flags)); nothing)
 copyback!(h, d) = nothing
 
 @kernel function devmap_kernel!(out, f, @Const(xs))
