@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      scripts: ${{ steps.diff.outputs.scripts }}
       manifests: ${{ steps.diff.outputs.manifests }}
       versions: ${{ steps.versions.outputs.versions }}
       suites: ${{ steps.groups.outputs.suites }}
@@ -39,6 +40,7 @@ jobs:
         run: |
           if [ "$EVENT" != pull_request ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "manifests=true" >> "$GITHUB_OUTPUT"
             echo "not a pull request: run everything"
             exit 0
@@ -48,21 +50,27 @@ jobs:
           # skip the tests and leave the required checks to a job that never ran.
           if ! files=$(git diff --name-only HEAD^1 HEAD); then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "manifests=true" >> "$GITHUB_OUTPUT"
             echo "git diff failed: run everything"
             exit 0
           fi
           echo "$files"
-          code=false; manifests=false
+          code=false; scripts=false; manifests=false
           if grep -qE '^(src|lib|test|benchmark)/|^(Project|Manifest(-v[0-9.]+)?)\.toml$|^\.github/workflows/CI\.yml$' <<< "$files"; then
             code=true
+          fi
+          # The scripts' tests load the packages, so code changes run them too.
+          if [ "$code" = true ] || grep -q '^scripts/' <<< "$files"; then
+            scripts=true
           fi
           if grep -qE '(^|/)(Project|Manifest(-v[0-9.]+)?)\.toml$|^\.github/workflows/CI\.yml$' <<< "$files"; then
             manifests=true
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
           echo "manifests=$manifests" >> "$GITHUB_OUTPUT"
-          echo "code: $code, manifests: $manifests"
+          echo "code: $code, scripts: $scripts, manifests: $manifests"
       - id: versions
         name: The Julia versions the tests run on
         # The pre-release is allowed to fail (A6) and cannot block a pull request, so it runs on pushes
@@ -228,7 +236,12 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
+    # The goal links and test tags are checked on every pull request; the scripts' own test suites run
+    # only when the pull request touches scripts/ or code (`changes` above).
+    needs: changes
     runs-on: ubuntu-latest
+    env:
+      SCRIPTS: ${{ needs.changes.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
@@ -242,17 +255,26 @@ jobs:
       - name: Tests of the trace checker
         run: julia --project=scripts scripts/trace/test/runtests.jl
       - name: Tests of the cross-code scripts
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/crosscode/test/runtests.jl
       - name: Tests of the LWFA case's generators and readers
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/lwfa/test/runtests.jl
       - name: Tests of the optimization scripts
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/optim/test/runtests.jl
       - name: Tests of the objective snapshots' driver
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/optim/test/snapshots.jl
       - name: Tests of the deposition study's prototypes
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/deposition/test/runtests.jl
       - name: Tests of the run-data tools
+        if: env.SCRIPTS == 'true'
         run: julia --project=scripts scripts/rundata/test/runtests.jl
+      - name: The scripts' test suites
+        if: env.SCRIPTS != 'true'
+        run: echo "skipped, the pull request touches neither scripts/ nor code"
       - name: Goal links, test tags and engine dependencies
         run: julia --project=scripts scripts/trace/build.jl --check
   report-size:
