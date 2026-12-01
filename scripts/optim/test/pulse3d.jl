@@ -1,11 +1,31 @@
 # Tests of the 3D half of WP-087 (T-1230 to T-1238), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
-# The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads.
+# The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
+# times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
 using Test
 using ForwardDiff: ForwardDiff
 include(joinpath(@__DIR__, "..", "pulse3d_opt.jl"))
 using ParticleMeshElectromagnetic: PlaneTable, antenna_planes
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
+
+"""
+    long_tests(env = get(ENV, "PM_TEST_LONG", "")) -> Bool
+
+Whether the testsets that run the 3D box (T-1231, T-1233, T-1234, T-1236 and the summary in T-1235,
+about 3 hours on one thread) run. Unset, empty or `1`: they do, so a plain run of this file is the
+whole suite. `0`: they are skipped with one line each, as CI does on a pull request that does not
+touch this file or the 3D driver; CI's weekly run sets 1. Any other value throws.
+"""
+function long_tests(env::AbstractString = get(ENV, "PM_TEST_LONG", ""))
+    env in ("", "1") && return true
+    env == "0" && return false
+    error("PM_TEST_LONG must be unset, 0 or 1; it is $(repr(env))")
+end
+
+const LONG3 = long_tests()
+
+"The line printed in place of a long testset that `PM_TEST_LONG=0` skips."
+skip_long(id) = println("$id not run: PM_TEST_LONG=0 (it runs the 3D box)")
 
 """
 The 3D half's sizes for the CPU tests: λ₀/8, a cross-section of 48 cells, one plasma electron per
@@ -109,39 +129,43 @@ end
     @test_throws ArgumentError check_pulse3_time(s0; delay = 54.0, start = 89.5)    # not ended when the window passes
 end
 
-@testset "T-1231 the 3D energy is the budget at every point with no derivative in any parameter, and the share the antenna drives is recorded [A3, WP-087]" begin
-    E = budget3(PCASE3.a0_energy)
-    a0 = pulse3_a0(pulse3_shape(collect(PCASE3.x0)))
-    @test a0 ≈ 1.9434 rtol = 1e-4                                       # the round flat-top of the Gaussian's FWHM: 2.3 % above the Gaussian's 1.9
-    for x in [collect(PCASE3.x0), PULSE3_BOX.lo, PULSE3_BOX.hi, pulse3_corner(), random_start3(1), random_start3(2)]
-        l = pulse3_problem(x; ppl = 8, float = Float64).lasers[1]
-        @test l isa ShapedLaser && l.profile isa ZernikeBeam
-        @test laser_energy(l) ≈ E rtol = 8eps()
-        @test l.a0 == a0
+if LONG3
+    @testset "T-1231 the 3D energy is the budget at every point with no derivative in any parameter, and the share the antenna drives is recorded [A3, WP-087]" begin
+        E = budget3(PCASE3.a0_energy)
+        a0 = pulse3_a0(pulse3_shape(collect(PCASE3.x0)))
+        @test a0 ≈ 1.9434 rtol = 1e-4                                       # the round flat-top of the Gaussian's FWHM: 2.3 % above the Gaussian's 1.9
+        for x in [collect(PCASE3.x0), PULSE3_BOX.lo, PULSE3_BOX.hi, pulse3_corner(), random_start3(1), random_start3(2)]
+            l = pulse3_problem(x; ppl = 8, float = Float64).lasers[1]
+            @test l isa ShapedLaser && l.profile isa ZernikeBeam
+            @test laser_energy(l) ≈ E rtol = 8eps()
+            @test l.a0 == a0
+        end
+        E2 = budget3(2.2)
+        l2 = pulse3_problem(random_start3(1); ppl = 8, float = Float64, energy = E2).lasers[1]
+        @test laser_energy(l2) ≈ E2 rtol = 8eps()
+        @test l2.a0 ≈ a0 * 2.2 / 1.9 rtol = 1e-12                                 # another budget scales a₀ as its square root
+        xd = duals3(random_start3(3))
+        ld = pulse3_problem(xd; ppl = 8, float = Float64).lasers[1]
+        @test all(iszero, ForwardDiff.partials(laser_energy(ld))) && all(iszero, ForwardDiff.partials(ld.a0))
+        @test ForwardDiff.partials(ld.focus) == ForwardDiff.partials(xd[1])
+        # the table's share on the case's 128 × 128 plane against the direct pupil sum, unaberrated and at the worst corner tried
+        prob = pulse3_problem(collect(PCASE3.x0); ppl = 8, float = Float64, capacity = 1000)
+        st = EMState(prob, trapped3d_numerics(8, 1); record = (), backend = CPU())
+        share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000))); (launched_share3(p.lasers[1]), p.lasers[1]))
+        plane = only(antenna_planes(st))
+        k, n = BCASE.pml_y, BCASE.rows
+        for x in (collect(PCASE3.x0), pulse3_corner())
+            s, l = share(x)
+            @test s.interior ≈ direct_share(l, plane, (k + 1):(n - k), (k + 1):(n - k)) rtol = 1e-6
+            @test s.box ≈ launched_energy(l) / laser_energy(l) rtol = 1e-12
+        end
+        s0 = share(collect(PCASE3.x0))[1]
+        @test 0.99 < s0.interior < s0.box < 1
+        @test 0.88 < share(pulse3_corner())[1].interior < 0.9               # the worst of the 4096 corners at focus 64 and 110 loses 11 %
+        @test all(share(random_start3(k))[1].interior > 0.97 for k in 1:4)
     end
-    E2 = budget3(2.2)
-    l2 = pulse3_problem(random_start3(1); ppl = 8, float = Float64, energy = E2).lasers[1]
-    @test laser_energy(l2) ≈ E2 rtol = 8eps()
-    @test l2.a0 ≈ a0 * 2.2 / 1.9 rtol = 1e-12                                 # another budget scales a₀ as its square root
-    xd = duals3(random_start3(3))
-    ld = pulse3_problem(xd; ppl = 8, float = Float64).lasers[1]
-    @test all(iszero, ForwardDiff.partials(laser_energy(ld))) && all(iszero, ForwardDiff.partials(ld.a0))
-    @test ForwardDiff.partials(ld.focus) == ForwardDiff.partials(xd[1])
-    # the table's share on the case's 128 × 128 plane against the direct pupil sum, unaberrated and at the worst corner tried
-    prob = pulse3_problem(collect(PCASE3.x0); ppl = 8, float = Float64, capacity = 1000)
-    st = EMState(prob, trapped3d_numerics(8, 1); record = (), backend = CPU())
-    share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000))); (launched_share3(p.lasers[1]), p.lasers[1]))
-    plane = only(antenna_planes(st))
-    k, n = BCASE.pml_y, BCASE.rows
-    for x in (collect(PCASE3.x0), pulse3_corner())
-        s, l = share(x)
-        @test s.interior ≈ direct_share(l, plane, (k + 1):(n - k), (k + 1):(n - k)) rtol = 1e-6
-        @test s.box ≈ launched_energy(l) / laser_energy(l) rtol = 1e-12
-    end
-    s0 = share(collect(PCASE3.x0))[1]
-    @test 0.99 < s0.interior < s0.box < 1
-    @test 0.88 < share(pulse3_corner())[1].interior < 0.9               # the worst of the 4096 corners at focus 64 and 110 loses 11 %
-    @test all(share(random_start3(k))[1].interior > 0.97 for k in 1:4)
+else
+    skip_long("T-1231")
 end
 
 @testset "T-1232 the 3D shaped problem is WP-084's case with the ShapedLaser in place of the Gaussian, and the shape's duals reach the table [WP-084, WP-085, WP-087]" begin
@@ -168,45 +192,53 @@ end
     @test any(v -> !iszero(ForwardDiff.partials(v)[1]), t.values) && all(v -> iszero(ForwardDiff.partials(v)[2]), t.values)   # a mode moves the table, the GDD does not
 end
 
-@testset "T-1233 ForwardDiff through the 3D run gives the objective's gradient: duals in chunks against central differences [A3, A7, WP-087]" begin
-    # Three directions, each a mode or a temporal knob that reaches the run only through the table
-    # or the envelope: an even mode (z5, astigmatism), a mode odd in y (z8, coma), the GDD; and the
-    # projection of the whole duals' gradient on a random direction.
-    x0 = random_start3(1)
-    dirs = (3, 6, 13)
-    Jd = pulse3_small(duals3(x0, dirs))
-    J = pulse3_small(x0)
-    @test ForwardDiff.value(Jd) ≈ J rtol = 64eps()
-    @test J > 0.05
-    ad = ForwardDiff.partials(Jd)
-    # J has small jumps: along the coma, one of about 4e-8 (2e-7 of J) lies between 2^-18 and 2^-16
-    # of its scale from this point, so a step of 2^-16 misses by 1.1 %. The step is small enough that
-    # the interval rarely holds one: at 2^-18 all three directions agree to 5e-10.
-    for (q, i) in enumerate(dirs)
-        h = PULSE3_BOX.scale[i] * 2.0^-18
-        xp, xm = copy(x0), copy(x0)
-        xp[i] += h; xm[i] -= h
-        fd = (pulse3_small(xp) - pulse3_small(xm)) / 2h
-        @test ad[q] ≈ fd rtol = 1.0e-5
-        @test abs(ad[q]) > 1.0e-3 * J / PULSE3_BOX.scale[i]                # the direction moves J
+if LONG3
+    @testset "T-1233 ForwardDiff through the 3D run gives the objective's gradient: duals in chunks against central differences [A3, A7, WP-087]" begin
+        # Three directions, each a mode or a temporal knob that reaches the run only through the table
+        # or the envelope: an even mode (z5, astigmatism), a mode odd in y (z8, coma), the GDD; and the
+        # projection of the whole duals' gradient on a random direction.
+        x0 = random_start3(1)
+        dirs = (3, 6, 13)
+        Jd = pulse3_small(duals3(x0, dirs))
+        J = pulse3_small(x0)
+        @test ForwardDiff.value(Jd) ≈ J rtol = 64eps()
+        @test J > 0.05
+        ad = ForwardDiff.partials(Jd)
+        # J has small jumps: along the coma, one of about 4e-8 (2e-7 of J) lies between 2^-18 and 2^-16
+        # of its scale from this point, so a step of 2^-16 misses by 1.1 %. The step is small enough that
+        # the interval rarely holds one: at 2^-18 all three directions agree to 5e-10.
+        for (q, i) in enumerate(dirs)
+            h = PULSE3_BOX.scale[i] * 2.0^-18
+            xp, xm = copy(x0), copy(x0)
+            xp[i] += h; xm[i] -= h
+            fd = (pulse3_small(xp) - pulse3_small(xm)) / 2h
+            @test ad[q] ≈ fd rtol = 1.0e-5
+            @test abs(ad[q]) > 1.0e-3 * J / PULSE3_BOX.scale[i]                # the direction moves J
+        end
     end
+else
+    skip_long("T-1233")
 end
 
-@testset "T-1234 the 3D box's mirrors: modes odd in z have no gradient at the unaberrated pulse, and y → −y pairs the modes with the opposite carrier [A7, WP-087]" begin
-    # E along y. z → −z keeps the polarization and the box, so J is even in each mode odd in z
-    # (sin mθ), and their partials vanish at the unaberrated pulse to roundoff of the run. y → −y
-    # flips E_y, the carrier phase moved by π: J(c, φ) = J(M c, φ + π), M the modes' signs.
-    @test odd_z_modes() == [true, false, true, true, false, false, true, true, false, false, false]   # j = 3, 6, 7, 10, 11
-    @test count(==(-1), mirror_y_signs()) == 5
-    x0 = collect(PCASE3.x0)
-    g = ForwardDiff.partials(pulse3_small(duals3(x0, (2, 3, 5, 6)))) .* PULSE3_BOX.scale[[2, 3, 5, 6]]   # z3 and z7 odd in z, z5 and z8 not
-    @test abs(g[1]) < 1e-6 * maximum(abs, g) && abs(g[3]) < 1e-6 * maximum(abs, g)
-    @test abs(g[2]) > 1e-3 * maximum(abs, g) && abs(g[4]) > 1e-3 * maximum(abs, g)
-    x = [80.0; 0.04 .* [(-1)^k for k in 1:11] .+ 0.01 .* (1:11) ./ 11; 3.0; 8.0]
-    xm = [x[1]; mirror_y_signs() .* x[2:12]; x[13:14]]
-    Jp, Jmπ, Jm = pulse3_small(x), pulse3_small(xm; phase = Float64(π)), pulse3_small(xm)
-    @test Jmπ ≈ Jp rtol = 1e-9
-    @test abs(Jm - Jp) > 1e-3 * Jp
+if LONG3
+    @testset "T-1234 the 3D box's mirrors: modes odd in z have no gradient at the unaberrated pulse, and y → −y pairs the modes with the opposite carrier [A7, WP-087]" begin
+        # E along y. z → −z keeps the polarization and the box, so J is even in each mode odd in z
+        # (sin mθ), and their partials vanish at the unaberrated pulse to roundoff of the run. y → −y
+        # flips E_y, the carrier phase moved by π: J(c, φ) = J(M c, φ + π), M the modes' signs.
+        @test odd_z_modes() == [true, false, true, true, false, false, true, true, false, false, false]   # j = 3, 6, 7, 10, 11
+        @test count(==(-1), mirror_y_signs()) == 5
+        x0 = collect(PCASE3.x0)
+        g = ForwardDiff.partials(pulse3_small(duals3(x0, (2, 3, 5, 6)))) .* PULSE3_BOX.scale[[2, 3, 5, 6]]   # z3 and z7 odd in z, z5 and z8 not
+        @test abs(g[1]) < 1e-6 * maximum(abs, g) && abs(g[3]) < 1e-6 * maximum(abs, g)
+        @test abs(g[2]) > 1e-3 * maximum(abs, g) && abs(g[4]) > 1e-3 * maximum(abs, g)
+        x = [80.0; 0.04 .* [(-1)^k for k in 1:11] .+ 0.01 .* (1:11) ./ 11; 3.0; 8.0]
+        xm = [x[1]; mirror_y_signs() .* x[2:12]; x[13:14]]
+        Jp, Jmπ, Jm = pulse3_small(x), pulse3_small(xm; phase = Float64(π)), pulse3_small(xm)
+        @test Jmπ ≈ Jp rtol = 1e-9
+        @test abs(Jm - Jp) > 1e-3 * Jp
+    end
+else
+    skip_long("T-1234")
 end
 
 @testset "T-1235 the 3D random starts, coordinates, chunks and the store's L-BFGS-B on the 3D box [WP-068, WP-087]" begin
@@ -240,34 +272,42 @@ end
     r = optimize_start(store, starts.r3, dir; maxiters = 80, pgtol = 1e-10, coords = c)
     @test r["free"] ≈ m rtol = 1e-6
     @test isfile(joinpath(dir, "result.json")) && ran[] == store.made
-    # the 3D summary's sums are the 2D summary's times Δz, and J is trapped_energy3's
-    st = pulse3_state(random_start3(1); SMALL3..., t_end = 120.0)
-    s3, s2 = trapped_summary3(st; SMALL3_READ...), trapped_summary(st; SMALL3_READ...)
-    hz = Float64(cellsize(st.grid)[3])
-    scaled = (:J, :J_born, :J_plasma, :weight_born, :weight_plasma, :fast_born_window, :fast_plasma_window, :dark_weight, :dark_energy)
-    @test keys(s3) == keys(s2)
-    @test all(k -> k in scaled ? s3[k] == hz * s2[k] : s3[k] == s2[k], keys(s2))
-    @test s3.J_plasma > 0 && s3.weight_plasma > 0                             # nonzero sums, so a missing Δz would show
-    @test s3.J ≈ trapped_energy3(st; SMALL3_READ...) rtol = 1e-12
+    if LONG3
+        # the 3D summary's sums are the 2D summary's times Δz, and J is trapped_energy3's
+        st = pulse3_state(random_start3(1); SMALL3..., t_end = 120.0)
+        s3, s2 = trapped_summary3(st; SMALL3_READ...), trapped_summary(st; SMALL3_READ...)
+        hz = Float64(cellsize(st.grid)[3])
+        scaled = (:J, :J_born, :J_plasma, :weight_born, :weight_plasma, :fast_born_window, :fast_plasma_window, :dark_weight, :dark_energy)
+        @test keys(s3) == keys(s2)
+        @test all(k -> k in scaled ? s3[k] == hz * s2[k] : s3[k] == s2[k], keys(s2))
+        @test s3.J_plasma > 0 && s3.weight_plasma > 0                             # nonzero sums, so a missing Δz would show
+        @test s3.J ≈ trapped_energy3(st; SMALL3_READ...) rtol = 1e-12
+    else
+        skip_long("T-1235's 3D summary")
+    end
 end
 
-@testset "T-1236 a 3D point's record: J and the gradient in chunks of duals, the same partials whatever the chunk, and the shape's numbers [WP-087]" begin
-    # the record of a run point at t = 150 with chunks of 2 over three directions only (the
-    # others' partials are the same computation), against one run with duals in the three
-    x = random_start3(2)
-    kw = (; SMALL3..., t_end = 150.0, read = SMALL3_READ)
-    rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 5, 13])
-    Jd = pulse3_objective(duals3(x, (1, 5, 13)); SMALL3..., t_end = 150.0, SMALL3_READ...)
-    @test rec["J"] == ForwardDiff.value(Jd) && length(rec["J_chunks"]) == 2
-    @test rec["J_chunks"][2] ≈ rec["J"] rtol = 64eps()
-    @test rec["gradient"][[1, 5, 13]] ≈ collect(ForwardDiff.partials(Jd)) rtol = 64eps()
-    @test all(iszero, rec["gradient"][setdiff(1:14, [1, 5, 13])]) && rec["directions"] == [1, 5, 13]
-    @test rec["J"] > 0
-    @test rec["J"] ≈ pulse3_run_point(x; kw..., grad = false)["J"] rtol = 64eps()
-    @test rec["a0"] == pulse3_a0(pulse3_shape(x)) && 0 < rec["strehl"] < 1 && rec["z"] == x ./ PULSE3_BOX.scale
-    @test 0 < rec["launched_interior"] < rec["launched_box"] < 1 && rec["envelope_duration"] > PCASE3.duration
-    @test rec["cells"] == [112, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
-    @test rec["state_eltype"] == string(ForwardDiff.Dual{Nothing,Float64,2})        # the run's own element type, the partials of a chunk
+if LONG3
+    @testset "T-1236 a 3D point's record: J and the gradient in chunks of duals, the same partials whatever the chunk, and the shape's numbers [WP-087]" begin
+        # the record of a run point at t = 150 with chunks of 2 over three directions only (the
+        # others' partials are the same computation), against one run with duals in the three
+        x = random_start3(2)
+        kw = (; SMALL3..., t_end = 150.0, read = SMALL3_READ)
+        rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 5, 13])
+        Jd = pulse3_objective(duals3(x, (1, 5, 13)); SMALL3..., t_end = 150.0, SMALL3_READ...)
+        @test rec["J"] == ForwardDiff.value(Jd) && length(rec["J_chunks"]) == 2
+        @test rec["J_chunks"][2] ≈ rec["J"] rtol = 64eps()
+        @test rec["gradient"][[1, 5, 13]] ≈ collect(ForwardDiff.partials(Jd)) rtol = 64eps()
+        @test all(iszero, rec["gradient"][setdiff(1:14, [1, 5, 13])]) && rec["directions"] == [1, 5, 13]
+        @test rec["J"] > 0
+        @test rec["J"] ≈ pulse3_run_point(x; kw..., grad = false)["J"] rtol = 64eps()
+        @test rec["a0"] == pulse3_a0(pulse3_shape(x)) && 0 < rec["strehl"] < 1 && rec["z"] == x ./ PULSE3_BOX.scale
+        @test 0 < rec["launched_interior"] < rec["launched_box"] < 1 && rec["envelope_duration"] > PCASE3.duration
+        @test rec["cells"] == [112, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
+        @test rec["state_eltype"] == string(ForwardDiff.Dual{Nothing,Float64,2})        # the run's own element type, the partials of a chunk
+    end
+else
+    skip_long("T-1236")
 end
 
 @testset "T-1237 the 3D check's directions and central differences from records [WP-087]" begin

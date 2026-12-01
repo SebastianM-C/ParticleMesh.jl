@@ -1,0 +1,76 @@
+determinism_digests landau Float32 4805665880597312109
+determinism_digests landau Float64 3988883930556834465
+determinism_digests landau Dual{Nothing, Float32, 3} 2779508407494869288
+determinism_digests two-stream Float32 7244994900139853427
+determinism_digests two-stream Float64 763419841839494559
+determinism_digests two-stream Dual{Nothing, Float32, 3} 16228007346676398395
+determinism_digests weibel Float32 11002290792144533633
+determinism_digests weibel Float64 7659660341272386076
+determinism_digests weibel Dual{Nothing, Float32, 3} 6360925813912521992
+em2d_step_digests Float32 6138784997666891285
+em2d_step_digests Float64 8849451955281723406
+em2d_step_digests Dual{Nothing, Float32, 3} 12153838387911761593
+open_step_digests Float32 6628597061663793366
+open_step_digests Float64 3517333954381851422
+open_step_digests Dual{Nothing, Float32, 3} 7527011073878306935
+pml_step_digests Float32 15626982600026294889
+pml_step_digests Float64 12353314391170356181
+pml_step_digests Dual{Nothing, Float32, 3} 2294600138656348394
+filter_digests 1d Float32 2558362976955387807
+filter_digests 2d Float32 1649465515532257993
+filter_digests 1d Float64 9957645511884323249
+filter_digests 2d Float64 8613113016200757663
+filter_digests 1d Dual{Nothing, Float32, 3} 5214036657988084434
+filter_digests 2d Dual{Nothing, Float32, 3} 17102711461578098781
+window_digests Float32 5579598884070925878
+window_digests Float64 9270969987936302947
+window_digests Dual{Nothing, Float32, 3} 16502751783538882766
+ion_digests Float32 5910969382072819670
+ion_digests Float64 11475910023040689086
+ion_digests Dual{Nothing, Float32, 3} 9795930596513755349
+em3d_step_digests order2 Float32 4611485183357594598
+em3d_step_digests order2-cells Float32 5204010251275802259
+em3d_step_digests order1 Float32 9734475916794872539
+em3d_step_digests order2 Float64 7215371213511569455
+em3d_step_digests order2-cells Float64 16350423831237264581
+em3d_step_digests order1 Float64 6153111578690672367
+em3d_step_digests order2 Dual{Nothing, Float32, 3} 17252272492484783124
+em3d_step_digests order2-cells Dual{Nothing, Float32, 3} 526720322123411908
+em3d_step_digests order1 Dual{Nothing, Float32, 3} 1351958394840973062
+open3d_step_digests layer Float32 17217730160716849855
+open3d_step_digests pml Float32 16481023084855487971
+open3d_step_digests layer Float64 1700067881826626110
+open3d_step_digests pml Float64 15871392878696801066
+open3d_step_digests layer Dual{Nothing, Float32, 3} 3183984595018618232
+open3d_step_digests pml Dual{Nothing, Float32, 3} 4008170966636809417
+antenna3d_step_digests open Float32 5880743699772587096
+antenna3d_step_digests periodic Float32 5502894522538562864
+antenna3d_step_digests open Float64 5985390006385757020
+antenna3d_step_digests periodic Float64 11033711384729704396
+antenna3d_step_digests open Dual{Nothing, Float32, 3} 17260639438415251507
+antenna3d_step_digests periodic Dual{Nothing, Float32, 3} 6027092265025194885
+window3d_step_digests lwfa Float32 2869654568660541315
+window3d_step_digests warm Float32 12574517729503040701
+window3d_step_digests lwfa Float64 10947119248899992494
+window3d_step_digests warm Float64 11558833010880739043
+window3d_step_digests lwfa Dual{Nothing, Float32, 3} 9382647601207406097
+window3d_step_digests warm Dual{Nothing, Float32, 3} 4049543147751667247
+ion3d_digests window Float32 9344729950500930239
+ion3d_digests open Float32 11273173815005460554
+ion3d_digests window Float64 18088626529227213422
+ion3d_digests open Float64 17440810936421046017
+ion3d_digests window Dual{Nothing, Float32, 3} 5802944994547205499
+ion3d_digests open Dual{Nothing, Float32, 3} 1291720115667105045
+zernike_digest 17463298959911255695
+table Float32 18287700359636362173
+m4_shaped_2d Float32 1911046621786694232
+witness_E Float32 8432836302417428855
+witness_window Float32 13147411297149127581
+table Float64 15165828289840169387
+m4_shaped_2d Float64 4483543477172631285
+witness_E Float64 6395285331934178339
+witness_window Float64 16578310881808304245
+table Dual{Nothing, Float32, 3} 7940992737324211620
+m4_shaped_2d Dual{Nothing, Float32, 3} 6524817539756122708
+witness_E Dual{Nothing, Float32, 3} 1981753128768768691
+witness_window Dual{Nothing, Float32, 3} 1780045140706095839
