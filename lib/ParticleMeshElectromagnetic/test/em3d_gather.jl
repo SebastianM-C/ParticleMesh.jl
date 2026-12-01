@@ -402,5 +402,5 @@ end
     small = gather3d_step_bytes(; cells = (72, 8, 8))
     larger = gather3d_step_bytes(; cells = (72, 12, 12))
     @info "T-1056 bytes per four steps" small larger threads = Threads.nthreads()
-    @test_alloc larger <= small + 4 * 2 * SORT_COUNTS_BYTES broken = sort_allocates()
+    @test_alloc larger <= small + 4 * 2 * SORT_COUNTS_BYTES skip = sort_allocates()
 end

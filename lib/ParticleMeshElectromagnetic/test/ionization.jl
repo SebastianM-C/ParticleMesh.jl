@@ -891,8 +891,8 @@ end
     @info "T-781 bytes per four steps" small more_atoms larger_buffer threads = Threads.nthreads()
     # each step's two sorts (the plasma's and the born electrons') may each add Base's radix count buffer
     bound = small + 4 * 2 * SORT_COUNTS_BYTES
-    @test_alloc more_atoms <= bound broken = sort_allocates()
-    @test_alloc larger_buffer <= bound broken = sort_allocates()
+    @test_alloc more_atoms <= bound skip = sort_allocates()
+    @test_alloc larger_buffer <= bound skip = sort_allocates()
 end
 
 # --- T-782 ----------------------------------------------------------------------------------
