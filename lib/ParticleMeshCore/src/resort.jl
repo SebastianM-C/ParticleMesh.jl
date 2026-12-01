@@ -378,3 +378,95 @@ function resort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; wo
     r.resorts[] += 1
     return s
 end
+
+# --- a sort that is taken back (#534) ------------------------------------------------------------
+
+# One work item per slot: slot `perm[i]` of every array of `dst` takes slot `i` of `src`, the
+# inverse of `gather_all_kernel!`'s gather by `perm`.
+@kernel function scatter_all_kernel!(dst, @Const(src), @Const(perm))
+    i = @index(Global, Linear)
+    @inbounds copy_each!(dst, src, perm[i], i)
+end
+
+# Every array of the species put back where it was before the gather by `ws.perm`
+# (`permute_species!`), by the same path: with the spare set the species takes back its arrays of
+# before the sort, which the gather left as the spare set, scattered into from the sorted ones;
+# otherwise array by array through the shared buffers.
+unpermute_species!(s::Species, ws::Workspace, workgroupsize) = unpermute_species!(s, ws, ws.spare, workgroupsize)
+function unpermute_species!(s::Species, ws::Workspace, spare::Base.RefValue{A}, workgroupsize) where {A<:SpeciesArrays}
+    a = species_data(s)
+    backend = get_backend(s)
+    (a isa A && (owns_arrays(s) || backend isa KernelAbstractions.CPU)) || return unpermute_species!(s, ws, nothing, workgroupsize)
+    b = spare[]
+    shares_array(flat_arrays(a), flat_arrays(b)) && return unpermute_species!(s, ws, nothing, workgroupsize)
+    launcher(scatter_all_kernel!, backend, workgroupsize)(flat_arrays(b), flat_arrays(a), ws.perm; ndrange = capacity(s))
+    if owns_arrays(s)
+        getfield(s, :data)[] = b
+        spare[] = a
+    else
+        launcher(copy_all_kernel!, backend, workgroupsize)(flat_arrays(a), flat_arrays(b); ndrange = capacity(s))
+    end
+    return s
+end
+function unpermute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize) where {N}
+    for d in 1:N
+        unpermute!(s.cell[d], ws.tmp_i32, ws.perm, workgroupsize)
+        unpermute!(s.offset[d], ws.tmp_T, ws.perm, workgroupsize)
+    end
+    for d in 1:3
+        unpermute!(s.u[d], ws.tmp_T, ws.perm, workgroupsize)
+    end
+    unpermute!(s.w, ws.tmp_T, ws.perm, workgroupsize)
+    unpermute!(s.status, ws.tmp_u8, ws.perm, workgroupsize)
+    unpermute_all!(Tuple(values(s.extras)), ws.tmp_extras, ws.perm, workgroupsize)
+    return s
+end
+
+# `permute!` taken back: slot `perm[i]` of `a` takes what slot `i` holds (`sort_pullback!`'s scatter).
+function unpermute!(a::AbstractVector, tmp::AbstractVector, perm, workgroupsize)
+    launcher(scatter_perm_kernel!, get_backend(a), workgroupsize)(tmp, a, perm; ndrange = length(a))
+    copyto!(a, tmp)
+    return a
+end
+
+unpermute_all!(::Tuple{}, ::Tuple{}, perm, workgroupsize) = nothing
+function unpermute_all!(as::Tuple, tmps::Tuple, perm, workgroupsize)
+    unpermute!(first(as), first(tmps), perm, workgroupsize)
+    return unpermute_all!(Base.tail(as), Base.tail(tmps), perm, workgroupsize)
+end
+
+"""
+    with_sorted_by_cell(f, species, grid, ws; workgroupsize = nothing) -> f's result
+
+`f(species)` with `species` sorted by bin as [`sort_by_cell!`](@ref) sorts it, and afterwards
+the species and the workspace as they were before: every array of the species (the extras
+included) back in its slot, its count, the workspace's segment bounds and the order of its last
+sort that [`resort_by_cell!`](@ref) starts from. For a diagnostic that needs the sorted order (a
+`Reference()` deposition) between two steps of a run whose sorts belong to the step: a sort
+outside the step compacts the slots that were freed since the step's sort and lowers the count,
+so the particles that the next step adds behind the count land in other slots, and a buffer that
+is full takes fewer of them (#534). With it the run's bits do not depend on whether, or how often,
+the diagnostic ran (A4).
+
+`f` may read the species and the workspace's segments and write the species' arrays (the writes
+come back with the particles to their slots); it must not sort the species with `ws` itself, nor
+write `ws.perm`. The workspace's other scratch (`ws.perm`, `ws.key`, the spare set's contents)
+is left as the sort left it. Allocates the saved count and segment bounds: outside a step.
+"""
+function with_sorted_by_cell(f, s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing) where {N}
+    count0, start0, stop0 = copy(s.count), copy(ws.seg_start), copy(ws.seg_stop)
+    r = ws.resort
+    order0 = r === nothing ? nothing : (copy(r.sorted_count), r.ordered[], r.sorted_on[])
+    sort_by_cell!(s, grid, ws; workgroupsize)
+    out = f(s)
+    unpermute_species!(s, ws, workgroupsize)
+    copyto!(s.count, count0)
+    copyto!(ws.seg_start, start0)
+    copyto!(ws.seg_stop, stop0)
+    if r !== nothing
+        copyto!(r.sorted_count, order0[1])
+        r.ordered[] = order0[2]
+        r.sorted_on[] = order0[3]
+    end
+    return out
+end
