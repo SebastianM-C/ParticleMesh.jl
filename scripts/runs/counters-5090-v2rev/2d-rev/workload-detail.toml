@@ -1,0 +1,32 @@
+pool_after_reverse_gib = 0.40206433087587357
+window_first_step = 1079
+reverse_seconds_per_step = 0.0236294315
+shadow = "shared"
+heap_bytes = "1073741824"
+reverse_compile_seconds = 235.404133937
+particles_alive = 534511
+mode = "reverse"
+nsteps = 1799
+cells = [448, 256]
+eltype = "f32"
+gpu = "NVIDIA GeForce RTX 5090"
+window_steps = 1
+plain_seconds_per_step = 0.004640591
+case = "2d"
+reverse_seconds = [0.024426605, 0.022832258]
+
+[ka_reverse_rule]
+overwritten = "all"
+kaconst = "plain"
+installed = true
+file = "scripts/enzyme/ka_reverse_rule.jl"
+sha256 = "756852b29ef40359c5c2185d847fd40f49cf2a80e83e1318496655aea0ccbf1e"
+scalar_adjoints_dropped = ["gpu_ionize_kernel! :: Species", "gpu_load_atoms_kernel! :: Species", "gpu_push_kernel! :: Species", "gpu_refill_kernel! :: Species", "gpu_retire_kernel! :: Species", "gpu_retire_x_kernel! :: Species", "gpu_shift_particles_kernel! :: Species"]
+
+    [ka_reverse_rule.versions]
+    Enzyme = "0.13.221"
+    EnzymeCore = "0.8.28"
+    KernelAbstractions = "0.10.8"
+
+[keys]
+steps = "1"
