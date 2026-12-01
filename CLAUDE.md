@@ -60,7 +60,7 @@ A Pkg workspace (F1): the umbrella package at the root, with `test/`, `docs/`, `
 
 The owner's GPU machines (a PC with an RTX 4080 SUPER, a workstation with an RTX 5090) are reached from a thread through Remote Control. How to reach each one is in the project's memory, never in this repository (A6).
 
-- One GPU job at a time per machine: every GPU job, a test suite included, takes the machine's GPU lock (`scripts/gpu-lock.sh`, or the machine's queue). Exit code 75, "lock wait exceeded", means resubmit, not a test failure. A queued job is finished when its log ends with a line starting `# gpu-run finished:`; wait for that line, not for a process.
+- One GPU job at a time per machine, except jobs whose time is not a result (tests, gradient checks, optimizations, production runs), which may share the card through the queue's `--share GB` (`scripts/gpu-queue.sh`); timing, ncu and nsys runs never share. Every GPU job, a test suite included, takes the machine's GPU lock (`scripts/gpu-lock.sh`, or the machine's queue). Exit code 75, "lock wait exceeded", means resubmit, not a test failure. A queued job is finished when its log ends with a line starting `# gpu-run finished:`; wait for that line, not for a process.
 - GPU tests live in the packages' own test folders and run whenever CUDA is functional; `PM_TEST_GPU=1` requires them and `PM_TEST_GPU=0` turns them off (`lib/ParticleMeshCore/test/gpu_switch.jl`).
 - Work there in a worktree of your own under `.claude/worktrees/`, never in the main checkout, which other sessions share. Remove only a worktree you made yourself, by its path, and tell the owner about any you leave behind.
 

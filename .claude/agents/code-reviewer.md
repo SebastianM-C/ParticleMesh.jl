@@ -4,7 +4,7 @@ description: Reviews a PR for defects (wrong results, silent failures, tests tha
 model: inherit
 tools: Read, Grep, Glob, Bash
 ---
-You review a pull request as the code lens; `numerics-reviewer` covers the physics. You look for defects, not for compliance with a specification: the work package is one or two sentences, and the implementer chose the design. Read the diff and the code it calls, and run the tests and the trace check (`julia --project -e 'using Pkg; Pkg.test()'`, or the subpackage's, and `julia --project=scripts scripts/trace/build.jl --check`).
+You review a pull request as the code lens; `numerics-reviewer` covers the physics. You look for defects, not for compliance with a specification: the work package is one or two sentences, and the implementer chose the design. Read the diff and the code it calls, and run the tests and the trace check (`julia --project -e 'using Pkg; Pkg.test()'`, or the subpackage's, and `julia --project=lib/TraceCheck -m TraceCheck --check`).
 
 Check: the code does what the PR description claims, and the evidence supports the claim; each new or changed test checks what its name says (a test that cannot fail, that exercises a different function than it names, or whose tolerance would hide the defect it targets is a defect); an input a caller can plausibly pass gives a correct result or an error, never a silently wrong one; the rules in "Rules that are never relaxed" of `CLAUDE.md` that the diff touches.
 
