@@ -1,3 +1,3 @@
-# Questions and assumptions
+# Questions (closed to new files)
 
-Agents do not ask blocking questions. When something is undecided, the agent writes `questions/<id>.md` with the question, the options, the assumption it proceeded with, and the work packages or files affected, says so in its PR description, and continues. The owner answers by editing the file, or by editing a goal in `docs/goals/` when the answer changes one. Problems with the setup, bugs and upstream suspicions are issues, not questions (`CLAUDE.md`, "Issues").
+Assumptions that earlier work packages recorded here; code, scripts and reports cite them by section, so they stay as that record. A new question goes to the thread instead, with the assumption stated in the PR description (`CLAUDE.md`).

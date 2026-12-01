@@ -171,7 +171,7 @@ end
 end
 
 """
-T-1150's case: the 3D trapped-beam case of WP-084 (`scripts/optim/trapped3d_case.jl`) in small, in
+T-1150's case: the 3D trapped-beam case of WP-084 (`lib/Wakefields/cases/trapped-3d.toml`) in small, in
 Float32: [`window_lwfa_3d`](@ref)'s window with its antenna, open along y and z with 4-cell PMLs
 there and on the window's back edge, a dopant section that the pulse ionizes while the window
 moves, and the particles reading the fields through the compensated gather.

@@ -395,7 +395,9 @@ function run_campaign3(name, dir)
                 backend = BACKEND_NAME == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU", extra,
                 extra_inputs = [joinpath(@__DIR__, "gridppc.jl"), joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"),
                                 joinpath(@__DIR__, "..", "optim", "born2d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "atomic.jl"),
-                                joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl")],
+                                joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases2d.jl"),
+                                joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "cases3d.jl"), joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "src", "case.jl"),
+                                joinpath(@__DIR__, "..", "..", "lib", "Wakefields", "cases", "trapped-3d.toml")],
                 params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB3_DEFAULTS))
         open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     end

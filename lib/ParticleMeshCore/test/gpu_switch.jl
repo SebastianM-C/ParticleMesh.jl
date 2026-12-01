@@ -49,3 +49,26 @@ function gpu_hold(cmd::AbstractString = get(ENV, "PM_GPU_HOLD", ""))
     push!(GPU_HOLD, p)
     return p
 end
+
+"""
+    gpu_turn(f, cmd = get(ENV, "PM_GPU_HOLD", ""))
+
+Run `f()` holding the machine's GPU through `cmd`, as [`gpu_hold`](@ref) takes it, and give the
+GPU back as soon as `f` returns or throws. For a driver started outside the queue: it compiles on a
+tiny case first, which needs no turn, and holds the card only for the part it measures, so the
+card is not idle through minutes of compilation. Drivers in `scripts/` include this file.
+With `cmd` empty, or while this process already holds the GPU (a turn inside a turn, or a hold
+taken by `gpu_hold`), `f()` runs without a new turn.
+"""
+function gpu_turn(f, cmd::AbstractString = get(ENV, "PM_GPU_HOLD", ""))
+    isempty(GPU_HOLD) || return f()
+    p = gpu_hold(cmd)
+    p === nothing && return f()
+    try
+        return f()
+    finally
+        close(p.in)
+        wait(p)
+        filter!(!=(p), GPU_HOLD)
+    end
+end

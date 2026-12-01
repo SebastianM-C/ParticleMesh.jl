@@ -14,7 +14,8 @@ on:
 
 # A new push to a pull request replaces the run of the commit before it, its review included, and a
 # new push to main replaces main's run, since each merge was tested as its pull request. The weekly
-# and manual runs are never replaced.
+# and manual runs are never replaced. Closing or merging a pull request cancels its run
+# (stop-closed.yml, which joins this group).
 concurrency:
   group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
@@ -37,6 +38,7 @@ jobs:
       manifests: ${{ steps.diff.outputs.manifests }}
       versions: ${{ steps.versions.outputs.versions }}
       suites: ${{ steps.groups.outputs.suites }}
+      scripts_suites: ${{ steps.groups.outputs.scripts_suites }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -106,10 +108,26 @@ jobs:
         # The root package's suite, then every lib/ package (ParticleMeshReactant has its own job) in
         # the groups of its test/groups.toml (lib/ParticleMeshCore/test/groups.jl), or whole when it
         # has none. Read from the tree, so a new package or group runs without a change here.
+        # A pull request runs the suites of the packages whose code it changes and of every package that
+        # depends on them, in its Project.toml or its tests' (a change to lib/ParticleMeshCore/src runs
+        # Core, Electromagnetic, Wakefields and the root; one to lib/RunManifests/ runs RunManifests
+        # alone). A change to a package's tests runs its suite and the suites whose tests read them
+        # (`"<package>", "test"` in a test file), and a change under scripts/ the suites whose tests read
+        # it (`"scripts", "<name>"`). The root manifest or a root Project file runs everything, as do
+        # pushes and the weekly and manual runs; this workflow, the cheapest suite of each kind (`SMOKE`).
+        # The step also picks the scripts' suites for the `scripts` job.
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'EOF'
-          import glob, json, os, tomllib
-          suites = [{"name": "root", "project": ".", "group": ""}]
+          import glob, json, os, re, subprocess, sys, tomllib
+          def toml(path):
+              if not os.path.isfile(path):
+                  return {}
+              with open(path, "rb") as f:
+                  return tomllib.load(f)
+          # Each package: its directory, its test directory, its suites.
+          pkgs = {toml("Project.toml")["name"]: {"dir": ".", "test": "test", "suites": [{"name": "root", "project": ".", "group": ""}]}}
           for project in sorted(glob.glob("lib/*/Project.toml")):
               lib = os.path.dirname(project)
               name = os.path.basename(lib)
@@ -118,14 +136,79 @@ jobs:
               short = name.removeprefix("ParticleMesh") or name
               spec = os.path.join(lib, "test", "groups.toml")
               if os.path.isfile(spec):
-                  with open(spec, "rb") as f:
-                      n = len(tomllib.load(f)["groups"])
-                  suites += [{"name": f"{short} {i}/{n}", "project": lib, "group": str(i)} for i in range(1, n + 1)]
+                  n = len(toml(spec)["groups"])
+                  suites = [{"name": f"{short} {i}/{n}", "project": lib, "group": str(i)} for i in range(1, n + 1)]
               else:
-                  suites.append({"name": short, "project": lib, "group": ""})
-          print("suites=" + json.dumps(suites))
+                  suites = [{"name": short, "project": lib, "group": ""}]
+              pkgs[name] = {"dir": lib, "test": os.path.join(lib, "test"), "suites": suites}
+          # What each package's suite loads from this repository: the packages in its Project.toml and
+          # its tests' (sections deps, weakdeps, extras, sources), and the paths its tests name: other
+          # packages' test directories and paths under scripts/. The root's test directory is test/.
+          uses = {}
+          for name, p in pkgs.items():
+              names = set()
+              for d in (toml(os.path.join(p["dir"], "Project.toml")), toml(os.path.join(p["test"], "Project.toml"))):
+                  for section in ("deps", "weakdeps", "extras", "sources"):
+                      names |= set(d.get(section, {}))
+              paths = set()
+              for f in glob.glob(os.path.join(p["test"], "**", "*.jl"), recursive=True):
+                  with open(f, encoding="utf-8") as io:
+                      text = io.read()
+                  paths |= {"scripts/" + m for m in re.findall(r'"scripts",\s*"([^"]+)"', text)}
+                  paths |= {pkgs[m]["test"] for m in re.findall(r'"(\w+)",\s*"test"', text) if m in pkgs and m != name}
+              uses[name] = {"pkgs": (names & set(pkgs)) - {name}, "paths": paths}
+          # The suites of scripts/ (the `scripts` job), each a directory and its test files.
+          SCRIPTS = [
+              {"name": "crosscode", "files": "scripts/crosscode/test/runtests.jl"},
+              {"name": "lwfa", "files": "scripts/lwfa/test/runtests.jl"},
+              {"name": "optim", "files": "scripts/optim/test/runtests.jl scripts/optim/test/snapshots.jl"},
+              {"name": "deposition", "files": "scripts/deposition/test/runtests.jl"},
+              {"name": "rundata", "files": "scripts/rundata/test/runtests.jl"},
+          ]
+          # A change to this workflow alone runs the cheapest suite of each kind, which exercises every
+          # job (matrix, cache, instantiate, summary); pushes to main and the weekly run run them all.
+          SMOKE = ({"ParticleMesh", "RunManifests"}, ["rundata"])
+          def everything(why):
+              print(f"{why}: every suite", file=sys.stderr)
+              return set(pkgs), [s["name"] for s in SCRIPTS]
+          def changed():
+              if os.environ["EVENT"] != "pull_request":
+                  return everything("not a pull request")
+              # The pull_request checkout is the merge commit; its first parent is the base branch.
+              diff = subprocess.run(["git", "diff", "--name-only", "HEAD^1", "HEAD"], capture_output=True, text=True)
+              if diff.returncode != 0:
+                  return everything("git diff failed")
+              files = diff.stdout.split()
+              if any(re.fullmatch(r"(Project|Manifest(-v[0-9.]+)?)\.toml", f) for f in files):
+                  return everything("the root manifest or a root Project file changed")
+              under = lambda f, d: f == d or f.startswith(d + "/")
+              code = {name for name, p in pkgs.items()
+                      if any(not under(f, p["test"]) and (under(f, p["dir"]) if p["dir"] != "." else under(f, "src") or under(f, "benchmark")) for f in files)}
+              # every package that depends on one whose code changed
+              while True:
+                  more = {n for n in pkgs if n not in code and uses[n]["pkgs"] & code}
+                  if not more:
+                      break
+                  code |= more
+              tests = {name for name, p in pkgs.items()
+                       if any(under(f, d) for f in files for d in [p["test"], *uses[name]["paths"]])}
+              run = code | tests
+              # The scripts' suites: all of them when scripts/ or a package that scripts/Project.toml
+              # names changed.
+              loaded = {n for section in ("deps", "sources") for n in toml("scripts/Project.toml").get(section, {})}
+              scripts = [s["name"] for s in SCRIPTS] if run & loaded or any(under(f, "scripts") for f in files) else []
+              if ".github/workflows/CI.yml" in files:
+                  print("this workflow changed: at least the cheapest suite of each kind", file=sys.stderr)
+                  run |= SMOKE[0]
+                  scripts = scripts or SMOKE[1]
+              return run, scripts
+          run, scripts = changed()
+          print("packages tested: " + (", ".join(sorted(run)) or "none"), file=sys.stderr)
+          print("scripts suites: " + (", ".join(scripts) or "none"), file=sys.stderr)
+          print("suites=" + json.dumps([s for name, p in pkgs.items() if name in run for s in p["suites"]]))
+          print("scripts_suites=" + json.dumps([s for s in SCRIPTS if s["name"] in scripts]))
           EOF
-          grep '^suites=' "$GITHUB_OUTPUT"
+          grep '^suites=\|^scripts_suites=' "$GITHUB_OUTPUT"
 
   # The Julia tests, one job per suite group, in parallel, on 1.13 and, in the weekly and manual runs,
   # on the pre-release (`versions` above). Each job instantiates the workspace and runs one group in a fresh
@@ -133,7 +216,7 @@ jobs:
   julia:
     name: Julia ${{ matrix.version }} (${{ matrix.suite.name }})
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.suites != '[]'
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.version == 'pre' }}
     strategy:
@@ -164,8 +247,8 @@ jobs:
         run: julia --color=yes --project="$PROJECT" -e 'using Pkg; Pkg.test()'
 
   # The required check for the Julia tests: it passes when every 1.13 group passed, or when a pull
-  # request touches no code and the groups were skipped. Where the pre-release groups run, they
-  # continue on error (A6), so they do not fail it.
+  # request touches no package's code or tests and the groups were skipped. Where the pre-release
+  # groups run, they continue on error (A6), so they do not fail it.
   test:
     name: Julia 1.13
     needs: [changes, julia]
@@ -175,13 +258,14 @@ jobs:
       - env:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
+          SUITES: ${{ needs.changes.outputs.suites }}
           RESULT: ${{ needs.julia.result }}
         run: |
           if [ "$CHANGES" != success ]; then
             echo "the changed-paths job did not succeed ($CHANGES), so no tests ran" >&2
             exit 1
-          elif [ "$CODE" != true ] && [ "$RESULT" = skipped ]; then
-            echo "No code paths changed in this pull request; the Julia tests are skipped."
+          elif { [ "$CODE" != true ] || [ "$SUITES" = '[]' ]; } && [ "$RESULT" = skipped ]; then
+            echo "No package's code or tests changed in this pull request; the Julia tests are skipped."
           elif [ "$RESULT" != success ]; then
             echo "a Julia 1.13 test group did not pass ($RESULT); see the Julia 1.13 (...) jobs" >&2
             exit 1
@@ -253,49 +337,82 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
-    # The goal links and test tags are checked on every pull request; the scripts' own test suites run
-    # only when the pull request touches scripts/ or code, and their long testsets only when `long` is
-    # set (`changes` above).
-    needs: changes
+    # The goal links, test tags and engine dependencies of the whole repository, on every pull request,
+    # by lib/TraceCheck (whose own tests are a package suite of the julia job). It uses only the
+    # standard library, so it needs no cache, instantiate or precompile.
     runs-on: ubuntu-latest
-    env:
-      SCRIPTS: ${{ needs.changes.outputs.scripts }}
-      PM_TEST_LONG: ${{ needs.changes.outputs.long == 'true' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.13'
+      - name: Goal links, test tags and engine dependencies
+        run: julia --startup-file=no --project=lib/TraceCheck -m TraceCheck --check
+
+  # The test suites of scripts/, one job per directory, in parallel, when the pull request touches
+  # scripts/ or code (`scripts` in `changes`), each file in a process of its own. scripts/optim's long
+  # testsets run only when `long` is set. The trace checker's own tests run in the trace job above.
+  scripts:
+    name: Scripts (${{ matrix.suite.name }})
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true' && needs.changes.outputs.scripts_suites != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the list and its selection: `SCRIPTS` in the changes job's group step
+        suite: ${{ fromJSON(needs.changes.outputs.scripts_suites) }}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
         with:
           version: '1.13'
       - uses: julia-actions/cache@v3
+        with:
+          # One cache shared by the suites, which instantiate the same environment (as for `julia`).
+          cache-name: julia-cache;workflow=${{ github.workflow }};job=scripts
+          include-matrix: false
       - name: Instantiate scripts/ without precompiling the plotting stack
         env:
           JULIA_PKG_PRECOMPILE_AUTO: '0'
         run: julia --project=scripts -e 'using Pkg; Pkg.instantiate()'
-      - name: Tests of the trace checker
-        run: julia --project=scripts scripts/trace/test/runtests.jl
-      - name: Tests of the cross-code scripts
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/crosscode/test/runtests.jl
-      - name: Tests of the LWFA case's generators and readers
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/lwfa/test/runtests.jl
-      - name: Tests of the optimization scripts
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/optim/test/runtests.jl
-      - name: Tests of the objective snapshots' driver
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/optim/test/snapshots.jl
-      - name: Tests of the deposition study's prototypes
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/deposition/test/runtests.jl
-      - name: Tests of the run-data tools
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/rundata/test/runtests.jl
-      - name: The scripts' test suites
-        if: env.SCRIPTS != 'true'
-        run: echo "skipped, the pull request touches neither scripts/ nor code"
-      - name: Goal links, test tags and engine dependencies
-        run: julia --project=scripts scripts/trace/build.jl --check
+      - name: Test scripts/${{ matrix.suite.name }}
+        env:
+          FILES: ${{ matrix.suite.files }}
+          PM_TEST_LONG: ${{ needs.changes.outputs.long == 'true' && '1' || '0' }}
+        run: |
+          for f in $FILES; do
+            echo "::group::$f"
+            julia --color=yes --project=scripts "$f"
+            echo "::endgroup::"
+          done
+
+  # The check the review waits on for the scripts' suites, as `test` is for the Julia groups: it passes
+  # when every suite passed, or when the pull request touches neither scripts/ nor code and they were
+  # skipped.
+  scripts-tests:
+    name: Scripts tests
+    needs: [changes, scripts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          SCRIPTS: ${{ needs.changes.outputs.scripts }}
+          SUITES: ${{ needs.changes.outputs.scripts_suites }}
+          RESULT: ${{ needs.scripts.result }}
+        run: |
+          if [ "$CHANGES" != success ]; then
+            echo "the changed-paths job did not succeed ($CHANGES), so no tests ran" >&2
+            exit 1
+          elif { [ "$SCRIPTS" != true ] || [ "$SUITES" = '[]' ]; } && [ "$RESULT" = skipped ]; then
+            echo "The pull request touches neither scripts/ nor code; the scripts' suites are skipped."
+          elif [ "$RESULT" != success ]; then
+            echo "a scripts suite did not pass ($RESULT); see the Scripts (...) jobs" >&2
+            exit 1
+          else
+            echo "every scripts suite passed"
+          fi
   report-size:
     name: Report size budget
     # F3: files added or changed under reports/ stay within 1 MB each and 5 MB in all; a run's bulk
@@ -342,9 +459,10 @@ jobs:
   # fails without a review when one has not. The lens runs the PR's tests in the job that holds the
   # review token, so a same-repository PR could read it from test code; fork PRs are excluded, which
   # limits that to collaborators and the factory app. The gate job is a required check: it approves the
-  # PR as github-actions[bot] when every lens passes, or requests changes and fails. On an approval,
-  # minor findings go into one open `follow-up` issue per PR instead of a follow-up PR. A PR whose diff
-  # touches a path in the base branch's CODEOWNERS is labelled `tier-2` and says so in the review.
+  # PR as github-actions[bot] when every lens passes, or requests changes and fails. The lenses report
+  # blocking findings only. A PR whose diff
+  # touches a path in the base branch's CODEOWNERS waits for the owner, is labelled `waits-for-owner` and
+  # says so in the review.
   # Merge policy: F4 in docs/plan/factory-and-observability.md. Merging itself is GitHub's auto-merge,
   # enabled by the PR author (see CLAUDE.md, "Pull requests"). "Re-run failed jobs" on a run repeats
   # what failed and the jobs behind it, never the tests that passed: a failed CI job and then the
@@ -358,19 +476,19 @@ jobs:
     name: Choose the review lenses
     # The review depends on the tests: it starts when every CI job above has succeeded, so a lens always
     # has the test result of the commit it reviews.
-    needs: [test, reactant, manifests, trace, leak-scan, report-size]
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size]
     # Drafts are not reviewed. Dependabot PRs and PRs from forks see no repository secrets, so they
     # skip too; the package-manager role approves Dependabot, a human reviews fork PRs.
     # The needed results are written out behind `!cancelled()`: without a status function GitHub adds
     # `success()`, which looks at the whole chain of needed jobs, so the test groups that a pull
     # request without code paths skips (the `julia` job, behind `test`) would skip the review too (#445).
-    if: ${{ !cancelled() && needs.test.result == 'success' && needs.reactant.result == 'success' && needs.manifests.result == 'success' && needs.trace.result == 'success' && needs.leak-scan.result == 'success' && needs.report-size.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.reactant.result == 'success' && needs.manifests.result == 'success' && needs.trace.result == 'success' && needs.scripts-tests.result == 'success' && needs.leak-scan.result == 'success' && needs.report-size.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       lenses: ${{ steps.pick.outputs.lenses }}
-      tier2: ${{ steps.tier.outputs.files }}
+      owned: ${{ steps.owned.outputs.files }}
     steps:
       # A shallow checkout and then the base branch's history (--unshallow completes the PR's too),
       # instead of fetch-depth 0, which also downloads every run branch.
@@ -388,8 +506,8 @@ jobs:
           else
             echo 'lenses=["code"]' >> "$GITHUB_OUTPUT"
           fi
-      - name: Paths owned in the base branch's CODEOWNERS (tier 2)
-        id: tier
+      - name: Paths owned in the base branch's CODEOWNERS (the PR waits for the owner)
+        id: owned
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -490,10 +608,12 @@ jobs:
             started and are listed in ${{ runner.temp }}/ci.md: every one of them passed. The Julia jobs
             run the tests of the root package and of every lib/ package on Julia 1.13 (the pre-release is
             tested weekly, not on pull requests), split into the groups of each package's
-            test/groups.toml, and only when the diff touches src/, lib/, test/, benchmark/, a root
-            Project or Manifest file or this workflow; the trace job runs the tests of scripts/trace,
-            scripts/crosscode, scripts/lwfa and scripts/optim, the last without the long testsets of
-            scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
+            test/groups.toml, for the packages whose code or tests the diff changes and the packages
+            that depend on them (every package when it changes a root Project or Manifest file, the
+            cheapest suites when it changes this workflow; the "Changed paths" job's log
+            names them, lib/TraceCheck's among them); the Scripts (...) jobs run those of scripts/crosscode, scripts/lwfa, scripts/optim,
+            scripts/deposition and scripts/rundata when the diff touches scripts/ or code, scripts/optim
+            without the long testsets of scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
             they run weekly, so do not run them yourself. For those tests, that is the result your
             brief asks for. CI runs no other tests: when the change touches tests outside that list (another
             directory of scripts/, say), run them yourself.
@@ -503,14 +623,14 @@ jobs:
             brief asks for (Julia 1.13 is installed; the CPU tests are
             `julia --project -e 'using Pkg; Pkg.test()'`, or `--project=lib/<Name>` for a subpackage).
             Do not post comments, do not edit files, do not push. Return only the structured verdict:
-            "pass" when nothing blocks the merge, "fail" when at least one finding is blocking. Each
-            finding has a severity ("blocking" or "minor"), a file, a line (0 when none applies) and one
-            sentence saying what is wrong and how to verify it. The summary is two sentences.
+            "pass" when nothing blocks the merge, "fail" otherwise. Report only findings that block the
+            merge; each has a file, a line (0 when none applies) and one sentence saying what is wrong and
+            how to verify it. The summary is two sentences.
           claude_args: |
             --model claude-opus-5-5
             --max-turns 60
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(julia:*),Read,Grep,Glob"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocking","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"note":{"type":"string"}},"required":["severity","file","line","note"]}}},"required":["verdict","summary","findings"]}'
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"note":{"type":"string"}},"required":["file","line","note"]}}},"required":["verdict","summary","findings"]}'
       - name: Save the verdict
         env:
           VERDICT: ${{ steps.review.outputs.structured_output }}
@@ -531,7 +651,7 @@ jobs:
 
   gate:
     name: Review gate
-    needs: [test, reactant, manifests, trace, leak-scan, report-size, lenses, lens]
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size, lenses, lens]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -541,7 +661,7 @@ jobs:
     steps:
       - name: No review without passing tests
         # A failed or cancelled CI job skips the lenses, which must not read as a draft's skipped review.
-        if: ${{ needs.test.result != 'success' || needs.reactant.result != 'success' || needs.manifests.result != 'success' || needs.trace.result != 'success' || needs.leak-scan.result != 'success' || needs.report-size.result != 'success' }}
+        if: ${{ needs.test.result != 'success' || needs.reactant.result != 'success' || needs.manifests.result != 'success' || needs.trace.result != 'success' || needs.scripts-tests.result != 'success' || needs.leak-scan.result != 'success' || needs.report-size.result != 'success' }}
         run: |
           echo "a CI job did not pass, so no review ran; fix the failing job and push, or re-run the failed jobs" >&2
           exit 1
@@ -568,20 +688,20 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           LENSES: ${{ needs.lenses.outputs.lenses }}
-          TIER2: ${{ needs.lenses.outputs.tier2 }}
+          OWNED: ${{ needs.lenses.outputs.owned }}
         run: |
           set -euo pipefail
           expected=$(printf '%s' "$LENSES" | jq 'length')
-          tier2=$(printf '%s' "${TIER2:-[]}" | jq -r 'if length > 0 then "**Tier 2:** this PR changes code-owner paths (" + (map("`" + . + "`") | join(", ")) + ")." else "" end')
+          owned=$(printf '%s' "${OWNED:-[]}" | jq -r 'if length > 0 then "**Waits for the owner:** this PR changes owner paths (" + (map("`" + . + "`") | join(", ")) + ")." else "" end')
           body=$(jq -rs '
-            def line: "- **\(.severity)** `\(.file)`\(if .line > 0 then ":\(.line)" else "" end): \(.note)";
+            def line: "- `\(.file)`\(if .line > 0 then ":\(.line)" else "" end): \(.note)";
             "Automated review of \(env.HEAD[0:7]) by the \(map(.lens) | join(" and ")) lens(es), written by Claude Code (claude-opus-5-5) in `.github/workflows/CI.yml`.\n\n"
             + (map("### \(.lens): \(.verdict)\n\n\(.summary)\n"
                    + (if (.findings | length) > 0 then "\n" + (.findings | map(line) | join("\n")) + "\n" else "" end))
                | join("\n"))
           ' verdicts/*.json)
           # Command substitution drops trailing newlines, so the blank line is added here.
-          if [ -n "$tier2" ]; then body="$tier2"$'\n\n'"$body"; fi
+          if [ -n "$owned" ]; then body="$owned"$'\n\n'"$body"; fi
           count=$(jq -rs 'length' verdicts/*.json)
           passes=$(jq -rs 'map(select(.verdict == "pass")) | length' verdicts/*.json)
           if [ "$count" != "$expected" ]; then
@@ -597,56 +717,19 @@ jobs:
             echo "$((count - passes)) lens(es) requested changes" >&2
             exit 1
           fi
-      - name: File minor findings as a follow-up issue
-        # Only after an approval; a failure here (a missing label, say) never blocks the merge. The scheduled
-        # sweep of these issues (.claude/agents/janitor.md) gets one like any other pull request: it batches
-        # many issues into one pull request, so its own findings cannot outrun it.
-        if: ${{ needs.lens.result == 'success' }}
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -rs 'all(.verdict == "pass")' verdicts/*.json)" != true ]; then
-            echo "not approved; nothing to file"
-            exit 0
-          fi
-          minors=$(jq -rs '[.[] | .findings[] | select(.severity == "minor")] | length' verdicts/*.json)
-          if [ "$minors" = 0 ]; then
-            echo "no minor findings"
-            exit 0
-          fi
-          body=$(jq -rs '
-            def line: "- [ ] `\(.file)`\(if .line > 0 then ":\(.line)" else "" end) (\(.lens)): \(.note)";
-            "Minor findings from the automated review of #\(env.PR) at \(env.HEAD[0:7]). They did not block the merge; "
-            + "a scheduled sweep fixes the small ones in batches (`.claude/agents/janitor.md`), the next pull request in this area may pick up the rest, and the PR that takes the last item closes this issue with `Fixes #<n>`.\n\n"
-            + ([.[] | .lens as $l | .findings[] | select(.severity == "minor") | . + {lens: $l}] | map(line) | join("\n"))
-            + "\n\n---\n_Generated by [Claude Code](https://claude.ai/code) in `.github/workflows/CI.yml`_"
-          ' verdicts/*.json)
-          title="Review follow-ups for #$PR"
-          existing=$(gh issue list --label follow-up --state open --search "in:title $title" --json number,title \
-            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
-          else
-            gh issue create --title "$title" --label follow-up --body "$body"
-          fi
-      - name: Label tier-2 pull requests
-        # Never blocks the merge; the label is how the owner finds tier-2 changes. It also runs after an
-        # incomplete review or a "request changes" verdict, each of which fails an earlier step.
+      - name: Label pull requests that wait for the owner
+        # Never blocks the merge; the label is how the owner finds the changes that wait for him. It also
+        # runs after an incomplete review or a "request changes" verdict, each of which fails an earlier step.
         if: ${{ !cancelled() && needs.lenses.result == 'success' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          TIER2: ${{ needs.lenses.outputs.tier2 }}
+          OWNED: ${{ needs.lenses.outputs.owned }}
         run: |
-          if [ "$(printf '%s' "${TIER2:-[]}" | jq 'length')" != 0 ]; then
-            gh pr edit "$PR" --add-label tier-2
+          if [ "$(printf '%s' "${OWNED:-[]}" | jq 'length')" != 0 ]; then
+            gh pr edit "$PR" --add-label waits-for-owner
           else
-            gh pr edit "$PR" --remove-label tier-2 || true
+            gh pr edit "$PR" --remove-label waits-for-owner || true
           fi

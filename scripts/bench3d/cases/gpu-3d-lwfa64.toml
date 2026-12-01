@@ -1,0 +1,15 @@
+# WP-090's LWFA case in Float64 in both codes (scripts/bench3d/bench3d.jl): PIConGPU's Float32 deck of
+# WP-082's case ends with non-finite fields (no born electrons with the dopant), its Float64 deck is
+# the one WP-082 validated, so the like-for-like application timing is in Float64.
+
+schema = "bench3d-1"
+name = "gpu-3d-lwfa64"
+lambda0_um = 0.8
+
+[lwfa]
+case = "scripts/lwfa/cases/ionization-3d.toml"
+kinds = ["plasma-nodopant", "plasma"]
+modes = ["reference", "fast"]
+float = "Float64"
+warmup = 765
+block = 85
