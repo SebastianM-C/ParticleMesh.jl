@@ -1,0 +1,9 @@
+timeout = 21600
+category = "validation"
+outputs = ["scripts/runs/wp104-cpu-d-sym", "scripts/runs/wp104-cpu-d"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/horizon2d.jl", "batch", "scripts/runs/wp104-cpu-d-sym", "kind=symmetry", "configs=q2", "backend=cpu"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/optim/horizon2d.jl", "batch", "scripts/runs/wp104-cpu-d", "configs=q2d,q4p", "backend=cpu"]
