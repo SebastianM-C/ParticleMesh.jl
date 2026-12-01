@@ -523,7 +523,8 @@ end
 # values at N = 1, 2(W - 1)W + W² at N = 2 (40 at order 2, against 108 in the cell's frame) and
 # 3(W - 1)W² at N = 3 (144 at order 2), of which a particle adds those that are not zero by
 # construction (`fast_flux_kept`): 3(W - 1)³ at N = 3 (81) when it crosses no node boundary of its
-# stencil, the usual case below the Courant limit (WP-106).
+# stencil, the usual case below the Courant limit (WP-106; the 3D step 1.4 to 1.9 times faster on an
+# RTX 5090, `scripts/fast3d/fast3d.jl`).
 @kernel function flux_atomic_kernel!(Jx, Jy, Jz, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == ALIVE

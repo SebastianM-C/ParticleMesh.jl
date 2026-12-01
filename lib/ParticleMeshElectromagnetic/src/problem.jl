@@ -302,8 +302,10 @@ along its staggered axes, the transpose of the current deposition, optionally wi
 `fast_sort` sorts the particles of a `Fast()` step by cell (the engine's `sort_by_cell!`) before
 the push of every step `k` with `(k - 1) % fast_sort == 0`, and never with 0, the default (WP-106).
 `Fast()` needs no sort, but particles that leave their cell order spread each warp's gathers and
-atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma, a sort every 10 steps made
-the step 1.5 to 2.6 times faster (`scripts/fast3d/fast3d.jl`). A step with a moving window already
+atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma at one and eight particles
+per cell (Float32), a sort every 5 steps made the step 2.7 to 2.9 times faster than without one,
+and 1.2 to 4.7 times faster than `Reference()`'s (`scripts/fast3d/fast3d.jl`); with a sort every step (`1`) the
+step costs what `Reference()`'s does. A step with a moving window already
 sorts at each of its shifts. `Reference()` sorts every step and ignores it, and so does an element
 type that falls back to `Reference()` (`effective_mode`).
 """
