@@ -6,6 +6,7 @@ module Horizon2DTest
 using Test
 using JSON
 using ForwardDiff: ForwardDiff
+using TOML
 include(joinpath(@__DIR__, "..", "horizon2d.jl"))
 include(joinpath(@__DIR__, "..", "horizon2d_report.jl"))
 
@@ -132,11 +133,28 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
         put("best-fd-gdd-p", Dict("J" => Jp, "h" => h, "direction" => 2))
         put("best-fd-gdd-m", Dict("J" => Jm, "h" => h, "direction" => 2))
     end
+    # A second case, Tong–Lin at 4×4 and 2×2, with its run with duals in one directory (its records
+    # carrying the knobs' names and scales) and its differences in another.
+    c = mkpath(joinpath(run, "check-p5-tong-lin-ppc4-ion2"))
+    open(io -> TOML.print(io, Dict("power" => 5, "law" => "tong-lin", "ppc" => [4, 4], "ion_ppc" => [2, 2])), joinpath(c, "check.toml"), "w")
+    open(io -> JSON.print(io, Dict("J" => 0.25, "gradient" => [1.0, 4.0], "names" => ["focus", "gdd"], "scale" => [80.0, 0.25])), joinpath(c, "best-f64-grad.json"), "w")
+    c = mkpath(joinpath(run, "check-p7-tong-lin-ppc4-ion2"))
+    open(io -> TOML.print(io, Dict("power" => 7, "law" => "tong-lin", "ppc" => [4, 4], "ion_ppc" => [2, 2])), joinpath(c, "check.toml"), "w")
+    for (tag, J) in (("p", 0.2502), ("m", 0.2498))
+        open(io -> JSON.print(io, Dict("J" => J, "h" => 0.25 * 2.0^-7, "direction" => 2)), joinpath(c, "best-fd-gdd-$tag.json"), "w")
+    end
+    @test pulse_cases(run) == [(law = "adk", ppc = 2, ion_ppc = 1), (law = "tong-lin", ppc = 4, ion_ppc = 2)]
     ps = pulse_steps(run)
-    @test ps["J"] == 0.3 && ps["gdd"]["dual"] ≈ 0.5
+    @test ps["J"] == 0.3 && ps["gdd"]["dual"] ≈ 0.5 && sort(collect(keys(ps["gdd"]["steps"]))) == ["5", "7"]
     @test ps["gdd"]["steps"]["5"] ≈ 0.02 / (2 * 2.0^-5) && ps["gdd"]["steps"]["7"] ≈ 0.003 / (2 * 2.0^-7)
+    tl = pulse_steps(run; case = (law = "tong-lin", ppc = 4, ion_ppc = 2))
+    @test tl["J"] == 0.25 && tl["focus"]["dual"] ≈ 80 && tl["gdd"]["dual"] ≈ 1 && collect(keys(tl["gdd"]["steps"])) == ["7"] && tl["gdd"]["steps"]["7"] ≈ 0.0004 / (2 * 2.0^-7)
+    @test isempty(pulse_steps(run; point = "reference"))
     main_pulse_steps(run, run)
-    @test occursin("| gdd | 0.5 | 0.32 | 0.192 |", read(joinpath(run, "pulse-steps.md"), String))
+    md = read(joinpath(run, "pulse-steps.md"), String)
+    @test occursin("| gdd | 0.5 | 0.32 | 0.192 |", md) && occursin("| gdd | 1.0 | 0.0256 |", md) && occursin("| focus | 80.0 | none |", md)
+    @test occursin("Tong–Lin, 4×4 plasma and 2×2 dopant particles per cell", md)
+    @test JSON.parsefile(joinpath(run, "pulse-steps.json"))["tong-lin-ppc4-ion2"]["best"]["J"] == 0.25
     rm(run; recursive = true)
 end
 end

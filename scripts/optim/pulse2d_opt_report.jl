@@ -149,7 +149,9 @@ function pulse_report(out, dir)
         rows = pulse_check_rows(cdir, point)
         isempty(rows) && continue
         ck = TOML.parsefile(joinpath(cdir, "check.toml"))
-        println(io, "Check at the $point point, Float64 at ppl $(ck["fdppl"]), ny $(ck["fdny"]), central differences at 2^-$(ck["power"]) of each scale (J = $(pfmt(rows[1]["J"]; d = 6))):\n")
+        off = haskey(ck, "law") && (ck["law"], ck["ppc"], ck["ion_ppc"]) != ("adk", [2, 2], [1, 1]) ?
+              ", $(ck["law"]) with $(ck["ppc"][1])×$(ck["ppc"][2]) plasma and $(ck["ion_ppc"][1])×$(ck["ion_ppc"][2]) dopant particles per cell" : ""
+        println(io, "Check at the $point point, Float64 at ppl $(ck["fdppl"]), ny $(ck["fdny"])$off, central differences at 2^-$(ck["power"]) of each scale (J = $(pfmt(rows[1]["J"]; d = 6))):\n")
         println(io, "| direction | dJ/dz central differences | dJ/dz ForwardDiff | relative difference |")
         println(io, "|---|---|---|---|")
         for r in rows

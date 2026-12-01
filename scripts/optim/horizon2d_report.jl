@@ -352,20 +352,44 @@ end
 
 # ---- WP-087's 2D optimum: duals against differences at several steps (`horizon2d.jl pulse <out dir> <run dir>`) ----
 
-"""
-    pulse_steps(rundir; point = "best") -> Dict
+"The checks' directories of a run directory: `check*/` with a `check.toml`."
+check_dirs(rundir) = filter(f -> startswith(f, "check") && isfile(joinpath(rundir, f, "check.toml")), readdir(rundir))
 
-The checks of a `pulse2d_opt.jl` run directory (`check*/`, one per step 2^-p): per knob, the
-dual's dJ/dz from the Float64 run with duals and the central difference at each step, both in
-d J/dz with z the knob in units of its scale (the step's `h` is 2^-p of that scale).
 """
-function pulse_steps(rundir; point = "best")
+    check_case_of(check) -> (; law, ppc, ion_ppc)
+
+The rate law and the plasma's and the dopant's particles per cell (n for n×n) of a check's
+`check.toml`; ADK, 2 and 1, the case's, for a check that predates the keys.
+"""
+check_case_of(ck) = (law = string(get(ck, "law", "adk")), ppc = Int(get(ck, "ppc", [2, 2])[1]), ion_ppc = Int(get(ck, "ion_ppc", [1, 1])[1]))
+
+"The cases (rate law and particle counts) a run directory's checks ran, the case's first."
+pulse_cases(rundir) = sort(unique([check_case_of(TOML.parsefile(joinpath(rundir, c, "check.toml"))) for c in check_dirs(rundir)]);
+                           by = c -> (c.law != "adk", c.law, c.ppc, c.ion_ppc))
+
+"""
+    pulse_steps(rundir; point = "best", case = (law = "adk", ppc = 2, ion_ppc = 1)) -> Dict
+
+The checks of a `pulse2d_opt.jl` run directory for one `case` ([`check_case_of`](@ref)), one
+directory per step 2^-p: J, and per knob the dual's dJ/dz from the Float64 run with duals and the
+central difference at each step, both in d J/dz with z the knob in units of its scale (the
+record's `scale`, or for a record without one the step's `h` over 2^-p). A case may hold the run
+with duals in one directory and the differences in others.
+"""
+function pulse_steps(rundir; point = "best", case = (law = "adk", ppc = 2, ion_ppc = 1))
     out = Dict{String,Any}()
-    for cdir in filter(f -> startswith(f, "check") && isdir(joinpath(rundir, f)), readdir(rundir))
-        p = TOML.parsefile(joinpath(rundir, cdir, "check.toml"))["power"]
+    for cdir in check_dirs(rundir)
+        ck = TOML.parsefile(joinpath(rundir, cdir, "check.toml"))
+        check_case_of(ck) == case || continue
+        p = ck["power"]
         jobs = Dict(splitext(f)[1] => JSON.parsefile(joinpath(rundir, cdir, f)) for f in readdir(joinpath(rundir, cdir)) if endswith(f, ".json"))
-        g = jobs["$point-f64-grad"]
-        out["J"] = g["J"]
+        g = get(jobs, "$point-f64-grad", nothing)
+        g === nothing || (out["J"] = g["J"])
+        if g !== nothing && haskey(g, "names")
+            for (i, n) in enumerate(g["names"])
+                get!(out, n, Dict{String,Any}("index" => i, "steps" => Dict{String,Any}()))["dual"] = g["gradient"][i] * g["scale"][i]
+            end
+        end
         for f in keys(jobs)
             m = match(Regex("^$point-fd-(.+)-p\$"), f)
             m === nothing && continue
@@ -373,26 +397,43 @@ function pulse_steps(rundir; point = "best")
             jp, jm = jobs[f], jobs["$point-fd-$n-m"]
             scale = jp["h"] * 2.0^p
             i = jp["direction"]
-            r = get!(out, n, Dict{String,Any}("index" => i, "dual" => g["gradient"][i] * scale, "steps" => Dict{String,Any}()))
+            r = get!(out, n, Dict{String,Any}("index" => i, "steps" => Dict{String,Any}()))
+            g === nothing || (r["dual"] = g["gradient"][i] * scale)
             r["steps"][string(p)] = (jp["J"] - jm["J"]) / (2 * jp["h"]) * scale
         end
     end
     return out
 end
 
+"A case's label: its rate law and the plasma's and the dopant's particles per cell."
+case_label(c) = "$(c.law == "adk" ? "ADK" : c.law == "tong-lin" ? "Tong–Lin" : c.law), $(c.ppc)×$(c.ppc) plasma and $(c.ion_ppc)×$(c.ion_ppc) dopant particles per cell"
+case_key(c) = "$(c.law)-ppc$(c.ppc)-ion$(c.ion_ppc)"
+
+"""
+    main_pulse_steps(outdir, rundir)
+
+`pulse-steps.md` and `pulse-steps.json` in `outdir`: [`pulse_steps`](@ref) for every case of the
+run directory's checks and each point (`best`, `reference`) they ran, one table each.
+"""
 function main_pulse_steps(outdir, rundir)
     mkpath(outdir)
-    s = pulse_steps(rundir)
-    knobs = sort([k for k in keys(s) if k != "J"]; by = k -> s[k]["index"])
-    ps = sort(parse.(Int, collect(keys(s[knobs[1]]["steps"]))))
     io = IOBuffer()
-    println(io, "dJ/dz at WP-087's 2D best point (J = $(fmt(s["J"]))), z each knob in units of its scale: the dual and central differences at 2^-p\n")
-    println(io, "| knob | dual | ", join(["2^-$p" for p in ps], " | "), " |")
-    println(io, "|---|---|", join(fill("---", length(ps)), "|"), "|")
-    for k in knobs
-        println(io, "| $k | $(fmt(s[k]["dual"])) | ", join([fmt(s[k]["steps"][string(p)]) for p in ps], " | "), " |")
+    side = Dict{String,Any}()
+    for c in pulse_cases(rundir), point in ("best", "reference")
+        s = pulse_steps(rundir; point, case = c)
+        knobs = sort([k for k in keys(s) if s[k] isa AbstractDict]; by = k -> s[k]["index"])
+        isempty(knobs) && continue
+        get!(side, case_key(c), Dict{String,Any}())[point] = s
+        ps = sort(unique(parse(Int, p) for k in knobs for p in keys(s[k]["steps"])))
+        println(io, "dJ/dz at WP-087's 2D $(point == "best" ? "best" : "reference") point (J = $(fmt(get(s, "J", nothing)))), $(case_label(c)); z each knob in units of its scale: the dual and central differences at 2^-p\n")
+        println(io, "| knob | dual | ", join(["2^-$p" for p in ps], " | "), " |")
+        println(io, "|---|---|", join(fill("---", length(ps)), "|"), "|")
+        for k in knobs
+            println(io, "| $k | $(fmt(get(s[k], "dual", nothing))) | ", join([fmt(get(s[k]["steps"], string(p), nothing)) for p in ps], " | "), " |")
+        end
+        println(io)
     end
     write(joinpath(outdir, "pulse-steps.md"), String(take!(io)))
-    open(io -> JSON.print(io, s, 2), joinpath(outdir, "pulse-steps.json"), "w")
+    open(io -> JSON.print(io, side, 2), joinpath(outdir, "pulse-steps.json"), "w")
     println("wrote ", outdir)
 end
