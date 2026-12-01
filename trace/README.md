@@ -32,11 +32,11 @@ The next session that picks up an open package citing the goal re-reads it again
 
 ## Commands
 
-From the repository root, in the `scripts/` environment:
+From the repository root; the checker uses only the standard library, so it needs no environment (the `scripts/` one works too):
 
 ```
-julia +1.13 --project=scripts scripts/trace/build.jl [--check]
-julia +1.13 --project=scripts scripts/trace/test/runtests.jl
+julia +1.13 scripts/trace/build.jl [--check]
+julia +1.13 scripts/trace/test/runtests.jl
 ```
 
 `build.jl` prints coverage (per goal: packages, tests), what is left of each active package, and the errors. `--check` exits 1 on an error: a malformed file or front matter, an unknown front-matter key, an unknown goal, package or tag, an active package without its `Left:` line or a done one that still has it, a duplicate or untagged test id, or a forbidden engine dependency (ModelingToolkit, MethodOfLines or Molly in the root or a `lib/` `Project.toml`, or Checkpointing as anything but a weak dependency). CI runs both commands. The check sees only the packages present, so it cannot catch a reused id or a citation of a deleted package outside test tags and `depends_on`; the next id comes from the git log as above.

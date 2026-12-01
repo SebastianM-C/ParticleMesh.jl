@@ -1,4 +1,4 @@
-# Trace check: julia +1.13 --project=scripts scripts/trace/build.jl [--check]
+# Trace check: julia +1.13 scripts/trace/build.jl [--check]
 #
 # Reads docs/goals/, the front matter of trace/wp/ and the test tags, and prints coverage and
 # the errors. With --check, exits 1 on any error. See trace/README.md.

@@ -1,4 +1,4 @@
-# Tests of the trace checker: julia +1.13 --project=scripts scripts/trace/test/runtests.jl
+# Tests of the trace checker: julia +1.13 scripts/trace/test/runtests.jl
 using Test
 
 include(joinpath(@__DIR__, "..", "Trace.jl"))
