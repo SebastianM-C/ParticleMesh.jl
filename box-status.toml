@@ -1,0 +1,27 @@
+branch = "runs/wp104-cpu-b"
+request_commit = "133bab94fe1e48a4c5dece124505c8b143b9fc39"
+started = "2026-12-01T08:22:29Z"
+category = "validation"
+outputs = ["scripts/runs/wp104-cpu-b"]
+finished = "2026-12-01T08:40:31Z"
+ok = true
+files_returned = 63
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-12-01T08:22:29Z"
+exit = 0
+seconds = 1072
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-12-01T08:40:21Z"
+exit = 0
+seconds = 10
