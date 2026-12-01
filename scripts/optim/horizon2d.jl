@@ -14,6 +14,8 @@
 #       dirs: of DIRECTIONS (delay, density, phase, envelope, duration, waist, focus);
 #       configs: q2, q4 (quadratic shape; 2×2 plasma and 1×1 dopant particles per cell, or 4×4 and 2×2), l2, l4 (linear shape);
 #       powers: the central differences' relative steps 2^-k; only=dual runs the dual jobs alone
+#   julia +1.13 --project=scripts scripts/optim/horizon2d.jl batch <dir> kind=remedy [K=16] [configs=q2] [every=50] ...
+#       the two remedies at the base point (`remedy_jobs`)
 #   julia +1.13 --project=scripts scripts/optim/horizon2d.jl report <out dir> <batch dir>
 #
 # The report writes horizon2d.png + .json and tables.md into <out dir>.
@@ -23,6 +25,7 @@ include(joinpath(@__DIR__, "trapped2d_case.jl"))
 using Wakefields: start_of, budget, TCASE, trapped_problem, trapped_parts, trapped_capacity
 using ParticleMeshElectromagnetic: ionization_electrons, ionization_lost
 using ParticleMeshElectromagnetic.ParticleMeshCore: Linear, Quadratic
+using SpecialFunctions: erfinv
 
 """
 The batch's configurations: the particles per cell of the plasma and of the dopant (whose born
@@ -192,6 +195,49 @@ function run_series(job)
     return out
 end
 
+"The K stratified points of a standard normal: its quantiles at (k − 1/2)/K."
+normal_points(K) = [sqrt(2) * erfinv(2 * (k - 0.5) / K - 1) for k in 1:K]
+
+"""
+    remedy_jobs(; K, config, ...) -> Vector{Dict}
+
+The two remedies of WP-104 at the base point, every run with duals along `envelope` and `phase`
+(the delay's derivative is their sum):
+
+- `pavg`: J averaged over K carrier phases (2π(k − 1/2)/K): the dual at each, and plain runs at the
+  same phases with the delay moved by ±X0[4]·2^-p (p = 6, 9), whose central difference is the
+  phase average's slope over that step;
+- `cloud`: the phase fixed at 0 and the delay at X0[4] + σ·z_k with z_k K stratified normal points
+  and σ = X0[4]·2^-p (p = 6, 9): the mean of the duals against the slope of J regressed on the
+  delay over the same runs.
+"""
+function remedy_jobs(; K, config, ppl, ny, t_end, every, float, backend)
+    x0 = X0
+    common = Dict{String,Any}("ppl" => ppl, "ny" => ny, "t_end" => t_end, "every" => every, "float" => float, "backend" => backend,
+                              "a0E" => 1.9, "config" => config)
+    jobs = Dict{String,Any}[]
+    z = normal_points(K)
+    for k in 1:K
+        φ = 2π * (k - 0.5) / K
+        x = copy(x0); x[6] = φ
+        push!(jobs, merge(common, Dict{String,Any}("id" => job_id("pavg", "dual", k), "x" => x, "dirs" => ["envelope", "phase"],
+                                                   "group" => "pavg", "k" => k)))
+        for p in (6, 9), sgn in (1, -1)
+            h = x0[4] * 2.0^-p
+            xs = copy(x); xs[4] += sgn * h
+            push!(jobs, merge(common, Dict{String,Any}("id" => job_id("pavg", "fd", p, sgn > 0 ? "p" : "m", k), "x" => xs, "dirs" => String[],
+                                                       "group" => "pavg-fd", "k" => k, "power" => p, "sign" => sgn, "h" => h)))
+        end
+    end
+    for p in (6, 9), k in 1:K
+        σ = x0[4] * 2.0^-p
+        x = copy(x0); x[4] += σ * z[k]
+        push!(jobs, merge(common, Dict{String,Any}("id" => job_id("cloud", p, k), "x" => x, "dirs" => ["envelope", "phase"],
+                                                   "group" => "cloud", "k" => k, "power" => p, "z" => z[k], "sigma" => σ)))
+    end
+    return jobs
+end
+
 function opt(args, key, default)
     for a in args
         startswith(a, key * "=") && return split(a, "=", limit = 2)[2]
@@ -206,8 +252,11 @@ function main_batch(dir, args)
     ppl, ny = parse(Int, opt(args, "ppl", "16")), parse(Int, opt(args, "ny", "1"))
     t_end, every = parse(Float64, opt(args, "t_end", "300")), parse(Float64, opt(args, "every", "10"))
     float, backend = parse(Int, opt(args, "float", "64")), opt(args, "backend", "cuda")
-    jobs = batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = opt(args, "only", ""))
-    params = Dict{String,Any}("configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
+    kind = opt(args, "kind", "ladder")
+    jobs = kind == "remedy" ?
+           remedy_jobs(; K = parse(Int, opt(args, "K", "16")), config = first(configs), ppl, ny, t_end, every, float, backend) :
+           batch_jobs(; configs, dirs, powers, ppl, ny, t_end, every, float, backend, only = opt(args, "only", ""))
+    params = Dict{String,Any}("kind" => kind, "configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
                               "every" => every, "float" => float, "backend" => backend, "jobs" => length(jobs), "point" => "TCASE.x0, a0E 1.9")
     extra = backend == "cuda" ? Dict{String,Any}("gpu" => (job_backend("cuda"); Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device())))) :
             Dict{String,Any}()
@@ -235,7 +284,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         main_batch(ARGS[2], ARGS[3:end])
     elseif cmd == "report"
         include(joinpath(@__DIR__, "horizon2d_report.jl"))
-        Base.invokelatest(main_report, ARGS[2], ARGS[3])
+        Base.invokelatest(isfile(joinpath(ARGS[3], "pavg-dual-1.json")) ? main_remedy_report : main_report, ARGS[2], ARGS[3])
     else
         error("usage: horizon2d.jl batch <dir> [options] | report <out dir> <batch dir>")
     end

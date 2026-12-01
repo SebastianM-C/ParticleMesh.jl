@@ -125,3 +125,73 @@ function main_report(outdir, batchdir)
     save_plot(outdir, "horizon2d", fig, a)
     println("wrote ", outdir)
 end
+
+# ---- the remedies (`horizon2d.jl batch <dir> kind=remedy`) ----
+
+mean_se(v) = (m = sum(v) / length(v); (m, sqrt(sum((v .- m) .^ 2) / (length(v) - 1) / length(v))))
+
+"The slope of y regressed on x by least squares."
+function slope(x, y)
+    xm, ym = sum(x) / length(x), sum(y) / length(y)
+    return sum((x .- xm) .* (y .- ym)) / sum((x .- xm) .^ 2)
+end
+
+"""
+At each read time: for the phase average, the mean of the duals in the delay (envelope + phase),
+in the envelope alone and in the phase alone (each with its standard error over the K phases)
+against the central difference of the phase-averaged J at 2^-6 and 2^-9; for each cloud width,
+the mean of the delay's duals against J's slope regressed on the delay. All times X0[4], so they
+compare with the ladder batches' d J/d ln delay.
+"""
+function remedy_analysis(dir)
+    runs = Dict(splitext(f)[1] => JSON.parsefile(joinpath(dir, f)) for f in readdir(dir) if endswith(f, ".json") && occursin(r"^(pavg|cloud)-", f))
+    s = X0[4]
+    duals = sort([v for (k, v) in runs if startswith(k, "pavg-dual-")]; by = v -> v["k"])
+    t = [Float64(r["t"]) for r in first(duals)["rows"]]
+    out = Dict{String,Any}("t" => t, "K" => length(duals))
+    rows = Dict{String,Any}[]
+    for i in eachindex(t)
+        env = [d["rows"][i]["dJ"][1] * s for d in duals]
+        ph = [d["rows"][i]["dJ"][2] * s for d in duals]
+        r = Dict{String,Any}("t" => t[i], "J_mean" => mean_se([d["rows"][i]["J"] for d in duals]),
+                             "pavg_delay" => mean_se(env .+ ph), "pavg_envelope" => mean_se(env), "pavg_phase" => mean_se(ph))
+        for p in (6, 9)
+            jp = [runs["pavg-fd-$p-p-$(d["k"])"]["rows"][i]["J"] for d in duals]
+            jm = [runs["pavg-fd-$p-m-$(d["k"])"]["rows"][i]["J"] for d in duals]
+            h = runs["pavg-fd-$p-p-1"]["h"]
+            r["pavg_fd_$p"] = mean_se((jp .- jm) ./ (2h) .* s)
+            cl = sort([v for (k, v) in runs if startswith(k, "cloud-$p-")]; by = v -> v["k"])
+            dd = [(c["rows"][i]["dJ"][1] + c["rows"][i]["dJ"][2]) * s for c in cl]
+            r["cloud_$(p)_dual"] = mean_se(dd)
+            r["cloud_$(p)_regression"] = slope([c["x"][4] for c in cl], [c["rows"][i]["J"] for c in cl]) * s
+        end
+        push!(rows, r)
+    end
+    out["rows"] = rows
+    return out
+end
+
+pm(v) = "$(fmt(v[1])) ± $(fmt(v[2]))"
+
+function main_remedy_report(outdir, dir)
+    mkpath(outdir)
+    a = remedy_analysis(dir)
+    io = IOBuffer()
+    println(io, "Phase average over K = $(a["K"]) carrier phases at the base point: d J̄/d ln delay as the mean of duals (± standard error) and as central differences of J̄ (same phases)\n")
+    println(io, "| t | J̄ | duals: delay | envelope | phase | difference 2^-6 | difference 2^-9 |")
+    println(io, "|---|---|---|---|---|---|---|")
+    for r in a["rows"]
+        println(io, "| ", round(r["t"]; digits = 1), " | ", pm(r["J_mean"]), " | ", pm(r["pavg_delay"]), " | ", pm(r["pavg_envelope"]), " | ", pm(r["pavg_phase"]),
+                " | ", pm(r["pavg_fd_6"]), " | ", pm(r["pavg_fd_9"]), " |")
+    end
+    println(io, "\nCloud at phase 0: d J/d ln delay as the mean of K duals at delays X0·(1 + 2^-p z_k), against J's slope regressed on the delay over the same runs\n")
+    println(io, "| t | p = 6: duals | p = 6: regression | p = 9: duals | p = 9: regression |")
+    println(io, "|---|---|---|---|---|")
+    for r in a["rows"]
+        println(io, "| ", round(r["t"]; digits = 1), " | ", pm(r["cloud_6_dual"]), " | ", fmt(r["cloud_6_regression"]), " | ", pm(r["cloud_9_dual"]), " | ",
+                fmt(r["cloud_9_regression"]), " |")
+    end
+    write(joinpath(outdir, "tables.md"), String(take!(io)))
+    open(io -> JSON.print(io, a, 2), joinpath(outdir, "remedy.json"), "w")
+    println("wrote ", outdir)
+end
