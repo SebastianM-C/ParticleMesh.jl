@@ -1,5 +1,5 @@
-# WP-059: the field ionization's problems, used by ionization.jl and by the determinism worker
-# (T-775 at 1 and 4 threads). After em2d_cases.jl (`zero3`, `bits`).
+# WP-059: the field ionization's problems, used by ionization.jl and by
+# the digest driver (scripts/digest/digest.jl). After em2d_cases.jl (`zero3`).
 
 using KernelAbstractions: get_backend
 using ParticleMeshElectromagnetic: ionization_frame, RHO_STAGGER_2D
@@ -69,15 +69,6 @@ function ion_state(prob; mode = Reference(), workgroupsize = nothing, current = 
     return st
 end
 
-"A hash of the bits of everything a state evolves (`evolved`: the species, the fields, the window's counters, the atoms and their electrons), of `K` and of the histories."
-function ion_digest(st::EMState{2})
-    h = UInt64(0)
-    for a in (evolved(st)..., st.K, values(st.recorder.hist)...)
-        h = hash(bits(a), h)
-    end
-    return h
-end
-
 "T-775: a Reference run of `ion_window` (150 steps: the births, about 55 shifts, atoms and electrons leaving through the back edge) per element type, one digest each."
 function ion_digests(; workgroupsize = nothing, be = CPU())
     out = Tuple{DataType,UInt64}[]
@@ -85,7 +76,7 @@ function ion_digests(; workgroupsize = nothing, be = CPU())
         prob = ion_window(T; nsteps = 150)
         st = ion_state(prob; workgroupsize, be)
         run!(st, params(prob), prob.nsteps)
-        push!(out, (T, ion_digest(st)))
+        push!(out, (T, state_digest(st)))
     end
     return out
 end

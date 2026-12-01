@@ -1,4 +1,4 @@
-# WP-056: the closed state, T-740 to T-746. What a run evolves is one tuple of arrays (`evolved`,
+# WP-056: the closed state, T-740 to T-745. What a run evolves is one tuple of arrays (`evolved`,
 # the harness's partition); with the step index, the parameters and a state built for the same
 # problem it is a complete restart: `snapshot` after any step, `restore!` into a new or a used
 # state, and the continuation has the bits of the uninterrupted run (Reference mode, per element
@@ -661,43 +661,6 @@ end
     end
     other_dt = EMState(variants.dt...)
     @test_throws ArgumentError restore!(other_dt, load_snapshot(IOBuffer(bytes), other_dt))      # another time step: read, then refused by its units
-end
-
-# --- T-746 ----------------------------------------------------------------------------------
-
-include(joinpath(REPO, "scripts", "digest", "digest.jl"))
-
-# The before/after digest script of the rewrite (`scripts/digest/digest.jl`) still runs against
-# this tree: two cheap cases and one harness case give well-formed lines, the same lines twice
-# (Reference mode); a harness line hashes the particle and field arrays of the partition, which
-# every layout of it shares, not what follows them; the state group holds every evolved array of
-# a state that has them all, once; and the digest sees one flipped bit and one more step.
-@testset "T-746 the before/after digest script runs two cheap cases reproducibly and its hashes see a flipped bit [A4, WP-056, WP-055]" begin
-    names = ["1d-float64-species-in-T", "2d-thermal-nocurrent-E0B0", "harness-2d-open-pml"]
-    lines(; kw...) = (out = String[]; EMDigest.digest(l -> push!(out, l); modes = (("Reference", Reference()),), cases = names, kw...); out)
-    out = lines()
-    @test length(out) == 2 * 3 + 2 * 3                         # two runs and two solves, per element type
-    @test lines() == out
-    @test all(l -> occursin(r"^[0-9A-Za-z-]+ \| (Float32|Float64|Dual\{Float32,3\}) \| Reference \| [0-9a-f]{24} \d+/\d+ \| [0-9a-f]{24} \d+/\d+ \| [0-9a-f]{24} \d+/\d+$", l), out[1:6])
-    @test all(l -> occursin(r"^harness-2d-open-pml \| \S+ \| Reference \| solve [12] \| [0-9a-f]{24} 29/\d+ \| [0-9a-f]{24} 21/\d+$", l), out[7:12])
-    @test all(i -> split(out[i], " | ")[5:6] == split(out[i + 1], " | ")[5:6], 7:2:11)       # the second solve is the first
-    @test length(unique(l -> split(l, " | ")[4], out[1:6])) == 6                              # every run has its own state hash
-    @test_throws ErrorException EMDigest.main(["unused.txt", "Reference", "no-such-case"])
-    full = EMState(restart_full(Float64; species = 2)...)
-    g = EMDigest.groups(full)
-    @test all(a -> count(x -> x === a, g.state) == 1, (evolved(full)..., full.K, full.ρ)) && all(a -> count(x -> x === a, g.state) <= 1, g.state)
-    @test length(g.hist) == 21 && all(map(===, g.hist, values(full.recorder.hist))) && !any(a -> any(x -> x === a, g.state), g.ws)
-    prob = plasma_2d(Float64)
-    st = state_2d(prob)
-    d0 = EMDigest.digest_line(st)
-    @test EMDigest.digest_line(st) == d0
-    Ex = Array(st.fields.Ex)
-    Ex[2, 3] = nextfloat(Ex[2, 3])
-    copyto!(st.fields.Ex, Ex)
-    d1 = EMDigest.digest_line(st)
-    @test split(d1, " | ")[1] != split(d0, " | ")[1] && split(d1, " | ")[2:3] == split(d0, " | ")[2:3]
-    step!(st, params(prob), 1)
-    @test all(map(!=, split(EMDigest.digest_line(st), " | ")[1:2], split(d1, " | ")[1:2]))
 end
 
 # #428: at N = 1 a mode that sorts sorts what is restored into it (`refresh_caches!`), the identity

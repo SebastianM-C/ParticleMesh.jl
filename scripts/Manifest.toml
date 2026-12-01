@@ -2333,10 +2333,14 @@ uuid = "5eaf0fd0-dfba-4ccb-bf02-d820a40db705"
 version = "0.2.1"
 
 [[deps.RunManifests]]
-deps = ["Dates", "SHA", "TOML"]
+deps = ["Dates", "KernelAbstractions", "SHA", "TOML"]
 path = "../lib/RunManifests"
 uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 version = "0.1.0-DEV"
+weakdeps = ["CUDACore"]
+
+    [deps.RunManifests.extensions]
+    RunManifestsCUDACoreExt = "CUDACore"
 
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]

@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "30f8434631f0fdb6ac503cf70bfc50218267b86b"
+project_hash = "bf4941f7f3f1202bd9ae99bffd531a528b99b465"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1591,10 +1591,14 @@ weakdeps = ["Distributed"]
     DistributedExt = "Distributed"
 
 [[deps.RunManifests]]
-deps = ["Dates", "SHA", "TOML"]
+deps = ["Dates", "KernelAbstractions", "SHA", "TOML"]
 path = "lib/RunManifests"
 uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 version = "0.1.0-DEV"
+weakdeps = ["CUDACore"]
+
+    [deps.RunManifests.extensions]
+    RunManifestsCUDACoreExt = "CUDACore"
 
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]

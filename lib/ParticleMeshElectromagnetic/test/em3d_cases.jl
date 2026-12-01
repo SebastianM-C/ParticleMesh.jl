@@ -1,5 +1,5 @@
-# WP-042: the 3D problems of em3d_step.jl and the bitwise digests that its tests and the
-# subprocess worker (em3d_worker.jl, T-952 at 1 and 4 threads) share. After em2d_cases.jl
+# WP-042: the 3D problems of em3d_step.jl and the bitwise digests that its tests and
+# the digest driver (scripts/digest/digest.jl) share. After em2d_cases.jl
 # (`zero3`).
 
 """
@@ -53,18 +53,6 @@ function state_3d(prob; mode = Reference(), workgroupsize = nothing, shape = Qua
     return st
 end
 
-"A hash of the bits of every particle array (every axis, extras included), field, `K` and history of a 3D state."
-function state_digest_3d(st::EMState{3})
-    h = UInt64(0)
-    for s in st.species, a in (s.cell..., s.offset..., s.u..., s.w, s.status, s.count, values(s.extras)...)
-        h = hash(bits(a), h)
-    end
-    for a in (values(st.fields)..., st.K, values(st.recorder.hist)...)
-        h = hash(bits(a), h)
-    end
-    return h
-end
-
 """
     em3d_step_digests(; workgroupsize = nothing, be = CPU()) -> Vector{(label, T, digest)}
 
@@ -78,7 +66,7 @@ function em3d_step_digests(; workgroupsize = nothing, be = CPU())
         prob = plasma_step_3d(T; nsteps = 12)
         st = state_3d(prob; workgroupsize, be, shape, node_bins)
         run!(st, params(prob), prob.nsteps)
-        push!(out, (label, T, state_digest_3d(st)))
+        push!(out, (label, T, state_digest(st)))
     end
     return out
 end
@@ -138,8 +126,8 @@ function beams_3d(::Type{T}, axis; ppc = (3, 3), nsteps = 20, amplitude = one(T)
     return EMProblem("beams-3d", box, n3, inv3_dt(h), nsteps, sp, 1, m; boundaries = put(boundaries, :periodic))
 end
 
-# WP-072: the 3D plasma of em3d_open.jl, open along y, z or both, and the bitwise digests that its
-# tests and the worker (em3d_worker.jl, T-1014 at 1 and 4 threads) share.
+# WP-072: the 3D plasma of em3d_open.jl, open along y, z or both, and the bitwise digests of its
+# tests (T-1014).
 
 """
     open_plasma_3d(T; boundaries = (:periodic, :open, :open), cells = (6, 14, 12), ppc = (2, 2, 2), nsteps = 30,
@@ -186,16 +174,12 @@ function open3d_step_digests(; workgroupsize = nothing, be = CPU())
         prob = open_plasma_3d(T; nsteps = 12)
         st = open_state_3d(prob, ab; workgroupsize, be)
         run!(st, params(prob), prob.nsteps)
-        h = state_digest_3d(st)
-        for a in evolved(st)
-            h = hash(bits(a), h)
-        end
-        push!(out, (label, T, h))
+        push!(out, (label, T, state_digest(st)))
     end
     return out
 end
 
-# WP-073: the laser antenna at N = 3, the runs of em3d_antenna.jl and the digests its worker shares.
+# WP-073: the laser antenna at N = 3, the runs and digests of em3d_antenna.jl.
 
 """
     antenna3d_problem(T; ncx = 12, nct = 6, length = (60, 24, 24), waist = 4, duration = 5, position = 6, focus = 14,
@@ -280,16 +264,12 @@ function antenna3d_step_digests(; workgroupsize = nothing, be = CPU())
         st = EMState(prob, EMNumerics(; workgroupsize, current = Esirkepov(), absorber); backend = be)
         initialize!(st, prob)
         run!(st, params(prob), prob.nsteps)
-        h = state_digest_3d(st)
-        for a in evolved(st)
-            h = hash(bits(a), h)
-        end
-        push!(out, (label, T, h))
+        push!(out, (label, T, state_digest(st)))
     end
     return out
 end
 
-# WP-074: the moving window at N = 3, the runs of em3d_window.jl and the digests its worker shares.
+# WP-074: the moving window at N = 3, the runs and digests of em3d_window.jl.
 # After window_cases.jl (`ZERO3`) and the 3D cases above.
 
 """
@@ -483,18 +463,14 @@ function window3d_step_digests(; workgroupsize = nothing, be = CPU())
         for (label, prob, ab, back) in runs
             st = window_state_3d(prob; workgroupsize, be, absorber = ab, back)
             run!(st, params(prob), prob.nsteps)
-            h = state_digest_3d(st)
-            for a in evolved(st)
-                h = hash(bits(a), h)
-            end
-            push!(out, (label, T, h))
+            push!(out, (label, T, state_digest(st)))
         end
     end
     return out
 end
 
-# WP-075: the 3D problems with a dopant (em3d_ionization.jl) and the bitwise digests its tests and
-# the worker (T-1045 at 1 and 4 threads) share. After ionization_cases.jl.
+# WP-075: the 3D problems with a dopant (em3d_ionization.jl) and the bitwise digests of its tests
+# (T-1045). After ionization_cases.jl.
 
 """
     ion_box_3d(T; E0, B0, levels, density, ppc, every, rows, section, capacity, nsteps, courant, plasma, box, cells, boundaries) -> EMProblem{3}
@@ -613,15 +589,6 @@ function ion_state_3d(prob; mode = Reference(), workgroupsize = nothing, current
     return st
 end
 
-"A hash of the bits of everything a 3D state evolves, of `K` and of the histories."
-function ion_digest_3d(st::EMState{3})
-    h = UInt64(0)
-    for a in (evolved(st)..., st.K, values(st.recorder.hist)...)
-        h = hash(bits(a), h)
-    end
-    return h
-end
-
 """
     ion3d_digests(; workgroupsize = nothing, be = CPU(), gather = nothing) -> Vector{(label, T, digest)}
 
@@ -637,37 +604,18 @@ function ion3d_digests(; workgroupsize = nothing, be = CPU(), gather = nothing)
         w = ion_window_3d(T; nsteps = 110)
         st = ion_state_3d(w; workgroupsize, be, gather)
         run!(st, params(w), w.nsteps)
-        push!(out, ("window", T, ion_digest_3d(st)))
+        push!(out, ("window", T, state_digest(st)))
         b = ion_box_3d(T; levels = (ADKLevel(one(T) / 2, T(3), one(T)), TongLinLevel(one(T) / 2, T(4), T(3) / 2, one(T))), density = T(1) / 20,
                        ppc = (2, 1, 1), every = 2, plasma = true, cells = (16, 10, 10), box = (8, 5, 5), boundaries = (:periodic, :open, :open))
         sb = ion_state_3d(b; workgroupsize, be, gather, absorber = pml)
         run!(sb, params(b), b.nsteps)
-        push!(out, ("open", T, ion_digest_3d(sb)))
+        push!(out, ("open", T, state_digest(sb)))
     end
     return out
 end
 
 # --- WP-075's helpers, which em3d_ionization.jl and em3d_gather.jl share -------------------
 
-
-"Start em3d_ion_worker.jl at `nt` threads, its output going to a file; once per suite."
-function start_ion3d_worker(nt)
-    get!(ION3D_WORKERS, nt) do
-        worker = joinpath(@__DIR__, "em3d_ion_worker.jl")
-        out = tempname()
-        cmd = `$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$(dirname(Base.active_project())) $worker`
-        (run(pipeline(cmd; stdout = out, stderr = stderr); wait = false), out)
-    end
-end
-const ION3D_WORKERS = Dict{Int,Tuple{Base.Process,String}}()
-
-"The lines of the ionization worker at `nt` threads that start with `prefix`, after it finished."
-function ion3d_worker_lines(nt, prefix)
-    proc, out = start_ion3d_worker(nt)
-    wait(proc)
-    success(proc) || error("em3d_ion_worker.jl with $nt threads failed: $proc")
-    return filter(startswith(prefix), split(read(out, String), '\n'))
-end
 
 "The alive electrons of a 3D state's ionization, on the host."
 function born_3d(st)
@@ -731,3 +679,56 @@ function ion3d_objectives(x, mode = Reference(); be = CPU(), gather = nothing)
     γ = sqrt.(1 .+ el.u[1] .^ 2 .+ el.u[2] .^ 2 .+ el.u[3] .^ 2)
     return [sum(el.w), sum(el.w .* (γ .- 1))]
 end
+
+# --- WP-085: the Zernike beam on the 3D antenna, the problems and the digest of em3d_zernike.jl and m4_zernike_3d.jl -----
+
+"The aberrated flattened pupil of the runs: na 1/2, a super-Gaussian near field, astigmatism, coma and spherical aberration."
+flat_zernike(; aberrations = (0, 0, 0.03, 0, 0.05, 0, 0.04, 0, 0, 0, 0, 0.05), radial = 16, angular = 48) =
+    PulseShapes.ZernikeBeam(; na = 0.5, amplitude = SuperGaussianPupil(; radius = 0.6, order = 2), aberrations, radial, angular)
+
+"""
+    zernike_problem(T; beam, ncx = 12, nct = 6, length = (60, 24, 24), duration = 5, position = 6, focus = 14, polarization = 0,
+                    chirp = 0, a0 = 1, tend = 60, center = middle, boundaries = periodic) -> EMProblem{3}
+
+[`antenna3d_problem`](@ref) with a 3D [`ShapedLaser`](@ref) of the ZernikeBeam `beam` and a
+GaussianEnvelope in place of the GaussianLaser; the beam's numbers converted to `T`.
+"""
+function zernike_problem(::Type{T}; beam, ncx = 12, nct = 6, length = (60, 24, 24), duration = 5, position = 6, focus = 14, polarization = 0,
+                         chirp = 0, a0 = 1, tend = 60, center = nothing, boundaries = (:periodic, :periodic, :periodic), species = ()) where {T}
+    ny, nz = nct isa Tuple ? nct : (nct, nct)
+    h = (2π / ncx, 2π / ny, 2π / nz)
+    n = ntuple(d -> round(Int, length[d] / h[d]), 3)
+    L = ntuple(d -> T(n[d] * h[d]), 3)
+    dt = T(95 // 100) / sqrt(sum(d -> 1 / (L[d] / n[d])^2, 1:3))
+    c = center === nothing ? (n[2] * h[2] / 2, n[3] * h[3] / 2) : center
+    laser = ShapedLaser(; a0 = T(a0), delay = 6 * T(duration), focus = T(focus), position = Float64(position), center = c,
+                        polarization = T(polarization), profile = PulseShapes.convert_eltype(T, beam),
+                        envelope = GaussianEnvelope(; duration = T(duration), chirp = T(chirp)))
+    return EMProblem("zernike-3d", L, n, dt, round(Int, tend / value_of(dt)), species, 1, (1, 0, 0); lasers = (laser,), boundaries)
+end
+
+"The host copy of a tabulated laser's table, (n_y, n_z, 12)."
+host_table(l) = Array(l.profile.values)
+
+"""
+    zernike_digest(; be = CPU(), workgroupsize = nothing, solver = Yee()) -> UInt64
+
+T-1167 and T-1168: a Reference run of an aberrated Zernike laser polarized at 0.6 rad into a
+drifting plasma, the digest of its table and of every evolved array.
+"""
+function zernike_digest(; be = CPU(), workgroupsize = nothing, solver = Yee())
+    T = Float64
+    tenth = one(T) / 10
+    sp = (SpeciesDescription{T}(:electron, -one(T), one(T), tenth, zero(T), (1, 0, 0), (1, 2, 2), (3tenth, tenth, -tenth),
+                                (tenth / 2, tenth / 2, tenth / 2), 1),)
+    prob = zernike_problem(T; beam = flat_zernike(; radial = 12, angular = 32), ncx = 8, nct = 6, length = (16, 12, 12), duration = 2,
+                           position = 4, focus = 8, polarization = 3 // 5, a0 = 1 // 2, tend = 15, species = sp)
+    s = EMState(prob, EMNumerics(; workgroupsize, current = Esirkepov(), solver); backend = be)
+    q = ParticleMeshElectromagnetic.tabulate(s, params(prob))
+    initialize!(s, q)
+    run!(s, q, prob.nsteps)
+    return fnv_digest(host_table(only(q.lasers)), evolved(s)...)
+end
+
+"T-1167, T-1268 and the digest driver: `zernike_digest` with the Yee and the M4 solver."
+zernike_digests(; workgroupsize = nothing, be = CPU()) = [(label, zernike_digest(; be, workgroupsize, solver)) for (label, solver) in (("Yee", Yee()), ("M4", M4()))]

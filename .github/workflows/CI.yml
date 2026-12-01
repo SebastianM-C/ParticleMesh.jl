@@ -211,8 +211,9 @@ jobs:
           grep '^suites=\|^scripts_suites=' "$GITHUB_OUTPUT"
 
   # The Julia tests, one job per suite group, in parallel, on 1.13 and, in the weekly and manual runs,
-  # on the pre-release (`versions` above). Each job instantiates the workspace and runs one group in a fresh
-  # process (`PM_TEST_GROUP`).
+  # on the pre-release (`versions` above). Each job instantiates the workspace and runs one group in a
+  # fresh process (`PM_TEST_GROUP`), with a thread per core of the runner (four), so that the kernels'
+  # threaded CPU launches run as they do for a user.
   julia:
     name: Julia ${{ matrix.version }} (${{ matrix.suite.name }})
     needs: changes
@@ -244,6 +245,7 @@ jobs:
         env:
           PROJECT: ${{ matrix.suite.project }}
           PM_TEST_GROUP: ${{ matrix.suite.group }}
+          JULIA_NUM_THREADS: '4'
         run: julia --color=yes --project="$PROJECT" -e 'using Pkg; Pkg.test()'
 
   # The required check for the Julia tests: it passes when every 1.13 group passed, or when a pull

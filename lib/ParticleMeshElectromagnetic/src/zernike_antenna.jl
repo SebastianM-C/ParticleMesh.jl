@@ -270,13 +270,6 @@ end
     return bp * cθ - xy * sθ, bs * sθ - xz * cθ
 end
 
-b_source!(a::Antenna{<:ShapedLaser,<:Any,3,YeeStencil}, f, c, t, wgs) =
-    launcher(antenna_b_kernel_3d!, get_backend(f.Bz), wgs)(f.By, f.Bz, a, c, time_factor(a.laser, t - a.laser.delay);
-                                                           ndrange = (size(f.Bz, 2), size(f.Bz, 3)))
-e_source!(a::Antenna{<:ShapedLaser,<:Any,3}, f, c, t, wgs) =
-    launcher(antenna_e_kernel_3d!, get_backend(f.Ey), wgs)(f.Ey, f.Ez, a, c, time_factor(a.laser, t + a.ht - a.laser.delay);
-                                                           ndrange = (size(f.Ey, 2), size(f.Ey, 3)))
-
 """
     launched_energy(laser::ShapedLaser) -> W
 

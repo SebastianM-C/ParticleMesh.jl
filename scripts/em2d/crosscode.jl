@@ -323,8 +323,7 @@ function run_case(name; ppc = nothing, cells = nothing)
     case = load_case(name)
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    inputs = [joinpath(CROSSCODE, "ensemble_report.jl")]
-    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-023", extra_inputs = inputs, prefix = "em2d",
+    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-023", prefix = "em2d",
         params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "current" => "Esirkepov",
                                   "momenta_at" => string(MOMENTA_AT), "density_at" => string(DENSITY_AT),

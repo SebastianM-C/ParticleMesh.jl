@@ -141,8 +141,6 @@ mode_transfer(prob, passes) = transfer(CartesianIndex(ntuple(d -> mod(prob.kmode
 
 function binomial_filter_run()
     dir = run_dir("binomial-filter", @__FILE__; work_package = "WP-029", prefix = "em2d",
-                  extra_inputs = [joinpath(CASES, "landau-oblique-2d.toml"), joinpath(CASES, "weibel-2d.toml"),
-                                  joinpath.(REPO, "lib", "LinearModes", "src", ["theory.jl", "observables.jl"])...],
                   params = Dict{String,Any}("type" => "Float64", "mode" => "Reference",
                                             "landau" => "32 × 32 cells, 16 × 16 per cell, amplitude 0.05, t_end 18; Gauss: passes 0, 1, 2, the default seed; rates: passes 0, 2, 4, the first $LANDAU_SEEDS seeds",
                                             "weibel" => "64 × 64 cells, 4 × 4 per beam per cell, passes 0, 4, 8, 16"))

@@ -1,4 +1,4 @@
-# Shared by runtests.jl and the subprocess worker: the engine's test setup (backend, the A8
+# Shared by runtests.jl and the digest driver (scripts/digest/digest.jl): the engine's test setup (backend, the A8
 # element-type matrix, comparison helpers, `record!`), the engine's test helpers (`fd_scan`),
 # this package's tolerances and the case files.
 

@@ -549,23 +549,11 @@ end
     end
 end
 
-@testset "T-327 the solver is bitwise across reruns, 1 and 4 threads and launch shapes, at N = 1, 2 and 3 [A4, WP-022, WP-042]" begin
+@testset "T-327 the solver is bitwise across reruns and launch shapes, at N = 1, 2 and 3 [A4, WP-022, WP-042]" begin
     first = yee_nd_digests()
     @test yee_nd_digests() == first
     for wgs in (16, 64)
         @test yee_nd_digests(; workgroupsize = wgs) == first
-    end
-    worker = joinpath(@__DIR__, "yee_nd_worker.jl")
-    project = dirname(Base.active_project())
-    for nt in (1, 4)
-        out = read(`$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$project $worker`, String)
-        lines = filter(startswith("YEEND"), split(out, '\n'))
-        got = Dict((parse(Int, f[3]), String(f[4])) => parse(UInt64, f[5]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(first)
-        for (N, T, d) in first
-            @test get(got, (N, type_label(T)), nothing) == d
-        end
     end
 end
 

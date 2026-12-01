@@ -1,4 +1,4 @@
-# Shared by runtests.jl and the T-327 worker: the grids, the random fields and the bitwise digests
+# Shared by runtests.jl and the digest driver (scripts/digest/digest.jl): the grids, the random fields and the bitwise digests
 # of the WP-022 solver tests (yee_nd.jl), at N = 1, N = 2 and (WP-042) N = 3.
 
 const E_KEYS = (:Ex, :Ey, :Ez)
@@ -44,26 +44,20 @@ function random_fields(::Type{T}, grid::PeriodicGrid; seed, current = true) wher
     return f
 end
 
-"A hash of the bits of the nine field arrays (guards included)."
-function fields_digest(f)
-    h = UInt64(0)
-    for a in values(f)
-        h = hash(bits(a), h)
-    end
-    return h
-end
+"`fnv_digest` of the nine field arrays (guards included)."
+fields_digest(f) = fnv_digest(values(f)...)
 
 """
-    yee_nd_digests(; workgroupsize = nothing) -> [(N, T, digest)]
+    yee_nd_digests(; workgroupsize = nothing, be = CPU()) -> [(N, T, digest)]
 
 T-327: 50 steps of `solve_fields!` at 0.95 of the Courant limit from random fields with a random
 current, at N = 1, 2 and 3 for every element type, one digest per run.
 """
-function yee_nd_digests(; workgroupsize = nothing)
+function yee_nd_digests(; workgroupsize = nothing, be = CPU())
     out = Tuple{Int,DataType,UInt64}[]
     for N in (1, 2, 3), T in TYPES
         grid = nd_grid(Val(N), basetype(T))
-        f = random_fields(T, grid; seed = 3270 + N)
+        f = map(a -> copyto!(KernelAbstractions.allocate(be, eltype(a), size(a)), a), random_fields(T, grid; seed = 3270 + N))
         dt = basetype(T)(95 // 100) * courant_limit(Yee(), grid)
         for _ in 1:50
             solve_fields!(Yee(), f, grid, dt; workgroupsize)

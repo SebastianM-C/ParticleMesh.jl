@@ -1374,11 +1374,11 @@ C_apart = 2
 measured = { Float32 = "apart 1, error 0.88", Float64 = "apart 1, error 0.72" }
 status = "proposed; KernelAbstractions' CPU backend (OpenCL builtins in PoCL), one thread"
 
-["T-1113"]
-quantity = "Enzyme's gradient through @ad_checkpoint with checkpoint_storage against the plain reverse pass of the same loop of transfers, max over the floating-point evolved arrays"
+["T-1171"]
+quantity = "Enzyme's gradient through checkpoint_for with a StepBody and checkpoint_storage against the plain reverse pass of the same loop of transfers, max over the floating-point evolved arrays"
 scale = "max|plain gradient| over those arrays"
 C = 16
-measured = { Float64 = 4.4 }
+measured = { Float64 = "2.5 to 12.8 over two runs, 4 threads" }
 status = "proposed"
 
 # WP-085: the Zernike pupil beam on the 3D antenna (T-1160 to T-1169). Measured on the CPU backend (Julia 1.13.4, 4 threads).
