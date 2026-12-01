@@ -21,7 +21,7 @@ const TEST_FILES = [
     "flux3d.jl",        # WP-042: T-940 to T-945 and T-947 to T-949, the flux deposition at N = 3
     "flux_n.jl",        # WP-097: T-1310 to T-1315, T-1317 and T-1318, the one flux deposition over N (after flux2d.jl and flux3d.jl, whose helpers it uses)
     "checks.jl",        # WP-100: T-1350 to T-1353, the precondition flags (after flux_n.jl, whose helpers it uses)
-    "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3
+    "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3; WP-110: T-1430 to T-1432, the one flux pullback over N
     "transposes.jl",    # WP-069: T-980, deposit! as the transpose of gather! for every bins choice
     "flux_gather.jl",   # WP-071: T-1000 to T-1003, the flux gather, the transpose of deposit_flux!
     "input_checks.jl",  # T-340 to T-342, T-344, T-345: input checks, the Float32 draw, the Fast() fallback sort (#194, #195, #196, #201)
