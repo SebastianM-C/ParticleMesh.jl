@@ -1,5 +1,5 @@
-# WP-029: the runs with the binomial current filter shared by filter.jl and the subprocess worker
-# (determinism_worker.jl, T-443 at 1 and 4 threads), and the host-side references of filter.jl and
+# WP-029: the runs with the binomial current filter shared by filter.jl and
+# the digest driver (scripts/digest/digest.jl), and the host-side references of filter.jl and
 # nd_features.jl (WP-093): the filter by `circshift`, the DFT and the two sides of Gauss's law.
 
 """
@@ -110,7 +110,7 @@ function filter_digests(; workgroupsize = nothing, be = CPU())
         s2 = EMState(p2, EMNumerics(; workgroupsize, filter = BinomialFilter(2)); backend = be)
         initialize!(s2, p2)
         run!(s2, params(p2), p2.nsteps)
-        push!(out, ("2d", T, state_digest_2d(s2)))
+        push!(out, ("2d", T, state_digest(s2)))
     end
     return out
 end

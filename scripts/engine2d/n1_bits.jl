@@ -1,6 +1,6 @@
 # The N = 1 bits and timings before and after the 2D port (WP-018, T-260): the
-# electromagnetic module's T-218 state digests of each case and element type (its own
-# subprocess worker, run in the module's test environment at 1 and 4 threads), and 1D timings
+# electromagnetic module's T-218 state digests of each case and element type (the digest
+# driver, run in the module's test environment at 1 and 4 threads), and 1D timings
 # of the module's step on the Landau case (64 cells, four particle counts, repeated for the
 # spread) at the thread count of this process. Run once per thread count, on the commit before
 # a change of the engine and on the commit after it:
@@ -10,12 +10,12 @@ include(joinpath(@__DIR__, "common.jl"))
 using ParticleMeshElectromagnetic
 const LANDAU_CASE = joinpath(REPO, "scripts", "crosscode", "cases", "landau.toml")
 
-"T-218's digests: `(threads, case, type) => digest` from the module's determinism worker."
+"T-218's digests: `(threads, case, type) => digest`, the module's `determinism_digests` printed by the digest driver at `nt` threads."
 function em_digests(nt)
-    worker = joinpath(EM_TEST, "determinism_worker.jl")
-    out = read(`$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$EM_TEST $worker`, String)
-    lines = filter(startswith("DIGEST"), split(out, '\n'))
-    return [Dict("threads" => parse(Int, f[2]), "case" => f[3], "type" => f[4], "digest" => f[5]) for f in split.(lines)]
+    driver = joinpath(REPO, "scripts", "digest", "digest.jl")
+    out = read(`$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$EM_TEST $driver cpu determinism_digests`, String)
+    lines = filter(startswith("em determinism_digests "), split(out, '\n'))
+    return [Dict("threads" => nt, "case" => f[3], "type" => f[4], "digest" => f[5]) for f in split.(lines)]
 end
 
 "The module's step on the Landau case: ns per particle-step, `reps` repeats of `steps` steps."
@@ -46,7 +46,7 @@ function main()
     nt = Threads.nthreads()
     dir = run_dir("n1-bits-t$nt", @__FILE__;
                   params = Dict{String,Any}("timing" => "the module's step, landau.toml at 64 cells, 3 repeats of 50 steps", "threads" => nt),
-                  extra_inputs = [LANDAU_CASE, joinpath(EM_TEST, "determinism_worker.jl"), joinpath(EM_TEST, "determinism_cases.jl"),
+                  extra_inputs = [LANDAU_CASE, joinpath(REPO, "scripts", "digest", "digest.jl"), joinpath(EM_TEST, "determinism_cases.jl"),
                                   joinpath(EM_TEST, "em_helpers.jl"), joinpath(EM_TEST, "setup.jl")])
     digests = vcat(em_digests(1), em_digests(4))
     foreach(println, digests)

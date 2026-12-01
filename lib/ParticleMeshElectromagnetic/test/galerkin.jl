@@ -397,7 +397,7 @@ function body_T997(be)
         if mode isa Reference
             again = ion_state(prob; mode, be, gather = gg, workgroupsize = 64)
             run!(again, p, prob.nsteps)
-            @test ion_digest(again) == ion_digest(st)
+            @test state_digest(again) == state_digest(st)
         end
     end
 end

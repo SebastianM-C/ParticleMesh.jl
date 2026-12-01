@@ -220,3 +220,55 @@ function conserved_energy_m4_3d(f, grid, dt; cols)
     W += sum(k -> sum(Array(getfield(fp, k))[I...] .* Array(getfield(fm, k))[I...]), (:Bx, :By, :Bz))
     return W * prod(h) / 2
 end
+
+# --- the M4 step's Reference digests (T-1091, T-1097) ---------------------------------------
+
+# Reference mode with M4 is bitwise across reruns and launch shapes: the laser–plasma run in the
+# moving window with the back-edge PML (120 steps, past the window's start) and the open plasma
+# with the PML, the 2D plasma with two passes of the current filter and the 1D Landau case with
+# three (T-443's runs), per element type; and the two modes agree to roundoff in the fields (T-474's
+# comparison, Float64).
+function m4_digests(; workgroupsize = nothing, be = CPU())
+    out = Tuple{String,DataType,UInt64}[]
+    for T in TYPES
+        prob = back_lwfa(T; nsteps = 120)
+        st = back_state(prob; back = PML(; cells = 6, alpha_max = 0.2), workgroupsize, solver = M4(), be)
+        run!(st, params(prob), prob.nsteps)
+        push!(out, ("window", T, state_digest(st)))
+        prob, _ = open_plasma_2d(T; amplitude = seeded(T, 1 / 10))
+        st = open_state(prob, PML(; cells = 4, kappa_max = 2, alpha_max = 0.1); workgroupsize, solver = M4(), be)
+        run!(st, params(prob), prob.nsteps)
+        push!(out, ("open", T, state_digest(st)))
+        prob = plasma_step_2d(T; nsteps = 20)
+        st = EMState(prob, EMNumerics(; workgroupsize, filter = BinomialFilter(2), solver = M4()); backend = be)
+        initialize!(st, prob)
+        run!(st, params(prob), prob.nsteps)
+        push!(out, ("filtered", T, state_digest(st)))
+        case = load_case("landau")
+        case["numerics"]["filter_passes"] = 3
+        prob = problem_from_case(case, T; ppc = 64, t_end = DETERMINISM_T_END)
+        st = EMState(prob, with_solver(numerics_from_case(case; workgroupsize), M4()); backend = be)
+        initialize!(st, prob)
+        run!(st, params(prob), prob.nsteps)
+        push!(out, ("1d filtered", T, state_digest(st)))
+    end
+    return out
+end
+
+"T-1097: the 3D M4 step with the antenna, the PML on y and z and a drifting plasma, per element type."
+function m4_3d_digests(; workgroupsize = nothing, be = CPU())
+    out = Tuple{DataType,UInt64}[]
+    for T in TYPES
+        tenth = one(T) / 10
+        sp = (SpeciesDescription{T}(:electron, -one(T), one(T), tenth, zero(T), (1, 0, 0), (1, 2, 2), (3tenth, tenth, -tenth),
+                                    (tenth / 2, tenth / 2, tenth / 2), 1),)
+        prob = antenna3d_problem(T; ncx = 8, nct = 6, length = (16, 12, 12), waist = 3, duration = 2, position = 4, focus = 8,
+                                 polarization = 3 // 5, a0 = 1 // 2, tend = 15, species = sp, boundaries = (:periodic, :open, :open))
+        st = EMState(prob, EMNumerics(; workgroupsize, current = Esirkepov(), absorber = PML(; cells = 4, kappa_max = 2, alpha_max = 0.1),
+                                      solver = M4()); backend = be)
+        initialize!(st, prob)
+        run!(st, params(prob), prob.nsteps)
+        push!(out, (T, state_digest(st)))
+    end
+    return out
+end

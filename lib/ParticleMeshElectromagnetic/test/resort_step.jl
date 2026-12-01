@@ -18,11 +18,7 @@ function resort_digests(::Type{T}; resort, mode = Reference(), nsteps = 150) whe
     nborn = 0
     for k in 1:nsteps
         step!(st, p, k)
-        h = ion_digest(st)
-        for w in (st.ws..., fr.electrons_ws), a in (w.perm, w.seg_start, w.seg_stop)
-            h = hash(a, h)
-        end
-        push!(out, h)
+        push!(out, order_digest(st, (st.ws..., fr.electrons_ws)))
         nborn = max(nborn, born(st).n)
     end
     used = all(w -> resort ? w.resort !== nothing && w.resort.ordered[] : w.resort === nothing, (st.ws..., fr.electrons_ws))
@@ -74,9 +70,6 @@ end
     @test checked > 40 && nborn > 0
     @test ok
 end
-
-"A hash of the bits of the state's evolved arrays."
-evolved_digest(st) = foldl((h, a) -> hash(bits(a), h), evolved(st); init = UInt64(0))
 
 @testset "T-854 a restart into a used state, or a state over saved arrays, sorts anew and continues the run's bits [A4, WP-041]" begin
     # the snapshot after step 100: the laser is in the plasma, the window shifts and the dopant

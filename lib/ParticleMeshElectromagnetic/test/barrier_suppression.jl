@@ -234,7 +234,7 @@ function body_T824(be)
             run!(st, params(prob), 110)                      # the pulse has passed the section, which is still in the window
             emitted, w = sum(ionization_state(st).emitted), born(st).w
             run!(st, params(prob), prob.nsteps - 110; first = 111)
-            (; digest = ion_digest(st), w, emitted)
+            (; digest = state_digest(st), w, emitted)
         end
         T <: AbstractFloat && @test runs[1].digest == runs[2].digest
         @test length(runs[1].w) > 1000 && runs[1].w == runs[2].w && runs[1].emitted == runs[2].emitted

@@ -1,10 +1,7 @@
 # WP-020, the charge-conserving flux deposition at N = 2: T-300 to T-309 (computations in
 # flux2d_cases.jl).
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const INPROCESS_FLUX2D = flux2d_digests()
-f2d_worker(nt) = [chopprefix(l, "F2D ") for l in worker_lines(nt) if startswith(l, "F2D ")]
 
 "T-300's continuity on `be` (gpu.jl reruns it on CUDA, T-1192): every element type, shape, stagger pair and mode."
 function body_T300(be)
@@ -183,7 +180,7 @@ end
     body_T302(CPU())
 end
 
-@testset "T-303 the 2D Reference flux is bitwise across reruns, threads and launch shapes, and equals recorded bits [A4, WP-020, WP-037]" begin
+@testset "T-303 the 2D Reference flux is bitwise across reruns and launch shapes, and equals recorded bits [A4, WP-020, WP-037]" begin
     groups = Dict{String,Vector{String}}()
     for l in INPROCESS_FLUX2D
         f = split(l, '|')
@@ -192,9 +189,6 @@ end
     @test length(groups) == length(TYPES) * length(SHAPES) * length(FLUX2D_DIGEST_PAIRS)
     @test all(v -> length(v) == length(WG_SIZES) && allequal(v), values(groups))
     @test flux2d_digests() == INPROCESS_FLUX2D
-    for nt in (1, 4)
-        @test f2d_worker(nt) == INPROCESS_FLUX2D
-    end
     # the bits recorded on a commit (recorded_2d.jl, WP-037)
     @test length(F2D_RECORDED) == length(TYPES) * length(SHAPES) * length(FLUX2D_DIGEST_PAIRS)
     @test recorded_2d_lines(INPROCESS_FLUX2D) == F2D_RECORDED

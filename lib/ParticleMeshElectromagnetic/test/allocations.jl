@@ -1,8 +1,9 @@
 # T-220: the allocation of one step, after warm-up, does not grow with the particle count or the
 # grid size (measured at two sizes, not asserted to be zero bytes). At more than one thread the
 # Reference sort allocates per particle in AcceleratedKernels' threaded CPU sample sort (#82,
-# the open item of the engine's T-144); CI runs one thread. At one thread each sort may allocate
-# Base's radix count buffer, a bound whatever the size (`SORT_COUNTS_BYTES`, as T-144).
+# the open item of the engine's T-144), so its checks are broken there (`sort_allocates`). At one
+# thread each sort may allocate Base's radix count buffer, a bound whatever the size
+# (`SORT_COUNTS_BYTES`, as T-144).
 
 # The case's dt on a grid of `cells` cells, scaled down with Δx when the grid is finer than the
 # case's, so that the run keeps Δt < Δx (EMState refuses it otherwise, #202).
@@ -39,10 +40,8 @@ end
         @info "T-220 bytes per step" name mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound broken = sort_allocates(mode)
+        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
     end
 end
 

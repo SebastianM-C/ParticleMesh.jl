@@ -305,9 +305,8 @@ function body_T757(be)
             step!(a, p, k)
             step_written_out!(b, k)
         end
-        # Fast's atomic deposition is ordered on one CPU thread, and not on a device or with more threads
-        exact = mode isa Reference || (be isa CPU && Threads.nthreads() == 1)
-        if exact
+        # bitwise in Reference mode; Fast adds atomically in no fixed order on a device or with more than one thread
+        if mode isa Reference
             @test isempty(differences(a, b, 0))
         else
             # the two runs then differ by the order of the atomic sums: roundoff of the plasma's

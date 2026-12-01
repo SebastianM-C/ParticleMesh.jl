@@ -7,8 +7,6 @@
 # `circshift` filter `binomial_host` and the DFT of filter_cases.jl, neither of which uses the
 # module's kernels.
 
-foreach(start_determinism_worker, DETERMINISM_THREADS)   # the worker runs (determinism_cases.jl) beside this file's in-process runs
-
 using ParticleMeshElectromagnetic: FIELD_LAYOUT_2D
 
 const FILTER_GRIDS = (PeriodicGrid(16, 1 // 4, 2), PeriodicGrid((12, 10), (1 // 4, 1 // 5), 3))
@@ -229,20 +227,11 @@ end
 
 # --- T-443 ----------------------------------------------------------------------------------
 
-@testset "T-443 with the filter the Reference step is bitwise across reruns, launch shapes and 1 and 4 threads, and Fast agrees with it to roundoff [A4, A7, WP-029]" begin
+@testset "T-443 with the filter the Reference step is bitwise across reruns and launch shapes, and Fast agrees with it to roundoff [A4, A7, WP-029]" begin
     ref = filter_digests()
     @test ref == filter_digests()
     for wgs in (32, 256)
         @test filter_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        lines = filter(startswith("EMFILTER "), split(worker_output(nt), '\n'))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
     # A4 rule 3 with the filter: the two deposition modes agree, measured as T-362
     C = emC("T-362")
@@ -337,13 +326,10 @@ end
         unfiltered, _ = step_bytes_filter(N, mode; ppc = (2, 2), cells = (16, 12), passes = 0)
         more_passes, _ = step_bytes_filter(N, mode; ppc = (2, 2), cells = (16, 12), passes = 8)
         @info "T-445 bytes per step with two filter passes" N mode small more_particles larger_grid unfiltered more_passes sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-367); CI runs one thread
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-            @test_alloc more_passes <= bound       # the passes reuse the scratch and launch with fixed arguments
-        end
+        @test_alloc more_particles <= bound broken = sort_allocates(mode)
+        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
+        @test_alloc more_passes <= bound broken = sort_allocates(mode)       # the passes reuse the scratch and launch with fixed arguments
     end
 end

@@ -4,8 +4,6 @@
 # reflection runs are WP-027's vacuum slab packets with a PML, compared with the discrete theory of
 # the same scheme (`pml_rt`, pml_cases.jl); the plasma runs are `open_plasma_2d` with a PML.
 
-foreach(start_determinism_worker, DETERMINISM_THREADS)   # the worker runs (determinism_cases.jl) beside this file's in-process runs
-
 using ForwardDiff: ForwardDiff, Partials
 using ParticleMeshElectromagnetic: PMLFields, pml_b!, pml_e!
 
@@ -303,20 +301,11 @@ end
 
 # --- T-545 ----------------------------------------------------------------------------------
 
-@testset "T-545 the PML step with particles is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-034]" begin
+@testset "T-545 the PML step with particles is bitwise across reruns and launch shapes in Reference mode [A4, WP-034]" begin
     ref = pml_step_digests()
     @test ref == pml_step_digests()
     for wgs in (32, 256)
         @test pml_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        lines = filter(startswith("EM2DP "), split(worker_output(nt), '\n'))
-        got = Dict(String(f[3]) => parse(UInt64, f[4]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(ref)
-        for (T, d) in ref
-            @test get(got, type_label(T), nothing) == d
-        end
     end
 end
 
@@ -425,10 +414,8 @@ end
         @info "T-548 bytes per PML step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound broken = sort_allocates(mode)
+        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
     end
 end
 

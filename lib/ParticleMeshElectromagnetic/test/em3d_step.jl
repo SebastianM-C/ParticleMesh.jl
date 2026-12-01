@@ -3,27 +3,6 @@
 # (`plasma_step_3d`, em3d_cases.jl) has two mobile species of opposite charge whose particles
 # cross cells and the seams of every axis within a few steps.
 
-"Start em3d_worker.jl at `nt` threads, its output going to a file; once per suite."
-function start_em3d_worker(nt)
-    get!(EM3D_WORKERS, nt) do
-        worker = joinpath(@__DIR__, "em3d_worker.jl")
-        out = tempname()
-        cmd = `$(Base.julia_cmd()) --startup-file=no --threads=$nt --project=$(dirname(Base.active_project())) $worker`
-        (run(pipeline(cmd; stdout = out, stderr = stderr); wait = false), out)
-    end
-end
-const EM3D_WORKERS = Dict{Int,Tuple{Base.Process,String}}()
-
-"The lines of the worker at `nt` threads that start with `prefix` (`EM3DJ`, T-952; `EM3DO`, T-1014), after it finished."
-function em3d_worker_lines(nt, prefix = "EM3DJ ")
-    proc, out = start_em3d_worker(nt)
-    wait(proc)
-    success(proc) || error("em3d_worker.jl with $nt threads failed: $proc")
-    return filter(startswith(prefix), split(read(out, String), '\n'))
-end
-
-foreach(start_em3d_worker, (1, 4))     # the workers run beside this file's in-process runs
-
 """
     gauss_residual_3d_step(state) -> (; res, scale, divB, bscale)
 
@@ -182,22 +161,13 @@ end
 
 # --- T-952 ----------------------------------------------------------------------------------
 
-@testset "T-952 the 3D step with current is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-042]" begin
+@testset "T-952 the 3D step with current is bitwise across reruns and launch shapes in Reference mode [A4, WP-042]" begin
     ref = em3d_step_digests()
     @test length(ref) == 3 * length(TYPES)
     @test allunique(last.(ref))
     @test em3d_step_digests() == ref
     for wgs in (32, 256)
         @test em3d_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        fields = split.(em3d_worker_lines(nt))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
 end
 
@@ -424,13 +394,10 @@ end
         more_particles, _ = step_bytes_3d(mode; ppc = (3, 3, 2), cells = (8, 7, 6))
         larger_grid, _ = step_bytes_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
         @info "T-956 bytes per 3D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-220 and T-367); CI runs one thread
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-367)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound broken = sort_allocates(mode)
+        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
     end
 end
 

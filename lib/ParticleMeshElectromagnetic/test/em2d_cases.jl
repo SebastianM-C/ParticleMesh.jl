@@ -1,5 +1,5 @@
-# WP-024: the 2D problems of em2d.jl and the bitwise digests that its tests and the subprocess
-# worker (determinism_worker.jl, T-355 at 1 and 4 threads) share.
+# WP-024: the 2D problems of em2d.jl and the bitwise digests that its tests and
+# the digest driver (scripts/digest/digest.jl) share.
 
 zero3(::Type{T}) where {T} = (zero(T), zero(T), zero(T))
 
@@ -48,31 +48,19 @@ function state_2d(prob; mode = Reference(), workgroupsize = nothing, pusher = Bo
     return st
 end
 
-"A hash of the bits of every particle array (both axes, extras included), field, `K` and history of a 2D state."
-function state_digest_2d(st::EMState{2})
-    h = UInt64(0)
-    for s in st.species, a in (s.cell..., s.offset..., s.u..., s.w, s.status, s.count, values(s.extras)...)
-        h = hash(bits(a), h)
-    end
-    for a in (values(st.fields)..., st.K, values(st.recorder.hist)...)
-        h = hash(bits(a), h)
-    end
-    return h
-end
-
 """
-    em2d_digests(; workgroupsize = nothing) -> Vector{(T, digest)}
+    em2d_digests(; workgroupsize = nothing, be = CPU()) -> Vector{(T, digest)}
 
 T-355: a Reference run of [`plasma_2d`](@ref) (initialize! and every step) per element type,
 one digest each.
 """
-function em2d_digests(; workgroupsize = nothing)
+function em2d_digests(; workgroupsize = nothing, be = CPU())
     out = Tuple{DataType,UInt64}[]
     for T in TYPES
         prob = plasma_2d(T)
-        st = state_2d(prob; workgroupsize)
+        st = state_2d(prob; workgroupsize, be)
         run!(st, params(prob), prob.nsteps)
-        push!(out, (T, state_digest_2d(st)))
+        push!(out, (T, state_digest(st)))
     end
     return out
 end
@@ -118,7 +106,7 @@ function em2d_step_digests(; workgroupsize = nothing, be = CPU())
         prob = plasma_step_2d(T; nsteps = 20)
         st = state_2d(prob; workgroupsize, be, current = Esirkepov())
         run!(st, params(prob), prob.nsteps)
-        push!(out, (T, state_digest_2d(st)))
+        push!(out, (T, state_digest(st)))
     end
     return out
 end

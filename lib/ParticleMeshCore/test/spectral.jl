@@ -1,10 +1,7 @@
 # WP-021, the periodic spectral inverse of the discrete Laplacian and the forward-difference
 # gradient at N = 1 and N = 2 on the CPU backend: T-310 to T-316.
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const INPROCESS_SPECTRAL = spectral_digests()
-spectral_worker(nt) = [chopprefix(l, "SPECTRAL ") for l in worker_lines(nt) if startswith(l, "SPECTRAL ")]
 
 "T-310's grids: N = 2 at three sizes (non-square, Δx ≠ Δy) and N = 1 at two, so that the ratio's growth is visible."
 const T310_GRIDS_2D = ((16, 12), (64, 48), (128, 96))
@@ -71,7 +68,7 @@ yee_axis(m, n, Δ) = 2 * sinpi(BigFloat(m // n)) / BigFloat(Δ)
     end
 end
 
-@testset "T-312 the periodic solve is bitwise across reruns, thread counts and launch shapes [A4, WP-021]" begin
+@testset "T-312 the periodic solve is bitwise across reruns and launch shapes [A4, WP-021]" begin
     @test spectral_digests() == INPROCESS_SPECTRAL                      # rerun in process
     groups = Dict{String,Vector{String}}()
     for l in INPROCESS_SPECTRAL
@@ -80,9 +77,6 @@ end
     end
     @test length(groups) == length(TYPES) * (length(SOLVE_GRIDS_1D) + length(SOLVE_GRIDS_2D))
     @test all(v -> length(v) == length(WG_SIZES) && allequal(v), values(groups))   # every launch shape
-    for nt in (1, 4)
-        @test spectral_worker(nt) == INPROCESS_SPECTRAL                 # 1 and 4 threads
-    end
     # and the bits recorded on a commit (recorded_3d.jl, WP-042), so a change to them fails here
     backend isa CPU && @test_recorded recorded_2d_lines(INPROCESS_SPECTRAL) == SPECTRAL_RECORDED
     # A reused workspace and an in-place solve (φ === s) give the same bits as a fresh one.

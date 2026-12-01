@@ -45,29 +45,23 @@ function gauss_residual(st::EMState)
     return (; res, scale = maximum(absmax, interior_view(ρ, grid)), species_scale)
 end
 
-bits(a::AbstractArray) = reinterpret(UInt8, vec(collect(a)))
-
 """
     state_digest(state) -> UInt64
 
-A hash of the bits of every particle array, every field and every history of the state (the
-bits, not the values: `-0.0` and the partials of duals count).
+The one digest of a state at any N and with any modifier: `fnv_digest` (ParticleMeshCore's
+test/digest.jl) of the bits of everything the state evolves (`evolved`: the species, the fields,
+the absorbers' and the window's arrays, the witness bunch, the ionization), the species' extras,
+`K` and the histories. `-0.0` and the partials of duals count.
 """
-function state_digest(st::EMState)
-    h = UInt64(0)
-    for s in st.species
-        for a in (s.cell[1], s.offset[1], s.u..., s.w, s.status, s.count, values(s.extras)...)
-            h = hash(bits(a), h)
-        end
-    end
-    for a in values(st.fields)
-        h = hash(bits(a), h)
-    end
-    for a in values(st.recorder.hist)
-        h = hash(bits(a), h)
-    end
-    return h
-end
+state_digest(st::EMState) = fnv_digest(digest_arrays(st)...)
+
+digest_arrays(st::EMState) = (evolved(st)..., (a for s in st.species for a in values(s.extras))..., st.K, values(st.recorder.hist)...)
+
+"`state_digest` continued over the order of the workspaces `ws`: the permutation and the segments of each."
+order_digest(st::EMState, ws) = fnv_digest(digest_arrays(st)..., (a for w in ws for a in (w.perm, w.seg_start, w.seg_stop))...)
+
+"`fnv_digest` of the state's evolved arrays alone, for a state whose observers (`K`, the histories) differ by construction."
+evolved_digest(st::EMState) = fnv_digest(evolved(st)...)
 
 "Times of the history entries: entry k at t = (k − 1)Δt."
 history_times(prob) = (0:(prob.nsteps - 1)) .* Float64(value_of(prob.dt))

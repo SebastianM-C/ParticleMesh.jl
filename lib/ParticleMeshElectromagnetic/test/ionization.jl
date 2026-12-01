@@ -500,7 +500,7 @@ end
 # fixed by the alive count and the atom's place, the populations one item per atom, the refill one
 # per fresh atom, and the sorts fix the order the deposition sees. The window run of
 # `ion_digests` (everything the state evolves, hashed) is the same across reruns and launch
-# shapes, and on the CPU at 1 and 4 threads (the subprocess worker); the two deposition modes
+# shapes; the two deposition modes
 # agree to roundoff in the fields and in the atoms' released fractions (Float64, 110 steps).
 function body_T775(be)
     ref = ion_digests(; be)
@@ -525,17 +525,8 @@ function body_T775(be)
     return ref
 end
 
-@testset "T-775 the step with ionization is bitwise across reruns, launch shapes and thread counts in Reference mode, and the modes agree [A4, WP-059]" begin
+@testset "T-775 the step with ionization is bitwise across reruns and launch shapes in Reference mode, and the modes agree [A4, WP-059]" begin
     ref = body_T775(CPU())
-    for nt in DETERMINISM_THREADS
-        lines = filter(startswith("EMION "), split(worker_output(nt), '\n'))
-        got = Dict(String(f[3]) => parse(UInt64, f[4]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(ref)
-        for (T, d) in ref
-            @test get(got, type_label(T), nothing) == d
-        end
-    end
 end
 
 # --- T-776 ----------------------------------------------------------------------------------
@@ -898,12 +889,10 @@ end
     more_atoms = ion_step_bytes(; ppc = (2, 2), capacity = 4 * 4096)
     larger_buffer = ion_step_bytes(; ppc = (1, 1), capacity = 4 * 4096)
     @info "T-781 bytes per four steps" small more_atoms larger_buffer threads = Threads.nthreads()
-    if Threads.nthreads() == 1
-        # each step's two sorts (the plasma's and the born electrons') may each add Base's radix count buffer
-        bound = small + 4 * 2 * SORT_COUNTS_BYTES
-        @test_alloc more_atoms <= bound
-        @test_alloc larger_buffer <= bound
-    end
+    # each step's two sorts (the plasma's and the born electrons') may each add Base's radix count buffer
+    bound = small + 4 * 2 * SORT_COUNTS_BYTES
+    @test_alloc more_atoms <= bound broken = sort_allocates()
+    @test_alloc larger_buffer <= bound broken = sort_allocates()
 end
 
 # --- T-782 ----------------------------------------------------------------------------------

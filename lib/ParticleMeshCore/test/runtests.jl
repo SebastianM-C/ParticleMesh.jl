@@ -1,20 +1,4 @@
-using Test
-
-include("setup.jl")          # ParticleMeshCore, the backend, the A8 matrix, tolerances, comparisons
-include("helpers.jl")
-include("digest.jl")
-include("engine_cases.jl")
-include("flux_cases.jl")
-include("n1_digests.jl")
-include("engine2d_cases.jl")
-include("flux2d_cases.jl")
-include("recorded_2d.jl")     # WP-037: the 2D Reference digests recorded on a commit (T-266, T-303)
-include("spectral_cases.jl")
-include("momenta_cases.jl")
-include("engine3d_cases.jl")  # WP-042: the 3D grids, species, loads and digests of engine3d.jl and the thread-count workers
-include("flux3d_cases.jl")    # WP-042: the 3D flux cases and digests of flux3d.jl, gpu.jl and the thread-count workers
-include("recorded_3d.jl")     # WP-042: the solve digests at N = 1 and 2 and the 3D engine digests recorded on a commit (T-312, T-875)
-include("workers.jl")         # the thread-count worker runs and the helpers that read them
+include("cases.jl")          # the setup, the shared computations and the digest families
 include("groups.jl")          # the CI test groups (PM_TEST_GROUP)
 
 # The suite's files in their order. CI runs them in the groups of groups.toml, in parallel jobs (groups.jl).
@@ -32,7 +16,7 @@ const TEST_FILES = [
     "bins.jl",          # WP-041: T-860 to T-864, nearest-node bins (after resort.jl, whose helpers it uses)
     "swap.jl",          # WP-041: T-920 to T-924, the gather into swapped spare arrays (after resort.jl, whose helpers it uses)
     "spectral.jl",      # WP-021: T-310 to T-316, the periodic solve
-    "momenta.jl",       # WP-033: T-530 to T-536, T-538, the momentum distributions (after engine.jl, whose worker it reads)
+    "momenta.jl",       # WP-033: T-530 to T-536, T-538, the momentum distributions
     "engine3d.jl",      # WP-042: T-870 to T-875, the engine at N = 3 outside the flux deposition
     "flux3d.jl",        # WP-042: T-940 to T-945 and T-947 to T-949, the flux deposition at N = 3
     "flux_n.jl",        # WP-097: T-1310 to T-1315, T-1317 and T-1318, the one flux deposition over N (after flux2d.jl and flux3d.jl, whose helpers it uses)
@@ -43,6 +27,7 @@ const TEST_FILES = [
     "launch.jl",        # T-500, T-501: a fixed workgroupsize a kernel cannot take is refused by name (#297); T-502, the tuned one (#375)
     "switch.jl",        # WP-013: T-199, the GPU switch
     "gpu.jl",           # WP-013: the GPU testsets, or one line saying why they do not run
+    "digests.jl",       # WP-108: T-1410, the digest families the driver prints (scripts/digest/digest.jl)
     "qa.jl",            # T-370, T-371: Aqua and JET
 ]
 @testset "ParticleMeshCore" begin
