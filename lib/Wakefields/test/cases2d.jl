@@ -430,3 +430,40 @@ end
     @test eltype(ionization_electrons(stn).w) == ForwardDiff.Dual{Nothing,Float32,1}
     @test trapped_capacity(16, 1) == BCASE.capacity && trapped_capacity(64, 4) == 2_560_000
 end
+
+@testset "T-1370 the case's particle counts, particle shape, carrier phase and window start as keywords, the defaults unchanged [A2, WP-104]" begin
+    x = TCASE.x0
+    base = trapped_problem(x...; ppl = 8, t_end = 1.0)
+    more = trapped_problem(x...; ppl = 8, t_end = 1.0, ppc = (4, 4), ion_ppc = (2, 2), capacity = 4 * trapped_capacity(8, 1))
+    @test base.species[1].ppc == (2, 2) && base.ionization.ppc == (1, 1)                # the case file's values
+    @test more.species[1].ppc == (4, 4) && more.ionization.ppc == (2, 2)
+    @test more.species[1].density == base.species[1].density                            # more particles, the same plasma
+    @test more.ionization.density == base.ionization.density
+    alive(st) = count(==(ALIVE), Array(st.species[1].status))
+    s1, _, _ = start_of(base; ppl = 8, ny = 1)
+    s4, _, _ = start_of(more; ppl = 8, ny = 1)
+    @test alive(s4) == 4 * alive(s1)
+    # the same charge in 4× the particles, to the density ramp's quadrature at 4× the points (measured 4.2e-5)
+    @test sum(Array(s4.species[1].w)) ≈ sum(Array(s1.species[1].w)) rtol = 1e-4
+    @test born_numerics(8).shape === Quadratic                                          # the module's default stays
+    @test born_numerics(8; particle_shape = Linear).shape === Linear
+    sl, _, _ = start_of(base; ppl = 8, ny = 1, particle_shape = Linear)
+    @test sl.numerics.shape === Linear && s1.numerics.shape === Quadratic
+    @test EMNumerics(Wakefields.TRAPPED_CASE; particle_shape = Linear).shape === Linear
+    @test EMNumerics(Wakefields.TRAPPED_CASE).shape === Quadratic
+    @test base.lasers[1].phase == 0                                                       # no phase in the case file
+    shifted = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = 0.5)
+    @test shifted.lasers[1].phase == 0.5 && shifted.lasers[1].delay == base.lasers[1].delay
+    # a dual phase with plain other parameters makes the problem dual (the element type promotes it)
+    dual = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = ForwardDiff.Dual{Nothing}(0.5, 1.0))
+    @test ForwardDiff.partials(dual.lasers[1].phase, 1) == 1 && ForwardDiff.partials(dual.lasers[1].delay, 1) == 0
+    # a shaped laser takes its phase from the shape, so a case phase with it is refused, not dropped
+    shape = (; profile = PupilBeam(; na = 0.05, amplitude = SuperGaussianPupil(; radius = 1.0, order = 4), aberrations = (0.0, 0.0, 0.1), samples = 16),
+             envelope = SpectralEnvelope(; duration = 6.0, gdd = 0.5, tod = 0.0, samples = 256))
+    @test_throws ArgumentError trapped_problem(x...; ppl = 8, t_end = 1.0, shape, phase = 0.5)
+    @test trapped_problem(x...; ppl = 8, t_end = 1.0, shape = (; shape..., phase = 0.5)).lasers[1].phase == 0.5
+    # the window's start, which with the delay shifts the whole run in time
+    @test base.window.start == Wakefields.TRAPPED_CASE.window.start
+    later = trapped_problem(x...; ppl = 8, t_end = 1.0, window_start = Wakefields.TRAPPED_CASE.window.start + 1)
+    @test later.window.start == base.window.start + 1 && later.lasers[1].delay == base.lasers[1].delay && later.dt == base.dt
+end

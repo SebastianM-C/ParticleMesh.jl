@@ -1,0 +1,42 @@
+branch = "runs/wp104-cpu-d"
+commit = "37e0ea986c61149ba69b284694efbc26a81fb9ff"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/README.txt"
+bytes = 74
+sha256 = "f04e828aed751cfdf321a9333e1f3d5203e92040221a5a8a4f012d5a0cccf5fb"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/manifest.toml"
+bytes = 7588
+sha256 = "9392c16af7027d1ba35a259013f846f2589fe6ac693b099fff99987da6d7ac42"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-base.json"
+bytes = 24973
+sha256 = "1e5046fa073274416eca192ad40a090c488dd6979b9fa661e69efd4b0b3a311d"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-both.json"
+bytes = 24495
+sha256 = "378e49c8ee1f1b1ef8de1da0bdd146e9c8d674d6c80fed2f35748ed7fa3ead23"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-delay-m.json"
+bytes = 24958
+sha256 = "6816fcd7dd8ff711d16fdbcbe19f6a8fc97b649f55436db115b18bc9a5cdcfca"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-delay-p.json"
+bytes = 24973
+sha256 = "de73931291f64fcd5d10c99468d6f5b720bc08675dc36e95c44c4d463761c443"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-window-m.json"
+bytes = 24955
+sha256 = "14f74c6b8a3134a84c6dd51447beb7ad662704b5fa8f5e926c826881730ee94c"
+
+[[files]]
+path = "scripts/runs/wp104-cpu-d-sym/sym-window-p.json"
+bytes = 24974
+sha256 = "6c09b5d87688f28a1b45a2197b69a7e0dcf44504591685b0f368844963967125"
