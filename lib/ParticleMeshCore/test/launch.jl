@@ -143,7 +143,7 @@ struct OtherBackend <: KernelAbstractions.Backend end
         refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
         return [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
     end
-    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Any})
+    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Any,Any})
     @test (:launcher, :flux_reduce_kernel!) in launches(ParticleMeshCore.launch_flux_reduce!, Tuple{Tuple,Val,Any})
     # ... in the plan's order: a group's launches, then its one reduction, before the next group's (at N = 3 the patch holds one component at a time)
     steps(plan) = [l[1] === :launch_flux_patch! ? :patch : :reduce
@@ -193,7 +193,7 @@ end
     Jx, Jy, Jz = fields3(T, grid)
     for (layout, patch) in ((SM, other.flux_patch), (CM, good.flux_patch))
         bad = Workspace(good.key, good.perm, good.ak, good.tmp_i32, good.tmp_T, good.tmp_u8, good.tmp_extras, good.spare, good.seg_start, good.seg_stop,
-                        patch, good.flux, layout, good.resort, good.bins)
+                        patch, good.flux, layout, good.resort, good.bins, good.flags)
         @test_throws "values per bin in the layout" deposit_flux!(Reference(), Jx, Jy, Jz, s, Quadratic, st, grid, bad; dt = T(1 // 4), quantity_z = QZ2)
     end
 end

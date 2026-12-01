@@ -1,6 +1,5 @@
 # The computations of the 3D engine tests (WP-042: T-870 to T-876), shared by engine3d.jl and by
-# threads_worker.jl, which repeats the Reference-mode ones with 1 and 4 threads and three launch
-# shapes. Needs setup.jl, helpers.jl, digest.jl, engine_cases.jl, engine2d_cases.jl and
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl, helpers.jl, digest.jl, engine_cases.jl, engine2d_cases.jl and
 # spectral_cases.jl.
 #
 # Test sizes (CPU budget): grids of 8 × 6 × 5 cells with a different cell size per axis, 1/4, 3/8

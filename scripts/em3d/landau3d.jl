@@ -25,16 +25,6 @@ using Statistics: mean, std
 
 const FIT_START, FLOOR_FACTOR = 3.0, 10.0
 
-"The KernelAbstractions backend of a name: `cpu`, or `cuda` (CUDACore is loaded then); call at top level (world age)."
-function backend_named(name)
-    name == "cpu" && return CPU()
-    name == "cuda" || error("backend $name: cpu or cuda")
-    @eval using CUDACore: CUDACore
-    return @eval CUDACore.CUDABackend()
-end
-
-backend_label(be) = be isa CPU ? "KernelAbstractions CPU" : string(nameof(typeof(be)))
-gpu_name(be) = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
 const KMAG, VTH = 10, 1 / 20
 
 "Mean and standard deviation of the finite entries (a seed with fewer than three maxima above its floor has no rate)."
@@ -116,13 +106,11 @@ end
 
 function landau3d_run(be; cells, ppc, seeds, float, t_end, amplitude)
     T = float == 32 ? Float32 : float == 64 ? Float64 : error("float = 32 or 64")
-    gpu = gpu_name(be)
     params_ = Dict{String,Any}("cells" => cells, "ppc" => ppc, "seeds" => seeds, "element_type" => string(T), "t_end" => t_end,
         "k" => KMAG, "vth" => VTH, "amplitude" => amplitude, "mode" => "Reference", "shape" => "Quadratic", "kmode" => [1, 1, 1],
         "fit_start" => FIT_START, "floor_factor" => FLOOR_FACTOR)
     dir = run_dir("landau3d-$(cells)c$(ppc)p-a$(amplitude)-f$float", @__FILE__, nothing; params = params_, work_package = "WP-042",
-                  backend = backend_label(be), extra = Dict{String,Any}("gpu" => gpu), prefix = "em3d",
-                  extra_inputs = [joinpath(REPO, "scripts", "crosscode", "ensemble.jl")])
+                  backend = be, prefix = "em3d")
     println("# run directory: $(relpath(dir, REPO))")
     coeffs, recs, ts, prob = Vector{ComplexF64}[], Dict{String,Any}[], nothing, nothing
     for s in seeds
@@ -217,9 +205,9 @@ function main(args)
     if cmd == "run"
         kv = Dict(split(a, "="; limit = 2) for a in args[2:end])
         be = backend_named(get(kv, "backend", "cuda"))
-        Base.invokelatest(landau3d_run, be; cells = parse(Int, kv["cells"]), ppc = parse(Int, kv["ppc"]),
-                          seeds = parse.(Int, split(kv["seeds"], ",")), float = parse(Int, get(kv, "float", "32")),
-                          t_end = parse(Float64, get(kv, "t_end", "24")), amplitude = parse(Float64, get(kv, "amplitude", "0.01")))
+        landau3d_run(be; cells = parse(Int, kv["cells"]), ppc = parse(Int, kv["ppc"]),
+                     seeds = parse.(Int, split(kv["seeds"], ",")), float = parse(Int, get(kv, "float", "32")),
+                     t_end = parse(Float64, get(kv, "t_end", "24")), amplitude = parse(Float64, get(kv, "amplitude", "0.01")))
     elseif cmd == "table"
         landau3d_table(args[2:end])
     elseif cmd == "subset"

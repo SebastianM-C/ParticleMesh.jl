@@ -7,12 +7,9 @@
 # column's at their global column. The 2D theory carries over through T-1040: a 3D run that does
 # not vary along y or z is the 2D run. The problems are in em3d_cases.jl (`ion_box_3d`,
 # `ion_window_3d`, the invariant pair `ion_plane_2d`, `ion_inv_3d`), and so are the helpers that
-# em3d_gather.jl shares (`born_3d`, `ion_gauss_3d`, `ion3d_objectives`, the worker); the Reference
-# digests run in a worker of their own (em3d_ion_worker.jl) at 1 and 4 threads.
+# em3d_gather.jl shares (`born_3d`, `ion_gauss_3d`, `ion3d_objectives`).
 
 using ParticleMeshElectromagnetic: ionization_frame, injection_column, window_frame, state_view
-
-haskey(ENV, "PM_NO_ION3D_WORKER") || foreach(start_ion3d_worker, (1, 4))   # beside this file's in-process runs
 
 "True when the value and every partial of every entry is zero."
 all_zero_3d(a) = all(x -> absmax(x) == 0, a)
@@ -479,7 +476,7 @@ end
 
 # Reference mode is bitwise with ionization in 3D: the runs of `ion3d_digests` (the window with
 # births, shifts and leaving electrons, and the open box with a plasma) hash to the same bits across
-# reruns and launch shapes, and on the CPU at 1 and 4 threads (the worker); the two deposition modes
+# reruns and launch shapes; the two deposition modes
 # agree to roundoff in the fields and in the atoms' released fractions (Float64, the window run).
 function body_T1045(be)
     ref = ion3d_digests(; be)
@@ -504,17 +501,8 @@ function body_T1045(be)
     return ref
 end
 
-@testset "T-1045 the 3D step with ionization is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode, and the modes agree [A4, WP-075]" begin
+@testset "T-1045 the 3D step with ionization is bitwise across reruns and launch shapes in Reference mode, and the modes agree [A4, WP-075]" begin
     ref = body_T1045(CPU())
-    for nt in (1, 4)
-        fields = split.(ion3d_worker_lines(nt, "EM3DI "))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
-    end
 end
 
 # --- T-1401 ---------------------------------------------------------------------------------
@@ -570,14 +558,14 @@ function body_T1401(be)
         ref = diagnosed_window_3d(T; be)
         lost = ionization_lost(ref)
         @test lost > 0 && window_shifts(ref, 110) > 20          # the births fill the buffer, the window moves
-        d = ion_digest_3d(ref)
+        d = state_digest(ref)
         for every in (1, 7)
             st = diagnosed_window_3d(T; be, every, diagnose = charge_diagnostics!)
-            @test ion_digest_3d(st) == d && ionization_lost(st) == lost
+            @test state_digest(st) == d && ionization_lost(st) == lost
         end
         # the case tells: a sort that stays changes the run, through the births
         old = diagnosed_window_3d(T; be, diagnose = sort_and_leave!)
-        @test ion_digest_3d(old) != d && ionization_lost(old) != lost
+        @test state_digest(old) != d && ionization_lost(old) != lost
     end
 end
 
@@ -645,7 +633,7 @@ end
 # and after shifts with electrons leaving, restored into a fresh state, continues with the
 # uninterrupted run's bits, as does a view of the state over copies of its arrays, on rows that
 # differ along y and z; and the bytes four steps with births and shifts allocate do not grow
-# with the number of atoms or the electrons' capacity (one thread).
+# with the number of atoms or the electrons' capacity (broken at more than one thread, #82).
 @testset "T-1047 the 3D atoms, their electrons and the lost-birth counter are evolved state that a restart and a view continue bitwise, and a step's allocation does not grow with the lattice or the buffer [A4, A7, WP-075]" begin
     for T in TYPES
         # rows that differ along y and z (c0 and nc of the frame not symmetric in the two axes)
@@ -688,11 +676,9 @@ end
     more_atoms = ion3d_step_bytes(; ppc = (2, 1, 2), capacity = 4 * 8192)
     larger_buffer = ion3d_step_bytes(; ppc = (1, 1, 1), capacity = 4 * 8192)
     @info "T-1047 bytes per four steps" small more_atoms larger_buffer threads = Threads.nthreads()
-    if Threads.nthreads() == 1
-        bound = small + 4 * 2 * SORT_COUNTS_BYTES
-        @test_alloc more_atoms <= bound
-        @test_alloc larger_buffer <= bound
-    end
+    bound = small + 4 * 2 * SORT_COUNTS_BYTES
+    @test_alloc more_atoms <= bound broken = sort_allocates()
+    @test_alloc larger_buffer <= bound broken = sort_allocates()
 end
 
 # --- T-1048 ---------------------------------------------------------------------------------

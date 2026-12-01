@@ -40,7 +40,6 @@ end
 
 function main(; nstarts = 3, budget = 30)
     dir = run_dir("bo_compare", @__FILE__; prefix = "optim", work_package = "WP-048",
-                  extra_inputs = [joinpath(@__DIR__, f) for f in ("wake2d_case.jl", "problem.jl", "bayes.jl")],
                   params = Dict{String,Any}("nstarts" => nstarts, "budget" => budget, "case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE))))
     # Compile both kinds of run before timing any (the first of each costs 15 to 20 s more).
     warm = case_problem(wake_amplitude, WAKE_BOX, (WAKE_BOX.lo .+ WAKE_BOX.hi) ./ 2)

@@ -32,12 +32,10 @@ function run_points(sumdir, out, points)
         open(io -> JSON.print(io, rec), joinpath(out, p * ".json"), "w")
         println(p, ": ", sim.nsteps, " steps in ", round(sim.wall; digits = 1), " s")
     end
-    # inputs relative to the repository, as scripts/em1d/common.jl records them
-    inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in input_files(@__FILE__, nothing))
-    write_manifest(out; root = REPO,
-        extra = Dict{String,Any}("inputs" => inputs, "points" => collect(points), "threads" => Threads.nthreads(),
-            "cpu" => Sys.cpu_info()[1].model, "mode" => "Reference", "precision" => "Float64", "momenta_at" => string(MOMENTA_AT),
-            "density_at" => string(DENSITY_AT)))
+    # the copied cases are the inputs git does not fix; the code is the commit's
+    write_manifest(out; root = REPO, backend = CPU(), inputs = ["scan.toml"; ["cases/$p.toml" for p in points]],
+        extra = Dict{String,Any}("script" => relpath(@__FILE__, REPO), "points" => collect(points), "mode" => "Reference",
+            "precision" => "Float64", "momenta_at" => string(MOMENTA_AT), "density_at" => string(DENSITY_AT)))
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

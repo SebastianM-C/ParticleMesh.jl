@@ -5,10 +5,7 @@
 # The 3D tests run on the grids of engine3d_cases.jl: 8 × 6 × 5 cells of 1/4 × 3/8 × 1/2, with
 # 2 × 1 × 3 particles per cell when loading and a few hundred hand-placed particles otherwise.
 
-foreach(start_worker, WORKER_THREADS)   # the thread-count workers (workers.jl) run beside this file's in-process runs
-
 const INPROCESS_3D = engine3d_digests()
-e3d_worker(nt) = [chopprefix(l, "E3D ") for l in worker_lines(nt) if startswith(l, "E3D ")]
 
 @testset "T-870 the 3D grid, linearization and advance [A7, A8, WP-042]" begin
     for T in TYPES
@@ -465,14 +462,11 @@ const T874_GRIDS = ((8, 6, 5), (16, 12, 10), (32, 24, 20))
     @test_throws ArgumentError SpectralWorkspace(backend, Float64, PeriodicGrid((4, 4, 4, 4), (1.0, 1.0, 1.0, 1.0), 1))
 end
 
-@testset "T-875 the 3D engine in Reference mode is bitwise across reruns, thread counts and launch shapes [A4, WP-042]" begin
+@testset "T-875 the 3D engine in Reference mode is bitwise across reruns and launch shapes [A4, WP-042]" begin
     @test engine3d_digests() == INPROCESS_3D                             # rerun in process
     groups = by_case(INPROCESS_3D)
     @test length(groups) == length(TYPES) * (1 + 2 * length(SHAPES) * length(DIGEST_TRIPLES) + 2 + 2 + length(SOLVE_GRIDS_3D))
     @test all(v -> length(v) == length(WG_SIZES) && allequal(v), values(groups))   # every launch shape
-    for nt in (1, 4)
-        @test e3d_worker(nt) == INPROCESS_3D                             # 1 and 4 threads
-    end
     # and the bits recorded on a commit (recorded_3d.jl), so a change to them fails here
     backend isa CPU && @test_recorded recorded_2d_lines(INPROCESS_3D) == E3D_RECORDED
 end

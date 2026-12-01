@@ -59,16 +59,8 @@ const RISES = ((2.0, 4.0), (4.0, 6.0))
 
 job_id(parts...) = join(string.(parts), "-")
 
-"The backend of a job: the CPU, or CUDA (loaded on first use; the scripts environment has CUDACore)."
-function job_backend(name)
-    name == "cpu" && return CPU()
-    name == "cuda" || error("a job's backend is cpu or cuda, got $name")
-    @eval Main using CUDACore: CUDACore, CUDABackend
-    return Base.invokelatest(() -> Main.CUDABackend())
-end
-
-"The GPU's model, for a CUDA campaign's manifest."
-gpu_name() = (job_backend("cuda"); Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device())))
+"The backend of a job: the CPU, or CUDA (engine2d/common.jl loads CUDACore at the top level)."
+job_backend(name) = backend_named(name)
 
 function campaign_jobs(kind, res)
     jobs = Dict{String,Any}[]
@@ -222,11 +214,7 @@ function main_campaign(kind, resarg, dir = nothing)
                               "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                               "pm_jobs" => get(ENV, "PM_JOBS", "1"), "float" => get(ENV, "PM_FLOAT", "64"), "job_backend" => get(ENV, "PM_BACKEND", "cpu"), "pm_job_threads" => get(ENV, "PM_JOB_THREADS", string(Threads.nthreads())))
     d = run_dir("trapped2d-$kind", @__FILE__; prefix = "optim", work_package = kind == "gathers" ? "WP-070" : kind == "gathergrad" ? "WP-078" : "WP-065", dir,
-                backend = be == "cuda" ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                extra = be == "cuda" ? Dict{String,Any}("gpu" => gpu_name()) : Dict{String,Any}(),
-                extra_inputs = [joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
-                                joinpath(REPO, "lib", "Wakefields", "src", "atomic.jl"), joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl"),
-                                  joinpath(REPO, "lib", "Wakefields", "cases", "born-2d.toml"), joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml")], params)
+                backend = job_backend(be), params)
     open(io -> JSON.print(io, jobs, 2), joinpath(d, "jobs.json"), "w")
     t = @elapsed run_campaign(jobs, d)
     println("campaign $kind done in $(round(t; digits = 1)) s: $d")
@@ -234,8 +222,6 @@ end
 
 if length(ARGS) >= 1 && ARGS[1] == "job"
     job = JSON.parse(ARGS[3])
-    # load CUDA at top level, so that run_job sees its methods (world age)
-    get(job, "backend", "cpu") == "cuda" && job_backend("cuda")
     out = run_job(job)
     open(io -> JSON.print(io, out, 2), joinpath(ARGS[2], job["id"] * ".json"), "w")
     println(job["id"], ": J = ", out["J"], " in ", round(out["seconds"]; digits = 1), " s")

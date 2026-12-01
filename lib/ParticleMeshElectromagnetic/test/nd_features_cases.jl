@@ -1,5 +1,5 @@
-# WP-093: the runs of nd_features.jl that its subprocess worker (nd_features_worker.jl, T-1253 at 1
-# and 4 threads) and gpu.jl (T-1259) share. After em3d_cases.jl and boundaries_cases.jl (their
+# WP-093: the runs of nd_features.jl that the digest driver (scripts/digest/digest.jl)
+# and gpu.jl (T-1259) share. After em3d_cases.jl and boundaries_cases.jl (their
 # problems and digests).
 
 "The absorbers of the filtered open runs at N = 2: five cells, the guard width of the quadratic shape and two filter passes."
@@ -24,12 +24,12 @@ function features3d_digests(; workgroupsize = nothing, be = CPU())
         st = EMState(prob, EMNumerics(; workgroupsize, filter = BinomialFilter(1), resort = true); backend = be)
         initialize!(st, prob)
         run!(st, params(prob), prob.nsteps)
-        push!(out, ("filter-resort", T, state_digest_3d(st)))
+        push!(out, ("filter-resort", T, state_digest(st)))
         op = open_plasma_3d(T; nsteps = 12)
         so = EMState(op, EMNumerics(; workgroupsize, absorber = OPEN3_ABSORBERS[1][2], filter = BinomialFilter(1)); backend = be)
         initialize!(so, op)
         run!(so, params(op), op.nsteps)
-        push!(out, ("open-filter", T, state_digest_3d(so)))
+        push!(out, ("open-filter", T, state_digest(so)))
     end
     return out
 end

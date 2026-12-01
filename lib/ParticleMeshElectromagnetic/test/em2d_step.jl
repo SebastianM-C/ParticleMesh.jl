@@ -2,8 +2,6 @@
 # T-369. The plasma of T-360, T-362, T-363 and T-366 (`plasma_step_2d`, em2d_cases.jl) has two
 # mobile species of opposite charge whose particles cross cells and both periodic seams.
 
-foreach(start_determinism_worker, DETERMINISM_THREADS)   # the worker runs (determinism_cases.jl) beside this file's in-process runs
-
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D, case_seed
 using .Theory: weibel_cold_growth_2d
 
@@ -213,20 +211,11 @@ end
 
 # --- T-363 ----------------------------------------------------------------------------------
 
-@testset "T-363 the 2D step with current is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-023]" begin
+@testset "T-363 the 2D step with current is bitwise across reruns and launch shapes in Reference mode [A4, WP-023]" begin
     ref = em2d_step_digests()
     @test ref == em2d_step_digests()
     for wgs in (32, 256)
         @test em2d_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        lines = filter(startswith("EM2DJ "), split(worker_output(nt), '\n'))
-        got = Dict(String(f[3]) => parse(UInt64, f[4]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(ref)
-        for (T, d) in ref
-            @test get(got, type_label(T), nothing) == d
-        end
     end
 end
 
@@ -388,13 +377,10 @@ end
         more_particles, _ = step_bytes_2d_current(mode; ppc = (8, 8), cells = (16, 12))
         larger_grid, _ = step_bytes_2d_current(mode; ppc = (2, 2), cells = (64, 48))
         @info "T-367 bytes per 2D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-220); CI runs one thread
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound broken = sort_allocates(mode)
+        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
     end
 end
 

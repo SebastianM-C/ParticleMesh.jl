@@ -205,16 +205,11 @@ end
 phase_jobs(points, nphase::Integer) = [("$name-phase$(k - 1)", x, φ) for (name, x) in points for (k, φ) in enumerate(phase_grid(nphase))]
 
 function screen_manifest(name, dir, o; params = Dict{String,Any}())
-    cuda = o["backend"] == "cuda"
     p = merge(Dict{String,Any}(o), params,
               Dict{String,Any}("box" => Dict("lo" => PULSE_BOX.lo, "hi" => PULSE_BOX.hi, "scale" => PULSE_BOX.scale),
                                "pulse" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(PCASE)),
                                "energy" => budget(PCASE.a0_energy)))
-    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-099", dir, params = p,
-                   backend = cuda ? "KernelAbstractions CUDA (CUDACore)" : "KernelAbstractions CPU",
-                   extra = cuda ? Dict{String,Any}("gpu" => Base.invokelatest(() -> Main.CUDACore.name(Main.CUDACore.device()))) : Dict{String,Any}(),
-                   extra_inputs = [joinpath(@__DIR__, f) for f in ("problem.jl", "trapped2d_opt.jl", "pulse2d_opt.jl", "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
-                                  [joinpath(@__DIR__, "..", "..", "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
+    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-099", dir, params = p, backend = opt_backend(o["backend"]))
 end
 
 "The Sobol design's runs: every point of [`sobol_points`](@ref)`(o[\"n\"])` not yet in the store, with duals in the five directions; `run` makes a point's record ([`pulse_run_point`](@ref); the tests pass a stub)."
@@ -255,11 +250,6 @@ const SCREEN_USAGE = "usage: pulse2d_screen.jl sobol [dir] [key=value...] | phas
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
     isempty(ARGS) && error(SCREEN_USAGE)
-    # the backend loads at top level, so that the runs that follow see its methods (world age)
-    ARGS[1] in ("sobol", "phase") && parse_options(ARGS[2:end], SCREEN_DEFAULTS)[1]["backend"] == "cuda" && opt_backend("cuda")
-end
-
-if abspath(PROGRAM_FILE) == (@__FILE__)
     if ARGS[1] in ("sobol", "phase")
         o, rest = parse_options(ARGS[2:end], SCREEN_DEFAULTS)
         (ARGS[1] == "sobol" ? main_sobol : main_phase)(isempty(rest) ? nothing : rest[1], o)

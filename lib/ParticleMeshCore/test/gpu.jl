@@ -1,4 +1,4 @@
-# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891, T-892, T-1192 and T-1198; WP-069, T-989; WP-071, T-1004; WP-077 and WP-110, T-1066. Included last by runtests.jl, after the
+# WP-013, the engine on CUDA: T-190 to T-194 and T-198; WP-042, T-876 and T-946; WP-041, T-891, T-892, T-1192 and T-1198; WP-069, T-989; WP-071, T-1004; WP-077 and WP-110, T-1066; WP-100, T-1354. Included last by runtests.jl, after the
 # files that define the shared bodies; the testsets run only when the GPU switch says so
 # (gpu_switch.jl), otherwise the suite prints one line.
 
@@ -336,6 +336,10 @@ else
 
     @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the sums in the stated order to roundoff, the same bits for every split of its per-bin launches, and added to the fields it is given [A4, WP-097]" begin
         rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312), ("T-1318", body_T1318)))
+    end
+
+    @testset "T-1354 the precondition flags on CUDA: the flux deposit's, the resort's and gather_flux!'s, set where a precondition breaks and nowhere else [A4, WP-100]" begin
+        rerun_on(GPU, (("T-1350", body_T1350), ("T-1351", body_T1351), ("T-1352", body_T1352)))
     end
 
     @testset "T-1198 the deposits by bins with an open x axis on CUDA: the cells' charge and current with the x-guards dropped, at N = 2 and 3 [A2, A4, A7, WP-041]" begin
