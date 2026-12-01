@@ -1,12 +1,17 @@
 """
-    Trace
+    TraceCheck
 
 Links between the owner's goals (`docs/goals/A<n>-<slug>.md`), the work packages
 (`trace/wp/WP-<nnn>-<slug>.md` with TOML front matter) and the tests (testset names with
 trace tags), and one check over them. History comes from git; this module only reads the
-links. Specification: `trace/README.md`.
+links. Specification: `trace/README.md`. From the repository root:
+
+    julia +1.13 --project=lib/TraceCheck -m TraceCheck [--check]
+
+prints the coverage, what is left of each active package and the errors; `--check` exits 1 on an
+error.
 """
-module Trace
+module TraceCheck
 
 using TOML
 
@@ -272,6 +277,37 @@ function summary_text(r::Report)
         println(io, "  ", e)
     end
     return String(take!(io))
+end
+
+"The repository this package is part of: `lib/TraceCheck` is two levels below its root."
+repository() = dirname(dirname(pkgdir(@__MODULE__)))
+
+"""
+    main(args) -> exit code
+
+The entry point of `julia -m TraceCheck [--check]`: the check of `repository()`, its summary on
+stdout, and with `--check` exit code 1 when there is an error.
+"""
+function (@main)(args)
+    check_mode = false
+    for a in args
+        if a == "--check"
+            check_mode = true
+        else
+            println(stderr, "unknown argument: ", a)
+            return 2
+        end
+    end
+    r = check(repository())
+    print(summary_text(r))
+    if check_mode
+        if !isempty(r.errors)
+            println(stderr, "trace check failed with $(length(r.errors)) error(s)")
+            return 1
+        end
+        println("trace check passed")
+    end
+    return 0
 end
 
 end
