@@ -43,6 +43,7 @@ end
 
 function main(which, nsteps)
     be = backend_named(which)
+    hw = hardware(be)
     dir = run_dir("timing-$which", @__FILE__, nothing; prefix = "em2d", work_package = "WP-030",
                   params = Dict{String,Any}("cases" => collect(CASES_2D), "types" => collect(string.(TYPES)), "steps" => nsteps),
                   backend = be)
@@ -57,14 +58,14 @@ function main(which, nsteps)
     fig = Figure(size = (800, 450))
     labels = ["$c $(string(T))" for c in CASES_2D for T in TYPES]
     ax = Axis(fig[1, 1]; ylabel = "ns per mobile particle-step", xticks = (1:length(labels), labels),
-              title = "ParticleMesh 2D step, $(get(extra, "gpu", Sys.cpu_info()[1].model))")
+              title = "ParticleMesh 2D step, $(get(hw, "gpu", hw["cpu"]))")
     for (j, m) in enumerate(("Reference()", "Fast()"))
         v = [only(r["ns_per_mobile_particle_step"] for r in rows if r["case"] == c && r["type"] == string(T) && r["mode"] == m)
              for c in CASES_2D for T in TYPES]
         barplot!(ax, (1:length(labels)) .+ (j - 1.5) * 0.35, v; width = 0.35, label = m)
     end
     axislegend(ax; position = :lt)
-    save_plot(dir, "timing-2d", fig, merge(Dict{String,Any}("rows" => rows), extra))
+    save_plot(dir, "timing-2d", fig, merge(Dict{String,Any}("rows" => rows), hw))
     println("outputs in ", relpath(dir, REPO))
 end
 

@@ -389,7 +389,8 @@ function compare(args)
     sidecars = [joinpath(r.dir, f) for r in runs for f in ("step_timing.json", "manifest.toml")]
     dir = run_dir("step-timing-compare", @__FILE__; prefix = "optim", work_package = "WP-061",
                   params = Dict{String,Any}("runs" => [Dict("label" => r.label, "run_id" => r.manifest["run_id"], "commit" => r.manifest["commit"],
-                                                            "dirty" => r.manifest["dirty"]) for r in runs]),
+                                                            "dirty" => r.manifest["dirty"]) for r in runs],
+                                            "backend" => first_["backend"], "gpu" => something(first_["gpu"], "none")),
                   extra_inputs = filter(f -> startswith(f, REPO), sidecars))
     where_ = first_["gpu"] === nothing ? "$(first_["threads"]) threads, $(first_["cpu"])" : first_["gpu"]
     nsteps = first_["rows"][1]["steps"]
