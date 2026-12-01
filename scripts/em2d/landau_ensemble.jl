@@ -65,7 +65,7 @@ function run_seeds(dir, case_file, seeds; ppc = nothing, cells = nothing, moment
     cp(case_file, joinpath(dir, "case.toml"); force = true)
     script = @__FILE__
     files = sort(unique([input_files(script, nothing); case_file;
-                         joinpath.(CROSSCODE, ["ensemble.jl", "ensemble_report.jl"]); joinpath(@__DIR__, "crosscode.jl")]))
+                         joinpath(CROSSCODE, "ensemble_report.jl"); joinpath(@__DIR__, "crosscode.jl")]))
     inputs = Dict{String,Any}(relpath(f, REPO) => "sha256:" * RunManifests.file_hash(f) for f in files)
     perf = Dict{String,Any}()
     record() = write_manifest(dir; root = REPO, extra = Dict{String,Any}("inputs" => inputs, "run_id" => basename(normpath(dir)),

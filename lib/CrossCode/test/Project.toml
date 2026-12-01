@@ -1,0 +1,23 @@
+[deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+CrossCode = "5a5ce863-a9c4-4cb5-9504-5a0bd7e74226"
+HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
+LinearModes = "6110ba7a-b0a5-4c3d-9ca2-790071aec3ae"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+CrossCode = {path = ".."}
+LinearModes = {path = "../../LinearModes"}
+
+[compat]
+Aqua = "0.8"
+CrossCode = "0.1"
+HDF5 = "0.17"
+LinearModes = "0.1"
+Random = "1.11"
+SHA = "1"
+TOML = "1"
+Test = "1"

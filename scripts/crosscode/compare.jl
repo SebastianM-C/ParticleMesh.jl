@@ -10,7 +10,7 @@
 # error. A measurement, not a threshold (A7).
 
 include(joinpath(@__DIR__, "analyze.jl"))
-include(joinpath(@__DIR__, "smilei.jl"))
+using CrossCode: SmileiDeck
 using Statistics: mean, std
 
 const REPO = dirname(dirname(@__DIR__))

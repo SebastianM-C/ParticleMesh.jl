@@ -1,14 +1,14 @@
 # ParticleMesh on the 2D cross-code cases (WP-019's `landau-oblique-2d` and `weibel-2d`), through
 # the electromagnetic module's periodic 2D3V step (WP-023), evaluated with the pre-registered
-# observables of the case files by the same fits the Smilei runs used (scripts/crosscode/analysis.jl,
-# and ensemble.jl for the seeded Landau case), and compared with the committed Smilei runs.
+# observables of the case files by the same fits the Smilei runs used (LinearModes' Observables,
+# and its Ensemble for the seeded Landau case), and compared with the committed Smilei runs.
 #   julia +1.13 --project=scripts -t 32 scripts/em2d/crosscode.jl run landau-oblique-2d|weibel-2d [ppc1,ppc2 cells1,cells2]
 #   julia +1.13 --project=scripts scripts/em2d/crosscode.jl compare <pm run dir>
 # The optional sizes scale a case down (a smoke run; Δt keeps the case's Courant fraction). A case
 # with a `seeds` list runs once per seed into seed-<seed>/, and the ensemble observable goes into
 # the top directory; the per-run observables are evaluated for every seed.
 include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
-include(joinpath(REPO, "scripts", "crosscode", "ensemble.jl"))
+using LinearModes: Ensemble
 include(joinpath(REPO, "scripts", "crosscode", "ensemble_report.jl"))
 using .Observables: damping_from_peaks, growth_from_window, filtered_gauss
 using .Ensemble
@@ -323,7 +323,7 @@ function run_case(name; ppc = nothing, cells = nothing)
     case = load_case(name)
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    inputs = joinpath.(CROSSCODE, ["ensemble.jl", "ensemble_report.jl"])
+    inputs = [joinpath(CROSSCODE, "ensemble_report.jl")]
     dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-023", extra_inputs = inputs, prefix = "em2d",
         params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "current" => "Esirkepov",

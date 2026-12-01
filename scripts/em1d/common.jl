@@ -16,24 +16,22 @@ const CASES = joinpath(REPO, "scripts", "crosscode", "cases")
 
 using RunManifests
 using RunManifests: write_manifest
-include(joinpath(REPO, "scripts", "crosscode", "analysis.jl"))
+using LinearModes: Observables, Theory
 using .Observables: damping_from_peaks, growth_from_window
-include(joinpath(EM_TEST, "theory.jl"))             # Theory (Landau, two-stream) and weibel_cold_growth; reads REPO
+using .Theory: landau_root, two_stream_cold_growth, landau_rate_relativistic, weibel_cold_growth, weibel_dispersion
 
 load_case(name) = TOML.parsefile(joinpath(CASES, "$name.toml"))
 
-"Files whose content defines a run: the engine and module sources, the case (if any), the theory, the scripts, the manifests."
+"Files whose content defines a run: the engine, module and LinearModes sources (the theory and the fits), the case (if any), the scripts, the manifests."
 function input_files(script, case_name)
     files = String[]
-    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic")
+    for pkg in ("ParticleMeshCore", "ParticleMeshElectromagnetic", "LinearModes")
         for (root, _, fs) in walkdir(joinpath(REPO, "lib", pkg, "src")), f in fs
             endswith(f, ".jl") && push!(files, joinpath(root, f))
         end
     end
     case_name === nothing || push!(files, joinpath(CASES, "$case_name.toml"))
-    append!(files, [joinpath(EM_TEST, "theory.jl"),
-                    joinpath(REPO, "scripts", "crosscode", "theory.jl"), joinpath(REPO, "scripts", "crosscode", "analysis.jl"),
-                    joinpath(@__DIR__, "common.jl"), script,
+    append!(files, [joinpath(@__DIR__, "common.jl"), script,
                     joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
     return sort(files)
 end

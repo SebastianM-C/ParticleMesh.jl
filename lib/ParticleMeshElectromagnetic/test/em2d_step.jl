@@ -249,7 +249,7 @@ end
 # Weibel case has no seed noise.
 const PHYSICS_2D = Dict{String,Any}()
 
-"The load of `landau_rate_relativistic` (scripts/crosscode/theory.jl, isotropic loads only) that each momentum distribution draws with an isotropic spread."
+"The load of `landau_rate_relativistic` (LinearModes.Theory, isotropic loads only) that each momentum distribution draws with an isotropic spread."
 const LANDAU_LOADS = Dict(:maxwell_juttner => :maxwell_juttner, :gaussian_momentum => :momentum_maxwellian,
                           :gaussian_velocity => :velocity_maxwellian)
 

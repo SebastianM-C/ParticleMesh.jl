@@ -19,8 +19,7 @@
 # landau3d.png with its sidecar landau3d.json. `table` prints the Markdown table of the run
 # directories' observables, for the report; `subset` the ensemble rate over some of a run's seeds.
 include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
-include(joinpath(REPO, "scripts", "crosscode", "ensemble.jl"))
-using .Ensemble: ensemble_damping
+using LinearModes.Ensemble: ensemble_damping
 using Statistics: mean, std
 
 const FIT_START, FLOOR_FACTOR = 3.0, 10.0
@@ -122,7 +121,7 @@ function landau3d_run(be; cells, ppc, seeds, float, t_end, amplitude)
         "fit_start" => FIT_START, "floor_factor" => FLOOR_FACTOR)
     dir = run_dir("landau3d-$(cells)c$(ppc)p-a$(amplitude)-f$float", @__FILE__, nothing; params = params_, work_package = "WP-042",
                   backend = backend_label(be), extra = Dict{String,Any}("gpu" => gpu), prefix = "em3d",
-                  extra_inputs = [joinpath(REPO, "scripts", "crosscode", "ensemble.jl")])
+                  extra_inputs = [joinpath(REPO, "lib", "LinearModes", "src", "ensemble.jl")])
     println("# run directory: $(relpath(dir, REPO))")
     coeffs, recs, ts, prob = Vector{ComplexF64}[], Dict{String,Any}[], nothing, nothing
     for s in seeds

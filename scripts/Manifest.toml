@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "0e50f8cacd592f3f55a1f82024599a9b48d3f202"
+project_hash = "6254e8459248d152f07a121a29f5f297e069c8a5"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -520,6 +520,12 @@ git-tree-sha1 = "54b76cbb40d9a0f5368c880725b2f141da77c94f"
 registries = "General"
 uuid = "a8cc5b0e-0ffa-5ad4-8c14-923d3ee1735f"
 version = "4.2.0"
+
+[[deps.CrossCode]]
+deps = ["HDF5", "RunManifests", "SHA", "Statistics", "TOML"]
+path = "../lib/CrossCode"
+uuid = "5a5ce863-a9c4-4cb5-9504-5a0bd7e74226"
+version = "0.1.0-DEV"
 
 [[deps.DataAPI]]
 git-tree-sha1 = "abe83f3a2f1b857aac70ef8b269080af17764bbe"
@@ -1522,6 +1528,12 @@ version = "2.42.4+0"
 deps = ["Libdl", "OpenBLAS_jll", "libblastrampoline_jll"]
 uuid = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 version = "1.13.0"
+
+[[deps.LinearModes]]
+deps = ["JSON", "LinearAlgebra", "SpecialFunctions", "Statistics"]
+path = "../lib/LinearModes"
+uuid = "6110ba7a-b0a5-4c3d-9ca2-790071aec3ae"
+version = "0.1.0-DEV"
 
 [[deps.LinearOperators]]
 deps = ["FastClosures", "LinearAlgebra", "Printf", "SparseArrays", "TimerOutputs"]
