@@ -580,14 +580,14 @@ status = "proposed"
 quantity = "partials of flux_pullback! in Dual{Float32,3} against central differences of the Float64 pullback, per array and direction, N = 1 to 3"
 scale = "(h²/eps(Float32) + 1)·max|central difference| of the array, h = 1e-5"
 C = 16
-measured = { Float32 = 0.0 }
+measured = { Float32 = 2.43 }
 status = "proposed"
 
 ["T-1431"]
 quantity = "the sum over flux_terms of the parts' outer products against flux_values, and axis_contractions' reads against G read on the values"
 scale = "max|value| of the component; for the reads Σ|G·value| over the block"
 C = 16
-measured = { Float64 = 0.0 }
+measured = { Float64 = 2.58 }
 status = "proposed"
 
 # WP-097: the one flux deposition over N (T-1310, T-1311).

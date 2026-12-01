@@ -587,6 +587,9 @@ function dualize3(s::Species{N}, dirs) where {N}
     return d
 end
 
+"The `D3` arrays of a species of duals, in `species_arrays` order (`float_arrays` takes only `AbstractFloat`)."
+d3_arrays(s) = [a for a in PMC.species_arrays(s) if eltype(a) === D3]
+
 @testset "T-1430 flux_pullback! in Dual{Float32,3} at N = 1, 2, 3: the values are the Float32 pullback's bits, and the partials are the derivatives of the Float64 pullback along three directions, by central differences [A7, A8, WP-110]" begin
     # Forward over reverse: the pullback run on duals carries the derivative of the adjoint it adds
     # (the second derivative of the read ⟨J̄, J⟩), checked against central differences of the Float64
@@ -601,23 +604,25 @@ end
         g32 = N == 1 ? flux_grid_1d(Float32, shape, st) : N == 2 ? grid2(Float32, flux_g2(shape, st)) : flux_grid3(Float32, shape, st)
         gD = N == 1 ? flux_grid_1d(D3, shape, st) : N == 2 ? grid2(D3, flux_g2(shape, st)) : flux_grid3(D3, shape, st)
         sD = dualize3(s, dirs)
-        x̄D = zero_like(sD)
+        x̄D = zero_like(s, D3)                       # zero_like copies what is not AbstractFloat: zero the duals
+        foreach(a -> fill!(a, zero(D3)), d3_arrays(x̄D))
         flux_pullback!(x̄D, map(a -> D3.(a), J̄)..., sD, shape, st, gD; dt = D3(1 // 8), kw...)
         # the values: the Float32 pullback of the species the duals carry, bit for bit
-        s32 = zero_like(sD, Float32)
+        s32 = zero_like(s, Float32)
         for (a, b) in zip(PMC.species_arrays(s32), PMC.species_arrays(sD))
             eltype(b) === D3 && (a .= value.(b))
         end
         x̄32 = zero_like(s32)
         flux_pullback!(x̄32, J̄..., s32, shape, st, g32; dt = 1.0f0 / 8, kw...)
-        @test all(((_, a), (_, b)) -> value.(a) == b, zip(float_arrays(x̄D), float_arrays(x̄32)))
+        @test length(d3_arrays(x̄D)) == length(float_arrays(x̄32)) > 0
+        @test all(((a, (_, b)),) -> value.(a) == b, zip(d3_arrays(x̄D), float_arrays(x̄32)))
         # the partials: central differences of the Float64 pullback along each direction
         for j in 1:3
             shifted(σ) = (sσ = deepcopy(s);
                           foreach(((_, a), (_, v)) -> a .+= σ * h .* v, float_arrays(sσ), float_arrays(dirs[j]));
                           x = zero_like(sσ); flux_pullback!(x, map(a -> Float64.(a), J̄)..., sσ, shape, st, g; dt = 0.125, kw...); x)
             xp, xm = shifted(1), shifted(-1)
-            for ((name, aD), (_, ap), (_, am)) in zip(float_arrays(x̄D), float_arrays(xp), float_arrays(xm))
+            for (aD, (name, ap), (_, am)) in zip(d3_arrays(x̄D), float_arrays(xp), float_arrays(xm))
                 fd = (ap .- am) ./ (2h)
                 pd = map(x -> Float64(partials(x)[j]), aD)
                 scale = max(maximum(abs, fd), floatmin(Float64))
