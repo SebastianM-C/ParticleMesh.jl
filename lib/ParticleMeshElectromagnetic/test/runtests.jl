@@ -61,6 +61,7 @@ const TEST_FILES = [
     "m4_zernike_3d.jl",       # WP-093: T-1266 to T-1268, the M4 solver with the 3D shaped antenna, after em3d_zernike.jl (its helpers)
     "antenna_kernels.jl",     # WP-112: T-1450, the Yee antenna's one kernel pair over N for every laser; the case files' helpers only
     "m4_3d.jl",               # WP-079: T-1094 to T-1097, the M4 solver in the 3D step, after em3d_step.jl, em3d_open.jl and em3d_antenna.jl (their helpers)
+    "fast_sort.jl",           # WP-106: T-1393 to T-1395, Fast() mode's sort period, after em3d_step.jl (its helpers)
     "em3d_window.jl",         # WP-074: T-1030 to T-1038, the moving window of the 3D step, after em3d_step.jl (its helpers)
     "m4_window_3d.jl",        # WP-079: T-1100, the M4 solver in the 3D moving window, after em3d_window.jl (its helpers)
     "em3d_ionization.jl",     # WP-075: T-1040 to T-1048, the field ionization of the 3D step (its shared helpers in em3d_cases.jl)

@@ -263,7 +263,7 @@ const CHECK_MODES = (:run, :step, :off)
 """
     EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                current = Esirkepov(), filter = BinomialFilter(0), absorber = nothing, back_absorber = nothing, headroom = 1/4,
-               resort = false, node_bins = true, gather = nothing, checks = :run)
+               resort = false, node_bins = true, gather = nothing, checks = :run, fast_sort = 0)
 
 The numerical implementation, chosen by type (A10): the shape order, the deposition mode
 (`Reference()`, sorted and bitwise deterministic, or `Fast()`, atomics), the pusher, the mesh
@@ -314,6 +314,16 @@ also checks the sort from the last order against the full sort (`resort_by_cell!
 which allocates, costs more than the sort it saves, and throws its own `ArgumentError` within
 the step, before the flags are read). `:off` builds the kernels without the
 flags. The checks change no bits.
+
+`fast_sort` sorts the particles of a `Fast()` step by cell (the engine's `sort_by_cell!`) before
+the push of every step `k` with `(k - 1) % fast_sort == 0`, and never with 0, the default (WP-106).
+`Fast()` needs no sort, but particles that leave their cell order spread each warp's gathers and
+atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma at one and eight particles
+per cell (Float32), a sort every 5 steps made the step 2.7 to 2.9 times faster than without one,
+and 1.2 to 4.7 times faster than `Reference()`'s (`scripts/fast3d/fast3d.jl`); with a sort every step (`1`) the
+step costs what `Reference()`'s does. A step with a moving window already
+sorts at each of its shifts. `Reference()` sorts every step and ignores it, and so does an element
+type that falls back to `Reference()` (`effective_mode`).
 """
 struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     shape::S
@@ -330,18 +340,20 @@ struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     node_bins::Bool
     gather::GA
     checks::Symbol
+    fast_sort::Int
 end
 
 function EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                     current = Esirkepov(), filter::BinomialFilter = BinomialFilter(0), absorber = nothing, back_absorber = nothing,
                     headroom::Real = 1 / 4, resort::Bool = false, node_bins::Bool = true,
-                    gather = nothing, checks::Symbol = :run)
+                    gather = nothing, checks::Symbol = :run, fast_sort::Integer = 0)
     headroom >= 0 && isfinite(headroom) || throw(ArgumentError("headroom must be finite and ≥ 0, got $headroom"))
     gather === nothing || gather isa CompensatedGather || gather isa GalerkinGather ||
         throw(ArgumentError("gather = $gather: a state reads the grid's fields (nothing), a CompensatedGather(...) or a GalerkinGather(...)"))
     checks in CHECK_MODES || throw(ArgumentError("checks = $(repr(checks)): one of $(join(map(repr, CHECK_MODES), ", "))"))
+    fast_sort >= 0 || throw(ArgumentError("fast_sort must be ≥ 0 (0: never), got $fast_sort"))
     return EMNumerics(shape, mode, pusher, solver, workgroupsize, current, filter, absorber, back_absorber, Float64(headroom), resort, node_bins,
-                      gather, checks)
+                      gather, checks, Int(fast_sort))
 end
 
 """
