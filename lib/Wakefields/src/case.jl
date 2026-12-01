@@ -274,11 +274,11 @@ end
 
 # The short keywords of `born_problem`, `trapped_problem` and `trapped3d_problem`, and where each sits in a case.
 const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration = (:laser, :duration), waist = (:laser, :waist),
-                       delay = (:laser, :delay), focus = (:laser, :focus), density = (:plasma, :density), ramp = (:plasma, :ramp),
+                       delay = (:laser, :delay), focus = (:laser, :focus), phase = (:laser, :phase), density = (:plasma, :density), ramp = (:plasma, :ramp),
                        ppc = (:plasma, :particles_per_cell), dopant = (:dopant, :density), section = (:dopant, :section),
                        capacity = (:dopant, :capacity), law = (:dopant, :law), every = (:dopant, :every), ion_ppc = (:dopant, :particles_per_cell),
                        ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine), rows = (:grid, :rows), z_rows = (:grid, :z_rows),
-                       extend = (:grid, :extend_wavelengths), courant = (:time, :courant), t_end = (:time, :t_end))
+                       extend = (:grid, :extend_wavelengths), courant = (:time, :courant), t_end = (:time, :t_end), window_start = (:window, :start))
 
 # The laser's a₀ and its energy are alternatives: setting one drops the other.
 const CASE_ALTERNATIVES = (a0 = :energy, energy = :a0)
@@ -327,8 +327,10 @@ The element type is `float`, with every plain float of the laser and the densiti
 or that number's own type when it is a dual (a dual of `float` keeps the run in `float`). With
 `shape = (; profile, envelope)` of [`PulseShapes`](@ref) (and optionally a carrier `phase`) the
 laser is a [`ShapedLaser`](@ref) of that profile and envelope at the case's a₀, delay and focus
-in place of the Gaussian (`waist` and `duration` then unused, WP-087). A 3D case likewise, with
-Δz and `z_rows` along z (`trapped-3d.toml`, WP-084).
+in place of the Gaussian (`waist` and `duration` then unused, WP-087). The Gaussian takes the
+laser's carrier-envelope `phase` when the case has one (the keyword `phase`, WP-104; 0 otherwise);
+with `shape` the case must have none. A 3D case likewise, with Δz and `z_rows` along z
+(`trapped-3d.toml`, WP-084), and without a carrier phase.
 """
 function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
     G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
@@ -344,7 +346,10 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     base(x) = x isa AbstractFloat ? float : typeof(x)
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
     densities = dopant === nothing ? (P.density,) : (dopant, P.density)
-    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), map(base, shaped)..., float)
+    phase = get(L, :phase, 0.0)
+    shape === nothing || !haskey(L, :phase) ||
+        throw(ArgumentError("a shaped laser takes its carrier phase from `shape.phase`, not from the case's laser `phase`"))
+    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase), map(base, shaped)..., float)
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl
     hy = (ppl ÷ ycpl) * h / ny
@@ -356,7 +361,7 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     A = L.antenna
     position, center = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength), cells[2] * hy / 2
     pulse = shape === nothing ?
-            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), position, center) :
+            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), phase = T(phase), position, center) :
             ShapedLaser(; a0 = T(a0), delay = T(L.delay), focus = T(L.focus), position, center, profile = PulseShapes.convert_eltype(T, shape.profile),
                         envelope = PulseShapes.convert_eltype(T, shape.envelope), phase = T(get(shape, :phase, 0)))
     e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P.density), zero(T), (1, 0), P.particles_per_cell, z3, z3, 1)
@@ -394,6 +399,7 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
         throw(ArgumentError("ppl must be a multiple of $ycpl and $zcpl to keep Δy = λ₀/$ycpl and Δz = λ₀/$zcpl, got $ppl"))
     nt >= 1 || throw(ArgumentError("y_refine must be at least 1, got $nt"))
     G.extend_wavelengths == 0 || throw(ArgumentError("the case $(case.name): a 3D case has extend_wavelengths = 0"))
+    haskey(L, :phase) && throw(ArgumentError("the case $(case.name): a 3D case has no carrier phase yet (WP-104 added it in 2D)"))
     haskey(L, :a0) && haskey(L, :energy) && throw(ArgumentError("the laser has both a0 and energy; a0 follows from the energy"))
     base(x) = x isa AbstractFloat ? float : typeof(x)
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
@@ -632,15 +638,16 @@ end
 const CASE_MODES = (reference = Reference(),)
 
 """
-    EMNumerics(case::LWFACase; gather = :case, mode = nothing, solver = Yee()) -> EMNumerics
+    EMNumerics(case::LWFACase; gather = :case, mode = nothing, solver = Yee(), particle_shape = nothing) -> EMNumerics
 
 The numerics of a case: its mode (`mode` replaces it), the field `solver`, the PMLs it names: of `pml_cells`
 (times `y_refine`) at the transverse edges, and of `back_pml_wavelengths` (at least
 `back_pml_min_cells` cells) at the window's back; and the particles' gather: the case's
 ([`case_gather`](@ref)) with `gather = :case`, otherwise the one given, the grid's fields
-(`nothing`) or a `CompensatedGather` (WP-067).
+(`nothing`) or a `CompensatedGather` (WP-067). `particle_shape` replaces the module's default
+particle shape (`Quadratic`), e.g. by `Linear` (WP-104).
 """
-function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, mode = nothing, solver = Yee())
+function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, mode = nothing, solver = Yee(), particle_shape = nothing)
     n, G = case.numerics, case.grid
     gather === :case && (gather = case_gather(case))
     name = Symbol(n.mode)
@@ -649,5 +656,6 @@ function ParticleMeshElectromagnetic.EMNumerics(case::LWFACase; gather = :case, 
     absorber = haskey(n, :pml_cells) ? PML(; cells = Int(n.pml_cells) * G.y_refine) : nothing
     back_absorber = haskey(n, :back_pml_wavelengths) ?
                     PML(; cells = max(Int(get(n, :back_pml_min_cells, 0)), round(Int, n.back_pml_wavelengths * G.cells_per_wavelength))) : nothing
-    return EMNumerics(; mode, solver, absorber, back_absorber, gather)
+    shape = particle_shape === nothing ? (;) : (; shape = particle_shape)
+    return EMNumerics(; mode, solver, absorber, back_absorber, gather, shape...)
 end

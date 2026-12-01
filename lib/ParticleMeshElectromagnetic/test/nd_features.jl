@@ -663,11 +663,7 @@ function step_bytes_features_3d(mode; ppc, cells, passes = 2)
     prob = plasma_step_3d(Float64; ppc, cells, nsteps = 4)
     st = EMState(prob, EMNumerics(; mode, filter = BinomialFilter(passes), resort = true))
     initialize!(st, prob)
-    p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)
+    return step_bytes!(st, params(prob))
 end
 
 @testset "T-1258 allocation per 3D step with the filter and the sort from the last order does not grow with particle count, grid size or passes [A7, WP-093]" begin
@@ -677,10 +673,12 @@ end
         larger_grid, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
         more_passes, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6), passes = 5)
         @info "T-1258 bytes per 3D step with the filter and the resort" mode small more_particles larger_grid more_passes sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-956)
+        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-956);
+        # the third step sorts from the last order (`resort_by_cell!`), not with the threaded sample sort
+        # that allocates per particle at more than one thread (#82, `sort_allocates`), so these hold at any thread count
         bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound broken = sort_allocates(mode)
-        @test_alloc larger_grid <= bound broken = sort_allocates(mode)
-        @test_alloc more_passes <= bound broken = sort_allocates(mode)       # the passes reuse the scratch and launch with fixed arguments
+        @test_alloc more_particles <= bound
+        @test_alloc larger_grid <= bound
+        @test_alloc more_passes <= bound       # the passes reuse the scratch and launch with fixed arguments
     end
 end
