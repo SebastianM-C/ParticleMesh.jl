@@ -303,15 +303,28 @@ struct NoQuantity end
     flux_parts(kind, s, i, axes, sx, quantity, closing) -> Tuple of tuples
 
 The per-axis factors that component `kind` (`Along{C}()` or `Across()`) of particle `i`'s flux is
-made of, from the `axes` of its stencil (`flux_axes`), each scaled once: for `Along{C}()` the
-scaled prefix sums `p = -(q·w·sx_C)·P_C` (with the closing column or without it, `closing`),
-followed by nothing at `N = 1`, `A_o` at `N = 2` and `A_a`, `A_b`, `ΔS_a`, `ΔS_b/12` at `N = 3`;
-for `Across()` `Q·A_1` at `N = 1` and `Q·A_1`, `A_2`, `(Q·ΔS_1)/12`, `ΔS_2` at `N = 2`, with
-`Q = quantity(s, i)`.
+made of, from the `axes` of its stencil (`flux_axes`), each scaled once: [`flux_factors`](@ref)
+with the component's scale `flux_scale(kind, s, i, sx, quantity)`, `-(q·w·sx_C)` for `Along{C}()`
+and `Q = quantity(s, i)` for `Across()`.
 """
-@inline function flux_parts(::Along{C}, s, i, ax::NTuple{N,Any}, sx, quantity, closing::Val) where {C,N}
+@inline flux_parts(kind, s, i, ax, sx, quantity, closing::Val) = flux_factors(kind, ax, flux_scale(kind, s, i, sx, quantity), closing)
+
+"The scale of component `kind` of particle `i`'s flux: `-(q·w·sx_C)` for `Along{C}()`, `quantity(s, i)` for `Across()`."
+@inline flux_scale(::Along{C}, s, i, sx, quantity) where {C} = @inbounds -(s.q * s.w[i] * sx[C])
+@inline flux_scale(::Across, s, i, sx, quantity) = quantity(s, i)
+
+"""
+    flux_factors(kind, axes, k, closing) -> Tuple of tuples
+
+The per-axis factors of component `kind` with the scale `k` applied once: for `Along{C}()` the
+scaled prefix sums `k·P_C` (with the closing column or without it, `closing`), followed by nothing
+at `N = 1`, `A_o` at `N = 2` and `A_a`, `A_b`, `ΔS_a`, `ΔS_b/12` at `N = 3`; for `Across()` `k·A_1`
+at `N = 1` and `k·A_1`, `A_2`, `(k·ΔS_1)/12`, `ΔS_2` at `N = 2`. Each factor is linear in one
+axis' weights `(Wo, Wn)` and every term of [`flux_values`](@ref) takes one factor per axis, so the
+values are linear in each axis' weights and in `k` (the pullback, `flux_pullback!`, reads them so).
+"""
+@inline function flux_factors(::Along{C}, ax::NTuple{N,Any}, k, closing::Val) where {C,N}
     _, Wo, Wn = ax[C]
-    @inbounds k = -(s.q * s.w[i] * sx[C])
     p = map(x -> k * x, own_prefix(closing, changes(Wo, Wn)))
     return (p, transverse_parts(Val(C), ax)...)
 end
@@ -326,16 +339,28 @@ end
     _, Wob, Wnb = ax[b]
     return (averages(Woa, Wna), averages(Wob, Wnb), changes(Woa, Wna), map((x, y) -> (x - y) / 12, Wnb, Wob))
 end
-@inline function flux_parts(::Across, s, i, ax::NTuple{1,Any}, sx, quantity, closing::Val)
+@inline function flux_factors(::Across, ax::NTuple{1,Any}, Q, closing::Val)
     _, Wo, Wn = ax[1]
-    Q = quantity(s, i)
     return (map(x -> Q * x, averages(Wo, Wn)),)
 end
-@inline function flux_parts(::Across, s, i, ax::NTuple{2,Any}, sx, quantity, closing::Val)
+@inline function flux_factors(::Across, ax::NTuple{2,Any}, Q, closing::Val)
     (_, Wo1, Wn1), (_, Wo2, Wn2) = ax
-    Q = quantity(s, i)
     return (map(x -> Q * x, averages(Wo1, Wn1)), averages(Wo2, Wn2), map(x -> Q * x / 12, changes(Wo1, Wn1)), changes(Wo2, Wn2))
 end
+
+"""
+    flux_terms(kind::Type, N) -> Tuple of NTuple{N,Int}
+
+The values of component `kind` (`flux_values`) as a sum of terms, each the outer product of one of
+its `flux_parts` per axis: per term, the index of its part on each axis, in axis order. `Along{C}`:
+`P_C ⊗ A_o` at `N = 2` and `P_C ⊗ A_a ⊗ A_b + P_C ⊗ ΔS_a ⊗ (ΔS_b/12)` at `N = 3`; `Across`:
+`(Q·A_1) ⊗ A_2 + ((Q·ΔS_1)/12) ⊗ ΔS_2` at `N = 2`. `flux_values` forms the same sum in its own
+order (at `N = 3` the factor across the component first); the pullback reads the terms.
+"""
+flux_terms(::Type{Along{C}}, N::Int) where {C} =
+    N == 1 ? ((1,),) : N == 2 ? (C == 1 ? ((1, 2),) : ((2, 1),)) :
+    (ntuple(d -> d == C ? 1 : d == transverse_axes(Val(C))[1] ? 2 : 3, 3), ntuple(d -> d == C ? 1 : d == transverse_axes(Val(C))[1] ? 4 : 5, 3))
+flux_terms(::Type{Across}, N::Int) = N == 1 ? ((1,),) : ((1, 2), (3, 4))
 
 # The node counts per axis of a component, from the lengths of its parts.
 value_dims(::Type{Along{C}}, lens::NTuple{1,Int}) where {C} = lens

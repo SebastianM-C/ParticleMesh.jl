@@ -1,5 +1,7 @@
 # WP-077: the hand-written pullbacks of the transfers and the sort (T-1060 to T-1064), and
-# Enzyme's reverse mode through them (the reverse rules of ParticleMeshCoreEnzymeCoreExt).
+# Enzyme's reverse mode through them (the reverse rules of ParticleMeshCoreEnzymeCoreExt); WP-080's
+# N = 3 flux pullback (T-1110, T-1111); WP-110's one flux pullback over N in Dual{Float32,3} and its
+# terms (T-1430, T-1431).
 #
 # The checks are chain-rule identities against forward-mode duals, near roundoff: for a direction
 # v of the species' floating-point arrays (and of the field, for the gather) and an adjoint ȳ of the
@@ -554,4 +556,108 @@ end
     @test flags == Int32.(x .> 0)
     @test dx == 2 .* x
     @test all(iszero, dacc) && all(iszero, dflags)
+end
+
+# --- WP-110: the one flux pullback over N (T-1430, T-1431) ----------------------------------------
+
+"The flux cases of T-1430: (N, shape, stagger, grid, species, quantity keywords), every shape and stagger at N = 1, 2, 3."
+function pullback_cases(::Type{T}) where {T}
+    out = []
+    for shape in SHAPES, st in (Node(), Center())
+        g = flux_grid_1d(T, shape, st)
+        push!(out, (1, shape, st, g, moved_species(T, g, 300; seed = 9, dead = (40, 41, 250)), (; quantity_y = ChargeUy(), quantity_z = ChargeUz())))
+    end
+    for shape in SHAPES, st in STAGGER_PAIRS
+        g = grid2(T, flux_g2(shape, st))
+        push!(out, (2, shape, st, g, flux_species_2d(T, g, 300; seed = 9), (; quantity_z = QZ2)))
+    end
+    for shape in SHAPES, st in FLUX3D_TRIPLES
+        g = flux_grid3(T, shape, st)
+        push!(out, (3, shape, st, g, flux_species_3d(T, g, 200; seed = 9), (;)))
+    end
+    return out
+end
+
+"`s` (Float64) as a species of `D3` whose partial `j` is direction `dirs[j]` (a species of the same layout)."
+function dualize3(s::Species{N}, dirs) where {N}
+    d = zero_like(s, D3)
+    for (a, b, cs...) in zip(PMC.species_arrays(d), PMC.species_arrays(s), map(PMC.species_arrays, dirs)...)
+        eltype(a) === D3 && (a .= Dual{Nothing}.(Float32.(b), map(c -> Float32.(c), cs)...))
+    end
+    return d
+end
+
+@testset "T-1430 flux_pullback! in Dual{Float32,3} at N = 1, 2, 3: the values are the Float32 pullback's bits, and the partials are the derivatives of the Float64 pullback along three directions, by central differences [A7, A8, WP-110]" begin
+    # Forward over reverse: the pullback run on duals carries the derivative of the adjoint it adds
+    # (the second derivative of the read ⟨J̄, J⟩), checked against central differences of the Float64
+    # pullback with step h, within C·(h² + eps(Float32)) of the largest partial, scaled per array.
+    C = tolC("T-1430")
+    h = 1e-5
+    for (N, shape, st, g, s, kw) in pullback_cases(Float64)
+        names = map(first, float_arrays(s))
+        ks = (findfirst(==("offset$N"), names), findfirst(==("w"), names), findfirst(==("old_offset_1"), names))
+        dirs = map(k -> (v = direction(s, k); foreach(((_, a),) -> a .*= 1 // 1000, float_arrays(v)); v), ks)
+        J̄ = ntuple(k -> Float32.(lcg_field(field(backend, Float64, g), 60 + k)), 3)
+        g32 = N == 1 ? flux_grid_1d(Float32, shape, st) : N == 2 ? grid2(Float32, flux_g2(shape, st)) : flux_grid3(Float32, shape, st)
+        gD = N == 1 ? flux_grid_1d(D3, shape, st) : N == 2 ? grid2(D3, flux_g2(shape, st)) : flux_grid3(D3, shape, st)
+        sD = dualize3(s, dirs)
+        x̄D = zero_like(sD)
+        flux_pullback!(x̄D, map(a -> D3.(a), J̄)..., sD, shape, st, gD; dt = D3(1 // 8), kw...)
+        # the values: the Float32 pullback of the species the duals carry, bit for bit
+        s32 = zero_like(sD, Float32)
+        for (a, b) in zip(PMC.species_arrays(s32), PMC.species_arrays(sD))
+            eltype(b) === D3 && (a .= value.(b))
+        end
+        x̄32 = zero_like(s32)
+        flux_pullback!(x̄32, J̄..., s32, shape, st, g32; dt = 1.0f0 / 8, kw...)
+        @test all(((_, a), (_, b)) -> value.(a) == b, zip(float_arrays(x̄D), float_arrays(x̄32)))
+        # the partials: central differences of the Float64 pullback along each direction
+        for j in 1:3
+            shifted(σ) = (sσ = deepcopy(s);
+                          foreach(((_, a), (_, v)) -> a .+= σ * h .* v, float_arrays(sσ), float_arrays(dirs[j]));
+                          x = zero_like(sσ); flux_pullback!(x, map(a -> Float64.(a), J̄)..., sσ, shape, st, g; dt = 0.125, kw...); x)
+            xp, xm = shifted(1), shifted(-1)
+            for ((name, aD), (_, ap), (_, am)) in zip(float_arrays(x̄D), float_arrays(xp), float_arrays(xm))
+                fd = (ap .- am) ./ (2h)
+                pd = map(x -> Float64(partials(x)[j]), aD)
+                scale = max(maximum(abs, fd), floatmin(Float64))
+                r = record!("T-1430", Float32, maximum(abs.(pd .- fd)) / ((h^2 / eps(Float32) + 1) * eps(Float32) * scale))
+                r <= C || @info "T-1430" N shape st j name r
+                @test r <= C
+            end
+        end
+    end
+end
+
+@testset "T-1431 the terms of every flux component are its values: the sum over flux_terms of the outer products of the parts equals flux_values to roundoff, and axis_contractions read that sum along every axis, N = 1, 2, 3 [A7, WP-110]" begin
+    C = tolC("T-1431")
+    for (N, shape, st, g, s, kw) in pullback_cases(Float64)
+        sts = PMC.flux_staggers(st, Val(N))
+        q = PMC.flux_quantities(Val(N), get(kw, :quantity_y, PMC.NoQuantity()), get(kw, :quantity_z, PMC.NoQuantity()))
+        G = lcg_field(zeros(ntuple(_ -> 8, N)), 71)
+        b = ntuple(_ -> 2, N)
+        for i in 1:capacity(s)
+            s.status[i] == PMC.ALIVE || continue
+            ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, sts, Int32.(g.n))
+            for C3 in 1:3
+                kind = PMC.flux_kind(Val(C3), Val(N))
+                parts = PMC.flux_parts(kind, s, i, ax, map(x -> x / 0.125, g.dx), q[C3], Val(false))
+                dims = PMC.flux_dims(kind, parts)
+                vals = reshape(collect(PMC.flux_values(kind, parts)), dims)
+                fs = PMC.term_factors(kind, parts, Val(N))
+                # the sum of the terms' outer products, node by node
+                terms = sum(f -> [prod(d -> f[d][Tuple(I)[d]], 1:N) for I in CartesianIndices(dims)], fs)
+                scale = max(maximum(abs, vals), floatmin(Float64))
+                @test record!("T-1431", Float64, maximum(abs.(terms .- vals)) / (eps(Float64) * scale)) <= C
+                # every axis' contraction, dotted with that axis' factor, is G read on the values
+                Gb = G[ntuple(d -> b[d]:(b[d] + dims[d] - 1), N)...]
+                read = sum(Gb .* vals)
+                rs = map(f -> PMC.axis_contractions(G, f, b, Val(dims)), fs)
+                for d in 1:N
+                    rd = sum(t -> PMC.dot_tuple(fs[t][d], rs[t][d]), eachindex(fs))
+                    @test record!("T-1431", Float64, abs(rd - read) / (eps(Float64) * max(sum(abs.(Gb .* vals)), floatmin(Float64)))) <= C
+                end
+            end
+        end
+    end
 end
