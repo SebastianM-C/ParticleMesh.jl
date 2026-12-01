@@ -120,29 +120,14 @@ include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!
-using Wakefields: read_case, crosscode_grid
+using Wakefields: read_case, crosscode_grid, crosscode_layout as derived, output_steps, PM_FRONT_FREE, pm_window_back, running_envelope,
+                  envelope_halfwidth, spectrum_edges, pm_spectrum, pm_output
 using .ParticleMeshCore: guards, ncells, field
 using HDF5
 
 const KINDS = ("smilei-vacuum", "smilei-plasma", "pm-vacuum", "pm-plasma")
 
 # --- the case -----------------------------------------------------------------------------------
-
-"The numbers every part derives from the case: cells, steps, Δt, the antenna offset, the axis."
-function derived(case)
-    t = case.time
-    (; h, cells, antenna) = crosscode_grid(case)
-    dx, dy = h
-    nx, ny = cells
-    na = antenna
-    dt = Float64(t.courant) / sqrt(1 / dx^2 + 1 / dy^2)
-    steps, every = Int(t.steps), Int(t.fields_every)
-    iseven(ny) || error("the axis must be a node row: an even number of transverse cells, got $ny")
-    return (; dx, dy, nx, ny, na, xa = na * dx, dt, steps, every, yc = ny * dy / 2, jaxis = ny ÷ 2)
-end
-
-"The output steps: every `fields_every` steps from 0."
-output_steps(case) = (d = derived(case); collect(0:d.every:d.steps))
 
 polarization_angle(case) = case.laser.polarization == "y" ? 0.0 :
     error("polarization $(case.laser.polarization): only \"y\" is matched")
@@ -154,12 +139,6 @@ function laser_envelope(case)
 end
 
 # --- the windows and the region of the spectra -----------------------------------------------------
-
-"Columns at the front of ParticleMesh's window that hold no plasma: its load ends on the injection column, n₁ − 3 for quadratic shapes and no filter (`window_injection_column`; T-701 reads it from a state)."
-const PM_FRONT_FREE = 3
-
-"The lattice cell m of the first cell of the case's window in ParticleMesh after step k: its shifts, `max(0, floor((k·Δt − start)/Δx))`."
-pm_window_back(case, k) = (d = derived(case); max(0, floor(Int, (k * d.dt - Float64(case.window.start)) / d.dx)))
 
 """
     smilei_window_back(case, k) -> Int
@@ -194,61 +173,6 @@ end
 "The case as a ParticleMesh `EMProblem{2}`, Wakefields' `EMProblem` of the case (`plasma = false`: the laser in vacuum)."
 pm_problem(case; plasma = true, T = Float64) = EMProblem(case; float = T, plasma)
 
-# A running max of |v| over ±h points: the envelope of a carrier with h about half a wavelength.
-running_envelope(v, h) = [maximum(abs, @view v[max(1, i - h):min(end, i + h)]) for i in eachindex(v)]
-
-"The envelope's half width in points: half a laser wavelength, π/Δx (16 at λ₀/32, 24 at λ₀/48)."
-envelope_halfwidth(case) = round(Int, π / derived(case).dx)
-
-# The kinetic-energy histogram of the alive electrons, weighted by the particle weights, and the
-# largest kinetic energy among the electrons of positive weight. The density enters through the
-# weights (A3), so the loader fills the window's vacuum and the foot of the ramp with particles of
-# zero weight; the laser makes them quiver, and they are no electrons (#362). `alive` counts the
-# slots, those included. With `columns = (lo, hi)` only the particles of the window's cell columns
-# lo ≤ i < hi enter the histogram and the maximum.
-function pm_spectrum(s, edges; columns = nothing)
-    alive = Array(s.status) .== ParticleMeshCore.ALIVE
-    keep = columns === nothing ? alive : alive .& (columns[1] .<= Array(s.cell[1]) .< columns[2])
-    u1, u2, u3, w = Array(s.u[1])[keep], Array(s.u[2])[keep], Array(s.u[3])[keep], Array(s.w)[keep]
-    ek = @. sqrt(1 + u1^2 + u2^2 + u3^2) - 1
-    h = zeros(length(edges) - 1)
-    for (e, wi) in zip(ek, w)
-        b = searchsortedlast(edges, e)
-        1 <= b < length(edges) && (h[b] += wi)
-    end
-    return (; hist = h, ekin_max = maximum(ek[w .> 0]; init = 0.0), alive = count(alive))
-end
-
-spectrum_edges(case) = (s = case.diagnostics.spectrum_ekin; collect(range(Float64(s[1]), Float64(s[2]); length = Int(s[3]) + 1)))
-
-"One output of a ParticleMesh state at step k: the axis lineouts with their lattice offsets, the box's max |E_y|, the spectra, the map."
-function pm_output(st, case, k, ρbuf, keep_map)
-    d = derived(case)
-    s = window_shifts(st, k)
-    g, n = guards(st.grid), ncells(st.grid)
-    I, J = (g + 1):(g + n[1]), (g + 1):(g + n[2])
-    Ex, Ey = Array(st.fields.Ex)[I, J], Array(st.fields.Ey)[I, J]
-    m0 = s - d.na                         # node i ↔ m = i − 1 + m0; Ex index i ↔ m = i + m0 (x = (m − ½)Δx)
-    ja = d.jaxis + 1                      # node row of the axis, y = (ja − 1)·Δy = y_c
-    out = Dict{String,Any}("step" => k, "t" => k * d.dt, "shifts" => s,
-                           "Ex_axis" => Ex[:, ja], "Ex_m0" => 1 + m0,
-                           "Ey_axis" => (Ey[:, ja - 1] .+ Ey[:, ja]) ./ 2, "Ey_m0" => m0,      # Ey at y = (j − ½)Δy: rows around the axis
-                           "Ey_absmax" => maximum(abs, Ey))
-    out["Ey_envelope"] = running_envelope(out["Ey_axis"], envelope_halfwidth(case))
-    if !isempty(st.species)
-        window_charge!(ρbuf, st)
-        ρ = Array(ρbuf)[I, J]
-        out["rho_axis"], out["rho_m0"] = ρ[:, ja], m0
-        edges = spectrum_edges(case)
-        lo, hi = spectrum_region(case, k)
-        sp = pm_spectrum(st.species[1], edges; columns = (lo - m0 + 1, hi - m0 + 1))    # cell column i ↔ lattice cell m = i − 1 + m0
-        out["spectrum"], out["spectrum_region"], out["ekin_max"], out["alive"] = sp.hist, [lo, hi], sp.ekin_max, sp.alive
-        out["spectrum_window"] = pm_spectrum(st.species[1], edges).hist
-        keep_map && (out["map"] = (rho = ρ, Ey = Ey, m0 = m0))
-    end
-    return out
-end
-
 """
 Run the ParticleMesh column of the case in `dir` (its `case.toml` and `kind.txt`) into
 `summary.json` and `maps.h5`, in Reference mode on `backend` (the CPU by default; the command
@@ -264,12 +188,13 @@ function run_pm(dir; backend = CPU())
     ρbuf = field(backend, Float64, st.grid)
     steps = output_steps(case)
     maps_at = Set(steps[collect(Int, case.diagnostics.map_outputs)])
-    outs = Any[pm_output(st, case, 0, ρbuf, 0 in maps_at)]
+    region(k) = isempty(st.species) ? nothing : spectrum_region(case, k)
+    outs = Any[pm_output(st, case, 0, ρbuf, 0 in maps_at; region = region(0))]
     t0 = time()
     for k in 1:prob.nsteps
         step!(st, p, k)
         if k in steps
-            push!(outs, pm_output(st, case, k, ρbuf, k in maps_at))
+            push!(outs, pm_output(st, case, k, ρbuf, k in maps_at; region = region(k)))
             println("pm $(basename(dir)): step $k of $(prob.nsteps), $(round(time() - t0; digits = 1)) s")
             flush(stdout)
         end
