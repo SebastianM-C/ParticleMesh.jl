@@ -2,8 +2,8 @@
 # Pull requests and issues of this repository over GitHub's REST API, for cloud sessions, whose
 # proxy refuses the GraphQL API that `gh pr` and `gh issue` use. `gh api` stays denied in
 # .claude/settings.json because it reaches everything; this script is allow-listed instead and
-# offers only the calls below, on this repository only, with nothing that merges, closes, deletes
-# or edits someone else's text. Bodies are read from a file.
+# offers only the calls below, on this repository only: nothing that merges, closes, deletes,
+# assigns, requests a review or edits someone else's text. Bodies are read from a file.
 #
 #   pr-list [open|closed|all]            number, draft, branch, title
 #   pr-view <n>                          state, branch, head commit, mergeable, auto-merge, url
