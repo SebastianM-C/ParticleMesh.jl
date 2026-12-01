@@ -14,7 +14,8 @@ on:
 
 # A new push to a pull request replaces the run of the commit before it, its review included, and a
 # new push to main replaces main's run, since each merge was tested as its pull request. The weekly
-# and manual runs are never replaced.
+# and manual runs are never replaced. Closing or merging a pull request cancels its run
+# (stop-closed.yml, which joins this group).
 concurrency:
   group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
