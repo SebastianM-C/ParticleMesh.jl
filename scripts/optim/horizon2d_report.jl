@@ -352,6 +352,7 @@ function main_summary(outdir, dirs...)
     side = Dict{String,Any}()
     fig = Figure(; size = (1100, 800))
     fig2 = Figure(; size = (1100, 300))
+    color = Dict(c => Makie.wong_colors()[mod1(i, 7)] for (i, c) in enumerate(configs))   # one colour per configuration in every panel
     for (n, name) in enumerate(directions)
         ax = Axis(fig[(n - 1) ÷ 2 + 1, (n - 1) % 2 + 1]; title = name, xlabel = "step 2^-k (k); the dual at the right", ylabel = "d J/d ln θ at t = $(round(Int, t_last))",
                   yscale = Makie.pseudolog10)
@@ -365,10 +366,10 @@ function main_summary(outdir, dirs...)
             r = ladders[c][name]
             ks = r["powers"]
             vals = [r["fd"][string(k)][end] for k in ks]
-            sl = scatterlines!(ax, Float64.(ks), vals; label = c)
-            scatter!(ax, [27.0], [r["dual"][end]]; color = sl.color, marker = :star5, markersize = 14)
+            scatterlines!(ax, Float64.(ks), vals; label = c, color = color[c])
+            scatter!(ax, [27.0], [r["dual"][end]]; color = color[c], marker = :star5, markersize = 14)
             agree = r["agree_from_power"]
-            scatterlines!(ax2, ladders[c]["t"], [k === nothing ? NaN : Float64(k) for k in agree]; label = c)
+            scatterlines!(ax2, ladders[c]["t"], [k === nothing ? NaN : Float64(k) for k in agree]; label = c, color = color[c])
             side["$(name)_$(c)"] = Dict("powers" => ks, "differences" => vals, "dual" => r["dual"][end], "t" => ladders[c]["t"], "agree_from_power" => agree)
             at(tt) = (i = argmin(abs.(ladders[c]["t"] .- tt)); agree[i] === nothing ? "none" : "2^-$(agree[i])")
             println(io, "| ", name, " | ", c, " | ", fmt(r["dual"][end]), " | ", fmt(r["fd"]["6"][end]), " | ", fmt(r["fd"]["9"][end]), " | ",
