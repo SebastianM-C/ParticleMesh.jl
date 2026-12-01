@@ -115,8 +115,10 @@ end
 
 """
 The 2D Reference flux deposition on the state `st` (sorted, after its run): seconds of
-`deposit_flux!`, of its patch kernel and of its reduce kernel as `_deposit_flux_2d!` launches
-them (lib/ParticleMeshCore/src/flux2d.jl), and of `sort_by_cell!` on the sorted species; the
+`deposit_flux!`, of its patch kernel and of its reduce kernel as the Reference driver launches
+them (`_deposit_flux!` in lib/ParticleMeshCore/src/flux_reference.jl; three reduce launches, one
+per component, in a tree with the one deposition over N, and `_deposit_flux_2d!`'s one launch in
+the trees before it), and of `sort_by_cell!` on the sorted species; the
 patch kernel with fixed work-groups next to the backend's default (`by_workgroup`); and, in a
 tree whose workspace takes a patch layout, the three deposition times per layout (`by_layout`).
 """
@@ -145,20 +147,39 @@ function deposition_kernels(st)
     reduce_args(ws) = layouts ? (fields.Jx, fields.Jy, fields.Jz, ws.flux_patch, ws.flux_layout, n, Int32(guards(grid)), reach(ws)..., Int32.(widths(ws))) :
                       (fields.Jx, fields.Jy, fields.Jz, ws.flux_patch, n, Int32(guards(grid)), reach(ws)..., Int32.(widths(ws)))
     patch_launch = isdefined(PMC, :item_launcher) ? PMC.item_launcher : PMC.launcher
+    unified = isdefined(PMC, :flux_patch_kernel!)     # a tree with the one flux deposition over N (WP-097)
+    # the launches of that tree's Reference driver: all three components in one patch launch and in one reduce launch
+    function unified_patch(ws, launch, g)
+        dims = PMC.flux_patch_dims(shape, stg, ws.bins)
+        offsets = (0, prod(dims[1]), prod(dims[1]) + prod(dims[2]))
+        fr = PMC.bin_frame(ws.bins)
+        R = ntuple(C -> (C, offsets[C], 0, prod(dims[C])), 3)
+        launch(PMC.flux_patch_kernel!, BE, g)(ws.flux_patch, s, ws.seg_start, ws.seg_stop, shape, stg, fr, n, sx, (PMC.NoQuantity(), PMC.NoQuantity(), qz),
+                                              ws.flux_layout, PMC.closing(fr, Val(2)), Val(R); ndrange = prod(n))
+    end
+    function unified_reduce(ws)
+        dims = PMC.flux_patch_dims(shape, stg, ws.bins)
+        offsets = (0, prod(dims[1]), prod(dims[1]) + prod(dims[2]))
+        lo = (first(PMC.flux_bin_reach(ws.bins, shape, stg[1], 1)), first(PMC.flux_bin_reach(ws.bins, shape, stg[2], 2)))
+        PMC.launcher(PMC.flux_reduce_kernel!, BE, wgs)((fields.Jx, fields.Jy, fields.Jz), ws.flux_patch, ws.flux_layout, n, Int32(guards(grid)), lo,
+                                                       Val(map(tuple, dims, offsets)); ndrange = size(fields.Jx))
+    end
+    patch_time(ws, launch, g) = unified ? least(() -> unified_patch(ws, launch, g)) :
+                                least(() -> launch(PMC.flux_patch_2d_kernel!, BE, g)(patch_args(ws)...; ndrange = prod(n)))
     function three(ws)
         whole = least() do
             deposit_flux!(Reference(), fields.Jx, fields.Jy, fields.Jz, s, shape, stg, grid, ws; dt = st.dt, quantity_z = qz, workgroupsize = wgs)
         end
-        patch = least(() -> patch_launch(PMC.flux_patch_2d_kernel!, BE, wgs)(patch_args(ws)...; ndrange = prod(n)))
-        reduce = least(() -> PMC.launcher(PMC.flux_reduce_2d_kernel!, BE, wgs)(reduce_args(ws)...; ndrange = size(fields.Jx)))
+        patch = patch_time(ws, patch_launch, wgs)
+        reduce = unified ? least(() -> unified_reduce(ws)) :
+                 least(() -> PMC.launcher(PMC.flux_reduce_2d_kernel!, BE, wgs)(reduce_args(ws)...; ndrange = size(fields.Jx)))
         return Dict{String,Any}("deposit_flux" => whole, "patch_kernel" => patch, "reduce_kernel" => reduce)
     end
     ws = st.ws[1]
     out = three(ws)
     out["sort_sorted"] = least(() -> sort_by_cell!(s, grid, ws; workgroupsize = wgs))
     out["patch_layout"] = collect(size(ws.flux_patch))
-    out["by_workgroup"] = Dict{String,Any}(string(g) => least(() -> PMC.launcher(PMC.flux_patch_2d_kernel!, BE, g)(patch_args(ws)...; ndrange = prod(n)))
-                                           for g in WORKGROUPS)
+    out["by_workgroup"] = Dict{String,Any}(string(g) => patch_time(ws, PMC.launcher, g) for g in WORKGROUPS)
     if layouts
         out["by_layout"] = Dict{String,Any}()
         for layout in (PMC.StencilMajor(), PMC.CellMajor())

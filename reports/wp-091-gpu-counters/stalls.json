@@ -1,0 +1,321 @@
+{
+  "data": {
+    "5090 2d-dual4": [
+      {
+        "group": "flux_patch_2d_kernel",
+        "share": 0.8737427265573212,
+        "stalls": {
+          "branch_resolving": 0.13558531636725205,
+          "dispatch_stall": 0.019999999999999997,
+          "drain": 0.008829367265495882,
+          "lg_throttle": 13.569349609663679,
+          "long_scoreboard": 23.833995198616915,
+          "misc": 4.245656423417492,
+          "no_instruction": 0.06558531636725207,
+          "short_scoreboard": 0.039999999999999994,
+          "wait": 2.4344146836327476
+        }
+      },
+      {
+        "group": "push_kernel",
+        "share": 0.045774716137060543,
+        "stalls": {
+          "branch_resolving": 0.20160092370851862,
+          "dispatch_stall": 0.09320184741703728,
+          "drain": 0.01,
+          "lg_throttle": 2.535455696202532,
+          "long_scoreboard": 31.671107765993842,
+          "math_pipe_throttle": 0.011600923708518647,
+          "no_instruction": 0.12078720492644542,
+          "short_scoreboard": 0.21800461854259323,
+          "wait": 1.2483990762914812
+        }
+      }
+    ],
+    "5090 2d-f32": [
+      {
+        "group": "flux_patch_2d_kernel",
+        "share": 0.32281595246621303,
+        "stalls": {
+          "branch_resolving": 0.39614838332358593,
+          "dispatch_stall": 0.07747096666388169,
+          "drain": 0.10559027487676496,
+          "lg_throttle": 5.463148132676079,
+          "long_scoreboard": 4.638962319324923,
+          "math_pipe_throttle": 0.04120644999582254,
+          "mio_throttle": 0.03879355000417746,
+          "no_instruction": 0.23140613250898154,
+          "short_scoreboard": 0.40373548333194087,
+          "wait": 1.8073548333194085
+        }
+      },
+      {
+        "group": "merge_pass_kernel",
+        "share": 0.30066711760102915,
+        "stalls": {
+          "branch_resolving": 0.21663801917815792,
+          "dispatch_stall": 0.22849365794346038,
+          "drain": 0.07458009782518592,
+          "long_scoreboard": 35.94764114184653,
+          "math_pipe_throttle": 1.198278663608479,
+          "mio_throttle": 0.08503910244010283,
+          "no_instruction": 1.0050313648547822,
+          "short_scoreboard": 2.2087373918810638,
+          "wait": 3.9017144278332023
+        }
+      },
+      {
+        "group": "merge_tile_kernel",
+        "share": 0.0799877982466611,
+        "stalls": {
+          "barrier": 0.7844265593561367,
+          "branch_resolving": 0.30730227518959913,
+          "dispatch_stall": 0.3353675901563225,
+          "drain": 0.01,
+          "long_scoreboard": 1.2873827580869834,
+          "math_pipe_throttle": 1.3111468812877263,
+          "mio_throttle": 0.0706624361553939,
+          "no_instruction": 0.25637981736573284,
+          "short_scoreboard": 1.6764432750348242,
+          "wait": 3.7834886240520045
+        }
+      },
+      {
+        "group": "gather_all_kernel",
+        "share": 0.053250043104019935,
+        "stalls": {
+          "branch_resolving": 0.08000000000000002,
+          "dispatch_stall": 0.3119472913616399,
+          "drain": 3.618793139510563,
+          "lg_throttle": 66.1596360594018,
+          "long_scoreboard": 103.27845220665135,
+          "math_pipe_throttle": 0.1417464965488392,
+          "mio_throttle": 6.426251830161054,
+          "no_instruction": 1.7680338841246601,
+          "short_scoreboard": 1.2813490901485045,
+          "wait": 1.9644404936205817
+        }
+      },
+      {
+        "group": "fill_guards_axis_kernel",
+        "share": 0.051433042878552764,
+        "stalls": {
+          "branch_resolving": 0.2138276317721332,
+          "dispatch_stall": 0.1768609602114226,
+          "drain": 0.47373513434150627,
+          "long_scoreboard": 26.671987960651897,
+          "math_pipe_throttle": 0.5611319923652915,
+          "mio_throttle": 2.2763514902363804,
+          "misc": 0.004362061371311114,
+          "no_instruction": 7.229591836734692,
+          "short_scoreboard": 1.3619894288650705,
+          "wait": 2.322217001908677
+        }
+      },
+      {
+        "group": "pml_correct_kernel",
+        "share": 0.020557301820979056,
+        "stalls": {
+          "branch_resolving": 0.07854314002828855,
+          "dispatch_stall": 0.2812069778406413,
+          "drain": 0.3044884488448845,
+          "lg_throttle": 0.4677793493635076,
+          "long_scoreboard": 21.330891089108917,
+          "math_pipe_throttle": 0.5324799622819424,
+          "mio_throttle": 0.8449740688354551,
+          "misc": 0.009999999999999998,
+          "no_instruction": 4.46189533239038,
+          "short_scoreboard": 2.423644507307874,
+          "wait": 1.9239085337105144
+        }
+      },
+      {
+        "group": "zero_x_guards_kernel",
+        "share": 0.020079841907717607,
+        "stalls": {
+          "branch_resolving": 0.3044444444444446,
+          "dispatch_stall": 0.22390502535730755,
+          "drain": 2.450972798524666,
+          "lg_throttle": 0.009723374827109268,
+          "math_pipe_throttle": 0.3631396957123098,
+          "mio_throttle": 3.060613185799908,
+          "misc": 0.013319502074688797,
+          "no_instruction": 12.772111572153069,
+          "short_scoreboard": 6.640391885661595,
+          "wait": 2.75615491009682
+        }
+      },
+      {
+        "group": "push_kernel",
+        "share": 0.01680393639172933,
+        "stalls": {
+          "branch_resolving": 0.22,
+          "dispatch_stall": 0.6014374568071874,
+          "drain": 0.05000000000000001,
+          "lg_throttle": 0.11064961990324812,
+          "long_scoreboard": 12.828984105044924,
+          "math_pipe_throttle": 0.46424326192121645,
+          "mio_throttle": 0.1823151347615757,
+          "no_instruction": 0.443690393918452,
+          "short_scoreboard": 0.9615134761575674,
+          "wait": 2.0773600552868006
+        }
+      }
+    ],
+    "5090 3d-dual4": [
+      {
+        "group": "push_kernel",
+        "share": 0.4127481857440972,
+        "stalls": {
+          "branch_resolving": 0.31134924016211846,
+          "dispatch_stall": 0.048846565354949134,
+          "lg_throttle": 3.689027411216408,
+          "long_scoreboard": 51.95890971970096,
+          "math_pipe_throttle": 0.009999999999999998,
+          "no_instruction": 0.13653969606484742,
+          "short_scoreboard": 0.0882698480324237,
+          "wait": 1.4401958055170676
+        }
+      },
+      {
+        "group": "flux_patch_3d_kernel",
+        "share": 0.36983153359881493,
+        "stalls": {
+          "branch_resolving": 0.15298006683502124,
+          "dispatch_stall": 0.09297717461723562,
+          "drain": 0.33536767112013105,
+          "lg_throttle": 28.396703991425813,
+          "long_scoreboard": 14.493597166948721,
+          "math_pipe_throttle": 0.012109980299865137,
+          "mio_throttle": 0.2038647673334743,
+          "misc": 0.11323204098024695,
+          "no_instruction": 0.07710841850226084,
+          "short_scoreboard": 0.16935716741148152,
+          "wait": 1.3607598641153447
+        }
+      },
+      {
+        "group": "flux_reduce_3d_kernel",
+        "share": 0.13014095219927133,
+        "stalls": {
+          "branch_resolving": 0.4033609484680523,
+          "dispatch_stall": 0.16500302934201744,
+          "drain": 0.03,
+          "lg_throttle": 10.36824850781239,
+          "long_scoreboard": 150.0760569445299,
+          "math_pipe_throttle": 0.07,
+          "mio_throttle": 0.11500204717253525,
+          "no_instruction": 0.09001401070683071,
+          "short_scoreboard": 0.1583400507414788,
+          "wait": 1.8467040285515486
+        }
+      }
+    ],
+    "5090 3d-f32": [
+      {
+        "group": "flux_patch_3d_kernel",
+        "share": 0.45939749982562744,
+        "stalls": {
+          "branch_resolving": 0.1764113428849728,
+          "dispatch_stall": 0.07941421300136713,
+          "drain": 0.7145607392356184,
+          "lg_throttle": 37.09718133181494,
+          "long_scoreboard": 22.41992037088956,
+          "math_pipe_throttle": 0.047953604120481295,
+          "mio_throttle": 0.09567522884336908,
+          "no_instruction": 0.09944337662112439,
+          "short_scoreboard": 0.3947006032158021,
+          "wait": 1.5585938163876996
+        }
+      },
+      {
+        "group": "flux_reduce_3d_kernel",
+        "share": 0.2363887364499314,
+        "stalls": {
+          "branch_resolving": 0.4636717128101892,
+          "dispatch_stall": 0.14010151384305675,
+          "drain": 0.01,
+          "lg_throttle": 0.013244954333068352,
+          "long_scoreboard": 34.84582666582787,
+          "math_pipe_throttle": 0.15010151384305678,
+          "mio_throttle": 0.06336717128101892,
+          "no_instruction": 0.10346868512407567,
+          "short_scoreboard": 0.24316414359490546,
+          "wait": 1.7200256215220786
+        }
+      },
+      {
+        "group": "gather_all_kernel",
+        "share": 0.08484116299299747,
+        "stalls": {
+          "branch_resolving": 0.07,
+          "dispatch_stall": 0.20611590923577028,
+          "drain": 11.170265631971445,
+          "lg_throttle": 250.07342772005862,
+          "long_scoreboard": 158.81004254573267,
+          "math_pipe_throttle": 0.06298903690483779,
+          "mio_throttle": 13.029772133341831,
+          "no_instruction": 0.25116881254382056,
+          "short_scoreboard": 4.983658933010389,
+          "wait": 1.613762508764102
+        }
+      },
+      {
+        "group": "radix_scatter_chunked_kernel",
+        "share": 0.08342117765345779,
+        "stalls": {
+          "barrier": 3.8977403308997975,
+          "branch_resolving": 0.050000000000000024,
+          "dispatch_stall": 0.35329767206942464,
+          "drain": 0.25271898005724186,
+          "lg_throttle": 0.30541102285075844,
+          "long_scoreboard": 1.76978480799547,
+          "math_pipe_throttle": 0.9725351638428458,
+          "membar": 2.2873616786812985,
+          "mio_throttle": 3.8027110213202335,
+          "no_instruction": 0.07136829055512191,
+          "short_scoreboard": 1.4083539189127148,
+          "wait": 1.1546378009397438
+        }
+      },
+      {
+        "group": "push_kernel",
+        "share": 0.02991707759384208,
+        "stalls": {
+          "branch_resolving": 0.12165300907568947,
+          "dispatch_stall": 0.27958674773107767,
+          "drain": 0.020826504537844744,
+          "lg_throttle": 0.05165300907568949,
+          "long_scoreboard": 6.775550268746145,
+          "math_pipe_throttle": 0.21,
+          "mio_throttle": 0.01,
+          "misc": 0.00041325226892237197,
+          "no_instruction": 0.03454577495814609,
+          "short_scoreboard": 0.47776984756366203,
+          "wait": 1.3215710635298263
+        }
+      },
+      {
+        "group": "radix_histogram_atomic_kernel",
+        "share": 0.024354261995849277,
+        "stalls": {
+          "barrier": 8.661708604610242,
+          "branch_resolving": 0.35000000000000003,
+          "dispatch_stall": 0.01,
+          "drain": 2.363528506070738,
+          "lg_throttle": 0.10156563434805563,
+          "long_scoreboard": 47.831776790427604,
+          "math_pipe_throttle": 0.08871018828083761,
+          "membar": 21.33026834418441,
+          "mio_throttle": 1.132703237726553,
+          "no_instruction": 0.5243528945979236,
+          "short_scoreboard": 3.457264209044519,
+          "wait": 2.7038663557979947
+        }
+      }
+    ]
+  },
+  "runs": {
+    "5090": "scripts/runs/counters-5090"
+  }
+}

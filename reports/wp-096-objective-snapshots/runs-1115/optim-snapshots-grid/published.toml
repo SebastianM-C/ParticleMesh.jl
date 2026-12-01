@@ -1,0 +1,37 @@
+branch = "runs/optim-snapshots-1115"
+commit = "2e5e23a683b9513b8d9796457fc9b0b1c6de50c1"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid-ex.bin"
+bytes = 333312
+sha256 = "317149132431896c50362dfeaa62872025ee86277b62a5205c11e537759d39cd"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid-la.bin"
+bytes = 13888
+sha256 = "f5897531ba61afcc0768b02de237d213d956a471ab0a900dadacae0b3a6c718b"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid-lex.bin"
+bytes = 27776
+sha256 = "c645587acc1589cce8504412aa630f90db4369724690e6b9ff784c1e46d9aaa6"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid-lne.bin"
+bytes = 13888
+sha256 = "37444f79350792588b428c5b13423a1000e176dc6f3e317a5032858500452475"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid-ne.bin"
+bytes = 333312
+sha256 = "be938cd945a8eb699cc78cd7414bedf679dbbfda0256b12c69a99c1b37e4933d"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/grid.json"
+bytes = 8763
+sha256 = "1d2a155524cbff36a9a7254ebafdde9fc2ae70e1c4f0fcf3b0192bb75e18c465"
+
+[[files]]
+path = "scripts/runs/optim-snapshots-grid/manifest.toml"
+bytes = 919
+sha256 = "63452de212056a73021d4b2bfbb28c7813606d50c537cc3bba782c86680a2b2f"

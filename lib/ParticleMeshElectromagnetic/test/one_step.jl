@@ -155,7 +155,7 @@ function body_T756(be)
                 moved += δ′ != δ
                 if move                                   # the old position, where deposit_flux! reads it
                     x = after.extras
-                    ok &= N == 1 ? (x.old_cell[i] === c[1] && same_value(x.old_offset[i], δ[1])) :
+                    ok &= N == 1 ? (x.old_cell_1[i] === c[1] && same_value(x.old_offset_1[i], δ[1])) :
                                    (x.old_cell_1[i] === c[1] && x.old_cell_2[i] === c[2] && same_value(x.old_offset_1[i], δ[1]) && same_value(x.old_offset_2[i], δ[2]))
                 end
             end
@@ -180,8 +180,8 @@ end
     @inbounds if s.status[i] == ALIVE
         c = s.cell[1][i]
         δ = s.offset[1][i]
-        s.extras.old_cell[i] = c
-        s.extras.old_offset[i] = δ
+        s.extras.old_cell_1[i] = c
+        s.extras.old_offset_1[i] = δ
         E, B = fields_1d(f, c, δ, shape, g)
         u = push_momentum(pusher, (s.u[1][i], s.u[2][i], s.u[3][i]), E, B, qm_h)
         s.u[1][i] = u[1]

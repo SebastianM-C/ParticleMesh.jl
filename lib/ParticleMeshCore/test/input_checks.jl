@@ -114,11 +114,11 @@ end
         grid = PeriodicGrid(10, 0.5f0, flux_guard_width(shape, Node()))
         s = moved_species(D3, grid, 300; seed = 5, dead = (40, 41))
         c = deepcopy(s)
-        wc = Workspace(c, grid)
+        wc = Workspace(c, grid; flux = (shape, Node()))
         sort_by_cell!(c, grid, wc)
         J(mode, sp, ws) = deposit_flux!(mode, field(backend, D3, grid), field(backend, D3, grid), field(backend, D3, grid),
                                         sp, shape, Node(), grid, ws; dt = 0.25f0, quantity_y = ChargeUy(), quantity_z = ChargeUz())
-        @test all(same_bits.(J(Fast(), s, Workspace(s, grid)), J(Reference(), c, wc)))
+        @test all(same_bits.(J(Fast(), s, Workspace(s, grid; flux = (shape, Node()))), J(Reference(), c, wc)))
     end
     # deposit_flux! at N = 2, never sorted: without the fallback sort it deposited zero, silently
     for shape in SHAPES, st in ((Node(), Node()), (Center(), Node()))

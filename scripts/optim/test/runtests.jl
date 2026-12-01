@@ -352,20 +352,21 @@ include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
     @test [round(a0_for_energy(s[1], s[2]); digits = 2) for s in (STARTS.base, STARTS.long, STARTS.short, STARTS.narrow)] == [1.9, 1.5, 2.32, 2.1]
 end
 
-@testset "T-971 the gather keyword reaches the case's numerics and changes the run; gather = nothing is the default run [WP-067, WP-068]" begin
-    @test born_numerics(32, 2).gather === nothing
+@testset "T-971 the gather keyword reaches the case's numerics and changes the run; the case's compensated gather is the default run [WP-067, WP-068, WP-101]" begin
+    @test born_numerics(32, 2).gather isa CompensatedGather && born_numerics(32, 2; gather = nothing).gather === nothing
     @test born_numerics(32, 2; gather = CompensatedGather()).gather isa CompensatedGather
     @test born_numerics(32, 2; gather = CompensatedGather()).absorber.cells == born_numerics(32, 2).absorber.cells
     st, _, _ = born_start(; ppl = 8, t_end = 1.0, capacity = 10, gather = CompensatedGather())
     @test st.numerics.gather isa CompensatedGather
-    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10)[1].numerics.gather === nothing
+    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10)[1].numerics.gather isa CompensatedGather
+    @test born_start(; ppl = 8, t_end = 1.0, capacity = 10, gather = nothing)[1].numerics.gather === nothing
     @test opt_gather("compensated") isa CompensatedGather && opt_gather("plain") === nothing
     @test_throws ErrorException opt_gather("sharp")
     sc = trapped_state(TCASE.x0...; ppl = 8, t_end = 190.0, capacity = 60_000, energy = budget(2.2), gather = CompensatedGather())
     @test sc.numerics.gather isa CompensatedGather
-    J0 = trapped_small(TCASE.x0...)
-    @test trapped_small(TCASE.x0...; gather = nothing) === J0
+    J0 = trapped_small(TCASE.x0...; gather = nothing)
     Jc = trapped_energy(sc; fade = BCASE.fade, rise = (0.5, 3.0))
+    @test trapped_small(TCASE.x0...) === Jc
     # the particles feel the laser field the quadratic shape removes at λ₀/8 (sinc(π/8)³ ≈ 0.92)
     @test Jc > 1.05 * J0
     @test run_point(STARTS.base; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, energy = budget(2.2), gather = CompensatedGather(),
@@ -649,8 +650,10 @@ end
     @test d(0.0) == 1.0 && 0 < d(0.1) < 1 && d(1.0) < 1e-6
     @test objective_value((; born = 0.2f0, plasma = 0.3f0), "plasmacap", 0.05) isa Float32
     @test OPT_DEFAULTS.objective == "any" && OPT_DEFAULTS.kappa == 0.05 && OPT_DEFAULTS.from == ""
-    @test run_setup(Dict{String,Any}()) == (; extend = 0, read = (;), objective = "any", kappa = 0.05)
-    @test run_setup(Dict{String,Any}("cap" => "cetal25", "objective" => "born", "kappa" => 0.1)) == (; extend = 3, read = run_read(3), objective = "born", kappa = 0.1)
+    # a record without a law is one of WP-068's runs, which had ADK; a new run takes the case's law (WP-101)
+    @test run_setup(Dict{String,Any}()) == (; extend = 0, read = (;), objective = "any", kappa = 0.05, law = "adk")
+    @test run_setup(Dict{String,Any}("cap" => "cetal25", "objective" => "born", "kappa" => 0.1)) == (; extend = 3, read = run_read(3), objective = "born", kappa = 0.1, law = "adk")
+    @test OPT_DEFAULTS.law == TRAPPED_CASE.dopant.law == "tong-lin" && run_setup(parse_options(String[], OPT_DEFAULTS)[1]).law == "tong-lin"
     @test point_config(merge(parse_options(String[], OPT_DEFAULTS)[1], Dict("backend" => "cpu", "objective" => "plasmacap"))).objective == "plasmacap"
     # one run at λ₀/8: the born objective is the born part of the same run, the default is their sum
     kw = (; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, energy = budget(2.2), gather = CompensatedGather(), grad = false,
@@ -680,7 +683,7 @@ function pulse_small(x; phase = 0.0, kw...)
     sh = pulse_shape(x)
     prob = born_problem(pulse_a0(sh), PCASE.density * TCASE.dopant_fraction; ppl = 8, t_end = 190.0, capacity = 60_000, density = PCASE.density,
                         delay = PCASE.delay, focus = x[1], shape = (; sh..., phase))
-    return trapped_energy(run_to_end(start_of(prob; ppl = 8, ny = 1)); rise = (0.5, 3.0), fade = BCASE.fade)
+    return trapped_energy(run_to_end(start_of(prob; ppl = 8, ny = 1, gather = nothing)); rise = (0.5, 3.0), fade = BCASE.fade)
 end
 
 "The 2⁵ corners of `PULSE_BOX`."
@@ -768,7 +771,7 @@ end
     s = born_problem(a0, 0.072 * 0.01; kw..., shape = (; profile = GaussianBeam(; waist = 10.0), envelope = GaussianEnvelope(; duration = 6.0)))
     @test g.lasers[1] isa GaussianLaser && s.lasers[1] isa ShapedLaser
     @test s.lasers[1].position == g.lasers[1].position && s.lasers[1].center == g.lasers[1].center
-    J(p) = trapped_energy(run_to_end(start_of(p; ppl = 8, ny = 1)); rise = (0.5, 3.0), fade = BCASE.fade)
+    J(p) = trapped_energy(run_to_end(start_of(p; ppl = 8, ny = 1, gather = nothing)); rise = (0.5, 3.0), fade = BCASE.fade)
     Jg, Js = J(g), J(s)
     @test Jg > 1e-3
     @test Js ≈ Jg rtol = 1e-12                                         # equal to roundoff here
@@ -947,3 +950,12 @@ end
     @test w.ionization.rows[2] - w.ionization.rows[1] ≈ b.ionization.rows[2] - b.ionization.rows[1] rtol = 1e-14
     @test launched_fraction(w).interior > 0.9995 && launched_fraction(w).interior > launched_fraction(b).interior
 end
+
+# the grid, particle and pusher studies (WP-094), in modules of their own
+include(joinpath(@__DIR__, "..", "..", "resolution", "test", "resolution.jl"))
+
+# the screening of WP-087's 2D box and the carrier phase (WP-099)
+include(joinpath(@__DIR__, "pulse2d_screen.jl"))
+
+# the 3D pulse-shape case and its optimizer (WP-087)
+include(joinpath(@__DIR__, "pulse3d.jl"))

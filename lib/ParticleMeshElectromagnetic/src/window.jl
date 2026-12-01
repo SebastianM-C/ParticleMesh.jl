@@ -324,7 +324,7 @@ end
 # before the current of that move is deposited (the header says why).
 @kernel function retire_x_kernel!(s)
     i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - s.extras.old_cell_1[i]) > Int32(1)
+    @inbounds if s.status[i] == ALIVE && abs(s.cell[1][i] - old_cells(s)[1][i]) > Int32(1)
         s.status[i] = ParticleMeshCore.FREE
     end
 end
@@ -567,13 +567,17 @@ The charge density of the state's particles (the species' and a dopant's electro
 ions are [`ionization_charge!`](@ref)) on the primal nodes, deposited in the state's mode
 (the species sorted first where the mode needs it), with the window's convention: the x-guards
 dropped (zero outside), the transverse guards folded; at N = 2 and 3. A diagnostic, outside `step!`.
+Where the mode sorts, the species are sorted for the deposit and put back
+(`with_sorted_by_cell`): every slot, the count and the sort's order as they were, so the run's
+bits do not depend on whether it ran (#534; a sort here compacted the slots that the open faces
+freed after the step's sort, and a full electron buffer then took other births).
 """
 function window_charge!(ρ, st::EMState{N}) where {N}
     (; numerics, grid) = st
     fill!(ρ, zero(eltype(ρ)))
     for (s, ws) in zip(deposited_species(st), deposited_workspaces(st))
-        sorts(st, s) && sort_by_cell!(s, grid, ws)
-        deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
+        dep(s) = deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
+        sorts(st, s) ? with_sorted_by_cell(dep, s, grid, ws) : dep(s)
     end
     zero_x_edges!(window_frame(st), ρ)
     fold_guards!(ρ, grid)

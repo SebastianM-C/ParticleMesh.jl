@@ -110,6 +110,19 @@ function body_T533()
         record!("T-533 direction", T, cμ)
         @test cμ <= cmax
     end
+    # The switch itself, exactly: θ = 1 takes Sobol's method and the float below it the gamma
+    # mixture. Moving the switch keeps the distribution, so the statistics above cannot see it,
+    # but it changes the digests at θ = 1 (#352); one try from the same counters pins it.
+    for T in (Float32, Float64), c in 1:64
+        ctr, key = (UInt32(c), UInt32(7), UInt32(0), UInt32(0)), (UInt32(13), UInt32(4))
+        r1 = philox4x32(ParticleMeshCore.with_draw(ctr, Int32(1)), key)
+        r2 = philox4x32(ParticleMeshCore.with_draw(ctr, Int32(2)), key)
+        u, ok = ParticleMeshCore.juttner_sobol_try(one(T), r1)
+        @test ParticleMeshCore.juttner_speed(one(T), Int32(1), ctr, key) === (u, sqrt(one(T) + u * u), ok)
+        θ = prevfloat(one(T))
+        ε, okm = ParticleMeshCore.juttner_mixture_try(θ, r1, r2)
+        @test ParticleMeshCore.juttner_speed(θ, Int32(1), ctr, key) === (sqrt(ε * (ε + 2)), one(T) + ε, okm)
+    end
 end
 
 function body_T534()

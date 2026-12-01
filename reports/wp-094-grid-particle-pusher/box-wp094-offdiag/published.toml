@@ -1,0 +1,47 @@
+branch = "runs/wp094-offdiag"
+commit = "89262f3eb94edf04f0fdfeabb4fd11744bd8a4dc"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/README.txt"
+bytes = 77
+sha256 = "8d30e280b131c78dcabadbc2555d05f88221123517a7e9da2435677c1eb42aca"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/jobs.json"
+bytes = 627
+sha256 = "61b6af7490f839e0141c2f918e329d60c787df37514615a5dd22a9fbb2c28e7d"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/manifest.toml"
+bytes = 7837
+sha256 = "9ec8778860262239b14687706e493f7a4176d9a5ad6d6adb02ab09845c6144f8"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r16x1-cfl48.json"
+bytes = 9865
+sha256 = "54570acf60a5a754e926bb854eba4a8de0de2850b8037df264f2e5cbd2cd37f4"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r16x2.json"
+bytes = 9881
+sha256 = "246c676eb8df874943715a2173d9bd491583043f5f415bf2db19d6df6ce84a59"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r16x3.json"
+bytes = 9876
+sha256 = "32676e6e7df7a547f3e7fabbf4d0192dfe8b69c1d1c0fa4563ccdf774f3f4032"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r16x4.json"
+bytes = 9868
+sha256 = "87b6552c51b8d4173c72cc46fba528ddc319c6d7cdbd26c80e3d407abd72e65f"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r24x4.json"
+bytes = 13566
+sha256 = "52213abdc0dd8ab7b1eedb8da82f68055ad3c7cbb44b9a0437a753fc0a99570d"
+
+[[files]]
+path = "scripts/runs/box-wp094-offdiag/offdiag/offdiag-r32x4.json"
+bytes = 17205
+sha256 = "8a5242c183fc569df921e5af9d2e406cb583959e02696e2f772ba3b1bd113128"

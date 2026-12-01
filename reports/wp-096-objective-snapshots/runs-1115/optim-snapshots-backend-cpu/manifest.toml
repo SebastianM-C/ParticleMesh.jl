@@ -1,0 +1,20 @@
+commit = "dc36bb69bec01b237477b85b32292a904db35c65"
+commit_source = "PM_COMMIT"
+cpu = "AMD EPYC 4565P 16-Core Processor"
+julia = "1.13.4"
+mode = "backend-cpu"
+run_id = "optim-snapshots-backend-cpu"
+threads = 32
+updated = "2026-11-14T22:55:38.162Z"
+
+[inputs]
+"/w/pm/Manifest.toml" = "sha256:b3e2cc48c3d5d33fa83082e9063777e3786a6f6d54101113b07d2ca583b468e7"
+"/w/pm/scripts/Manifest.toml" = "sha256:6dbd84ec1dd2e213634caac0fab3e0f41d3e4dc93f41d53b12470a1c73db79e6"
+"/w/pm/scripts/optim/slab.jl" = "sha256:d61482727d33c97e36838cdb2c735f298559cb1585312bf6d677800d104eb1f4"
+"/w/pm/scripts/optim/snapshots.jl" = "sha256:61018509f9dfaa5ad059f64a915bbac6176fa3d74c28c483ef3416f2567ea6ff"
+"/w/pm/scripts/optim/wake2d_case.jl" = "sha256:9bf02c17005469c177c8762f608d1ff10e4eec4fc2f045b7e653a53be58cfa56"
+"/w/pm/scripts/optim/witness2d_case.jl" = "sha256:2f22ebddd0f7d51fb5160efb77ece47d423c29b1cc0fb983970ec7a030c01ae9"
+
+[parameters]
+backend = "cpu"
+device = "AMD EPYC 4565P 16-Core Processor"

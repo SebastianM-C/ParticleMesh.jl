@@ -66,6 +66,11 @@ abstract type IonizationLevel{T} end
 level_eltype(::IonizationLevel{T}) where {T} = T
 
 function ionization_rate_sq end
+"""
+    level_as(T, level) -> level
+
+The same level with its numbers in the element type `T`.
+"""
 function level_as end
 function level_numbers end
 function with_level_numbers end
@@ -711,7 +716,8 @@ The charge density of the dopant's ions on the primal nodes: every atom's weight
 `emitted` fraction, at the atom's place, deposited in the state's mode as the particles' charge is
 (with a moving window the x-guards dropped, the transverse guards folded, as [`window_charge!`](@ref)
 does). It is the opposite of the charge the born electrons had at their birth, so with it Gauss's
-law holds to roundoff in a run with ionization. A diagnostic, outside `step!`.
+law holds to roundoff in a run with ionization. A diagnostic, outside `step!`: where the mode
+sorts, it sorts the atoms and puts them back (`with_sorted_by_cell`), so the state is as it was.
 """
 function ionization_charge!(ρ, st::EMState{N}) where {N}
     fr = need_ionization(st)
@@ -719,8 +725,8 @@ function ionization_charge!(ρ, st::EMState{N}) where {N}
     a = fr.atoms
     fill!(ρ, zero(eltype(ρ)))
     mode = deposit_mode(st, a)
-    mode isa Reference && sort_by_cell!(a, grid, fr.atoms_ws)
-    deposit!(mode, ρ, a, numerics.shape, rho_stagger(Val(N)), grid, fr.atoms_ws; quantity = EmittedCharge())
+    dep(a) = deposit!(mode, ρ, a, numerics.shape, rho_stagger(Val(N)), grid, fr.atoms_ws; quantity = EmittedCharge())
+    mode isa Reference ? with_sorted_by_cell(dep, a, grid, fr.atoms_ws) : dep(a)
     zero_x_edges!(window_frame(st), ρ)
     fold_guards!(ρ, grid)
     return ρ

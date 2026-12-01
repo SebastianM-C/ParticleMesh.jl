@@ -1,0 +1,20 @@
+commit = "c76d5edea001413951f479dfd04db973e7039ace"
+commit_source = "PM_COMMIT"
+cpu = "Intel(R) Xeon(R) Gold 6133 CPU @ 2.50GHz"
+julia = "1.13.4"
+mode = "backend-cuda"
+run_id = "optim-snapshots-backend-cuda"
+threads = 8
+updated = "2026-11-14T22:56:26.346Z"
+
+[inputs]
+"/w/pm/Manifest.toml" = "sha256:b3e2cc48c3d5d33fa83082e9063777e3786a6f6d54101113b07d2ca583b468e7"
+"/w/pm/scripts/Manifest.toml" = "sha256:6dbd84ec1dd2e213634caac0fab3e0f41d3e4dc93f41d53b12470a1c73db79e6"
+"/w/pm/scripts/optim/slab.jl" = "sha256:d61482727d33c97e36838cdb2c735f298559cb1585312bf6d677800d104eb1f4"
+"/w/pm/scripts/optim/snapshots.jl" = "sha256:945e4cddf49d152f74a590da84d957c9cf9c0798f7835945434b9dc924741196"
+"/w/pm/scripts/optim/wake2d_case.jl" = "sha256:9bf02c17005469c177c8762f608d1ff10e4eec4fc2f045b7e653a53be58cfa56"
+"/w/pm/scripts/optim/witness2d_case.jl" = "sha256:2f22ebddd0f7d51fb5160efb77ece47d423c29b1cc0fb983970ec7a030c01ae9"
+
+[parameters]
+backend = "cuda"
+device = "NVIDIA GeForce RTX 4090"

@@ -1,5 +1,6 @@
 # WP-075: the field ionization of the 3D step, T-1040 to T-1048 (T-1049 is their rerun on CUDA, in
-# gpu.jl). The dopant of WP-059 and WP-063 is one method over N: the atoms are the lattice of
+# gpu.jl); the charge diagnostics between steps, T-1401 (#534; its CUDA rerun T-1402). The dopant
+# of WP-059 and WP-063 is one method over N: the atoms are the lattice of
 # `ppc` points per cell across the transverse cells of its `rows`, in the engine's sorted order, the
 # rates are each level's law in the field gathered at the atom, the births write into the slots
 # behind the electrons' count, and a moving window shifts the atoms and refills the injection
@@ -514,6 +515,74 @@ end
             @test get(got, (label, type_label(T)), nothing) == d
         end
     end
+end
+
+# --- T-1401 ---------------------------------------------------------------------------------
+
+# A diagnostic between two steps leaves the run's bits alone (A4, #534). The charge diagnostics sort
+# the particles for their Reference deposit; the step's own sort comes before the open faces retire
+# the particles that crossed them, so a sort that stayed would compact those slots and lower the
+# count, and the next births behind the count would land in other slots, where a full electron
+# buffer takes others of them. `with_sorted_by_cell` puts the species back.
+
+"""
+    diagnosed_window_3d(T; diagnose = nothing, every = 1, nsteps = 110, capacity = 3000, be) -> EMState
+
+[`window_lwfa_3d`](@ref)'s window on 48 × 8 × 8 cells, open along y and z (the PML) with a PML on
+the back edge, with a dopant across the whole cross-section from 26 to 34 (ramp 3), whose
+electrons the laser's wings release at the open faces and which leave through them, in a buffer of
+`capacity` electrons that the births fill (births find no slot); `diagnose(state)` after every
+`every`-th of the `nsteps` Reference steps.
+"""
+function diagnosed_window_3d(::Type{T}; diagnose = nothing, every = 1, nsteps = 110, capacity = 3000, be = CPU()) where {T}
+    ion = FieldIonization(; density = T(1) / 200, levels = (ADKLevel(T(1) / 5, T(3), one(T); cutoff = T(64)),), capacity, every = 2,
+                          section = DopantSection(; start = T(26), stop = T(34), ramp = T(3)))
+    prob = window_lwfa_3d(T; nsteps, cells = (48, 8, 8), bd = (:open, :open), ionization = ion)
+    st = EMState(prob, EMNumerics(; absorber = PML(; cells = 3, kappa_max = 2, alpha_max = 0.1), back_absorber = PML(; cells = 4, alpha_max = 0.2));
+                 backend = be)
+    initialize!(st, prob)
+    p = params(prob)
+    for k in 1:nsteps
+        step!(st, p, k)
+        diagnose === nothing || k % every == 0 && diagnose(st)
+    end
+    return st
+end
+
+"Both charge diagnostics of a state, as a Gauss check takes them."
+function charge_diagnostics!(st)
+    ρ = field(get_backend(st.ρ), eltype(st.ρ), st.grid)
+    window_charge!(ρ, st)
+    ionization_charge!(ρ, st)
+    return nothing
+end
+
+"A diagnostic that sorts the state's species and leaves them sorted, as `window_charge!` did before #534."
+function sort_and_leave!(st)
+    for (s, ws) in zip(ParticleMeshElectromagnetic.deposited_species(st), ParticleMeshElectromagnetic.deposited_workspaces(st))
+        sort_by_cell!(s, st.grid, ws)
+    end
+    return nothing
+end
+
+function body_T1401(be)
+    for T in TYPES
+        ref = diagnosed_window_3d(T; be)
+        lost = ionization_lost(ref)
+        @test lost > 0 && window_shifts(ref, 110) > 20          # the births fill the buffer, the window moves
+        d = ion_digest_3d(ref)
+        for every in (1, 7)
+            st = diagnosed_window_3d(T; be, every, diagnose = charge_diagnostics!)
+            @test ion_digest_3d(st) == d && ionization_lost(st) == lost
+        end
+        # the case tells: a sort that stays changes the run, through the births
+        old = diagnosed_window_3d(T; be, diagnose = sort_and_leave!)
+        @test ion_digest_3d(old) != d && ionization_lost(old) != lost
+    end
+end
+
+@testset "T-1401 window_charge! and ionization_charge! between steps leave the run's bits alone: the 3D window open along y and z with a dopant whose births fill the electrons' buffer keeps every evolved bit, the histories and the lost births with the diagnostics after every step and every 7th [A4]" begin
+    body_T1401(CPU())
 end
 
 # --- T-1046 ---------------------------------------------------------------------------------

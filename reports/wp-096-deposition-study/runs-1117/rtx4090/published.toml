@@ -1,0 +1,297 @@
+branch = "runs/deposition-deep-dive-1117"
+commit = "e2641e34032e81350c6445557c7d7dc1b7924f88"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T011108/bench2d.json"
+bytes = 26242
+sha256 = "3b74302f02d2b85fa38afd847a888a66e2c8801583791f52eb6a788e940c0069"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T011108/manifest.toml"
+bytes = 5432
+sha256 = "73e5daa5254b20fc16b512274a9e928bef6ecfd4e3c4d6ab864a3e56d83c0847"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T011108/tables.md"
+bytes = 4652
+sha256 = "4753694f42a5bb8ce4d9c9db5fcc321cf2dc30a99bfce87f6399cb0d66724c81"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014101/bench2d.json"
+bytes = 21623
+sha256 = "301883f70c14cb41d3e2969d93612b15032b0855d448368e3fbc2d55ca5236aa"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014101/manifest.toml"
+bytes = 5562
+sha256 = "a01830fe5d0c116767d80a17fdc7f6e5d52541a99bb2b90a2d334aea9c23e7cd"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014101/tables.md"
+bytes = 3949
+sha256 = "9469f3f27e57c1ed8a586a20265fea6f648fcf983153df6735db00060fb461e1"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014935/bench2d.json"
+bytes = 8001
+sha256 = "efd5000c3e19f60b3073c6e4ec600087d799c2e4a718bb9a4ee1aed78fd6d24b"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014935/manifest.toml"
+bytes = 5470
+sha256 = "11627e673a60627e4faa8e52028bfed1b98e47f35347f3ec2dbcda48afa67043"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T014935/tables.md"
+bytes = 1657
+sha256 = "9cff0df0e5022cd6f5c9642186826409ddd73bd759135d6eda8023720655c0f8"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T025331/bench2d.json"
+bytes = 2204
+sha256 = "e625f9b1b22d076801ed63cfa6235e61d92e34f62da69c3d196a2fed58f84ddc"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T025331/manifest.toml"
+bytes = 5443
+sha256 = "4fba30ec32c9b302c487fbb2e3cce662076d5f524899c805ca4baebf0c44f492"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench2d-cuda-20261117T025331/tables.md"
+bytes = 980
+sha256 = "70eaa1f4dee69d299966c0cc65380e702d962e4716fd4b1e499ac1bfb00ea786"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T011858/bench3d.json"
+bytes = 3976
+sha256 = "fdcca33eafa094d1439c730e1951c23fa124b87863adcde2d31cc4c660b499ad"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T011858/manifest.toml"
+bytes = 5293
+sha256 = "50cbbc20c60b70d5e1bc6643b500c0ebf7f6f4e643acbcde131ef71057255ef1"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T011858/tables.md"
+bytes = 1046
+sha256 = "c27d3adf356b7b1e93bb66438a5abda14a3c0f484325f201bca2a8e2c2220a8d"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T012105/bench3d.json"
+bytes = 2891
+sha256 = "0e54748cb7588ff5dfcab713ecec078273d83e361cfc22f6b4955fb4c9ba4bd1"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T012105/manifest.toml"
+bytes = 5289
+sha256 = "8fdcf526bb3a1f3ac2886069eabc51d877697cd99ee3d637f5f62c04edde34e7"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T012105/tables.md"
+bytes = 846
+sha256 = "1b495370afe0a3af5d08b4565b80667862568e1c4e7d77bb6c77e9abcdf02a76"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013645/bench3d.json"
+bytes = 4046
+sha256 = "79d6356dc4433b23ff135a40f9d890401276144bde89d23ce0b706e4ecf1838a"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013645/manifest.toml"
+bytes = 5411
+sha256 = "562225a308d80c0cf594fd6447fb36d63aa1e6393b7e53435c0413ed07ea433c"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013645/tables.md"
+bytes = 1042
+sha256 = "92552ad6189429b4c87161840465a08e89e95f31f87d4a4c308c3a8c3f74490f"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013826/bench3d.json"
+bytes = 3082
+sha256 = "7e32a27702a159cf2caeeade8e3086006da1919736ab8570642736c3eeb376a8"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013826/manifest.toml"
+bytes = 5407
+sha256 = "41523bb1f4f77960772c1bbba366d1bbee9be8737a33fab303488cb3f4db7e62"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T013826/tables.md"
+bytes = 903
+sha256 = "32352396e484f03728bb0529813c69b73dacb36a5bb5c4dad2c6b508d4ba5635"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015422/bench3d.json"
+bytes = 1927
+sha256 = "528db2ecc5e6095d99368fc40c0d66ef7da744bda36e540e0c53c31b1d95916f"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015422/manifest.toml"
+bytes = 5361
+sha256 = "d9415893691cde16afdf3bcbf2caa9ca6840638c73167e757a50cd5554c82b7d"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015422/tables.md"
+bytes = 622
+sha256 = "ce2621200e1e6498d28a2a3725c184fe5d7e42c0672d032990d0279a9cfb521a"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015524/bench3d.json"
+bytes = 1349
+sha256 = "3370ab5fd77c5b36602392577ebae31fe92faaf0e0549c13df1f5ef834de8c40"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015524/manifest.toml"
+bytes = 5357
+sha256 = "24b7291dadbdbfde856868cdb00ac167cf61098dd477ffc9c1af0efeee2dd117"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T015524/tables.md"
+bytes = 532
+sha256 = "2a089e5daa259cafe83f74d725853479ae48fd2bcb152ff94cb8b0698082b0e2"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024245/bench3d.json"
+bytes = 8035
+sha256 = "7649029f9b3f6dc43f65da9ae339cddd1ad0c56775c65288cb271cbea0c9c531"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024245/manifest.toml"
+bytes = 5422
+sha256 = "89ce5819896998b9514b771b971270091b63b7ba626dc27607e05304d6a8f659"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024245/tables.md"
+bytes = 1432
+sha256 = "420dba2a22e5be9824d0d170b585ae2458616c8f0ff04fe505815fa7f1cb7ada"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024637/bench3d.json"
+bytes = 2698
+sha256 = "391fdece93b716075d5e02b4583b986b22a2b3fb3c6fa7eebe0ca00af4a780b6"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024637/manifest.toml"
+bytes = 5408
+sha256 = "8c60a2c182e2e93ba8af9dd20c5dfc535a8a61f42dfb72fb8c67aa8d9552de1f"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024637/tables.md"
+bytes = 1008
+sha256 = "722fd8e54eb72a8a4e1060d7baf4247529823abfb59e6ec3162cf8ccbb499e31"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024916/bench3d.json"
+bytes = 5242
+sha256 = "411d116f83a5561cf17209f0e60a90b2824eba98a52b930bad31934cf8323ac1"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024916/manifest.toml"
+bytes = 5418
+sha256 = "844a063f61adac3028226bf2d4ecdabadb1e71abe7a8050d722f1ecb9c29f095"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T024916/tables.md"
+bytes = 1186
+sha256 = "6df68a2378e62f83716e1f3d64e65891f525d469a324294d6622ded1a7a5cf3e"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T025506/bench3d.json"
+bytes = 772
+sha256 = "9761fe57ca6a410b320afb02b7494beef5f7b80c1a434ccfedb6af18986a24a8"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T025506/manifest.toml"
+bytes = 5344
+sha256 = "0f00a770a03dfe383f756bcb3f5d5a70f654f23d576a86877b853b855e61f4e5"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-bench3d-cuda-20261117T025506/tables.md"
+bytes = 385
+sha256 = "3eda99efd37b95831f0f5c62c77bfb9ecb524b739a6a8d74c9a3491a65b63b82"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-phases2d-cuda-20261117T012709/manifest.toml"
+bytes = 5233
+sha256 = "bdba70b9a6c955e15205c6d192b3f4c37e830d7c310ad7299b2f6647094fbd28"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-phases2d-cuda-20261117T012709/phases2d.json"
+bytes = 9256
+sha256 = "9d62ba4082ccc9eba5b5d350a49565eafa43421936359d6f514a9b32e690ed92"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/deposition-phases2d-cuda-20261117T012709/tables.md"
+bytes = 2091
+sha256 = "a371ecafa530c2cd6a998770ce736b92eea0217c38132e75be221ab45c1b4b90"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/b2.log"
+bytes = 1049
+sha256 = "75da4e303e6bd5c933f9e34faee99e1f29710997a6f7b39645d17a7d05f240d7"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/b3-128.log"
+bytes = 2186
+sha256 = "7951f7ab9708fbb14bf701d2266cc09df0a7bc8679d9df9b1c40ba4f226ac4bc"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/b3-192.log"
+bytes = 452
+sha256 = "439a8e661939779b68cb65677b0f266e64f9a6dd59518e363267af57adb5c8c4"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/b3-64.log"
+bytes = 3711
+sha256 = "3c13c2b46e6ad5615603c721224adfd4d1919e251696c8f73c5aa05817620b7a"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/b3-96.log"
+bytes = 1664
+sha256 = "55587a271a3ab29c2158a30d40f9a937a0b58610c2c3fb71767abf0b0e64ca09"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/bits-cuda.log"
+bytes = 3322
+sha256 = "37359cf2bf7fbd6e86bc6355ffa5aced81c8745370dc8fce5e982119373249a8"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/bits3d.jl"
+bytes = 2929
+sha256 = "55a8c13f998785da2376e24c5e3cb3f07d467df0e1c9906d1654b8a05c8289e5"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/check.log"
+bytes = 20022
+sha256 = "6a360094957eba42e1a64416e84da047cf76cd5db78b60ace27f3e49e84e2f90"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/commit.txt"
+bytes = 81
+sha256 = "e485d4e6a4cd0a846f703d4464cfca73924a0de2004f4bab41f07601440d48a8"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/gpu.txt"
+bytes = 47
+sha256 = "1836e0b554ad16bc470fa7c79260b08ba89f4596839e70f48bc5fadba85a320b"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/logs-20261117T0242/run2.sh"
+bytes = 1397
+sha256 = "0ef995d22a329dd71252faa1d4235f935900e6675f8984c62bc85a0b9b958e7b"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/optim-step-timing-cuda-20261117T012344/manifest.toml"
+bytes = 5199
+sha256 = "74a642b697280c20a5c009dec939c1f43f953fa2816b46c77f2554f7c4665a19"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/optim-step-timing-cuda-20261117T012344/step_timing.json"
+bytes = 6046
+sha256 = "cf56e919bfc963b8d9aadb10cadb54938a8409c3fa33b09cf4519ca95a038b8b"
+
+[[files]]
+path = "scripts/runs/deposition-rtx4090/optim-step-timing-cuda-20261117T012344/tables.md"
+bytes = 1811
+sha256 = "d2e0b3015d89560fad94045841e1c6dc614b358e07054bf1a45ae56938e6249e"

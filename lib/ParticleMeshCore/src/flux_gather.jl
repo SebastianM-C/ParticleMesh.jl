@@ -4,8 +4,8 @@
 """
     gather_flux!(ox, oy, oz, Ex, Ey, Ez, species, shape, stagger, grid; dt, workgroupsize = nothing)
 
-The transpose of `deposit_flux!` with the same `shape`, ρ's `stagger` (one per axis for `N ≥ 2`)
-and `dt`: for every alive particle `i`, `ox[i]`, `oy[i]`, `oz[i]` are the fields `Ex`, `Ey`, `Ez`
+The transpose of `deposit_flux!` with the same `shape`, ρ's `stagger` (one per axis, as
+`deposit_flux!` takes it: at `N = 1` the `Stagger` itself or a 1-tuple) and `dt`: for every alive particle `i`, `ox[i]`, `oy[i]`, `oz[i]` are the fields `Ex`, `Ey`, `Ez`
 (ρ's layout and the current's offsets, guards filled) read with the weights by which particle `i`
 deposits `Jx`, `Jy`, `Jz`, per unit of the quantity it deposits there. The quantity of a component
 in space (Jx at N = 1, Jx and Jy at N = 2, all three at N = 3) is `q·w`, so those outputs are
@@ -44,15 +44,14 @@ widths of cells per axis, so at least 4); the guards of `Ex`, `Ey`,
 function gather_flux!(ox::AbstractVector, oy::AbstractVector, oz::AbstractVector, Ex::AbstractArray{<:Any,N},
                       Ey::AbstractArray{<:Any,N}, Ez::AbstractArray{<:Any,N}, s::Species{N}, shape::Shape, stagger,
                       grid::PeriodicGrid{N}; dt, workgroupsize = nothing) where {N}
-    stagger isa (N == 1 ? Stagger : NTuple{N,Stagger}) ||
-        throw(ArgumentError("gather_flux! at N = $N takes ρ's stagger, $(N == 1 ? "one Stagger" : "one per axis"), got $stagger"))
+    st = flux_staggers(stagger, Val(N))
     has_flux_extras(s) ||
         throw(ArgumentError("gather_flux! reads the old position from the extras of flux_extras(T, $N): $(keys(flux_extras(eltype(s), N)))"))
-    gw = maximum(flux_guard_width(shape, stagger))
+    gw = maximum(flux_guard_width(shape, st))
     guards(grid) >= gw ||
         throw(ArgumentError("gather_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))
     sx = map(h -> h / dt, Tuple(cellsize(grid)))              # as deposit_flux! forms it
-    launcher(flux_gather_kernel!, get_backend(s), workgroupsize)(ox, oy, oz, Ex, Ey, Ez, s, shape, stagger, Int32.(Tuple(ncells(grid))),
+    launcher(flux_gather_kernel!, get_backend(s), workgroupsize)(ox, oy, oz, Ex, Ey, Ez, s, shape, N == 1 ? st[1] : st, Int32.(Tuple(ncells(grid))),
                                                                 Int32(guards(grid)), sx; ndrange = capacity(s))
     return ox, oy, oz
 end
@@ -79,7 +78,7 @@ end
 # N = 1: Jx = -(q·w·sx)·P on the P + 1 nodes of the prefix sums, Jy, Jz = quantity·A on P + 2.
 @inline function flux_gather_particle(s, i, Ex, Ey, Ez, shape::Shape, st::Stagger, n::NTuple{1,Int32}, g::Int32, sx)
     T = eltype(s.offset[1])
-    @inbounds f, Wo, Wn = flux_axis_frame(shape, st, s.cell[1][i], s.offset[1][i], s.extras.old_cell[i], s.extras.old_offset[i], n[1])
+    @inbounds f, Wo, Wn = flux_axis_frame(shape, st, s.cell[1][i], s.offset[1][i], s.extras.old_cell_1[i], s.extras.old_offset_1[i], n[1])
     p = Base.front(prefix_sums(map(-, Wn, Wo)))
     A = map((a, b) -> (a + b) / 2, Wo, Wn)
     @inbounds base = s.cell[1][i] + f + g
@@ -104,8 +103,7 @@ end
     T = eltype(s.offset[1])
     c = particle_cell(s, i, Val(2))
     δ = particle_offset(s, i, Val(2))
-    c0 = old_cell_2d(s, i)
-    δ0 = old_offset_2d(s, i)
+    c0, δ0 = old_position(s, i)
     f1, Wo1, Wn1 = flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1])
     f2, Wo2, Wn2 = flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2])
     D1, D2 = map(-, Wn1, Wo1), map(-, Wn2, Wo2)
@@ -144,8 +142,7 @@ end
     T = eltype(s.offset[1])
     c = particle_cell(s, i, Val(3))
     δ = particle_offset(s, i, Val(3))
-    c0 = old_cell_3d(s, i)
-    δ0 = old_offset_3d(s, i)
+    c0, δ0 = old_position(s, i)
     # Each axis written out: `st` may mix staggers, and a closure over the axis would index it dynamically.
     fr = (flux_axis_frame(shape, st[1], c[1], δ[1], c0[1], δ0[1], n[1]), flux_axis_frame(shape, st[2], c[2], δ[2], c0[2], δ0[2], n[2]),
           flux_axis_frame(shape, st[3], c[3], δ[3], c0[3], δ0[3], n[3]))
