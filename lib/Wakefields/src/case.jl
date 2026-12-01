@@ -285,7 +285,8 @@ or that number's own type when it is a dual (a dual of `float` keeps the run in 
 `shape = (; profile, envelope)` of [`PulseShapes`](@ref) (and optionally a carrier `phase`) the
 laser is a [`ShapedLaser`](@ref) of that profile and envelope at the case's a₀, delay and focus
 in place of the Gaussian (`waist` and `duration` then unused, WP-087). The Gaussian takes the
-laser's carrier-envelope `phase` when the case has one (the keyword `phase`, WP-104; 0 otherwise).
+laser's carrier-envelope `phase` when the case has one (the keyword `phase`, WP-104; 0 otherwise);
+with `shape` the case must have none.
 """
 function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
     G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
@@ -302,6 +303,8 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
     densities = dopant === nothing ? (P.density,) : (dopant, P.density)
     phase = get(L, :phase, 0.0)
+    shape === nothing || !haskey(L, :phase) ||
+        throw(ArgumentError("a shaped laser takes its carrier phase from `shape.phase`, not from the case's laser `phase`"))
     T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase), map(base, shaped)..., float)
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl

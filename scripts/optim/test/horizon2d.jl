@@ -1,64 +1,115 @@
-# Tests of WP-104's analysis of long-horizon gradients: horizon2d_report.jl on synthetic batches.
+# Tests of WP-104's long-horizon gradient study: the driver's jobs and seeding, and
+# horizon2d_report.jl's analysis on synthetic batches.
 # Included by scripts/optim/test/runtests.jl; on its own:
 #   julia +1.13 --project=scripts -e 'using Test; include("scripts/optim/test/horizon2d.jl")'
 module Horizon2DTest
 using Test
 using JSON
+using ForwardDiff: ForwardDiff
 include(joinpath(@__DIR__, "..", "horizon2d.jl"))
 include(joinpath(@__DIR__, "..", "horizon2d_report.jl"))
 
-"A dual run's row with the tangent fields the analysis reads, for one direction `name`."
-row(name, t, J, dJ) = Dict{String,Any}("t" => t, "J" => J, "dJ" => [dJ], "n_trapped" => 0, "ux_$name" => [1.0, 2.0, 3.0],
-                                       "x_$name" => [1.0, 2.0, 3.0], "Ex_$name" => 1.0, "Ey_$name" => 1.0)
+"A dual run's row for directions `names`, with tangent statistics the analysis reads (90th percentile `p90`)."
+row(names, t, J, dJ; p90 = 2.0) = merge(Dict{String,Any}("t" => t, "J" => J, "dJ" => dJ, "n_trapped" => 0),
+                                       Dict{String,Any}(k => v for n in names for (k, v) in ("ux_$n" => [1.0, p90, 3.0], "x_$n" => [1.0, 2.0, 3.0],
+                                                                                         "Ex_$n" => 1.0, "Ey_$n" => 1.0)))
 
-@testset "T-1371 the analysis finds the largest agreeing step, none while J is zero, and averages the carrier phase over distinct half-cycle phases only [WP-104]" begin
-    # One direction with scale θ = 2, read at t = 100 (J = 0, nothing trapped), 200 and 300. The
-    # differences at 2^-12 and 2^-9 agree with the dual (exactly and within 5 %); the one at 2^-6 is
-    # twice the dual at t = 300 and equal to it at t = 200.
-    θ, ts, Js, dJs = 2.0, [100.0, 200.0, 300.0], [0.0, 1.0, 2.0], [0.0, 0.5, 1.0]
+"Plain runs at ±h around `Js` whose central difference is `slopes` (dJ/dθ) at each read time."
+fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("power" => k, "h" => h,
+                                         "rows" => [Dict{String,Any}("t" => t, "J" => J + sgn * h * s) for (t, J, s) in zip(ts, Js, slopes)])
+                                     for (sgn, tag) in ((1, "p"), (-1, "m")))
+
+@testset "T-1371 the driver seeds each direction and builds its ladders and remedies; the analysis finds the largest agreeing step, none before anything is trapped, and averages the carrier phase over distinct half-cycle phases [WP-104]" begin
+    # The seeding: partial j of parameter i is component i of direction j, and delay = envelope + phase.
+    dirs = ["delay", "phase", "envelope", "density"]
+    a = seeded(X0, dirs, Float64)
+    @test ForwardDiff.value.(a) == X0
+    @test [ForwardDiff.partials(a[i], j) for i in 1:6, j in 1:4] == hcat([DIRECTIONS[d].v for d in dirs]...)
+    @test DIRECTIONS["delay"].v == DIRECTIONS["envelope"].v .+ DIRECTIONS["phase"].v
+    @test seeded(X0, String[], Float32) == Float32.(X0) && eltype(seeded(X0, dirs, Float32)) <: ForwardDiff.Dual{Nothing,Float32}
+
+    # The ladder: one dual run per configuration and a pair per direction and step, at X0 ± θ·2^-k·v.
+    jobs = batch_jobs(; configs = ["q2", "q4"], dirs = ["delay", "density"], powers = [6, 9], ppl = 16, ny = 1, t_end = 300.0, every = 10.0,
+                      float = 64, backend = "cpu")
+    @test length(jobs) == 2 * (1 + 2 * 2 * 2)
+    j = only(filter(j -> j["id"] == job_id("fd", "q4", "density", 9, "m"), jobs))
+    @test j["h"] == DIRECTIONS["density"].s * 2.0^-9 && j["x"] ≈ X0 .- j["h"] .* DIRECTIONS["density"].v
+    # The remedies: K phases over half a cycle, and K stratified delays at phase 0 for each width.
+    rj = remedy_jobs(; K = 4, config = "q2", ppl = 16, ny = 1, t_end = 300.0, every = 10.0, float = 64, backend = "cpu")
+    φs = [j["x"][6] for j in rj if j["group"] == "pavg"]
+    @test φs ≈ π .* ((1:4) .- 0.5) ./ 4
+    cl = [j for j in rj if startswith(j["id"], "cloud-6-")]
+    @test [j["x"][4] - X0[4] for j in cl] ≈ X0[4] * 2.0^-6 .* normal_points(4) && all(j -> j["x"][6] == 0, cl)
+
+    # The analysis. One direction with scale θ = 2, read at t = 100 (J = 0), 150 (J = 1e-9, below
+    # J_TRAPPED of the largest J), 200, 250 and 300, with steps 2^-6, 2^-9 and 2^-12. The factor of
+    # each difference over the dual at each time sets the agreeing step:
+    #   t = 200: all agree                                   → 2^-6
+    #   t = 250: 2^-12 off by 50 %, the larger ones agree     → none (the smallest step decides)
+    #   t = 300: 1.105 at 2^-9 (off by 0.105 of the dual, 0.095 of itself), 1.3 at 2^-6 → 2^-12
+    ts, Js, dJs = [100.0, 150.0, 200.0, 250.0, 300.0], [0.0, 1e-9, 1.0, 1.5, 2.0], [0.0, 1e-9, 0.5, 0.75, 1.0]
+    factor = Dict(6 => [1, 1, 1, 1, 1.3], 9 => [1, 1, 1, 1, 1.105], 12 => [1, 1, 1, 1.5, 1])
+    θ = 2.0
     runs = Dict{String,Any}("dual-q2" => Dict{String,Any}("config" => "q2", "dir_names" => ["delay"], "scales" => [θ],
-                                                          "rows" => [row("delay", t, J, d) for (t, J, d) in zip(ts, Js, dJs)]))
-    factor = Dict(6 => [1.0, 1.0, 2.0], 9 => [1.0, 1.0, 1.05], 12 => [1.0, 1.0, 1.0])
+                                                          "rows" => [row(["delay"], t, J, [d]; p90 = exp(0.02t)) for (t, J, d) in zip(ts, Js, dJs)]))
     for k in (6, 9, 12)
-        h = θ * 2.0^-k
-        slope_ = dJs .* factor[k]                          # the central difference's dJ/dθ at each t
-        for (sgn, tag) in ((1, "p"), (-1, "m"))
-            runs["fd-q2-delay-$k-$tag"] = Dict{String,Any}("power" => k, "h" => h,
-                                                         "rows" => [Dict{String,Any}("t" => t, "J" => J + sgn * h * s) for (t, J, s) in zip(ts, Js, slope_)])
-        end
+        merge!(runs, fd_pair(k, θ * 2.0^-k, ts, Js, dJs .* factor[k]))
     end
-    a = analyse(runs)["q2"]["delay"]
-    @test a["dual"] ≈ θ .* dJs
-    @test a["fd"]["9"][3] ≈ 1.05 * θ * dJs[3]
-    @test a["agree_from_power"] == [nothing, 6, 9]
+    r = analyse(runs)["q2"]["delay"]
+    @test r["dual"] ≈ θ .* dJs
+    @test r["fd"]["9"][5] ≈ 1.105 * θ * dJs[5]
+    @test r["agree_from_power"] == [nothing, nothing, 6, nothing, 12]
+    @test r["tangents"]["ux_p90"] ≈ exp.(0.02 .* ts) && r["tangents"]["rate_ux_p90"] ≈ 0.02
+    @test growth_rate([1.0, 2.0], [1.0, 2.0]) === nothing             # fewer than three points
 
-    # The remedies: K = 4 carrier phases over a full cycle, J(φ + π) = J(φ), and a cloud of 3 delays
-    # on which J is linear in the delay, so its regression slope is exact.
+    # The ladder batches of the first box run recorded the directions as indices into x and no scales.
+    old = Dict{String,Any}("dual-q2" => Dict{String,Any}("config" => "q2", "dir_names" => ["delay"], "dirs" => [4], "x" => X0[1:5],
+                                                         "rows" => [row(["delay"], t, J, [d]) for (t, J, d) in zip(ts, Js, dJs)]))
+    merge!(old, fd_pair(12, X0[4] * 2.0^-12, ts, Js, dJs))
+    @test analyse(old)["q2"]["delay"]["dual"] ≈ X0[4] .* dJs
+
+    # The summary's measures: the delay dual's error after t0, and the tangents' growth.
+    ladders = Dict("q2" => Dict{String,Any}("t" => ts, "delay" => Dict{String,Any}("dual" => [0, 0, 1, 2, 3.0], "fd" => Dict("6" => [0, 0, 1, 0, 0.0]),
+                                                                                    "tangents" => Dict("ux_p90" => [1, 1, 2, 4, 6.0]))))
+    @test delay_dual_rms(ladders; t0 = 235) == ["q2" => sqrt((4 + 9) / 2)]
+    @test tangent_growth(ladders) == (lo = 3.0, hi = 3.0)
+    @test mean_se([1.0, 2.0, 3.0, 4.0]) == (2.5, sqrt(5 / 3 / 4))
+
+    # The remedies: K = 4 carrier phases over a full cycle with J(φ + π) = J(φ), so only two are
+    # distinct, and a cloud of 3 delays on which J is linear in the delay.
     dir = mktempdir()
     s = X0[4]
-    Jφ(φ) = 1.0 + 0.3 * cos(2φ)
+    Jφ(φ) = 1.0 + 0.3 * sin(2φ)                                       # 1.3 and 0.7 at π/4 and 3π/4
     write_run(name, d) = open(io -> JSON.print(io, d), joinpath(dir, name * ".json"), "w")
     for k in 1:4
         φ = 2π * (k - 0.5) / 4
         x = copy(X0); x[6] = φ
-        write_run("pavg-dual-$k", Dict("k" => k, "x" => x, "rows" => [Dict("t" => 300.0, "J" => Jφ(φ), "dJ" => [0.1 * k, 0.01 * k])]))
-        for p in (6, 9), (tag, sgn) in (("p", 1), ("m", -1))
-            write_run("pavg-fd-$p-$tag-$k", Dict("k" => k, "h" => s * 2.0^-p, "rows" => [Dict("t" => 300.0, "J" => Jφ(φ) + sgn * s * 2.0^-p * 0.002)]))
+        kk = (k - 1) % 2 + 1                                          # the duals repeat too
+        write_run("pavg-dual-$k", Dict("k" => k, "x" => x, "rows" => [Dict("t" => 300.0, "J" => Jφ(φ), "dJ" => [0.1 * kk, 0.01 * kk])]))
+        for (p, sl) in ((6, 0.002), (9, 0.003)), (tag, sgn) in (("p", 1), ("m", -1))
+            write_run("pavg-fd-$p-$tag-$k", Dict("k" => k, "h" => s * 2.0^-p, "rows" => [Dict("t" => 300.0, "J" => Jφ(φ) + sgn * s * 2.0^-p * sl * kk)]))
         end
     end
     for p in (6, 9), (k, z) in enumerate((-1.0, 0.0, 1.0))
         x = copy(X0); x[4] += s * 2.0^-p * z
-        write_run("cloud-$p-$k", Dict("k" => k, "x" => x, "rows" => [Dict("t" => 300.0, "J" => 1.0 + 0.004 * (x[4] - X0[4]), "dJ" => [0.5 * z, 0.0])]))
+        write_run("cloud-$p-$k", Dict("k" => k, "x" => x, "rows" => [Dict("t" => 300.0, "J" => 1.0 + 0.004 * (x[4] - X0[4]), "dJ" => [0.5 * z + 0.1, 0.2])]))
     end
-    r = remedy_analysis(dir)
-    @test r["K"] == 2 && r["K_cloud"] == 3                   # the phases from π on repeat the first two
-    @test r["half_cycle_repeat"] < 1e-14                     # cos(2φ) repeats to round-off
-    row300 = only(r["rows"])
-    @test row300["pavg_envelope"][1] ≈ (0.1 + 0.2) / 2 * s     # the mean over phases 1 and 2 only
-    @test row300["pavg_delay"][1] ≈ (0.11 + 0.22) / 2 * s
-    @test row300["pavg_fd_6"][1] ≈ 0.002 * s && row300["pavg_fd_6"][2] < 1e-12
-    @test row300["cloud_6_regression"] ≈ 0.004 * s && row300["cloud_9_regression"] ≈ 0.004 * s
-    @test row300["cloud_6_dual"][1] ≈ 0 atol = 1e-12
+    rm_ = remedy_analysis(dir)
+    @test rm_["K"] == 2 && rm_["K_cloud"] == 3
+    @test rm_["half_cycle_repeat"] < 1e-14
+    sw = phase_swing(rm_)
+    @test sw.n == 2 && sw.lo ≈ -0.3 && sw.hi ≈ 0.3
+    r3 = only(rm_["rows"])
+    @test r3["J_mean"][1] ≈ 1.0
+    same(a, b) = all(isapprox.(a, b))
+    @test same(r3["pavg_envelope"], mean_se([0.1, 0.2] .* s))
+    @test same(r3["pavg_delay"], mean_se([0.11, 0.22] .* s)) && r3["pavg_delay"][2] > 0
+    @test same(r3["pavg_fd_6"], mean_se([0.002, 0.004] .* s)) && same(r3["pavg_fd_9"], mean_se([0.003, 0.006] .* s))
+    @test r3["cloud_6_regression"] ≈ 0.004 * s && r3["cloud_9_regression"] ≈ 0.004 * s
+    @test r3["cloud_6_dual"][1] ≈ 0.3 * s && r3["cloud_6_dual"][2] ≈ mean_se([-0.2, 0.3, 0.8] .* s)[2]
+    # a remedy batch whose phases have no partner π later reports no repeat
+    rm(joinpath(dir, "pavg-dual-3.json")); rm(joinpath(dir, "pavg-dual-4.json"))
+    @test remedy_analysis(dir)["half_cycle_repeat"] === nothing
     rm(dir; recursive = true)
 end
 end

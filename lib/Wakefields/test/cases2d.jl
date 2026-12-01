@@ -454,4 +454,12 @@ end
     @test base.lasers[1].phase == 0                                                       # no phase in the case file
     shifted = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = 0.5)
     @test shifted.lasers[1].phase == 0.5 && shifted.lasers[1].delay == base.lasers[1].delay
+    # a dual phase with plain other parameters makes the problem dual (the element type promotes it)
+    dual = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = ForwardDiff.Dual{Nothing}(0.5, 1.0))
+    @test ForwardDiff.partials(dual.lasers[1].phase, 1) == 1 && ForwardDiff.partials(dual.lasers[1].delay, 1) == 0
+    # a shaped laser takes its phase from the shape, so a case phase with it is refused, not dropped
+    shape = (; profile = PupilBeam(; na = 0.05, amplitude = SuperGaussianPupil(; radius = 1.0, order = 4), aberrations = (0.0, 0.0, 0.1), samples = 16),
+             envelope = SpectralEnvelope(; duration = 6.0, gdd = 0.5, tod = 0.0, samples = 256))
+    @test_throws ArgumentError trapped_problem(x...; ppl = 8, t_end = 1.0, shape, phase = 0.5)
+    @test trapped_problem(x...; ppl = 8, t_end = 1.0, shape = (; shape..., phase = 0.5)).lasers[1].phase == 0.5
 end

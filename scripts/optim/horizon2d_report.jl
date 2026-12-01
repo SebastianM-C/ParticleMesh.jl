@@ -10,6 +10,9 @@
 "The relative difference at which a central difference counts as agreeing with the dual."
 const AGREE = 0.1
 
+"The fraction of J's largest value below which a read time counts as having nothing trapped yet."
+const J_TRAPPED = 1e-6
+
 load_batch(dir) = Dict(splitext(f)[1] => JSON.parsefile(joinpath(dir, f)) for f in readdir(dir)
                        if endswith(f, ".json") && (startswith(f, "dual-") || startswith(f, "fd-")))
 
@@ -44,11 +47,13 @@ function analyse(runs)
             end
             ks = sort(parse.(Int, collect(keys(fds))))
             rel = Dict(string(k) => abs.(fds[string(k)] .- dual) ./ max.(abs.(dual), eps()) for k in ks)
-            # the largest step from which on every smaller one agrees; none while J is still zero
-            # (no electron trapped yet), where every difference agrees with the dual trivially
+            # the largest step from which on every smaller one agrees; none while J is below
+            # `J_TRAPPED` of its largest value (nothing trapped yet), where every difference agrees
+            # with the dual trivially
+            Jmax = maximum(abs, res["J"])
             scale = map(eachindex(t)) do i
                 kstar = nothing
-                res["J"][i] == 0 && return kstar
+                abs(res["J"][i]) <= J_TRAPPED * Jmax && return kstar
                 for k in reverse(ks)
                     rel[string(k)][i] <= AGREE || break
                     kstar = k
@@ -209,6 +214,49 @@ end
 # ---- the report's summary over several batches (`horizon2d.jl summary <out dir> <batch dir>...`) ----
 
 """
+    phase_swing(remedy)
+
+J at the last read over the distinct carrier phases (those below π) of a remedy batch, relative to
+its mean: `(lo, hi, n, repeat)` with `repeat` the largest relative difference between J at φ and
+at φ + π (`nothing` without such pairs).
+"""
+function phase_swing(remedy)
+    Jφ = [J for (φ, J) in remedy["phases"] if φ < π]
+    Jm = sum(Jφ) / length(Jφ)
+    return (lo = minimum(Jφ) / Jm - 1, hi = maximum(Jφ) / Jm - 1, n = length(Jφ), repeat = remedy["half_cycle_repeat"])
+end
+
+"""
+    delay_dual_rms(ladders; t0 = 235)
+
+Per configuration with a delay ladder, the root mean square over the read times from `t0` on of
+the delay's dual minus its central difference at 2^-6 (both d J/d ln delay): `config => rms`.
+"""
+delay_dual_rms(ladders; t0 = 235) =
+    [c => (late = findall(>=(t0), ladders[c]["t"]);
+           sqrt(sum(abs2, ladders[c]["delay"]["dual"][late] .- ladders[c]["delay"]["fd"]["6"][late]) / length(late)))
+     for c in sort(collect(keys(ladders))) if haskey(ladders[c], "delay")]
+
+"""
+    tangent_growth(ladders; t0 = 200, t1 = 300)
+
+The factor by which the trapped electrons' u_x tangent (90th percentile) grows from the read
+nearest `t0` to the one nearest `t1`, its smallest and largest over every configuration and
+direction: `(lo, hi)`.
+"""
+function tangent_growth(ladders; t0 = 200, t1 = 300)
+    f = Float64[]
+    for (c, cfg) in ladders, (name, r) in cfg
+        r isa AbstractDict && haskey(r, "tangents") || continue
+        t = cfg["t"]
+        i0, i1 = argmin(abs.(t .- t0)), argmin(abs.(t .- t1))
+        u = r["tangents"]["ux_p90"]
+        u[i0] > 0 && push!(f, u[i1] / u[i0])
+    end
+    return (lo = minimum(f), hi = maximum(f))
+end
+
+"""
     main_summary(outdir, dirs...)
 
 The WP-104 report's figure and table from the ladder batches and the remedy batch among `dirs`:
@@ -275,22 +323,24 @@ function main_summary(outdir, dirs...)
                 "; over a cloud of $(remedy["K_cloud"]) delays at phase 0, the mean of the duals ", pm(r["cloud_6_dual"]), " (σ = 2^-6) and ", pm(r["cloud_9_dual"]),
                 " (σ = 2^-9) against J's regression slope ", fmt(r["cloud_6_regression"]), " and ", fmt(r["cloud_9_regression"]), ".")
         side["remedy"] = remedy
-        Jφ = [J for (φ, J) in remedy["phases"] if φ < π]
-        Jm = sum(Jφ) / length(Jφ)
-        print(io, "\nOver the carrier phase J at t = $(round(Int, r["t"])) ranges from ", pct(minimum(Jφ) / Jm - 1), " to ", pct(maximum(Jφ) / Jm - 1),
-              " of its mean over $(length(Jφ)) phases")
-        rep = remedy["half_cycle_repeat"]
-        rep === nothing || print(io, ", and a phase π later gives the same J to ", fmt(rep), " relatively")
+        sw = phase_swing(remedy)
+        print(io, "\nOver the carrier phase J at t = $(round(Int, r["t"])) ranges from ", pct(sw.lo), " to ", pct(sw.hi), " of its mean over $(sw.n) phases")
+        sw.repeat === nothing || print(io, ", and a phase π later gives the same J to ", fmt(sw.repeat), " relatively")
         println(io, ".")
+        side["phase_swing"] = Dict("lo" => sw.lo, "hi" => sw.hi, "n" => sw.n, "repeat" => sw.repeat)
     end
-    # the dual's error in the delay against the coarse difference, over the late read times
-    late = findall(>=(235), ladders[first(configs)]["t"])
-    errs = [c => sqrt(sum(abs2, ladders[c]["delay"]["dual"][late] .- ladders[c]["delay"]["fd"]["6"][late]) / length(late))
-            for c in configs if haskey(ladders[c], "delay")]
-    println(io, "\nRoot mean square of the delay's dual minus its difference at 2^-6 over t = ", round(Int, ladders[first(configs)]["t"][late[1]]), " to ", round(Int, t_last), ": ",
+    errs = delay_dual_rms(ladders)
+    t_from = ladders[first(configs)]["t"][findfirst(>=(235), ladders[first(configs)]["t"])]
+    println(io, "\nRoot mean square of the delay's dual minus its difference at 2^-6 over t = ", round(Int, t_from), " to ", round(Int, t_last), ": ",
             join(["$(c) $(fmt(e))" for (c, e) in errs], ", "), ".")
+    side["delay_dual_rms"] = Dict(errs)
+    g = tangent_growth(ladders)
+    println(io, "\nThe trapped electrons' u_x tangent (90th percentile) grows from t = 200 to $(round(Int, t_last)) by a factor of ", fmt(g.lo), " to ", fmt(g.hi),
+            " over every configuration and direction.")
+    side["tangent_growth"] = Dict("lo" => g.lo, "hi" => g.hi)
+    side_scale = Dict(k => v for (k, v) in side if v isa AbstractDict && haskey(v, "agree_from_power"))
     save_plot(outdir, "horizon2d-steps", fig, side)
-    save_plot(outdir, "horizon2d-scale", fig2, side)
+    save_plot(outdir, "horizon2d-scale", fig2, side_scale)
     write(joinpath(outdir, "summary.md"), String(take!(io)))
     println("wrote ", outdir)
 end

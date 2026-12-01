@@ -142,6 +142,19 @@ function tangent_stats(st, dirs)
 end
 
 """
+    seeded(x, dirs, F)
+
+The six parameters `x` (`PARAMS`) in element type `F`, as duals whose partial j is component i of
+`DIRECTIONS[dirs[j]].v`, so that partial j of J is J's derivative along that direction; plain `F`
+values when `dirs` is empty.
+"""
+function seeded(x, dirs, F)
+    isempty(dirs) && return F.(x)
+    nd = length(dirs)
+    return [ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(DIRECTIONS[dirs[j]].v[i]), nd)) for i in 1:6]
+end
+
+"""
     run_series(job) -> Dict
 
 One run of the case from its start to `t_end`, reading J (its two parts, and with duals their
@@ -154,13 +167,8 @@ function run_series(job)
     cfg = CONFIGS[job["config"]]
     x, dirs = Float64.(job["x"]), String.(job["dirs"])
     nd = length(dirs)
-    if nd > 0
-        D(v, i) = ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(DIRECTIONS[dirs[j]].v[i]), nd))
-        args = [D(x[i], i) for i in 1:6]
-        energy = ForwardDiff.Dual{Nothing}(F(budget(job["a0E"])), ntuple(_ -> zero(F), nd))
-    else
-        args, energy = F.(x), F(budget(job["a0E"]))
-    end
+    args = seeded(x, dirs, F)
+    energy = nd > 0 ? ForwardDiff.Dual{Nothing}(F(budget(job["a0E"])), ntuple(_ -> zero(F), nd)) : F(budget(job["a0E"]))
     phase, args = args[6], args[1:5]
     ppl, ny = Int(job["ppl"]), Int(job["ny"])
     capacity = trapped_capacity(ppl, ny) * prod(cfg.dopant_ppc)

@@ -12,11 +12,11 @@
 |---|---|
 | Work package | WP-104 (`trace/wp/WP-104-long-horizon-gradients.md`); goals A0, A7 |
 | Code | `scripts/optim/horizon2d.jl` (`batch`, `report`, `summary`) and `scripts/optim/horizon2d_report.jl` at this pull request's head; the case keywords `phase`, `ppc`, `dopant_ppc` and `particle_shape` in `lib/Wakefields/src/case.jl` and `cases2d.jl`; test T-1370 (`lib/Wakefields/test/cases2d.jl`) |
-| Commits | `0a67beab` (ladder), `133bab94` (phase and envelope), `b5c34911` (remedies): the CPU box's request commits on this branch, each `dirty = false` |
+| Commits | `0a67beab` (ladder), `133bab94` (phase and envelope), `b5c34911` (remedies): the CPU box's request commits on the run branches `runs/wp104-cpu-{a,b,c}`, each a child of this branch's commit at its submission, `dirty = false`; batch c's 16 phases span a full cycle, where `remedy_jobs` at this pull request's head spreads them over half a cycle |
 | Runs | `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, 16 phases over a full cycle of which 8 are distinct, and 16 cloud points per width, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
 | Input hashes | the SHA-256 of every input in each `manifest.toml` and of every output in each `published.toml` |
 | Environment | Julia 1.13.3, KernelAbstractions CPU on AMD EPYC 9655, 16 threads; Float64, Reference mode, Yee, Boris, Tong–Lin law, compensated gather, 16 cells per λ₀, ny = 1 |
-| Data | `horizon2d-steps.png` and `horizon2d-scale.png` with their sidecars `horizon2d-steps.json` and `horizon2d-scale.json` (every direction's dual, differences and largest agreeing step at every read time, and the remedy means), from `horizon2d.jl summary` |
+| Data | `horizon2d-steps.png` and `horizon2d-scale.png` with their sidecars `horizon2d-steps.json` (every direction's dual and differences at the last read, the remedy means at every read, the phase swing, the delay dual's error and the tangents' growth) and `horizon2d-scale.json` (the largest agreeing step at every read time), from `horizon2d.jl summary` |
 | Status | measured; not independently reviewed |
 
 ## Results
@@ -44,15 +44,17 @@ Over the carrier phase J at t = 300 ranges from -26.8 % to 26.7 % of its mean ov
 
 Root mean square of the delay's dual minus its difference at 2^-6 over t = 240 to 300: l2 0.783, l4 0.151, q2 0.392, q4 0.0882.
 
+The trapped electrons' u_x tangent (90th percentile) grows from t = 200 to 300 by a factor of 7.74 to 9.77 over every configuration and direction.
+
 ![d J/d ln θ at t = 300 against the step, per direction and configuration, with the dual at the right](wp-104-long-horizon-gradients/horizon2d-steps.png)
 
 The differences of the delay and the phase approach their duals only below 2⁻¹⁵; the shaded band in the delay panel is the phase-averaged difference at 2⁻⁶ ± 2 standard errors. The phases of the phase average are shared by the plus and minus runs, so the band is a difference of the phase-averaged J, not an average of noisy differences.
 
 ![The largest agreeing step 2^-k against the read time](wp-104-long-horizon-gradients/horizon2d-scale.png)
 
-J is zero until t ≈ 195 (no read time before 200 is shown, except t = 170 with 4×4 particles, where J is 8·10⁻¹⁷). At t = 200 the delay agrees from 2⁻⁶ to 2⁻¹⁵ and the phase from 2⁻⁹; both move to 2⁻¹⁵ to 2⁻²⁴ by t = 250; the envelope stays at 2⁻⁹ with 4×4 particles; the density stays at 2⁻⁶ with 4×4 particles and moves to 2⁻⁹ to 2⁻¹² from t = 270 with 2×2 (l2 from t = 270, q2 at t = 300).
+J is zero, or below 10⁻⁶ of its largest value, until t ≈ 195, so no read time before 200 has an agreeing step. At t = 200 the delay agrees from 2⁻⁶ to 2⁻¹⁵ and the phase from 2⁻⁹; both move to 2⁻¹⁵ to 2⁻²⁴ by t = 250; the envelope stays at 2⁻⁹ with 4×4 particles; the density stays at 2⁻⁶ with 4×4 particles and moves to 2⁻⁹ to 2⁻¹² from t = 270 with 2×2 (l2 from t = 270, q2 at t = 300).
 
-The derivatives in the carrier phase and in the envelope's position nearly cancel presumably because moving the whole pulse in time leaves the crests where they are under the envelope, so that only what stays fixed in space (the plasma's ramp, the dopant's section, the window's start) sees the delay. A dual that gets each part to within a few per cent therefore gets the delay wrong in sign. The roughness in the carrier phase is the dual following fine structure of J: the difference in the phase moves from 0.76 (2⁻⁹) through 0.71 (2⁻¹²) and 0.94 (2⁻¹⁵) to the dual's 1.49 (from 2⁻¹⁸, q2), and with 4×4 particles it stays between 0.68 and 0.79 over the same steps. That this structure comes from the discrete particles' birth times near the field's crests, amplified by trapping, is a hypothesis; the fourfold smaller dual error with four times the particles fits it but does not test it. The dual tangent of the trapped electrons' u_x grows about tenfold from t = 200 to 300 in every direction (the rates in the sidecars), so its growth alone does not separate the rough directions from the smooth ones.
+The derivatives in the carrier phase and in the envelope's position nearly cancel presumably because moving the whole pulse in time leaves the crests where they are under the envelope, so that only what stays fixed in space (the plasma's ramp, the dopant's section, the window's start) sees the delay. A dual that gets each part to within a few per cent therefore gets the delay wrong in sign. The roughness in the carrier phase is the dual following fine structure of J: the difference in the phase moves from 0.76 (2⁻⁹) through 0.71 (2⁻¹²) and 0.94 (2⁻¹⁵) to the dual's 1.49 (from 2⁻¹⁸, q2), and with 4×4 particles it stays between 0.68 and 0.79 over the same steps. That this structure comes from the discrete particles' birth times near the field's crests, amplified by trapping, is a hypothesis; the fourfold smaller dual error with four times the particles fits it but does not test it. The dual tangent of the trapped electrons' u_x grows 7.7 to 9.8 times from t = 200 to 300 in every direction and configuration, the density's included, so its growth alone does not separate the rough directions from the smooth ones.
 
 ## Not shown
 
