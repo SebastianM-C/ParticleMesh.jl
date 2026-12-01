@@ -312,14 +312,8 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
-    # The goal links and test tags are checked on every pull request; the scripts' own test suites run
-    # only when the pull request touches scripts/ or code, and their long testsets only when `long` is
-    # set (`changes` above).
-    needs: changes
+    # The goal links, test tags and engine dependencies of the whole repository, on every pull request.
     runs-on: ubuntu-latest
-    env:
-      SCRIPTS: ${{ needs.changes.outputs.scripts }}
-      PM_TEST_LONG: ${{ needs.changes.outputs.long == 'true' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
@@ -332,29 +326,76 @@ jobs:
         run: julia --project=scripts -e 'using Pkg; Pkg.instantiate()'
       - name: Tests of the trace checker
         run: julia --project=scripts scripts/trace/test/runtests.jl
-      - name: Tests of the cross-code scripts
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/crosscode/test/runtests.jl
-      - name: Tests of the LWFA case's generators and readers
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/lwfa/test/runtests.jl
-      - name: Tests of the optimization scripts
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/optim/test/runtests.jl
-      - name: Tests of the objective snapshots' driver
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/optim/test/snapshots.jl
-      - name: Tests of the deposition study's prototypes
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/deposition/test/runtests.jl
-      - name: Tests of the run-data tools
-        if: env.SCRIPTS == 'true'
-        run: julia --project=scripts scripts/rundata/test/runtests.jl
-      - name: The scripts' test suites
-        if: env.SCRIPTS != 'true'
-        run: echo "skipped, the pull request touches neither scripts/ nor code"
       - name: Goal links, test tags and engine dependencies
         run: julia --project=scripts scripts/trace/build.jl --check
+
+  # The test suites of scripts/, one job per directory, in parallel, when the pull request touches
+  # scripts/ or code (`scripts` in `changes`), each file in a process of its own. scripts/optim's long
+  # testsets run only when `long` is set. The trace checker's own tests run in the trace job above.
+  scripts:
+    name: Scripts (${{ matrix.suite.name }})
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - { name: crosscode, files: scripts/crosscode/test/runtests.jl }
+          - { name: lwfa, files: scripts/lwfa/test/runtests.jl }
+          - { name: optim, files: scripts/optim/test/runtests.jl scripts/optim/test/snapshots.jl }
+          - { name: deposition, files: scripts/deposition/test/runtests.jl }
+          - { name: rundata, files: scripts/rundata/test/runtests.jl }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.13'
+      - uses: julia-actions/cache@v3
+        with:
+          # One cache shared by the suites, which instantiate the same environment (as for `julia`).
+          cache-name: julia-cache;workflow=${{ github.workflow }};job=scripts
+          include-matrix: false
+      - name: Instantiate scripts/ without precompiling the plotting stack
+        env:
+          JULIA_PKG_PRECOMPILE_AUTO: '0'
+        run: julia --project=scripts -e 'using Pkg; Pkg.instantiate()'
+      - name: Test scripts/${{ matrix.suite.name }}
+        env:
+          FILES: ${{ matrix.suite.files }}
+          PM_TEST_LONG: ${{ needs.changes.outputs.long == 'true' && '1' || '0' }}
+        run: |
+          for f in $FILES; do
+            echo "::group::$f"
+            julia --color=yes --project=scripts "$f"
+            echo "::endgroup::"
+          done
+
+  # The check the review waits on for the scripts' suites, as `test` is for the Julia groups: it passes
+  # when every suite passed, or when the pull request touches neither scripts/ nor code and they were
+  # skipped.
+  scripts-tests:
+    name: Scripts tests
+    needs: [changes, scripts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          SCRIPTS: ${{ needs.changes.outputs.scripts }}
+          RESULT: ${{ needs.scripts.result }}
+        run: |
+          if [ "$CHANGES" != success ]; then
+            echo "the changed-paths job did not succeed ($CHANGES), so no tests ran" >&2
+            exit 1
+          elif [ "$SCRIPTS" != true ] && [ "$RESULT" = skipped ]; then
+            echo "The pull request touches neither scripts/ nor code; the scripts' suites are skipped."
+          elif [ "$RESULT" != success ]; then
+            echo "a scripts suite did not pass ($RESULT); see the Scripts (...) jobs" >&2
+            exit 1
+          else
+            echo "every scripts suite passed"
+          fi
   report-size:
     name: Report size budget
     # F3: files added or changed under reports/ stay within 1 MB each and 5 MB in all; a run's bulk
@@ -417,13 +458,13 @@ jobs:
     name: Choose the review lenses
     # The review depends on the tests: it starts when every CI job above has succeeded, so a lens always
     # has the test result of the commit it reviews.
-    needs: [test, reactant, manifests, trace, leak-scan, report-size]
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size]
     # Drafts are not reviewed. Dependabot PRs and PRs from forks see no repository secrets, so they
     # skip too; the package-manager role approves Dependabot, a human reviews fork PRs.
     # The needed results are written out behind `!cancelled()`: without a status function GitHub adds
     # `success()`, which looks at the whole chain of needed jobs, so the test groups that a pull
     # request without code paths skips (the `julia` job, behind `test`) would skip the review too (#445).
-    if: ${{ !cancelled() && needs.test.result == 'success' && needs.reactant.result == 'success' && needs.manifests.result == 'success' && needs.trace.result == 'success' && needs.leak-scan.result == 'success' && needs.report-size.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.reactant.result == 'success' && needs.manifests.result == 'success' && needs.trace.result == 'success' && needs.scripts-tests.result == 'success' && needs.leak-scan.result == 'success' && needs.report-size.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -552,8 +593,9 @@ jobs:
             test/groups.toml, for the packages whose code or tests the diff changes and the packages
             that depend on them (every package when it changes a root Project or Manifest file or this
             workflow; the "Changed paths" job's log names them); the trace job runs the tests of scripts/trace,
-            scripts/crosscode, scripts/lwfa and scripts/optim, the last without the long testsets of
-            scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
+            and the Scripts (...) jobs those of scripts/crosscode, scripts/lwfa, scripts/optim,
+            scripts/deposition and scripts/rundata when the diff touches scripts/ or code, scripts/optim
+            without the long testsets of scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
             they run weekly, so do not run them yourself. For those tests, that is the result your
             brief asks for. CI runs no other tests: when the change touches tests outside that list (another
             directory of scripts/, say), run them yourself.
@@ -591,7 +633,7 @@ jobs:
 
   gate:
     name: Review gate
-    needs: [test, reactant, manifests, trace, leak-scan, report-size, lenses, lens]
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size, lenses, lens]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -601,7 +643,7 @@ jobs:
     steps:
       - name: No review without passing tests
         # A failed or cancelled CI job skips the lenses, which must not read as a draft's skipped review.
-        if: ${{ needs.test.result != 'success' || needs.reactant.result != 'success' || needs.manifests.result != 'success' || needs.trace.result != 'success' || needs.leak-scan.result != 'success' || needs.report-size.result != 'success' }}
+        if: ${{ needs.test.result != 'success' || needs.reactant.result != 'success' || needs.manifests.result != 'success' || needs.trace.result != 'success' || needs.scripts-tests.result != 'success' || needs.leak-scan.result != 'success' || needs.report-size.result != 'success' }}
         run: |
           echo "a CI job did not pass, so no review ran; fix the failing job and push, or re-run the failed jobs" >&2
           exit 1
