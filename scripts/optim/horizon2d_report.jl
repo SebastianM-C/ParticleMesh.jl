@@ -226,25 +226,30 @@ function phase_swing(remedy)
     return (lo = minimum(Jφ) / Jm - 1, hi = maximum(Jφ) / Jm - 1, n = length(Jφ), repeat = remedy["half_cycle_repeat"])
 end
 
+"The read time from which the summary measures the delay dual's error."
+const RMS_FROM = 235.0
+"The read time from which the summary measures the growth of the tangents."
+const GROWTH_FROM = 200.0
+
 """
-    delay_dual_rms(ladders; t0 = 235)
+    delay_dual_rms(ladders; t0 = RMS_FROM)
 
 Per configuration with a delay ladder, the root mean square over the read times from `t0` on of
 the delay's dual minus its central difference at 2^-6 (both d J/d ln delay): `config => rms`.
 """
-delay_dual_rms(ladders; t0 = 235) =
+delay_dual_rms(ladders; t0 = RMS_FROM) =
     [c => (late = findall(>=(t0), ladders[c]["t"]);
            sqrt(sum(abs2, ladders[c]["delay"]["dual"][late] .- ladders[c]["delay"]["fd"]["6"][late]) / length(late)))
      for c in sort(collect(keys(ladders))) if haskey(ladders[c], "delay")]
 
 """
-    tangent_growth(ladders; t0 = 200, t1 = 300)
+    tangent_growth(ladders; t0 = GROWTH_FROM, t1 = 300)
 
 The factor by which the trapped electrons' u_x tangent (90th percentile) grows from the read
 nearest `t0` to the one nearest `t1`, its smallest and largest over every configuration and
 direction: `(lo, hi)`.
 """
-function tangent_growth(ladders; t0 = 200, t1 = 300)
+function tangent_growth(ladders; t0 = GROWTH_FROM, t1 = 300)
     f = Float64[]
     for (c, cfg) in ladders, (name, r) in cfg
         r isa AbstractDict && haskey(r, "tangents") || continue
@@ -330,17 +335,64 @@ function main_summary(outdir, dirs...)
         side["phase_swing"] = Dict("lo" => sw.lo, "hi" => sw.hi, "n" => sw.n, "repeat" => sw.repeat)
     end
     errs = delay_dual_rms(ladders)
-    t_from = ladders[first(configs)]["t"][findfirst(>=(235), ladders[first(configs)]["t"])]
+    t_from = ladders[first(configs)]["t"][findfirst(>=(RMS_FROM), ladders[first(configs)]["t"])]
     println(io, "\nRoot mean square of the delay's dual minus its difference at 2^-6 over t = ", round(Int, t_from), " to ", round(Int, t_last), ": ",
             join(["$(c) $(fmt(e))" for (c, e) in errs], ", "), ".")
     side["delay_dual_rms"] = Dict(errs)
-    g = tangent_growth(ladders)
-    println(io, "\nThe trapped electrons' u_x tangent (90th percentile) grows from t = 200 to $(round(Int, t_last)) by a factor of ", fmt(g.lo), " to ", fmt(g.hi),
+    g = tangent_growth(ladders; t1 = t_last)
+    println(io, "\nThe trapped electrons' u_x tangent (90th percentile) grows from t = $(round(Int, GROWTH_FROM)) to $(round(Int, t_last)) by a factor of ", fmt(g.lo), " to ", fmt(g.hi),
             " over every configuration and direction.")
     side["tangent_growth"] = Dict("lo" => g.lo, "hi" => g.hi)
     side_scale = Dict(k => v for (k, v) in side if v isa AbstractDict && haskey(v, "agree_from_power"))
     save_plot(outdir, "horizon2d-steps", fig, side)
     save_plot(outdir, "horizon2d-scale", fig2, side_scale)
     write(joinpath(outdir, "summary.md"), String(take!(io)))
+    println("wrote ", outdir)
+end
+
+# ---- WP-087's 2D optimum: duals against differences at several steps (`horizon2d.jl pulse <out dir> <run dir>`) ----
+
+"""
+    pulse_steps(rundir; point = "best") -> Dict
+
+The checks of a `pulse2d_opt.jl` run directory (`check*/`, one per step 2^-p): per knob, the
+dual's dJ/dz from the Float64 run with duals and the central difference at each step, both in
+d J/dz with z the knob in units of its scale (the step's `h` is 2^-p of that scale).
+"""
+function pulse_steps(rundir; point = "best")
+    out = Dict{String,Any}()
+    for cdir in filter(f -> startswith(f, "check") && isdir(joinpath(rundir, f)), readdir(rundir))
+        p = TOML.parsefile(joinpath(rundir, cdir, "check.toml"))["power"]
+        jobs = Dict(splitext(f)[1] => JSON.parsefile(joinpath(rundir, cdir, f)) for f in readdir(joinpath(rundir, cdir)) if endswith(f, ".json"))
+        g = jobs["$point-f64-grad"]
+        out["J"] = g["J"]
+        for f in keys(jobs)
+            m = match(Regex("^$point-fd-(.+)-p\$"), f)
+            m === nothing && continue
+            n = m[1]
+            jp, jm = jobs[f], jobs["$point-fd-$n-m"]
+            scale = jp["h"] * 2.0^p
+            i = jp["direction"]
+            r = get!(out, n, Dict{String,Any}("index" => i, "dual" => g["gradient"][i] * scale, "steps" => Dict{String,Any}()))
+            r["steps"][string(p)] = (jp["J"] - jm["J"]) / (2 * jp["h"]) * scale
+        end
+    end
+    return out
+end
+
+function main_pulse_steps(outdir, rundir)
+    mkpath(outdir)
+    s = pulse_steps(rundir)
+    knobs = sort([k for k in keys(s) if k != "J"]; by = k -> s[k]["index"])
+    ps = sort(parse.(Int, collect(keys(s[knobs[1]]["steps"]))))
+    io = IOBuffer()
+    println(io, "dJ/dz at WP-087's 2D best point (J = $(fmt(s["J"]))), z each knob in units of its scale: the dual and central differences at 2^-p\n")
+    println(io, "| knob | dual | ", join(["2^-$p" for p in ps], " | "), " |")
+    println(io, "|---|---|", join(fill("---", length(ps)), "|"), "|")
+    for k in knobs
+        println(io, "| $k | $(fmt(s[k]["dual"])) | ", join([fmt(s[k]["steps"][string(p)]) for p in ps], " | "), " |")
+    end
+    write(joinpath(outdir, "pulse-steps.md"), String(take!(io)))
+    open(io -> JSON.print(io, s, 2), joinpath(outdir, "pulse-steps.json"), "w")
     println("wrote ", outdir)
 end

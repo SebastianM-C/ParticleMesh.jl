@@ -6,14 +6,14 @@
 - The delay is the sum of two large, opposite derivatives: in the carrier phase (+0.76 at 2⁻⁹, q2) and in the envelope's position under a fixed carrier (−0.78). The pulse is about one optical cycle long, and J swings from −27 % to +27 % of its mean as the carrier phase turns, repeating every half cycle; moving both together changes J by only −0.01.
 - The dual of the envelope part follows J from 2⁻⁹ with 4×4 particles; the carrier phase part only from 2⁻¹⁸ (2·10⁻⁴ rad), and its dual is 3 % off the 2⁻⁹ difference with 4×4 particles and twice it with 2×2. Any such error swamps the delay's small net slope: the root mean square of the delay's dual error over t = 240 to 300 is 0.39 (q2) and 0.78 (l2) with 2×2 particles, 0.088 (q4) and 0.15 (l4) with 4×4, against a slope of about −0.01.
 - Averaging duals does not recover the trend at affordable cost: over a cloud of 16 delays the mean of duals is −0.21 ± 0.24 (width 2⁻⁶) and 0.09 ± 0.15 (2⁻⁹), against J's regression slope −0.0093 and −0.0096; over 8 distinct carrier phases it is −0.68 ± 0.40 against −0.0096 ± 0.0009 for the phase average's difference. A regression over the same values, or two runs at 2⁻⁶, give the trend.
-- So the delay needs a value-based slope; the knobs of WP-087 that move the carrier phase under the envelope (focus through the Gouy phase, GDD, TOD, wavefront terms) are not checked here.
+- At WP-087's 2D best point (λ₀/32) the knobs' duals fare better: focus within the 20 % scatter of its differences at 2⁻⁵ to 2⁻¹³, TOD within 20 % of the differences at 2⁻⁵ and 2⁻⁷, GDD 1.6 times them, and the two wavefront terms, the weakest knobs, against them or of the other sign; below 2⁻¹⁰ every knob but focus is rough. So the delay needs a value-based slope, and the pulse knobs' duals carry errors of tens of per cent.
 
 | | |
 |---|---|
 | Work package | WP-104 (`trace/wp/WP-104-long-horizon-gradients.md`); goals A0, A7 |
 | Code | `scripts/optim/horizon2d.jl` (`batch`, `report`, `summary`) and `scripts/optim/horizon2d_report.jl` at this pull request's head; the case keyword `phase` and the numerics keyword `particle_shape` in `lib/Wakefields/src/case.jl` and `cases2d.jl`; test T-1370 (`lib/Wakefields/test/cases2d.jl`) |
 | Commits | `0a67beab` (ladder), `133bab94` (phase and envelope), `b5c34911` (remedies): the CPU box's request commits on the run branches `runs/wp104-cpu-{a,b,c}`, each a child of this branch's commit at its submission, `dirty = false`; batch c's 16 phases span a full cycle, where `remedy_jobs` at this pull request's head spreads them over half a cycle |
-| Runs | `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, 16 phases over a full cycle of which 8 are distinct, and 16 cloud points per width, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
+| Runs | `wp104-pulse2d-steps` (the checks at 2⁻⁵, 2⁻⁷, 2⁻¹⁰ and 2⁻¹³ of WP-087's 2D best point, request commit `f223d30c`; record `wp-104-long-horizon-gradients/box-wp104-pulse2d-steps/`); `wp104-cpu-a` (116 runs: delay and density, q2, l2, q4, l4), `wp104-cpu-b` (phase and envelope, q2 and q4), `wp104-cpu-c` (the remedies, 16 phases over a full cycle of which 8 are distinct, and 16 cloud points per width, q2); records `wp-104-long-horizon-gradients/box-wp104-cpu-{a,b,c}/` |
 | Input hashes | the SHA-256 of every input in each `manifest.toml` and of every output in each `published.toml` |
 | Environment | Julia 1.13.3, KernelAbstractions CPU on AMD EPYC 9655, 16 threads; Float64, Reference mode, Yee, Boris, Tong–Lin law, compensated gather, 16 cells per λ₀, ny = 1 |
 | Data | `horizon2d-steps.png` and `horizon2d-scale.png` with their sidecars `horizon2d-steps.json` (every direction's dual and differences at the last read, the remedy means at every read, the phase swing, the delay dual's error and the tangents' growth) and `horizon2d-scale.json` (the largest agreeing step at every read time), from `horizon2d.jl summary` |
@@ -56,9 +56,25 @@ J is zero, or below 10⁻⁶ of its largest value, until t ≈ 195, so no read t
 
 The derivatives in the carrier phase and in the envelope's position nearly cancel presumably because moving the whole pulse in time leaves the crests where they are under the envelope, so that only what stays fixed in space (the plasma's ramp, the dopant's section, the window's start) sees the delay. A dual that gets each part to within a few per cent therefore gets the delay wrong in sign. The roughness in the carrier phase is the dual following fine structure of J: the difference in the phase moves from 0.76 (2⁻⁹) through 0.71 (2⁻¹²) and 0.94 (2⁻¹⁵) to the dual's 1.49 (from 2⁻¹⁸, q2), and with 4×4 particles it stays between 0.68 and 0.79 over the same steps. That this structure comes from the discrete particles' birth times near the field's crests, amplified by trapping, is a hypothesis; the fourfold smaller dual error with four times the particles fits it but does not test it. The dual tangent of the trapped electrons' u_x grows 7.7 to 9.8 times from t = 200 to 300 in every direction and configuration, the density's included, so its growth alone does not separate the rough directions from the smooth ones.
 
+## WP-087's 2D optimum
+
+`julia +1.13 --project=scripts scripts/optim/horizon2d.jl pulse <out> <run dir>` prints this table from the checks of `optim-pulse2d-opt-4080` (`pulse2d_opt.jl check ... points=best power=p backend=cpu`, Float64, λ₀/32, ny = 2). The checks run the case as it is at the request commit, with Tong and Lin's rate since WP-101, where the optimization ran with ADK, so J here is not the optimization's.
+
+dJ/dz at WP-087's 2D best point (J = 0.226), z each knob in units of its scale: the dual and central differences at 2^-p
+
+| knob | dual | 2^-5 | 2^-7 | 2^-10 | 2^-13 |
+|---|---|---|---|---|---|
+| focus | 0.051 | 0.0577 | 0.049 | 0.0706 | 0.0486 |
+| aberration3 | -0.00408 | -0.00124 | -0.00464 | -0.00302 | -0.0278 |
+| aberration4 | -0.00116 | 0.000716 | 0.00159 | -0.00279 | -0.00158 |
+| gdd | -0.00842 | -0.00524 | -0.00521 | -0.0008 | -0.0309 |
+| tod | -0.00608 | -0.0075 | -0.00672 | 0.000213 | -0.0122 |
+
+At 2⁻⁵ and 2⁻⁷ the differences of focus, GDD and TOD agree with each other within 15 %; the dual matches them for focus and TOD and is 1.6 times them for GDD. The two wavefront terms' differences disagree with each other at 2⁻⁵ and 2⁻⁷ and with the dual. At 2⁻¹⁰ and 2⁻¹³ GDD, TOD and the wavefront terms scatter by factors of 3 to 10 and change sign; only focus stays within 45 % of its dual. No step below 2⁻¹³ was run, so where the differences meet the duals is not measured.
+
 ## Not shown
 
-- WP-087's 2D optimum in its five knobs (focus, two wavefront terms, GDD, TOD), WP-043's wake case past 900 steps (#370), the 3D case and resolutions finer than λ₀/16.
+- WP-087's 2D optimum below 2⁻¹³ and at its other points, WP-043's wake case past 900 steps (#370), the 3D case and resolutions finer than λ₀/16.
 - The ladder in duration, waist and focus at the base point; the driver runs them with `dirs=`.
 - The optimizer's paths with a value-based slope for the phase-moving knobs.
 - Float32 and ulp-level spreads of the dual, which WP-088's thread measured (#622).

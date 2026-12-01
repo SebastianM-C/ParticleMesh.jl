@@ -26,6 +26,11 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     @test ForwardDiff.value.(a) == X0
     @test [ForwardDiff.partials(a[i], j) for i in 1:6, j in 1:4] == hcat([DIRECTIONS[d].v for d in dirs]...)
     @test DIRECTIONS["delay"].v == DIRECTIONS["envelope"].v .+ DIRECTIONS["phase"].v
+    # each direction's scale is its own parameter at X0, and the delay's for the delay's two parts
+    @test [DIRECTIONS[d].s for d in ("duration", "waist", "focus", "delay", "density", "phase", "envelope")] == X0[[1, 2, 3, 4, 5, 4, 4]]
+    # two particle counts (the dopant's a quarter of the electrons'), each with the quadratic (`nothing`) and the linear shape
+    @test [(CONFIGS[c].ppc, CONFIGS[c].ion_ppc, CONFIGS[c].shape) for c in ("q2", "q4", "l2", "l4")] ==
+          [((2, 2), (1, 1), nothing), ((4, 4), (2, 2), nothing), ((2, 2), (1, 1), Linear), ((4, 4), (2, 2), Linear)]
     @test seeded(X0, String[], Float32) == Float32.(X0) && eltype(seeded(X0, dirs, Float32)) <: ForwardDiff.Dual{Nothing,Float32}
 
     # The ladder: one dual run per configuration and a pair per direction and step, at X0 ± θ·2^-k·v.
@@ -38,6 +43,10 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     rj = remedy_jobs(; K = 4, config = "q2", ppl = 16, ny = 1, t_end = 300.0, every = 10.0, float = 64, backend = "cpu")
     φs = [j["x"][6] for j in rj if j["group"] == "pavg"]
     @test φs ≈ π .* ((1:4) .- 0.5) ./ 4
+    # around each phase a plain pair at delay ± X0[4]·2^-p, p = 6 and 9
+    fdj = [j for j in rj if j["group"] == "pavg-fd" && j["k"] == 2]
+    @test sort([(j["power"], j["sign"]) for j in fdj]) == [(6, -1), (6, 1), (9, -1), (9, 1)]
+    @test all(j -> j["h"] == X0[4] * 2.0^-j["power"] && j["x"][4] == X0[4] + j["sign"] * j["h"] && j["x"][6] == φs[2], fdj)
     cl = [j for j in rj if startswith(j["id"], "cloud-6-")]
     @test [j["x"][4] - X0[4] for j in cl] ≈ X0[4] * 2.0^-6 .* normal_points(4) && all(j -> j["x"][6] == 0, cl)
 
@@ -71,7 +80,7 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     # The summary's measures: the delay dual's error after t0, and the tangents' growth.
     ladders = Dict("q2" => Dict{String,Any}("t" => ts, "delay" => Dict{String,Any}("dual" => [0, 0, 1, 2, 3.0], "fd" => Dict("6" => [0, 0, 1, 0, 0.0]),
                                                                                     "tangents" => Dict("ux_p90" => [1, 1, 2, 4, 6.0]))))
-    @test delay_dual_rms(ladders; t0 = 235) == ["q2" => sqrt((4 + 9) / 2)]
+    @test delay_dual_rms(ladders) == ["q2" => sqrt((4 + 9) / 2)]           # from t = 235: the reads at 250 and 300
     @test tangent_growth(ladders) == (lo = 3.0, hi = 3.0)
     @test mean_se([1.0, 2.0, 3.0, 4.0]) == (2.5, sqrt(5 / 3 / 4))
 
@@ -111,5 +120,23 @@ fd_pair(k, h, ts, Js, slopes) = Dict("fd-q2-delay-$k-$tag" => Dict{String,Any}("
     rm(joinpath(dir, "pavg-dual-3.json")); rm(joinpath(dir, "pavg-dual-4.json"))
     @test remedy_analysis(dir)["half_cycle_repeat"] === nothing
     rm(dir; recursive = true)
+
+    # WP-087's optimum: per knob the dual in units of the knob's scale against each step's central difference.
+    run = mktempdir()
+    for (p, Jp, Jm) in ((5, 0.31, 0.29), (7, 0.302, 0.299))
+        c = mkpath(joinpath(run, "check-p$p"))
+        open(io -> println(io, "power = $p"), joinpath(c, "check.toml"), "w")
+        put(name, d) = open(io -> JSON.print(io, d), joinpath(c, name * ".json"), "w")
+        put("best-f64-grad", Dict("J" => 0.3, "gradient" => [5.0, 2.0]))
+        h = 0.25 * 2.0^-p                                                # knob 2's scale is 0.25
+        put("best-fd-gdd-p", Dict("J" => Jp, "h" => h, "direction" => 2))
+        put("best-fd-gdd-m", Dict("J" => Jm, "h" => h, "direction" => 2))
+    end
+    ps = pulse_steps(run)
+    @test ps["J"] == 0.3 && ps["gdd"]["dual"] ≈ 0.5
+    @test ps["gdd"]["steps"]["5"] ≈ 0.02 / (2 * 2.0^-5) && ps["gdd"]["steps"]["7"] ≈ 0.003 / (2 * 2.0^-7)
+    main_pulse_steps(run, run)
+    @test occursin("| gdd | 0.5 | 0.32 | 0.192 |", read(joinpath(run, "pulse-steps.md"), String))
+    rm(run; recursive = true)
 end
 end
