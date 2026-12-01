@@ -1,0 +1,45 @@
+PIConGPUVerbose PHYSICS(1) | Sliding Window is ON
+PIConGPUVerbose PHYSICS(1) | used Random Number Generator: RNGProvider3XorMin seed: 42
+PIConGPUVerbose PHYSICS(1) | Field solver condition: c * dt <= 1.05263 ? (c * dt = 1)
+PIConGPUVerbose PHYSICS(1) | Incident field "GaussianPulse_with_GaussianPulse" numerical dispersion: v_phase = 0.999681 * c
+PIConGPUVerbose PHYSICS(1) | Resolving plasma oscillations?
+   Estimates are based on DensityRatio to BASE_DENSITY of each species
+   (see: density.param, speciesDefinition.param).
+   It does not cover other forms of initialization
+PIConGPUVerbose PHYSICS(1) | species e: omega_p * dt <= 0.1 ? (omega_p * dt = 0.175864)
+PIConGPUVerbose PHYSICS(1) | macro particles per device: 9043968
+PIConGPUVerbose PHYSICS(1) | typical macro particle weighting: 435490
+PIConGPUVerbose PHYSICS(1) | sim.unit.speed() 2.99792e+08
+PIConGPUVerbose PHYSICS(1) | sim.unit.time() 7.46907e-17
+PIConGPUVerbose PHYSICS(1) | sim.unit.length() 2.23917e-08
+PIConGPUVerbose PHYSICS(1) | sim.unit.mass() 3.96704e-25
+PIConGPUVerbose PHYSICS(1) | sim.unit.charge() 6.97732e-14
+PIConGPUVerbose PHYSICS(1) | sim.unit.eField() 2.28209e+13
+PIConGPUVerbose PHYSICS(1) | sim.unit.bField() 76122.3
+PIConGPUVerbose PHYSICS(1) | sim.unit.energy() 3.5654e-08
+PIConGPUVerbose PHYSICS(1) | Resolving Debye length for species "e"?
+PIConGPUVerbose PHYSICS(1) | Check skipped due to no supercells with at least 10 macroparticles
+initialization time:  3sec 234msec = 3.234 sec
+  0 % =        0 | time elapsed:                   30msec | avg time per step:   0msec
+  4 % =       85 | time elapsed:                  627msec | avg time per step:   6msec
+  9 % =      170 | time elapsed:             1sec 140msec | avg time per step:   5msec
+ 14 % =      255 | time elapsed:             1sec 653msec | avg time per step:   5msec
+ 19 % =      340 | time elapsed:             2sec 167msec | avg time per step:   5msec
+ 24 % =      425 | time elapsed:             2sec 682msec | avg time per step:   5msec
+ 29 % =      510 | time elapsed:             3sec 197msec | avg time per step:   5msec
+ 34 % =      595 | time elapsed:             3sec 713msec | avg time per step:   5msec
+ 39 % =      680 | time elapsed:             4sec 229msec | avg time per step:   5msec
+ 44 % =      765 | time elapsed:             4sec 745msec | avg time per step:   5msec
+ 49 % =      850 | time elapsed:             5sec 260msec | avg time per step:   5msec
+ 54 % =      935 | time elapsed:             5sec 775msec | avg time per step:   5msec
+ 59 % =     1020 | time elapsed:             6sec 290msec | avg time per step:   5msec
+ 64 % =     1105 | time elapsed:             6sec 806msec | avg time per step:   5msec
+ 69 % =     1190 | time elapsed:             7sec 322msec | avg time per step:   5msec
+ 74 % =     1275 | time elapsed:             7sec 838msec | avg time per step:   5msec
+ 79 % =     1360 | time elapsed:             8sec 351msec | avg time per step:   5msec
+ 84 % =     1445 | time elapsed:             8sec 865msec | avg time per step:   5msec
+ 89 % =     1530 | time elapsed:             9sec 379msec | avg time per step:   5msec
+ 94 % =     1615 | time elapsed:             9sec 894msec | avg time per step:   5msec
+ 99 % =     1700 | time elapsed:            10sec 408msec | avg time per step:   5msec
+calculation  simulation time: 10sec 433msec = 10.433 sec
+full simulation time: 13sec 767msec = 13.767 sec
