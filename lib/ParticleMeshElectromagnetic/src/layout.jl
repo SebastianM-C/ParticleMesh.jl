@@ -61,6 +61,7 @@ Ex, (Ex[j] − Ex[j−1])/Δx = ρ[j] − mean(ρ). Every field is an engine fie
 `PeriodicGrid`; the transverse components exist and vary only along x.
 """
 const FIELD_LAYOUT = field_layout(Val(1))
+const GATHER_LAYOUT_1D = map(st -> (st,), FIELD_LAYOUT)
 
 "The module's 2D field layout, [`field_layout`](@ref)`(Val(2))`."
 const FIELD_LAYOUT_2D = field_layout(Val(2))
@@ -69,10 +70,11 @@ const RHO_STAGGER_2D = (RHO_STAGGER, RHO_STAGGER)
 "The module's 3D field layout, [`field_layout`](@ref)`(Val(3))`."
 const FIELD_LAYOUT_3D = field_layout(Val(3))
 
-# The engine has two conventions for a stagger: a bare `Stagger` in its 1D calls (`gather_at`,
-# `deposit!`, `deposit_flux!`), one `Stagger` per axis in its N-axis ones. The step is written
-# once over N, so it asks for the layout here.
-"The field layout with one stagger per resolved axis for every component, as the engine's N-axis `gather_at` takes it."
+# The engine's N = 1 calls (`gather!`, `deposit!`, `deposit_flux!`) take a bare `Stagger`, as
+# `FIELD_LAYOUT` holds them, and its device functions (`gather_at`) one `Stagger` per axis. The
+# step is written once over N, so it asks for the layout here.
+"The field layout with one stagger per resolved axis for every component, as the engine's `gather_at` takes it."
+@inline gather_layout(::Val{1}) = GATHER_LAYOUT_1D
 @inline gather_layout(::Val{2}) = FIELD_LAYOUT_2D
 @inline gather_layout(::Val{3}) = FIELD_LAYOUT_3D
 "The stagger of ρ as the engine's depositions take it at N: bare at N = 1, one per axis above (the primal nodes on every axis)."

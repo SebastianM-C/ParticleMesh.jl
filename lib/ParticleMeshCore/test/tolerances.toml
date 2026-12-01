@@ -511,7 +511,7 @@ measured = { Float64 = 0.308 }
 status = "proposed"
 
 ["T-1066"]
-quantity = "the pullbacks on CUDA against the CPU, per array: flux_pullback! (N = 1, 2), deposit_pullback!, gather_pullback! (N = 1 to 3)"
+quantity = "the pullbacks on CUDA against the CPU, per array: flux_pullback!, deposit_pullback!, gather_pullback! (N = 1 to 3)"
 scale = "max|CPU entry| of the array"
 C = 16
 measured = { "Float32 on CUDABackend" = 2.83, "Float64 on CUDABackend" = 3.14 }
@@ -574,6 +574,27 @@ quantity = "chain rule of Enzyme's reverse mode through the N = 3 flux rule (dep
 scale = "Σ|ȳ·J·v| over the output's entries"
 C = 16
 measured = { Float64 = 0.235 }
+status = "proposed"
+
+["T-1430"]
+quantity = "partials of flux_pullback! in Dual{Float32,3} against central differences of the Float64 pullback, per array and direction, N = 1 to 3"
+scale = "(h²/eps(Float32) + 1)·max|central difference| of the array, h = 1e-5"
+C = 16
+measured = { Float32 = 2.43 }
+status = "proposed"
+
+["T-1431"]
+quantity = "the sum over flux_terms of the parts' outer products against flux_values, and axis_contractions' reads against G read on the values"
+scale = "max|value| of the component; for the reads Σ|G·value| over the block"
+C = 16
+measured = { Float64 = 2.58 }
+status = "proposed"
+
+["T-1432"]
+quantity = "chain rule of Enzyme's reverse mode through the N = 1 flux rule (deposit_flux! with quantity_y and quantity_z, the sort)"
+scale = "Σ|ȳ·J·v| over the output's entries"
+C = 16
+measured = { Float64 = 0.635 }
 status = "proposed"
 
 # WP-097: the one flux deposition over N (T-1310, T-1311).

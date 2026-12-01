@@ -22,11 +22,11 @@ const TEST_FILES = [
     "flux_n.jl",        # WP-097: T-1310 to T-1315, T-1317 and T-1318, the one flux deposition over N (after flux2d.jl and flux3d.jl, whose helpers it uses)
     "fast_flux.jl",     # WP-106: T-1390, T-1391, the Fast flux leaves out the adds of exact zeros (after flux_n.jl, whose helpers it uses)
     "checks.jl",        # WP-100: T-1350 to T-1353, the precondition flags (after flux_n.jl, whose helpers it uses)
-    "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3
+    "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3; WP-110: T-1430 to T-1432, the one flux pullback over N
     "transposes.jl",    # WP-069: T-980, deposit! as the transpose of gather! for every bins choice
     "flux_gather.jl",   # WP-071: T-1000 to T-1003, the flux gather, the transpose of deposit_flux!
     "input_checks.jl",  # T-340 to T-342, T-344, T-345: input checks, the Float32 draw, the Fast() fallback sort (#194, #195, #196, #201)
-    "launch.jl",        # T-500, T-501: a fixed workgroupsize a kernel cannot take is refused by name (#297); T-502, the tuned one (#375)
+    "launch.jl",        # T-500, T-501: a fixed workgroupsize a kernel cannot take is refused by name (#297); T-502, the tuned one (#375); T-1420, the N = 1 methods hand it on (WP-109)
     "switch.jl",        # WP-013: T-199, the GPU switch
     "gpu.jl",           # WP-013: the GPU testsets, or one line saying why they do not run
     "digests.jl",       # WP-108: T-1410, the digest families the driver prints (scripts/digest/digest.jl)

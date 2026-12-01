@@ -9,30 +9,6 @@ density_val(a::Symbol) = a === :cell_centre ? Val(:cell_centre) : Val(:particle)
 @inline density_offset(::Val{:particle}, δ) = δ
 @inline density_offset(::Val{:cell_centre}, δ) = one(δ) / 2
 
-@kernel function load_quiet_kernel!(s, density, p, dx, ppc::Int32, first::Int32, vdrift, vth, key, at)
-    i = @index(Global, Linear)
-    T = eltype(s.w)
-    c = Int32((i - 1) ÷ ppc + 1)
-    k = Int32((i - 1) % ppc + 1)
-    slot = first - Int32(1) + Int32(i)
-    δ = (T(k) - one(T) / 2) / T(ppc)
-    x = (T(c - Int32(1)) + density_offset(at, δ)) * dx
-    # counter: (global cell, 0, 0, in-cell index k in the high 16 bits | draw index in the low 16 bits); `first` is not part of it
-    ctr = (UInt32(c), UInt32(0), UInt32(0), UInt32(k) << 16)
-    r = philox4x32(ctr, key)
-    z1, z2 = box_muller(T, r[1], r[2])
-    z3, _ = box_muller(T, r[3], r[4])
-    @inbounds begin
-        s.cell[1][slot] = c
-        s.offset[1][slot] = δ
-        s.u[1][slot] = vdrift[1] + vth[1] * z1
-        s.u[2][slot] = vdrift[2] + vth[2] * z2
-        s.u[3][slot] = vdrift[3] + vth[3] * z3
-        s.w[slot] = density(x, p) / T(ppc)
-        s.status[slot] = ALIVE
-    end
-end
-
 """
     load_quiet!(species, grid, density, p, ppc; vdrift, vth, seed, stream, first = 1, density_at = :particle, workgroupsize = nothing)
 
@@ -47,23 +23,21 @@ component is `vdrift[d] + vth[d]·z` with `z` standard normal from Box–Muller 
 draws, keyed by `(seed, stream)` with the counter `(cell, 0, 0, k << 16)` (A4), so a seed means
 the same thing on every backend and thread count. Sets the alive count to the last loaded slot.
 """
-function load_quiet!(s::Species{1,T}, grid::PeriodicGrid{1}, density, p, ppc::Integer;
-                     vdrift = (zero(T), zero(T), zero(T)), vth = (zero(T), zero(T), zero(T)),
-                     seed::Integer, stream::Integer, first::Integer = 1, density_at::Symbol = :particle,
-                     workgroupsize = nothing) where {T}
-    check_density_at(density_at)
-    n = ncells(grid)
-    0 < ppc < 2^16 || throw(ArgumentError("ppc must be in 1:65535 for the counter layout"))
-    last = first - 1 + n * ppc
-    last <= capacity(s) || throw(ArgumentError("capacity $(capacity(s)) < $last particles"))
-    key = (UInt32(seed), UInt32(stream))
-    launcher(load_quiet_kernel!, get_backend(s), workgroupsize)(s, density, p, cellsize(grid), Int32(ppc), Int32(first),
-                                                                T.(vdrift), T.(vth), key, density_val(density_at); ndrange = n * ppc)
-    fill!(s.count, Int32(last))
-    return s
-end
+load_quiet!(s::Species{1}, grid::PeriodicGrid{1}, density, p, ppc::Integer; kw...) =
+    load_quiet!(s, grid, AxisDensity(density), p, (ppc,); kw...)
 
-# N ≥ 2: the per-axis product lattice, one set of device functions and one kernel for every N.
+"""
+    AxisDensity(density)
+
+A density of one coordinate `x` as one of the position `(x,)`, the form the loaders of every N
+call: the N = 1 `load_quiet!` with an integer `ppc` takes a density of `x` and wraps it.
+"""
+struct AxisDensity{F}
+    density::F
+end
+@inline (d::AxisDensity)(x::NTuple{1}, p) = d.density(x[1], p)
+
+# The per-axis product lattice, one set of device functions and one kernel for every N.
 
 # One Philox counter word per axis for the particle's global cell, zero for an axis the grid does
 # not have, and the in-cell index in the high 16 bits of the last word (its low 16 bits are the
@@ -134,7 +108,7 @@ end
     return cartesian_cell(L, n), k, first - Int32(1) + Int32(i)
 end
 
-@kernel function load_quiet_nd_kernel!(s, density, p, dx, n::NTuple{N,Int32}, ppc::NTuple{N,Int32}, first::Int32, vdrift, vth, key,
+@kernel function load_quiet_kernel!(s, density, p, dx, n::NTuple{N,Int32}, ppc::NTuple{N,Int32}, first::Int32, vdrift, vth, key,
                                        at) where {N}
     i = @index(Global, Linear)
     c, k, slot = quiet_item(i, n, ppc, first)
@@ -148,11 +122,11 @@ end
     end
 end
 
-# The host checks of the N ≥ 2 load: the last slot it writes.
+# The host checks of the load: the last slot it writes.
 function check_quiet_load(s::Species, grid::PeriodicGrid{N}, ppc::NTuple{N,Integer}, first::Integer) where {N}
     all(>(0), ppc) && prod(ppc) < 2^16 || throw(ArgumentError("ppc = $ppc: each ≥ 1 and prod(ppc) < 2^16 for the counter layout"))
     first >= 1 || throw(ArgumentError("first = $first: the first slot to write is at least 1"))
-    total = prod(ncells(grid)) * prod(ppc)
+    total = prod(grid.n) * prod(ppc)
     last = first - 1 + total
     last <= capacity(s) || throw(ArgumentError("capacity $(capacity(s)) < $last particles"))
     return total, last
@@ -177,7 +151,7 @@ function load_quiet!(s::Species{N,T}, grid::PeriodicGrid{N}, density, p, ppc::NT
     check_density_at(density_at)
     total, last = check_quiet_load(s, grid, ppc, first)
     key = (UInt32(seed), UInt32(stream))
-    launcher(load_quiet_nd_kernel!, get_backend(s), workgroupsize)(s, density, p, cellsize(grid), Int32.(ncells(grid)), Int32.(ppc),
+    launcher(load_quiet_kernel!, get_backend(s), workgroupsize)(s, density, p, grid.dx, Int32.(grid.n), Int32.(ppc),
                                                                    Int32(first), T.(vdrift), T.(vth), key, density_val(density_at);
                                                                    ndrange = total)
     fill!(s.count, Int32(last))

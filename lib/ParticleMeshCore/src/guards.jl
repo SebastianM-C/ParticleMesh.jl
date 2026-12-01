@@ -2,54 +2,7 @@
 # the guards back into the interior cells they alias and zeroes them. They are adjoints:
 # ⟨fill x, y⟩ = ⟨x, fold y⟩ over the full arrays (test T-133). Requires n ≥ 2g.
 
-@kernel function fill_guards_kernel!(a, n, g)
-    k = @index(Global, Linear)          # 1:2g
-    @inbounds if k <= g
-        a[k] = a[k + n]                 # left guard k ← interior k - g + n
-    else
-        j = k - g                       # right guard n + g + j ← interior j
-        a[n + g + j] = a[g + j]
-    end
-end
-
-@kernel function fold_guards_kernel!(a, n, g)
-    k = @index(Global, Linear)          # 1:2g, each interior target receives from one guard
-    @inbounds if k <= g
-        a[k + n] += a[k]
-        a[k] = zero(eltype(a))
-    else
-        j = k - g
-        a[g + j] += a[n + g + j]
-        a[n + g + j] = zero(eltype(a))
-    end
-end
-
-"""
-    fill_guards!(a, grid; workgroupsize = nothing)
-
-Copy the periodic images of the interior into the guard cells of `a`. For N ≥ 2 axis by axis,
-the edges and corners included.
-"""
-function fill_guards!(a::AbstractVector, grid::PeriodicGrid{1}; workgroupsize = nothing)
-    n, g = ncells(grid), guards(grid)
-    launcher(fill_guards_kernel!, get_backend(a), workgroupsize)(a, n, g; ndrange = 2g)
-    return a
-end
-
-"""
-    fold_guards!(a, grid; workgroupsize = nothing)
-
-Add the guard cells of `a` into the interior cells they alias periodically, then zero them.
-For N ≥ 2 axis by axis in the reverse order of `fill_guards!`, so the two stay adjoint (T-263,
-T-871).
-"""
-function fold_guards!(a::AbstractVector, grid::PeriodicGrid{1}; workgroupsize = nothing)
-    n, g = ncells(grid), guards(grid)
-    launcher(fold_guards_kernel!, get_backend(a), workgroupsize)(a, n, g; ndrange = 2g)
-    return a
-end
-
-# N ≥ 2: axis by axis, one kernel for every axis and every N. The pass of axis d runs over the
+# Axis by axis, one kernel for every axis and every N (at N = 1 the one pass of axis 1). The pass of axis d runs over the
 # 2g guard layers of that axis, over the whole extent (guards included) of the axes before d and
 # over the interior of the axes after d (`guard_pass`). `fill_guards!` takes the axes in
 # increasing order, so the pass of axis d also copies the guards the earlier passes filled, and
@@ -98,16 +51,22 @@ end
 @inline foreach_axis(f::F, ::Tuple{}) where {F} = nothing
 @inline foreach_axis(f::F, vals::Tuple) where {F} = (f(first(vals)); foreach_axis(f, Base.tail(vals)))
 
-check_guarded(a, grid::PeriodicGrid) = size(a) == ncells(grid) .+ 2guards(grid) ||
-    throw(ArgumentError("the array has size $(size(a)), the grid's fields have $(ncells(grid) .+ 2guards(grid))"))
+check_guarded(a, grid::PeriodicGrid) = size(a) == grid.n .+ 2guards(grid) ||
+    throw(ArgumentError("the array has size $(size(a)), the grid's fields have $(grid.n .+ 2guards(grid))"))
 
 function guard_pass!(kernel, a, grid::PeriodicGrid{N}, vd::Val{d}, workgroupsize) where {N,d}
-    n, g = ncells(grid), guards(grid)
+    n, g = grid.n, guards(grid)
     range, off = guard_pass(n, g, d)
     launcher(kernel, get_backend(a), workgroupsize)(a, vd, n[d], g, off; ndrange = range)
     return a
 end
 
+"""
+    fill_guards!(a, grid; workgroupsize = nothing)
+
+Copy the periodic images of the interior into the guard cells of `a`. For N ≥ 2 axis by axis,
+the edges and corners included.
+"""
 function fill_guards!(a::AbstractArray{<:Any,N}, grid::PeriodicGrid{N}; workgroupsize = nothing) where {N}
     check_guarded(a, grid)
     guards(grid) == 0 && return a
@@ -115,6 +74,13 @@ function fill_guards!(a::AbstractArray{<:Any,N}, grid::PeriodicGrid{N}; workgrou
     return a
 end
 
+"""
+    fold_guards!(a, grid; workgroupsize = nothing)
+
+Add the guard cells of `a` into the interior cells they alias periodically, then zero them.
+For N ≥ 2 axis by axis in the reverse order of `fill_guards!`, so the two stay adjoint (T-263,
+T-871).
+"""
 function fold_guards!(a::AbstractArray{<:Any,N}, grid::PeriodicGrid{N}; workgroupsize = nothing) where {N}
     check_guarded(a, grid)
     guards(grid) == 0 && return a
