@@ -12,9 +12,9 @@
 #     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/counters/reverse.jl <case> <out.toml> [key=value ...]
 #
 # The electromagnetic test environment carries Enzyme and CUDA; the root project, lib/Wakefields
-# and scripts/ (for GPUDiagnostics) are stacked behind it. `common.jl` of scripts/enzyme installs the
-# KernelAbstractions reverse rule (`ka_reverse_rule.jl`) and takes its switches `overwritten=` and
-# `kaconst=` out of the arguments; PM_CUDA_HEAP sets the device malloc heap that Enzyme's dynamic
+# and scripts/ (for GPUDiagnostics) are stacked behind it. `common.jl` of scripts/enzyme sets the
+# options of the KernelAbstractions fork's reverse rule (`ka_reverse_rule.jl`) and takes them,
+# `overwritten=`, `kaconst=`, `tape=` and `sync=`, out of the arguments; PM_CUDA_HEAP sets the device malloc heap that Enzyme's dynamic
 # tapes use.
 #
 # <case>  2d or 3d, as in `workload.jl` (Float32 only).
