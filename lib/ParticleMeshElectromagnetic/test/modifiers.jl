@@ -398,11 +398,11 @@ reach(x) = reach!(AbstractArray[], x)
     prob, num = restart_full(T)
     st = EMState(prob, num)
     mine = reach(st.modifiers)
-    @test length(mine) == 2 * (6 + 5) && allunique(objectid.(mine))
+    @test length(mine) == 2 * (6 + 7) && allunique(objectid.(mine))
     rest = reach((st.species, st.ws, st.fields, st.ρ, st.K, st.recorder, st.aux))
     @test !any(a -> any(b -> a === b, rest), mine)
     ψ = (evolved_arrays(open_absorber(st))..., evolved_arrays(back_absorber(st))...)
-    @test length(ψ) == 8 && all(a -> count(b -> a === b, evolved(st)) == 1, ψ)
+    @test length(ψ) == 12 && all(a -> count(b -> a === b, evolved(st)) == 1, ψ)
     # a state finds these three by their type, so a second one of a kind is refused, not merged
     # with the first: a second absorber of the open axis (a PML or a layer), a second back-edge PML,
     # a second set of planes; through the harness's keyword too
@@ -416,7 +416,7 @@ reach(x) = reach!(AbstractArray[], x)
         @test_throws ArgumentError DiscreteProblem(prob, num; modifiers = ms -> (ms..., extra))
     end
     @test with_modifiers(st, (st.modifiers..., Idle(), Idle())) isa EMState          # other kinds may repeat
-    @test length(evolved(with_modifiers(st, st.modifiers[2:end]))) == length(evolved(st)) - 4   # and one may be taken out
+    @test length(evolved(with_modifiers(st, st.modifiers[2:end]))) == length(evolved(st)) - 6   # and one may be taken out
     # a state over other arrays: its PMLs are over those arrays, its tuple has the order and the
     # other modifiers of the state's, and a step of it leaves the state's own arrays alone
     initialize!(st, prob)
@@ -473,8 +473,8 @@ function body_T759(be)
         # has the modifier among the others (after the back edge's PML when it is last, before it
         # when it is first), in front of the witness bunch; no existing array moves
         base, np = evolved(plain), length(evolved(plain))
-        @test np == 10 + 9 + 4 + 2 + 4                 # one species, the fields, the open axis' ψ, the counters, the back edge's ψ
-        for (place, at) in ((length(plain.modifiers), np), (0, np - 4), (2, np))
+        @test np == 10 + 9 + 6 + 2 + 6                 # one species, the fields, the open axis' ψ, the counters, the back edge's ψ
+        for (place, at) in ((length(plain.modifiers), np), (0, np - 6), (2, np))
             st = with_mem(plain, place)
             ev = @inferred evolved(st)
             @test length(ev) == np + 1 && ev[at + 1] === mem_of(st).n

@@ -184,7 +184,10 @@ end
             so, sp = open_state_3d(po, OPEN3_ABSORBERS[2][2]), state_3d(pp)
             step!(so, params(po), 1)
             step!(sp, params(pp), 1)
-            @test all(c -> bits(Array(getfield(so.fields, c))) == bits(Array(getfield(sp.fields, c))), (:Jx, :Jy, :Jz))
+            # interior entries off the layers: on their rows the PML writes the stretched current into J (WP-105)
+            g, n = guards(so.grid), ncells(so.grid)
+            off = ((g + 1):(g + n[1]), (g + 5):(g + n[2] - 4), (g + 5):(g + n[3] - 4))
+            @test all(c -> bits(Array(getfield(so.fields, c))[off...]) == bits(Array(getfield(sp.fields, c))[off...]), (:Jx, :Jy, :Jz))
             @test alive_3d(so) < alive_3d(sp)
             @test Array(so.fields.Ey) != Array(sp.fields.Ey)
         end
@@ -228,13 +231,14 @@ end
             @test all(f -> bits(Array(getfield(Lz, f))) == bits(Array(getfield(Ly, f))), (:node_half, :center_half, :node_full, :center_full))
         else
             @test all(k -> bits(Array(Lz.node[k])) == bits(Array(Ly.node[k])) && bits(Array(Lz.center[k])) == bits(Array(Ly.center[k])), 1:3)
-            @test keys(Lz.ψ) == (:Bx, :By, :Ex, :Ey) && keys(Ly.ψ) == (:Bx, :Bz, :Ex, :Ez)
+            @test keys(Lz.ψ) == (:Bx, :By, :Ex, :Ey, :Jx, :Jy) && keys(Ly.ψ) == (:Bx, :Bz, :Ex, :Ez, :Jx, :Jz)
             @test all(a -> size(a) == (n[1], n[2], 8) && all(iszero, Array(a)), values(Lz.ψ))
             @test Lz.sigma_max == Ly.sigma_max
         end
     end
-    # each PML correction of the z axis on its own: B changes Bx, By, E changes Ex, Ey, each on the
-    # z layer rows only, every other entry and component bit for bit
+    # each PML correction of the z axis on its own: B changes Bx, By, E changes Ex, Ey and the
+    # current along the layer, Jx, Jy, each on the z layer rows only, every other entry and
+    # component bit for bit
     prob = open_plasma_3d(T; boundaries = (:periodic, :open, :open))
     st = open_state_3d(prob, OPEN3_ABSORBERS[2][2])
     foreach(a -> (a .= randn(Xoshiro(9), size(a)); fill_guards!(a, st.grid)), values(st.fields))
@@ -242,7 +246,7 @@ end
     g, nz = guards(st.grid), ncells(st.grid)[3]
     layer_z = vcat((g + 1):(g + 4), (g + nz - 3):(g + nz))
     off_z = setdiff(axes(st.fields.Ex, 3), vcat(layer_z, 1:g, (g + nz + 1):(nz + 2g)))
-    for (fn, changed) in ((pml_b!, (:Bx, :By)), (pml_e!, (:Ex, :Ey)))
+    for (fn, changed) in ((pml_b!, (:Bx, :By)), (pml_e!, (:Ex, :Ey, :Jx, :Jy)))
         Lc = PMLFields(OPEN3_ABSORBERS[2][2], st.grid, prob.dt; axis = 3, backend = CPU())
         foreach(a -> (a .= randn(Xoshiro(13), size(a))), values(Lc.ψ))
         f = map(copy, st.fields)
@@ -291,13 +295,13 @@ end
         bk = filter(k -> startswith(String(k), "B"), keys(Lc.ψ))
         @test length(bk) == 2 && all(k -> bits(Array(Lc.ψ[k])) == bits(Array(L.ψ[k])), bk)
     end
-    # every guard is its interior image after a solve with both axes' absorbers
+    # every guard of E and B is its interior image after a solve with both axes' absorbers
     for (_, ab) in OPEN3_ABSORBERS
         sl = open_state_3d(open_plasma_3d(T), ab)
         foreach(a -> (a .= randn(Xoshiro(7), size(a)); fill_guards!(a, sl.grid)), values(sl.fields))
         solve_fields!(Yee(), sl.fields, sl.grid, prob.dt, sl.modifiers, nothing, 1)
         refilled = map(a -> fill_guards!(copy(a), sl.grid), sl.fields)
-        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), keys(sl.fields))
+        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), (:Ex, :Ey, :Ez, :Bx, :By, :Bz))
     end
 end
 
@@ -384,14 +388,16 @@ end
 
 # Dual{Float32,3} through 10 open 3D steps with each absorber, as T-955: the primal against the
 # Float32 run, the partials ∂/∂(amplitude) finite, nonzero, the unseeded directions zero, and the
-# seeded one against the central difference of Float64 runs at amplitude 1/10 ± 10⁻⁴; and the
-# convolution fields' partials likewise. Retirement makes the run piecewise in a parameter that moves
-# the particles: a particle that leaves at another step in the run at +δ than at −δ puts a jump of
-# order 1/δ into the central difference, which no derivative sees. The comparison holds at this
-# configuration only (10 Quadratic steps on this box): the runs at ±δ retire up to one particle
-# apart there (13980 and 13979 with the PML, the same count with the layer) and the difference stays within C_partial, while with 20 steps or the
-# Linear shape it is 10⁵ times larger. The primal and the partials' finiteness and seeding do not
-# depend on it.
+# seeded one against the central difference of Float64 runs at amplitude 1/10 ± 10⁻⁶; and the
+# convolution fields' partials likewise. Retirement and the particles' cells make the run piecewise
+# in a parameter that moves the particles: an event at another step in the run at +δ than at −δ
+# puts a jump of order 1/δ into the central difference, which no derivative sees. The comparison
+# holds at this configuration only (10 Quadratic steps on this box, δ = 10⁻⁶): at δ = 10⁻⁴ the PML's
+# run with the stretched current (WP-105) has such a jump, 0.36 of the largest slope of Ex, though
+# both runs retire the same particles, while a Float64 dual agrees with the difference at 10⁻⁶ to
+# 4·10⁻¹⁰; with 20 steps or the Linear shape the difference at 10⁻⁴ was 10⁵ times larger than
+# C_partial. The primal and the partials' finiteness and seeding do not depend on it.
+
 @testset "T-1016 Dual through the open 3D step, each absorber [A3, A8, WP-072]" begin
     C, CP = emC("T-1016"), emC("T-1016", "C_partial")
     a = mkdual(1 / 10, 1, 0, 0)
@@ -400,7 +406,7 @@ end
         sd, sf = open_state_3d(pd, ab), open_state_3d(pf, ab)
         run!(sd, params(pd), pd.nsteps)
         run!(sf, params(pf), pf.nsteps)
-        δ = 1e-4
+        δ = 1e-6
         fd = map((1 / 10 + δ, 1 / 10 - δ)) do amp
             p = open_plasma_3d(Float64; amplitude = amp, nsteps = 10)
             s = open_state_3d(p, ab)
@@ -482,7 +488,7 @@ end
         @test @inferred(open_absorbers(st)) === (Ly, Lz)
         @test open_absorber(st) === Ly
         ψ = (evolved_arrays(Ly)..., evolved_arrays(Lz)...)
-        @test length(ψ) == (ab isa PML ? 8 : 0)
+        @test length(ψ) == (ab isa PML ? 12 : 0)
         @test all(a -> count(b -> a === b, evolved(st)) == 1, ψ)
         only_y = EMState(open_plasma_3d(T; boundaries = (:periodic, :open, :periodic)), EMNumerics(; absorber = ab))
         @test open_absorber(only_y, 3) === nothing && length(open_absorbers(only_y)) == 1
@@ -504,6 +510,6 @@ end
         end
         @test all(c -> bits(Array(getfield(sv.fields, c))) == bits(Array(getfield(fresh.fields, c))), keys(fresh.fields))
         ψs(x) = collect(Iterators.flatten(map(evolved_arrays, open_absorbers(x))))
-        @test length(ψs(sv)) == (ab isa PML ? 8 : 0) && all(((a, b),) -> bits(Array(a)) == bits(Array(b)), zip(ψs(sv), ψs(fresh)))
+        @test length(ψs(sv)) == (ab isa PML ? 12 : 0) && all(((a, b),) -> bits(Array(a)) == bits(Array(b)), zip(ψs(sv), ψs(fresh)))
     end
 end

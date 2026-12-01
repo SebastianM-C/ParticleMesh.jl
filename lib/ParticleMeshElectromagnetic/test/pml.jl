@@ -180,7 +180,7 @@ end
 # form of the profile at the layer rows (exactly b = 1, c = 0, q = 0 at the rows whose depth is
 # zero), its convolution fields start at zero and are zero again at the start of a new run (a
 # snapshot of the start, or `reset_convolution!`; no step zeroes them, WP-056), every guard
-# is its interior image after a solve, and only the layer rows of Bx, Bz, Ex, Ez change against the
+# of E and B is its interior image after a solve, and only the layer rows of Bx, Bz, Ex, Ez (and Jx, Jz) change against the
 # plain solve.
 @testset "T-544 a zero-profile PML is the periodic step bit for bit; coefficients, rows and guards [A2, A4, A8, WP-034]" begin
     for T in TYPES
@@ -204,7 +204,7 @@ end
         solve_fields!(Yee(), sl.fields, sl.grid, prob.dt, sl.modifiers, nothing, 1)
         solve_fields!(Yee(), plain, sl.grid, prob.dt)
         refilled = map(a -> fill_guards!(copy(a), sl.grid), sl.fields)
-        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), keys(sl.fields))
+        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), (:Ex, :Ey, :Ez, :Bx, :By, :Bz))
         g, n = guards(sl.grid), ncells(sl.grid)
         inner = (g + 1):(g + n[1])
         # the B after the second half step reads the corrected E, so off-layer B rows next to it
@@ -261,7 +261,7 @@ end
                 @test (b[k], c[k], q[k]) == (1.0, 0.0, 0.0)
             else
                 r = d / 8
-                σ, κ, α = 1.5 * r^3, 1 + r^2, 0.2 * (1 - r)
+                σ, κ, α = 1.5 * r^3, 1 + r^2, 0.02 + 0.18 * (1 - r)     # α_min = α_max/10 at the outer face (WP-105)
                 be = exp(-(σ / κ + α) * τ)
                 @test b[k] ≈ be rtol = 1e-14
                 @test c[k] ≈ σ * (be - 1) / (κ * (σ + κ * α)) rtol = 1e-13
@@ -273,15 +273,16 @@ end
     @test size(L.ψ.Bx) == (ncells(st.grid)[1], 8)
     # each correction on its own: the B correction changes Bx and Bz on their layer rows and
     # nothing else, advancing ψBx and ψBz only when asked (the second half step), and the E
-    # correction changes Ex and Ez only, each advancing its ψ
+    # correction changes Ex and Ez only, each advancing its ψ, and the layer rows of Jx and Jz, which
+# it writes the stretched current into (WP-105)
     foreach(a -> (a .= randn(Xoshiro(11), size(a)); fill_guards!(a, st.grid)), values(st.fields))
     g, n = guards(st.grid), ncells(st.grid)
     inner, rows = (g + 1):(g + n[1]), vcat((g + 1):(g + 4), (g + n[2] - 3):(g + n[2]))
     for (fn, changed, ψs, adv) in ((pml_b!, (:Bx, :Bz), (:Bx, :Bz), false), (pml_b!, (:Bx, :Bz), (:Bx, :Bz), true),
-                                   (pml_e!, (:Ex, :Ez), (:Ex, :Ez), true))
+                                   (pml_e!, (:Ex, :Ez, :Jx, :Jz), (:Ex, :Ez, :Jx, :Jz), true))
         Lc = PMLFields(pml, st.grid, prob.dt; backend = CPU())
-        foreach(c -> (a = getfield(Lc.ψ, c); a .= randn(Xoshiro(13), size(a))), (:Bx, :Bz, :Ex, :Ez))
-        ψ0 = map(c -> copy(getfield(Lc.ψ, c)), (Bx = :Bx, Bz = :Bz, Ex = :Ex, Ez = :Ez))
+        foreach(c -> (a = getfield(Lc.ψ, c); a .= randn(Xoshiro(13), size(a))), (:Bx, :Bz, :Ex, :Ez, :Jx, :Jz))
+        ψ0 = map(c -> copy(getfield(Lc.ψ, c)), (Bx = :Bx, Bz = :Bz, Ex = :Ex, Ez = :Ez, Jx = :Jx, Jz = :Jz))
         f = map(copy, st.fields)
         fn === pml_b! ? fn(Lc, f, st.grid, prob.dt / 2, adv, nothing) : fn(Lc, f, st.grid, prob.dt, nothing)
         for c in keys(f)

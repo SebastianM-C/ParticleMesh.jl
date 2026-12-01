@@ -30,29 +30,42 @@
 # it comes back from the other side. The profiles are functions of the relative depth
 # r = d/(2·cells), d = 2·cells − min(p, 2n₂ − p) the depth in half rows of the half row p (WP-027's
 # integer convention, so the inner edge has r = 0 exactly in every element type):
-#     σ = σ_max·r^m,   κ = 1 + (κ_max − 1)·r^{m_κ},   α = α_max·(1 − r)^{m_α} where r > 0, else 0,
+#     σ = σ_max·r^m,   κ = 1 + (κ_max − 1)·r^{m_κ},   α = α_min + (α_max − α_min)·(1 − r)^{m_α} where r > 0, else 0,
 # PIConGPU's grading with an order of its own for κ, so that Smilei's default profiles
-# (σ = 20u², κ = 1 + 79u⁴, α = 0) are expressible too. The current enters the E step as anywhere
-# else; it is not damped in the layer.
+# (σ = 20u², κ = 1 + 79u⁴, α = 0) are expressible too, and α_min, the shift at the layer's outer
+# face (WP-105, #357): the outer face r = 1 is a grid node (the back face, the periodic seam), and
+# where α = 0 and σ > 0 the static stretch κ + σ/α is infinite, so a static field on that node is
+# never restored and drives the mean of the field beside it.
+#
+# The current of the E step is the stretched-coordinate current (WP-105, #343): of the components
+# along the layer J/s, the same convolution as the differences', the normal component as it is,
+# so that the stretched divergence of the current is (1/s)·∇·J and a steady current inside the
+# layer has a steady field (`pml_j!`). The E step's current is written back into J on the layer
+# rows, so where layers cross the next one stretches the current the previous one stretched.
 
 """
-    PML(; cells, sigma_max = nothing, order = 4, kappa_max = 1, kappa_order = order, alpha_max = 0, alpha_order = 1)
+    PML(; cells, sigma_max = nothing, order = 4, kappa_max = 1, kappa_order = order, alpha_max = 0, alpha_order = 1,
+        alpha_min = alpha_max / 10)
 
 The convolutional perfectly matched layer of the open transverse boundary (WP-034, A2), a
 numerics choice of [`EMNumerics`](@ref) (`absorber`) next to [`AbsorbingLayer`](@ref): `cells`
 rows on each side of the box along axis 2 (inside the box, meeting at the periodic seam), with the
 conductivity σ = sigma_max·r^order, the stretching κ = 1 + (kappa_max − 1)·r^kappa_order and the
-frequency shift α = alpha_max·(1 − r)^alpha_order (zero off the layer), r the relative depth into
-the layer (0 at its inner edge, 1 at the box edge). σ and α are rates in ω₀ (σ/ε₀, A1).
+frequency shift α = alpha_min + (alpha_max − alpha_min)·(1 − r)^alpha_order (zero off the layer), r
+the relative depth into the layer (0 at its inner edge, 1 at the box edge). σ and α are rates in ω₀
+(σ/ε₀, A1). `alpha_min`, the shift at the layer's outer face, is a tenth of `alpha_max` by default:
+with α_max > 0 and α_min = 0, the outer face's node keeps a static field that drives the mean of
+the field beside it, without bound in practice (#357); any α_min > 0 bounds it.
 
 `sigma_max = nothing` takes PIConGPU's optimum 0.8·(order + 1)/Δy (Taflove and Hagness, eq.
 7.66, in normalized units), fixed when the state places the layer on its grid. The defaults are
 PIConGPU 0.8.0's (order 4, κ_max = 1), except α: PIConGPU's 0.2 S/m is about 1·10⁻⁵ ω₀ at
 λ₀ = 0.8 µm, so the default here is zero. Smilei's default profiles over its layer are
 `PML(; cells, sigma_max = 20, order = 2, kappa_max = 80, kappa_order = 4)` up to its depth
-convention. The current deposited in the layer is not damped: with plasma inside it, α = 0 lets
-slow currents build up a field there, and a positive `alpha_max` (0.2 to 1) keeps it about two
-orders of magnitude smaller (questions/wp-034-pml.md §5). These are numerics, not differentiable
+convention. The current in the layer enters the E step stretched as the curl is (the components
+along the layer J/s, WP-105), so a plasma inside the layer keeps its field bounded at any α;
+after the step the layer rows of J hold that current. Without current in the layer this changes
+no bit. These are numerics, not differentiable
 parameters (A3). The layer must be at least as thick as the grid's guards and leave interior rows
 between the two layers (checked by the state). The same `PML` on a moving window's back edge,
 along x, is `EMNumerics(; back_absorber)` ([`BackPMLFields`](@ref)).
@@ -65,21 +78,24 @@ struct PML
     kappa_order::Int
     alpha_max::Float64
     alpha_order::Int
+    alpha_min::Float64
     function PML(cells::Integer, sigma_max, order::Integer, kappa_max::Real, kappa_order::Integer, alpha_max::Real,
-                 alpha_order::Integer)
+                 alpha_order::Integer, alpha_min::Real)
         cells >= 1 || throw(ArgumentError("a PML needs at least one cell, got $cells"))
         sigma_max === nothing || (sigma_max isa Real && sigma_max >= 0 && isfinite(sigma_max)) ||
             throw(ArgumentError("sigma_max must be nothing or finite and ≥ 0, got $sigma_max"))
         kappa_max >= 1 && isfinite(kappa_max) || throw(ArgumentError("kappa_max must be finite and ≥ 1, got $kappa_max"))
         alpha_max >= 0 && isfinite(alpha_max) || throw(ArgumentError("alpha_max must be finite and ≥ 0, got $alpha_max"))
+        0 <= alpha_min <= alpha_max || throw(ArgumentError("alpha_min must lie in [0, alpha_max] = [0, $alpha_max], got $alpha_min"))
         order >= 0 && kappa_order >= 0 && alpha_order >= 0 ||
             throw(ArgumentError("the grading orders must be ≥ 0, got $order, $kappa_order, $alpha_order"))
         sm = sigma_max === nothing ? nothing : Float64(sigma_max)
-        return new(Int(cells), sm, Int(order), Float64(kappa_max), Int(kappa_order), Float64(alpha_max), Int(alpha_order))
+        return new(Int(cells), sm, Int(order), Float64(kappa_max), Int(kappa_order), Float64(alpha_max), Int(alpha_order),
+                   Float64(alpha_min))
     end
 end
-PML(; cells, sigma_max = nothing, order = 4, kappa_max = 1, kappa_order = order, alpha_max = 0, alpha_order = 1) =
-    PML(cells, sigma_max, order, kappa_max, kappa_order, alpha_max, alpha_order)
+PML(; cells, sigma_max = nothing, order = 4, kappa_max = 1, kappa_order = order, alpha_max = 0, alpha_order = 1,
+    alpha_min = alpha_max / 10) = PML(cells, sigma_max, order, kappa_max, kappa_order, alpha_max, alpha_order, alpha_min)
 
 """
     pml_sigma_max(pml, dy) -> σ_max
@@ -90,20 +106,20 @@ The layer's σ_max on a grid of row spacing `dy`: `pml.sigma_max`, or PIConGPU's
 pml_sigma_max(l::PML, dy::T) where {T} = l.sigma_max === nothing ? 4 * T(l.order + 1) / (5 * dy) : T(l.sigma_max)
 
 """
-    pml_profile(sm, km, am, orders, p, n2, cells) -> (σ, κ, α)
+    pml_profile(sm, km, am, a0, orders, p, n2, cells) -> (σ, κ, α)
 
 The PML's σ, κ and α at the half row `p` (height p·Δy/2) of a box of `n2` rows with layers of
-`cells` rows, from the maxima `sm`, `km`, `am` (element type `T`) and the grading `orders`
-(σ, κ, α): the relative depth r = d/(2·cells), d = 2·cells − min(p, 2·n2 − p) in integer half
+`cells` rows, from the maxima `sm`, `km`, `am`, α's value `a0` at the outer face (element type
+`T`) and the grading `orders` (σ, κ, α): the relative depth r = d/(2·cells), d = 2·cells − min(p, 2·n2 − p) in integer half
 rows; off the layer (d ≤ 0) σ = α = 0 and κ = 1 exactly. A device function.
 """
-@inline function pml_profile(sm::T, km::T, am::T, orders::NTuple{3,Int}, p::Integer, n2::Integer, cells::Integer) where {T}
+@inline function pml_profile(sm::T, km::T, am::T, a0::T, orders::NTuple{3,Int}, p::Integer, n2::Integer, cells::Integer) where {T}
     d = 2 * cells - min(p, 2 * n2 - p)
     r = T(max(d, 0)) / T(2 * cells)
     inl = d > 0
     σ = ifelse(inl, sm * r^orders[1], zero(T))
     κ = ifelse(inl, one(T) + (km - one(T)) * r^orders[2], one(T))
-    α = ifelse(inl, am * (one(T) - r)^orders[3], zero(T))
+    α = ifelse(inl, a0 + (am - a0) * (one(T) - r)^orders[3], zero(T))
     return (σ, κ, α)
 end
 
@@ -136,7 +152,8 @@ end
 # expressions at every N and on every axis, so a layer on y at N = 2 keeps its bits. Across a
 # corner (both transverse axes open at N = 3, or the back edge beside an open axis) each axis
 # corrects its own differences, which is the stretched-coordinate PML's corner: s_y stretches ∂_y
-# and s_z stretches ∂_z, independently.
+# and s_z stretches ∂_z, independently. The current is the exception: a component along both layers
+# takes J/(s_y s_z), a product, so the second layer convolves the current the first stretched.
 
 "How a layer sits along its axis: on both sides of an open axis' periodic seam."
 struct TwoSided end
@@ -153,10 +170,10 @@ layer_rows(::BackSide, cells) = cells
 
 # The coefficients per layer row k of a stagger sh along the axis (0 Node(), 1 Center()) and a
 # sub-step τ, the profile at the half row 2j₀ + sh of an axis of nd rows.
-@kernel function pml_coef_kernel!(b, c, q, sm, km, am, orders::NTuple{3,Int}, sh::Int32, τ, nd::Int32, cells::Int32, side)
+@kernel function pml_coef_kernel!(b, c, q, sm, km, am, a0, orders::NTuple{3,Int}, sh::Int32, τ, nd::Int32, cells::Int32, side)
     k = Int32(@index(Global, Linear))
     j0 = layer_row(side, k, nd, cells)
-    σ, κ, α = pml_profile(sm, km, am, orders, Int32(2) * j0 + sh, nd, cells)
+    σ, κ, α = pml_profile(sm, km, am, a0, orders, Int32(2) * j0 + sh, nd, cells)
     bb, cc, qq = pml_coefficients(σ, κ, α, τ)
     @inbounds b[k] = bb
     @inbounds c[k] = cc
@@ -172,11 +189,12 @@ end
 @inline other_axis(::Val{c}, ::Val{d}) where {c,d} = 6 - c - d
 @inline b_minus(::Val{c}, ::Val{d}) where {c,d} = mod1(c + 1, 3) == d
 const AXIS_LETTERS = (:x, :y, :z)
-# The names of the four convolution fields of a layer along d: B of c₁ and c₂, then E of c₁ and c₂.
-psi_names(d::Integer) = (cs = filter(!=(d), (1, 2, 3)); Tuple(Symbol(F, AXIS_LETTERS[c]) for F in (:B, :E) for c in cs))
+# The names of the six convolution fields of a layer along d: B of c₁ and c₂, E of c₁ and c₂, then the
+# current J of c₁ and c₂.
+psi_names(d::Integer) = (cs = filter(!=(d), (1, 2, 3)); Tuple(Symbol(F, AXIS_LETTERS[c]) for F in (:B, :E, :J) for c in cs))
 
 # Place the profile of `l` along axis d of `grid` for the step `dt` on the side's rows: the
-# coefficient tables per stagger (node, center), σ_max, and the four convolution fields of the
+# coefficient tables per stagger (node, center), σ_max, and the six convolution fields of the
 # interior's shape with axis d cut to the layer's rows, zero, with a scratch of their size.
 function place_layer(l::PML, grid::PeriodicGrid{N}, dt::T, d::Integer, side; backend, workgroupsize = nothing) where {N,T}
     n, h = ncells(grid), cellsize(grid)
@@ -185,12 +203,12 @@ function place_layer(l::PML, grid::PeriodicGrid{N}, dt::T, d::Integer, side; bac
     rows = layer_rows(side, l.cells)
     sets = map((0, 1)) do sh
         v = ntuple(_ -> KernelAbstractions.allocate(backend, T, rows), 3)
-        launcher(pml_coef_kernel!, backend, workgroupsize)(v..., sm, T(l.kappa_max), T(l.alpha_max), orders, Int32(sh), dt, Int32(n[d]),
+        launcher(pml_coef_kernel!, backend, workgroupsize)(v..., sm, T(l.kappa_max), T(l.alpha_max), T(l.alpha_min), orders, Int32(sh), dt, Int32(n[d]),
                                                            Int32(l.cells), side; ndrange = rows)
         v
     end
     dims = ntuple(a -> a == d ? rows : n[a], Val(N))
-    ψ = NamedTuple{psi_names(d)}(ntuple(_ -> KernelAbstractions.zeros(backend, T, dims), 4))
+    ψ = NamedTuple{psi_names(d)}(ntuple(_ -> KernelAbstractions.zeros(backend, T, dims), 6))
     return sets, ψ, KernelAbstractions.zeros(backend, T, dims), sm
 end
 
@@ -202,9 +220,10 @@ The PML of an open transverse axis `D` placed on a grid by the state (axis 2 at 
 `center` for B's) the coefficients b, c (for one step, τ = Δt) and q = 1/κ − 1 per layer row, the
 solver's B difference `stencil` ([`faraday_stencil`](@ref): with [`M4`](@ref) the stretched
 difference along `D` is M4's, the one its B update takes), and
-`ψ`, the convolution fields of the four terms with a difference along `D`, named by their
-component (along y: `ψ.Bx`, `ψ.Bz` on B's Center() rows, `ψ.Ex`, `ψ.Ez` on E's Node() rows; along
-z: `ψ.Bx`, `ψ.By`, `ψ.Ex`, `ψ.Ey`), each of the interior's shape with axis `D` cut to its 2·cells
+`ψ`, the convolution fields of the four terms with a difference along `D` and of the two current
+components along the layer, named by their component (along y: `ψ.Bx`, `ψ.Bz` on B's Center()
+rows, `ψ.Ex`, `ψ.Ez`, `ψ.Jx`, `ψ.Jz` on E's Node() rows; along z: `ψ.Bx`, `ψ.By`, `ψ.Ex`, `ψ.Ey`,
+`ψ.Jx`, `ψ.Jy`), each of the interior's shape with axis `D` cut to its 2·cells
 layer rows (the first `cells` interior rows and the last `cells`), zero at t = 0, and a scratch
 array of their size for the moving window's shift. `n` are the interior cells, `dt` the time step
 the coefficients were made for, `sigma_max` the σ_max they use. A [`FieldModifier`](@ref): a
@@ -252,7 +271,7 @@ end
 The PML of the moving window's back edge placed on a grid (a state's `back_absorber`), along axis
 1 on its first `cells` columns: per stagger along x (`node` for E's x-differences, `center` for
 B's) the coefficients b, c (τ = Δt) and q = 1/κ − 1 per layer column, the convolution fields
-`ψ.By`, `ψ.Bz` (Center() columns) and `ψ.Ey`, `ψ.Ez` (Node() columns), each of the interior's
+`ψ.By`, `ψ.Bz` (Center() columns) and `ψ.Ey`, `ψ.Ez`, `ψ.Jy`, `ψ.Jz` (Node() columns), each of the interior's
 shape with axis 1 cut to the `cells` layer columns, zero at t = 0, and a scratch of their size for
 the shift. `n`, `dt`, `sigma_max` and `stencil` as in [`PMLFields`](@ref) (σ_max from Δx₁). A
 [`FieldModifier`](@ref) of a moving-window state, after the open axes' PMLs in its tuple.
@@ -350,14 +369,58 @@ function pml_e!(L::PlacedPML, f, grid, dt, wgs)
     sτ(vc) = b_minus(vc, vd) ? T(dt) : -T(dt)
     pml_correct!(E[axis_of(v1)], L.ψ[3], B[other_axis(v1, vd)], L.node, sτ(v1), rd, Backward(), true, L, grid, wgs)
     pml_correct!(E[axis_of(v2)], L.ψ[4], B[other_axis(v2, vd)], L.node, sτ(v2), rd, Backward(), true, L, grid, wgs)
+    pml_j!(L, f, dt, wgs, grid)
     return nothing
+end
+
+# The current of the E step in the stretched coordinates: of the components c along the layer,
+# J_c/s (the normal component is not stretched). The plain E step subtracted Δt·J_c; the
+# correction subtracts Δt·(q·J_c + ψ_J) with ψ_J ← b·ψ_J + c·J_c on E's Node() rows along d, so
+# that the E step takes J_c/κ + ψ_J, the same recursive convolution as the differences', with the
+# same coefficients, and writes that current into J_c. Where two layers cross (the corners of the
+# 3D box's y and z layers, an open axis' layer at the window's back edge) the second convolves the
+# current the first stretched, so that a component along both takes J_c/(s₁s₂), the stretched
+# coordinates' current whose divergence is ∇·J/(s₁s₂), as charge conservation needs; added
+# corrections would give J_c(1/s₁ + 1/s₂ − 1) instead, with a static part where α = 0 (T-1386).
+# After the step J holds, on the layer rows, the current the E step took; its guards keep what the
+# deposition's fold left there (nothing reads them before the next deposition). Without current on
+# the layer rows ψ_J stays zero and E and J keep their bits, up to the sign of a zero.
+@kernel function pml_j_kernel!(E, J, ψ, @Const(b), @Const(c), @Const(q), dt, g::Int32, nd::Int32, cells::Int32, vd::Val{d}, side) where {d}
+    K = @index(Global, Cartesian)
+    vN = Val(length(K))
+    k = Int32(K[d])
+    jd = g + Int32(1) + layer_row(side, k, nd, cells)
+    I = CartesianIndex(ntuple(a -> a == d ? jd : Int32(K[a]) + g, vN))
+    @inbounds begin
+        j = J[I]
+        p = b[k] * ψ[K] + c[k] * j
+        ψ[K] = p
+        s = q[k] * j + p
+        E[I] -= dt * s
+        J[I] = j + s
+    end
+end
+function pml_j!(L::PlacedPML, f, dt, wgs, grid)
+    vd = pml_axis(L)
+    E, J = (f.Ex, f.Ey, f.Ez), (f.Jx, f.Jy, f.Jz)
+    v1, v2 = pml_components(vd)
+    pml_j_one!(E[axis_of(v1)], J[axis_of(v1)], L.ψ[5], L, dt, grid, wgs)
+    pml_j_one!(E[axis_of(v2)], J[axis_of(v2)], L.ψ[6], L, dt, grid, wgs)
+    return nothing
+end
+function pml_j_one!(X, J, ψ, L::PlacedPML, dt, grid, wgs)
+    vd = pml_axis(L)
+    launcher(pml_j_kernel!, get_backend(X), wgs)(X, J, ψ, L.node..., eltype(X)(dt), Int32(L.g), Int32(L.n[axis_of(vd)]), Int32(L.cells), vd,
+                                                 pml_side(L); ndrange = size(ψ))
+    fill_guards!(X, grid; workgroupsize = wgs)
+    return X
 end
 back_b!(L::BackPMLFields, f, grid, h, adv, wgs) = pml_b!(L, f, grid, h, adv, wgs)
 back_e!(L::BackPMLFields, f, grid, dt, wgs) = pml_e!(L, f, grid, dt, wgs)
 
 # The PML as a field modifier: after each Yee sub-step, its correction of the four terms with a
 # difference along its axis in the layer rows (their convolution fields advanced first, B's in the
-# second half step only). With a zero profile (σ = α = 0, κ = 1) the corrections add zero, so the
+# second half step only), and after the E step that of the current along the layer. With a zero profile (σ = α = 0, κ = 1) the corrections add zero, so the
 # solve is the one without it bit for bit up to the sign of zero (T-544).
 modifier_first(L::PMLFields) = (L,)
 after_substep!(L::PlacedPML, mp, f, grid, s::BHalf, wgs) = pml_b!(L, f, grid, s.τ, s.second, wgs)
@@ -386,9 +449,9 @@ end
 # arrays (`evolved`, the harness's partition). A run starts them at zero, with the fields:
 # `initialize!` zeroes them (so step 1's first B half step reads ψ_B = 0, not c·D⁺ E⁰).
 evolved_arrays(L::PlacedPML) = values(L.ψ)
-on_arrays(L::PMLFields{D}, ψ::NTuple{4,Any}) where {D} =
+on_arrays(L::PMLFields{D}, ψ::NTuple{6,Any}) where {D} =
     PMLFields{D}(L.node, L.center, NamedTuple{keys(L.ψ)}(ψ), L.scratch, L.cells, L.g, L.n, L.dt, L.sigma_max, L.stencil)
-on_arrays(L::BackPMLFields, ψ::NTuple{4,Any}) =
+on_arrays(L::BackPMLFields, ψ::NTuple{6,Any}) =
     BackPMLFields(L.node, L.center, NamedTuple{keys(L.ψ)}(ψ), L.scratch, L.cells, L.g, L.n, L.dt, L.sigma_max, L.stencil)
 
 "The placed absorbers an open axis can have."

@@ -330,9 +330,9 @@ function body_T742(be)
     f, L, w, b = st.fields, open_absorber(st), st.aux.window, back_absorber(st)
     sp(s) = (s.cell[1], s.cell[2], s.offset[1], s.offset[2], s.u[1], s.u[2], s.u[3], s.w, s.status, s.count)
     expected = (sp(st.species[1])..., sp(st.species[2])..., f.Ex, f.Ey, f.Ez, f.Bx, f.By, f.Bz, f.Jx, f.Jy, f.Jz,
-                L.ψ.Bx, L.ψ.Bz, L.ψ.Ex, L.ψ.Ez, w.lost[1], w.lost[2], w.fast[1], w.fast[2], b.ψ.By, b.ψ.Bz, b.ψ.Ey, b.ψ.Ez, sp(st.aux.witness.species)...)
+                L.ψ.Bx, L.ψ.Bz, L.ψ.Ex, L.ψ.Ez, L.ψ.Jx, L.ψ.Jz, w.lost[1], w.lost[2], w.fast[1], w.fast[2], b.ψ.By, b.ψ.Bz, b.ψ.Ey, b.ψ.Ez, b.ψ.Jy, b.ψ.Jz, sp(st.aux.witness.species)...)
     same_arrays(x, y) = length(x) == length(y) && all(map(===, x, y))
-    @test length(expected) == 51 && same_arrays(@inferred(evolved(st)), expected)
+    @test length(expected) == 55 && same_arrays(@inferred(evolved(st)), expected)
     @test same_arrays(state_partition(st).x, expected)
     @test all(a -> count(x -> x === a, expected) == 1, expected)            # no array twice
     copies = map(copy, expected)
@@ -351,12 +351,12 @@ function body_T742(be)
     @test_throws ArgumentError on_evolved(st, (copies..., copies[end]), K2, rec2)
     @test_throws ArgumentError on_evolved(st, (copies[1], copies[3], copies[2], copies[4:end]...), K2, rec2)       # an offset where a cell belongs: nothing is converted
     @test_throws ArgumentError on_evolved(st, map(a -> eltype(a) === T ? Float32.(a) : a, copies), K2, rec2)
-    # the copy of the evolved arrays, pair by pair, allocates nothing: at 51 arrays and at 39 (one species)
-    st39 = EMState(restart_full(T)...; backend = be)
-    for s in (st, st39)
+    # the copy of the evolved arrays, pair by pair, allocates nothing: at 55 arrays and at 43 (one species)
+    st43 = EMState(restart_full(T)...; backend = be)
+    for s in (st, st43)
         src = map(a -> fill!(similar(a), one(eltype(a))), evolved(s))
         copy_arrays!(evolved(s), src)
-        @test length(src) in (39, 51) && all(map(same_bits, evolved(s), src))
+        @test length(src) in (43, 55) && all(map(same_bits, evolved(s), src))
         be isa CPU && @test copy_allocations(evolved(s), src) == 0
     end
     # without absorbers, window and witness bunch: the species and the fields; with an absorbing layer nothing more; at N = 1 the same
@@ -434,7 +434,7 @@ end
         kinj = witness_frame(EMState(prob, num)).kinj
         steps = [0, 30, kinj, prob.nsteps]
         dprob = DiscreteProblem(prob, num; backend, saveat = steps)
-        @test partition_bits(dprob.u0) == map(bits, evolved(harness_state(dprob))) && length(dprob.u0.x) == 39
+        @test partition_bits(dprob.u0) == map(bits, evolved(harness_state(dprob))) && length(dprob.u0.x) == 43
         sol = solve(dprob, FunctionMap())
         ref = loop_state(prob, num)
         @test sol.retcode == ReturnCode.Success && sol.t == steps
