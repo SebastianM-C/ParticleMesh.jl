@@ -459,9 +459,10 @@ jobs:
   # fails without a review when one has not. The lens runs the PR's tests in the job that holds the
   # review token, so a same-repository PR could read it from test code; fork PRs are excluded, which
   # limits that to collaborators and the factory app. The gate job is a required check: it approves the
-  # PR as github-actions[bot] when every lens passes, or requests changes and fails. On an approval,
-  # minor findings go into one open `follow-up` issue per PR instead of a follow-up PR. A PR whose diff
-  # touches a path in the base branch's CODEOWNERS is labelled `tier-2` and says so in the review.
+  # PR as github-actions[bot] when every lens passes, or requests changes and fails. The lenses report
+  # blocking findings only. A PR whose diff
+  # touches a path in the base branch's CODEOWNERS waits for the owner, is labelled `waits-for-owner` and
+  # says so in the review.
   # Merge policy: F4 in docs/plan/factory-and-observability.md. Merging itself is GitHub's auto-merge,
   # enabled by the PR author (see CLAUDE.md, "Pull requests"). "Re-run failed jobs" on a run repeats
   # what failed and the jobs behind it, never the tests that passed: a failed CI job and then the
@@ -487,7 +488,7 @@ jobs:
       contents: read
     outputs:
       lenses: ${{ steps.pick.outputs.lenses }}
-      tier2: ${{ steps.tier.outputs.files }}
+      owned: ${{ steps.owned.outputs.files }}
     steps:
       # A shallow checkout and then the base branch's history (--unshallow completes the PR's too),
       # instead of fetch-depth 0, which also downloads every run branch.
@@ -505,8 +506,8 @@ jobs:
           else
             echo 'lenses=["code"]' >> "$GITHUB_OUTPUT"
           fi
-      - name: Paths owned in the base branch's CODEOWNERS (tier 2)
-        id: tier
+      - name: Paths owned in the base branch's CODEOWNERS (the PR waits for the owner)
+        id: owned
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -622,14 +623,14 @@ jobs:
             brief asks for (Julia 1.13 is installed; the CPU tests are
             `julia --project -e 'using Pkg; Pkg.test()'`, or `--project=lib/<Name>` for a subpackage).
             Do not post comments, do not edit files, do not push. Return only the structured verdict:
-            "pass" when nothing blocks the merge, "fail" when at least one finding is blocking. Each
-            finding has a severity ("blocking" or "minor"), a file, a line (0 when none applies) and one
-            sentence saying what is wrong and how to verify it. The summary is two sentences.
+            "pass" when nothing blocks the merge, "fail" otherwise. Report only findings that block the
+            merge; each has a file, a line (0 when none applies) and one sentence saying what is wrong and
+            how to verify it. The summary is two sentences.
           claude_args: |
             --model claude-opus-5-5
             --max-turns 60
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(julia:*),Read,Grep,Glob"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocking","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"note":{"type":"string"}},"required":["severity","file","line","note"]}}},"required":["verdict","summary","findings"]}'
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"note":{"type":"string"}},"required":["file","line","note"]}}},"required":["verdict","summary","findings"]}'
       - name: Save the verdict
         env:
           VERDICT: ${{ steps.review.outputs.structured_output }}
@@ -687,20 +688,20 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           LENSES: ${{ needs.lenses.outputs.lenses }}
-          TIER2: ${{ needs.lenses.outputs.tier2 }}
+          OWNED: ${{ needs.lenses.outputs.owned }}
         run: |
           set -euo pipefail
           expected=$(printf '%s' "$LENSES" | jq 'length')
-          tier2=$(printf '%s' "${TIER2:-[]}" | jq -r 'if length > 0 then "**Tier 2:** this PR changes code-owner paths (" + (map("`" + . + "`") | join(", ")) + ")." else "" end')
+          owned=$(printf '%s' "${OWNED:-[]}" | jq -r 'if length > 0 then "**Waits for the owner:** this PR changes owner paths (" + (map("`" + . + "`") | join(", ")) + ")." else "" end')
           body=$(jq -rs '
-            def line: "- **\(.severity)** `\(.file)`\(if .line > 0 then ":\(.line)" else "" end): \(.note)";
+            def line: "- `\(.file)`\(if .line > 0 then ":\(.line)" else "" end): \(.note)";
             "Automated review of \(env.HEAD[0:7]) by the \(map(.lens) | join(" and ")) lens(es), written by Claude Code (claude-opus-5-5) in `.github/workflows/CI.yml`.\n\n"
             + (map("### \(.lens): \(.verdict)\n\n\(.summary)\n"
                    + (if (.findings | length) > 0 then "\n" + (.findings | map(line) | join("\n")) + "\n" else "" end))
                | join("\n"))
           ' verdicts/*.json)
           # Command substitution drops trailing newlines, so the blank line is added here.
-          if [ -n "$tier2" ]; then body="$tier2"$'\n\n'"$body"; fi
+          if [ -n "$owned" ]; then body="$owned"$'\n\n'"$body"; fi
           count=$(jq -rs 'length' verdicts/*.json)
           passes=$(jq -rs 'map(select(.verdict == "pass")) | length' verdicts/*.json)
           if [ "$count" != "$expected" ]; then
@@ -716,56 +717,19 @@ jobs:
             echo "$((count - passes)) lens(es) requested changes" >&2
             exit 1
           fi
-      - name: File minor findings as a follow-up issue
-        # Only after an approval; a failure here (a missing label, say) never blocks the merge. The scheduled
-        # sweep of these issues (.claude/agents/janitor.md) gets one like any other pull request: it batches
-        # many issues into one pull request, so its own findings cannot outrun it.
-        if: ${{ needs.lens.result == 'success' }}
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -rs 'all(.verdict == "pass")' verdicts/*.json)" != true ]; then
-            echo "not approved; nothing to file"
-            exit 0
-          fi
-          minors=$(jq -rs '[.[] | .findings[] | select(.severity == "minor")] | length' verdicts/*.json)
-          if [ "$minors" = 0 ]; then
-            echo "no minor findings"
-            exit 0
-          fi
-          body=$(jq -rs '
-            def line: "- [ ] `\(.file)`\(if .line > 0 then ":\(.line)" else "" end) (\(.lens)): \(.note)";
-            "Minor findings from the automated review of #\(env.PR) at \(env.HEAD[0:7]). They did not block the merge; "
-            + "a scheduled sweep fixes the small ones in batches (`.claude/agents/janitor.md`), the next pull request in this area may pick up the rest, and the PR that takes the last item closes this issue with `Fixes #<n>`.\n\n"
-            + ([.[] | .lens as $l | .findings[] | select(.severity == "minor") | . + {lens: $l}] | map(line) | join("\n"))
-            + "\n\n---\n_Generated by [Claude Code](https://claude.ai/code) in `.github/workflows/CI.yml`_"
-          ' verdicts/*.json)
-          title="Review follow-ups for #$PR"
-          existing=$(gh issue list --label follow-up --state open --search "in:title $title" --json number,title \
-            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
-          else
-            gh issue create --title "$title" --label follow-up --body "$body"
-          fi
-      - name: Label tier-2 pull requests
-        # Never blocks the merge; the label is how the owner finds tier-2 changes. It also runs after an
-        # incomplete review or a "request changes" verdict, each of which fails an earlier step.
+      - name: Label pull requests that wait for the owner
+        # Never blocks the merge; the label is how the owner finds the changes that wait for him. It also
+        # runs after an incomplete review or a "request changes" verdict, each of which fails an earlier step.
         if: ${{ !cancelled() && needs.lenses.result == 'success' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          TIER2: ${{ needs.lenses.outputs.tier2 }}
+          OWNED: ${{ needs.lenses.outputs.owned }}
         run: |
-          if [ "$(printf '%s' "${TIER2:-[]}" | jq 'length')" != 0 ]; then
-            gh pr edit "$PR" --add-label tier-2
+          if [ "$(printf '%s' "${OWNED:-[]}" | jq 'length')" != 0 ]; then
+            gh pr edit "$PR" --add-label waits-for-owner
           else
-            gh pr edit "$PR" --remove-label tier-2 || true
+            gh pr edit "$PR" --remove-label waits-for-owner || true
           fi
