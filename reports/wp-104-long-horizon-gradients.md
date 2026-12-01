@@ -56,7 +56,7 @@ The derivatives in the carrier phase and in the envelope's position nearly cance
 
 ## Not shown
 
-- WP-043's wake case past 900 steps (#370), the 3D case and resolutions finer than λ₀/16.
+- WP-087's 2D optimum in its five knobs (focus, two wavefront terms, GDD, TOD), WP-043's wake case past 900 steps (#370), the 3D case and resolutions finer than λ₀/16.
 - The ladder in duration, waist and focus at the base point; the driver runs them with `dirs=`.
 - The optimizer's paths with a value-based slope for the phase-moving knobs.
 - Float32 and ulp-level spreads of the dual, which WP-088's thread measured (#622).
