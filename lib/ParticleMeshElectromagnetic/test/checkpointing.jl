@@ -1,16 +1,18 @@
-# WP-080: checkpointed reverse mode through Checkpointing.jl with the storage of the evolved arrays
-# (`checkpoint_storage`, the extension on Checkpointing): T-1112 to T-1114.
+# WP-080: checkpointed reverse mode through Checkpointing.jl over a `StepBody`, with the storage of
+# the evolved arrays (`checkpoint_storage`, the extension on Checkpointing).
 #
 # Enzyme cannot differentiate the step's own kernels on the CPU backend (PoCL, #509), so the CPU
 # checks split the work: T-1112 runs the real 2D and 3D steps through Revolve's forward schedule and
 # checks every checkpoint it stores and the working copy it leaves for the reverse sweep against the
-# uninterrupted run, bit for bit; T-1113 differentiates a loop of the engine's transfers whose
+# uninterrupted run, bit for bit; T-1171 differentiates a loop of the engine's transfers whose
 # reverse rules run on the CPU (WP-077, WP-080: the sort, the gather and the deposition) through
-# `@ad_checkpoint` and checks the gradient against the plain reverse pass of the same loop. T-1150
+# `checkpoint_for` and checks the gradient against the plain reverse pass of the same loop. T-1150
 # (WP-084) runs Revolve's whole schedule over a small 3D trapped-beam case, its reverse sweep with
 # each step's adjoint replaced by a check of the state it sees. The GPU checks through the full
 # step are `scripts/enzyme/checkpointed.jl` and `scripts/enzyme/trapped3d.jl`. T-1170 and T-1171
-# (WP-086): the reverse sweep's working copy of a `StepBody`, the evolved arrays alone.
+# (WP-086): the reverse sweep's working copy of a `StepBody`, the evolved arrays alone. T-1450
+# (WP-112): the storage takes a `StepBody` and refuses other loop bodies, and a store copies the
+# evolved arrays and touches nothing of the state.
 
 using Checkpointing: Checkpointing, Revolve, @ad_checkpoint, checkpoint_for
 using Enzyme: Enzyme, autodiff, Reverse, Active, Const, Duplicated
@@ -69,7 +71,7 @@ function revolve_forward_check(label, build, host, c)
     @test length(slots) == stored >= 1
     steps = Int[]
     for slot in slots
-        arrays = only(slot)
+        arrays = slot
         @test sum(sizeof, arrays) == sum(sizeof, evolved(st))      # the evolved arrays, nothing more
         @test all(a -> a isa Array, arrays) || !host
         k = findfirst(b -> same_arrays(arrays, b), run_bits)
@@ -162,18 +164,10 @@ end
     for (label, build) in CKPT_CASES, host in (false, true), c in (2, 4)
         revolve_forward_check(label, build, host, c)
     end
-    # a body without a state and a slot never stored are refused
+    # a slot never stored is refused
     st = EMState(plasma_step_2d(Float64), EMNumerics())
-    s = CKPT_EXT.EvolvedStorage{typeof(identity),false}(2)
-    @test_throws r"holds no EMState" Checkpointing.save!(s, identity, 1)
     sb = CKPT_EXT.EvolvedStorage{typeof(StepBody(st, Ref(nothing))),false}(2)
     @test_throws r"restored before it was stored" Checkpointing.load!(StepBody(st, Ref(nothing)), sb, 1)
-    @test CKPT_EXT.body_states(StepBody(st, Ref(nothing))) === (st,)
-    @test CKPT_EXT.body_states((a = 1, b = (st, Ref(st)))) === (st,)
-    # a state in an array or nested deep is found too, each state once
-    st2 = EMState(plasma_step_2d(Float64), EMNumerics())
-    @test CKPT_EXT.body_states((x = [st2], y = (a = (b = (c = (d = Ref(st),),),),), z = Any[1.0, st2])) === (st2, st)
-    @test_throws r"more than 32 levels" CKPT_EXT.body_states(foldl((x, _) -> (x,), 1:40; init = st))
 end
 
 """
@@ -320,7 +314,7 @@ const T1170_CASES = (CKPT_CASES..., ("3D trapped-beam case", trapped3d_small))
     @test rv.rewritten
 end
 
-# --- T-1113 -------------------------------------------------------------------------------------
+# --- the loop of transfers (T-1171, T-1450) -------------------------------------------------------
 
 # One step of a map made of the engine's transfers alone, whose reverse rules run on the CPU: the
 # sort, gathers of Ex and Ey into u₁ and u₂, and depositions of the currents q·w·u₂/γ and
@@ -354,13 +348,6 @@ function transfers_plain(st, W, n)
     return field_loss(st, W)
 end
 
-function transfers_checkpointed(st, W, n, scheme)
-    @ad_checkpoint scheme for k in 1:n
-        transfer_step!(st)
-    end
-    return field_loss(st, W)
-end
-
 "The floating-point evolved arrays of a state's shadow, by place in `evolved`."
 float_evolved(st) = [a for a in evolved(st) if eltype(a) <: AbstractFloat]
 
@@ -373,33 +360,6 @@ end
 transfer_state(N) = (prob = N == 2 ? plasma_step_2d(Float64; nsteps = 6) : plasma_step_3d(Float64; nsteps = 6);
                      st = EMState(prob, EMNumerics(; mode = Reference())); initialize!(st, prob); st)
 
-@testset "T-1113 Enzyme through @ad_checkpoint with checkpoint_storage: the gradient of a loop of transfers is the plain reverse pass's, 2D and 3D, Revolve with 1 to 3 checkpoints, device and host slots [A4, A7, WP-080]" begin
-    C = emC("T-1113")
-    n = 6
-    for N in (2, 3)
-        st0 = transfer_state(N)
-        W = lcg_like(st0.fields.Ex, 31)
-        plain = deepcopy(st0)
-        dplain = Enzyme.make_zero(plain)
-        autodiff(Reverse, transfers_plain, Active, Duplicated(plain, dplain), Const(W), Const(n))
-        ref = float_evolved(dplain)
-        scale = maximum(a -> maximum(abs, a), ref)
-        @test scale > 0
-        @test count(a -> any(!iszero, a), ref) >= 6                   # the weights, offsets, momenta and fields all get adjoints
-        for host in (false, true), c in (1, 2, 3)
-            st = deepcopy(st0)
-            dst = Enzyme.make_zero(st)
-            scheme = Revolve(c; storage = checkpoint_storage(; host))
-            autodiff(Reverse, transfers_checkpointed, Active, Duplicated(st, dst), Const(W), Const(n), Const(scheme))
-            @test same_arrays(evolved(st), evolved(plain))            # the primal ends where the plain run does
-            err = maximum(map((a, b) -> maximum(abs.(a .- b); init = 0.0), float_evolved(dst), ref))
-            r = record!("T-1113", Float64, err / (eps(Float64) * scale))
-            r <= C || @info "T-1113" N host c r
-            @test r <= C
-        end
-    end
-end
-
 # --- T-1171 (WP-086) -----------------------------------------------------------------------------
 
 transfer_body(st, _, k) = transfer_step!(st)
@@ -409,8 +369,8 @@ function transfers_stepbody(st, W, n, scheme)
     return field_loss(st, W)
 end
 
-@testset "T-1171 Enzyme through checkpoint_for with a StepBody, whose reverse sweep steps the working copy over the evolved arrays: the gradient of a loop of transfers is the plain reverse pass's, 2D and 3D, Revolve with 1 to 3 checkpoints, device and host slots [A4, A7, WP-086]" begin
-    C = emC("T-1113")
+@testset "T-1171 Enzyme through checkpoint_for with a StepBody and checkpoint_storage, whose reverse sweep steps the working copy over the evolved arrays: the gradient of a loop of transfers is the plain reverse pass's, 2D and 3D, Revolve with 1 to 3 checkpoints, device and host slots [A4, A7, WP-080, WP-086]" begin
+    C = emC("T-1171")
     n = 6
     for N in (2, 3)
         st0 = transfer_state(N)
@@ -432,5 +392,64 @@ end
             r <= C || @info "T-1171" N host c r
             @test r <= C
         end
+    end
+end
+
+# --- T-1450 (WP-112) -----------------------------------------------------------------------------
+
+"The transfers' loop under `@ad_checkpoint`, whose loop body is a closure (T-1450)."
+function transfers_closure(st, W, n, scheme)
+    @ad_checkpoint scheme for k in 1:n
+        transfer_step!(st)
+    end
+    return field_loss(st, W)
+end
+
+"Every workspace's flag that its last sort's order is current (the resort scratch's), in order."
+order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.deposited_workspaces(st)]
+
+@testset "T-1450 checkpoint_storage takes a StepBody: a scheme over another loop body is refused when it is instantiated, through @ad_checkpoint's closure under Enzyme too; a store copies the state's evolved arrays into new memory, device or host, and leaves the state's evolved arrays, kinetic-energy cache and workspaces' sort order as they were [A4, WP-112]" begin
+    # another loop body: refused where the scheme learns its type, before any step
+    for host in (false, true)
+        @test_throws r"not a StepBody" Checkpointing.instantiate(typeof(identity), Revolve(2; storage = checkpoint_storage(; host)), 4)
+    end
+    st0 = transfer_state(2)
+    W = lcg_like(st0.fields.Ex, 41)
+    st = deepcopy(st0)
+    @test_throws r"not a StepBody" autodiff(Reverse, transfers_closure, Active, Duplicated(st, Enzyme.make_zero(st)), Const(W), Const(4),
+                                            Const(Revolve(2; storage = checkpoint_storage())))
+    # a store, into a state whose workspaces keep their last sort's order (resort): the slot holds
+    # the evolved arrays' bits in new memory, and nothing of the state changes
+    prob = window_plasma(Float64; cells = (24, 6), nsteps = 8, start = 0, drift = (1 // 2, 0, 0))
+    num = EMNumerics(; resort = true)
+    _, _, p, run_bits = uninterrupted_bits(() -> (prob, num))
+    for host in (false, true)
+        st = EMState(prob, num)
+        initialize!(st, prob)
+        for k in 1:4
+            step!(st, p, k)
+        end
+        body = StepBody(st, Ref(p))
+        flags = order_flags(st)
+        @test !isempty(flags) && all(flags)                                # the next sort starts from the last one's order
+        K, fresh = bits(Array(st.K)), st.fresh[]
+        scheme = Checkpointing.instantiate(typeof(body), Revolve(2; storage = checkpoint_storage(; host)), prob.nsteps)
+        @test scheme.storage isa CKPT_EXT.EvolvedStorage{typeof(body),host}
+        for i in (1, 1)                                                    # the first store allocates the slot, the second copies into it
+            Checkpointing.save!(scheme.storage, body, i)
+            slot = scheme.storage.slots[i]
+            @test same_arrays(slot, run_bits[5])
+            @test !any(a -> any(b -> b === a, evolved(st)), slot)
+            @test all(a -> a isa Array, slot) || !host
+            @test same_arrays(evolved(st), run_bits[5])
+            @test bits(Array(st.K)) == K && st.fresh[] == fresh
+            @test order_flags(st) == flags
+        end
+        @test scheme.storage.slots[2] === nothing
+        # and the state continues the run
+        for k in 5:prob.nsteps
+            step!(st, p, k; observer = ())
+        end
+        @test same_arrays(evolved(st), run_bits[end])
     end
 end

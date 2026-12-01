@@ -1,5 +1,5 @@
 # WP-080: Enzyme's reverse pass through the full 2D and 3D step with checkpointing
-# (Checkpointing.jl's Revolve over `checkpoint_storage()`), on a GPU: its gradient against the
+# (Checkpointing.jl's Revolve over a `StepBody` with `checkpoint_storage()`), on a GPU: its gradient against the
 # plain reverse pass and against forward-mode duals, and its cost against the plain run, the duals
 # and the plain reverse pass, in time and device memory. Runs in the module's test environment:
 #
@@ -34,7 +34,7 @@
 include(joinpath(@__DIR__, "common.jl"))
 include(joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "test", "window_cases.jl"))
 include(joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "test", "em3d_cases.jl"))
-using Checkpointing: Checkpointing, Revolve, @ad_checkpoint
+using Checkpointing: Checkpointing, Revolve, checkpoint_for
 using Statistics: median
 using Random: Xoshiro
 
@@ -60,9 +60,7 @@ end
 start(S, α, nsteps) = (prob = case(S, α, nsteps); (initialized(prob, MODE), params(prob)))
 
 function steps_density_ckpt!(E2, st, pr, k, scheme)
-    @ad_checkpoint scheme for i in 1:k
-        step!(st, pr[], i; observer = ())
-    end
+    checkpoint_for(StepBody(st, pr), scheme, 1:k)
     f = st.fields
     energy_density_kernel!(get_backend(E2))(E2, f.Ex, f.Ey, f.Ez, f.Bx, f.By, f.Bz; ndrange = length(E2))
     return nothing
