@@ -10,8 +10,8 @@
 # (WP-084) runs Revolve's whole schedule over a small 3D trapped-beam case, its reverse sweep with
 # each step's adjoint replaced by a check of the state it sees. The GPU checks through the full
 # step are `scripts/enzyme/checkpointed.jl` and `scripts/enzyme/trapped3d.jl`. T-1170 and T-1171
-# (WP-086): the reverse sweep's working copy of a `StepBody`, the evolved arrays alone. T-1450
-# (WP-112): the storage takes a `StepBody` and refuses other loop bodies, and a store copies the
+# (WP-086): the reverse sweep's working copy of a `StepBody`, the evolved arrays alone. T-1470
+# (WP-114): the storage takes a `StepBody` and refuses other loop bodies, and a store copies the
 # evolved arrays and touches nothing of the state.
 
 using Checkpointing: Checkpointing, Revolve, @ad_checkpoint, checkpoint_for
@@ -314,7 +314,7 @@ const T1170_CASES = (CKPT_CASES..., ("3D trapped-beam case", trapped3d_small))
     @test rv.rewritten
 end
 
-# --- the loop of transfers (T-1171, T-1450) -------------------------------------------------------
+# --- the loop of transfers (T-1171, T-1470) -------------------------------------------------------
 
 # One step of a map made of the engine's transfers alone, whose reverse rules run on the CPU: the
 # sort, gathers of Ex and Ey into u₁ and u₂, and depositions of the currents q·w·u₂/γ and
@@ -381,6 +381,7 @@ end
         ref = float_evolved(dplain)
         scale = maximum(a -> maximum(abs, a), ref)
         @test scale > 0
+        @test count(a -> any(!iszero, a), ref) >= 6                   # the weights, offsets, momenta and fields all get adjoints
         for host in (false, true), c in (1, 2, 3)
             st = deepcopy(st0)
             dst = Enzyme.make_zero(st)
@@ -395,9 +396,9 @@ end
     end
 end
 
-# --- T-1450 (WP-112) -----------------------------------------------------------------------------
+# --- T-1470 (WP-114) -----------------------------------------------------------------------------
 
-"The transfers' loop under `@ad_checkpoint`, whose loop body is a closure (T-1450)."
+"The transfers' loop under `@ad_checkpoint`, whose loop body is a closure (T-1470)."
 function transfers_closure(st, W, n, scheme)
     @ad_checkpoint scheme for k in 1:n
         transfer_step!(st)
@@ -408,11 +409,13 @@ end
 "Every workspace's flag that its last sort's order is current (the resort scratch's), in order."
 order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.deposited_workspaces(st)]
 
-@testset "T-1450 checkpoint_storage takes a StepBody: a scheme over another loop body is refused when it is instantiated, through @ad_checkpoint's closure under Enzyme too; a store copies the state's evolved arrays into new memory, device or host, and leaves the state's evolved arrays, kinetic-energy cache and workspaces' sort order as they were [A4, WP-112]" begin
+@testset "T-1470 checkpoint_storage takes a StepBody: a scheme over another loop body is refused when it is instantiated, through @ad_checkpoint's closure under Enzyme too; a store copies the state's evolved arrays into new memory, device or host, and into the same memory at the next store, and leaves the state's evolved arrays, kinetic-energy cache and workspaces' sort order as they were; a restore into a state whose workspaces keep their sort order continues the run bit for bit [A4, WP-114]" begin
     # another loop body: refused where the scheme learns its type, before any step
     for host in (false, true)
         @test_throws r"not a StepBody" Checkpointing.instantiate(typeof(identity), Revolve(2; storage = checkpoint_storage(; host)), 4)
     end
+    # and a StepBody is stepped with a step index, which Online_r2 does not give
+    @test_throws r"step index" StepBody(transfer_state(2), Ref(nothing))()
     st0 = transfer_state(2)
     W = lcg_like(st0.fields.Ex, 41)
     st = deepcopy(st0)
@@ -435,9 +438,13 @@ order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.dep
         K, fresh = bits(Array(st.K)), st.fresh[]
         scheme = Checkpointing.instantiate(typeof(body), Revolve(2; storage = checkpoint_storage(; host)), prob.nsteps)
         @test scheme.storage isa CKPT_EXT.EvolvedStorage{typeof(body),host}
+        slot1 = nothing
         for i in (1, 1)                                                    # the first store allocates the slot, the second copies into it
+            slot1 === nothing || foreach(a -> fill!(a, poison(eltype(a))), slot1)   # so that an array the second store leaves out shows
             Checkpointing.save!(scheme.storage, body, i)
             slot = scheme.storage.slots[i]
+            slot1 === nothing || @test slot === slot1                      # the second store reuses the slot's arrays
+            slot1 = slot
             @test same_arrays(slot, run_bits[5])
             @test !any(a -> any(b -> b === a, evolved(st)), slot)
             @test all(a -> a isa Array, slot) || !host
@@ -446,7 +453,14 @@ order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.dep
             @test order_flags(st) == flags
         end
         @test scheme.storage.slots[2] === nothing
-        # and the state continues the run
+        # the state continues the run; restored from the slot afterwards (its workspaces' order then
+        # belongs to other particles, which restore! makes them forget), it continues the run again
+        for k in 5:prob.nsteps
+            step!(st, p, k; observer = ())
+        end
+        @test same_arrays(evolved(st), run_bits[end])
+        @test Checkpointing.load!(body, scheme.storage, 1) === body
+        @test same_arrays(evolved(st), run_bits[5]) && st.fresh[]
         for k in 5:prob.nsteps
             step!(st, p, k; observer = ())
         end

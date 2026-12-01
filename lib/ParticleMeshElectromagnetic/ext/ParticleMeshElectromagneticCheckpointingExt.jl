@@ -1,7 +1,7 @@
 """
     ParticleMeshElectromagneticCheckpointingExt
 
-A storage backend for Checkpointing.jl's schemes over a `StepBody` loop body (WP-080, WP-112):
+A storage backend for Checkpointing.jl's schemes over a `StepBody` loop body (WP-080, WP-114):
 `EvolvedStorage`, which `checkpoint_storage` returns. It implements Checkpointing.jl's storage
 interface (`save!`, `load!`, `similar`, `length`, as its own `ArrayStorage` and `HDF5Storage` do):
 a checkpoint is a copy of the `evolved` arrays of the body's state, allocated at the first store

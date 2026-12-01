@@ -1,4 +1,4 @@
-# Checkpointed reverse mode (WP-080, WP-086, WP-112): Enzyme's reverse pass over a run of many
+# Checkpointed reverse mode (WP-080, WP-086, WP-114): Enzyme's reverse pass over a run of many
 # steps through Checkpointing.jl's `Revolve` scheme, over a `StepBody` loop body, with checkpoints
 # and a working copy for the reverse sweep that hold the evolved arrays of its state alone. The
 # storage type and the working copy's methods live in the extension on Checkpointing
@@ -46,8 +46,9 @@ memory, where `ArrayStorage` cannot keep them. `Periodic` takes it for the perio
 its own `ArrayStorage`. `Online_r2` calls its body without a step index and takes no `StepBody`.
 
 Any other loop body, such as the closure that `@ad_checkpoint` makes, is refused when the scheme
-is instantiated for it; such a body takes Checkpointing.jl's default storage, whose slots and
-working copy are `deepcopy`s of the whole body.
+is instantiated for it, which Enzyme's reverse pass does before the first step (a run outside
+Enzyme takes no checkpoints and steps the loop as it is); such a body takes Checkpointing.jl's
+default storage, whose slots and working copy are `deepcopy`s of the whole body.
 """
 function checkpoint_storage end
 
@@ -75,6 +76,7 @@ struct StepBody{F,S<:EMState,P} <: Function
 end
 StepBody(st::EMState, pr::Ref) = StepBody(step_params_ref!, st, pr)
 (b::StepBody)(k) = (b.f(b.state, b.params, k); nothing)
+(b::StepBody)() = throw(ArgumentError("a StepBody steps with a step index, `body(k)`; Checkpointing.jl's Online_r2 calls its loop body without one and takes no StepBody"))
 
 "`step!(state, pr[], k; observer = ())`, the default step of a [`StepBody`](@ref)."
 step_params_ref!(st, pr, k) = step!(st, pr[], k; observer = ())
