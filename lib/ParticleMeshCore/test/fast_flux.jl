@@ -5,12 +5,14 @@
 const PMC_ = ParticleMeshCore
 
 """
-    fast_by_hand(s, shape, st, grid, sx, quantities) -> (Jx, Jy, Jz), (Ax, Ay, Az), (Kx, Ky, Kz), (Ax, Ay, Az kept), skipped, nonzero_skipped, full_agrees
+    fast_by_hand(s, shape, st, grid, sx, quantities) -> (Jx, Jy, Jz), (Mx, My, Mz), (Kx, Ky, Kz), (Kx, Ky, Kz kept), skipped, nonzero_skipped, full_agrees
 
 Fast()'s flux of the alive particles summed on the host in slot order, every value of each
-particle's own frame (`flux_stencil` with `ParticleFrame()`) added, kept or not; `A` the sums of
-the values' magnitudes per node with the count `K` of values per node, for the bound of a sum in
-any order; the count of the adds Fast() makes per node; the number of values `fast_flux_kept`
+particle's own frame (`flux_stencil` with `ParticleFrame()`) added, kept or not; `M` per node the
+sum over the particles whose frame holds it of the particle's largest |value| of the component,
+the scale of the values' own roundoff on a device (a value near a cancellation of the prefix sum
+carries the roundoff of the particle's scale, not its own) and of a sum in another order; the count
+`K` of values per node; the count of the adds Fast() makes per node; the number of values `fast_flux_kept`
 leaves out, and how many of those are not exact zeros; whether `particle_full` is, for every
 particle, the axes along which the old and the new stencil start on different nodes, the nodes
 taken here as whole indices modulo the cells.
@@ -30,7 +32,7 @@ function fast_by_hand(s::Species{N}, shape, st, grid, sx, quantities) where {N}
     g = guards(grid)
     n = ntuple(d -> Int32(ncells(grid)[d]), Val(N))      # a tuple at N = 1 too
     J = ntuple(_ -> Array(field(backend, T, grid)), 3)
-    A = ntuple(_ -> zeros(Float64, size(J[1])), 3)
+    M = ntuple(_ -> zeros(Float64, size(J[1])), 3)
     K = ntuple(_ -> zeros(Int, size(J[1])), 3)
     adds = ntuple(_ -> zeros(Int, size(J[1])), 3)
     skipped = 0
@@ -44,11 +46,12 @@ function fast_by_hand(s::Species{N}, shape, st, grid, sx, quantities) where {N}
         c = PMC_.particle_cell(s, i, Val(N))
         for C in 1:3
             kept = PMC_.fast_flux_kept(C, dims[C], full)
+            vmax = Float64(maximum(abs, vals[C]))
             for (k, m) in enumerate(CartesianIndices(dims[C]))
                 I = CartesianIndex(ntuple(d -> Int(c[d] + lo[d] + g) + m[d] - 1, N))
                 v = vals[C][k]
                 J[C][I] += v
-                A[C][I] += Float64(abs(v))
+                M[C][I] += vmax
                 K[C][I] += 1
                 adds[C][I] += kept[k]
                 if !kept[k]
@@ -58,7 +61,7 @@ function fast_by_hand(s::Species{N}, shape, st, grid, sx, quantities) where {N}
             end
         end
     end
-    return J, A, K, adds, skipped, bad, full_agrees
+    return J, M, K, adds, skipped, bad, full_agrees
 end
 
 "A field that counts the atomic adds into each node (Fast()'s kernel adds through `atomic_add!`)."
@@ -95,7 +98,7 @@ function body_T1390(be)
         s = flux_species_n(vN, T, grid)
         dt = T(1 // 4)
         sx = ntuple(d -> cellsize(grid)[d] / dt, vN)
-        H, A, K, adds, skipped, bad, full_agrees = fast_by_hand(s, shape, st, grid, sx, stencil_quantities(vN))
+        H, M, K, adds, skipped, bad, full_agrees = fast_by_hand(s, shape, st, grid, sx, stencil_quantities(vN))
         @test skipped > 0              # the species has particles that cross no node boundary of their stencil
         @test bad == 0                 # every value left out is an exact zero
         @test full_agrees              # particle_full: the stencils' first nodes, compared modulo the cells
@@ -112,10 +115,11 @@ function body_T1390(be)
             @test same_bits.(H, J) == (true, true, true)
         else
             # the adds in another order, and on a device the values' own roundoff (its contractions
-            # into fma): per node against eps·Σ|values|, as T-1310's device scale
+            # into fma), which near a cancellation of the prefix sums is the particle's scale's: per
+            # node against eps·Σ (each particle's largest |value| of the component)
             worst = maximum(1:3) do C
                 h, j = H[C], Array(J[C])
-                maximum(I -> iszero(A[C][I]) ? (iszero(j[I]) ? 0.0 : Inf) : abs(Float64(j[I]) - Float64(h[I])) / (eps(T) * A[C][I]), eachindex(h))
+                maximum(I -> iszero(M[C][I]) ? (iszero(j[I]) ? 0.0 : Inf) : abs(Float64(j[I]) - Float64(h[I])) / (eps(T) * M[C][I]), eachindex(h))
             end
             @test record!("T-1390", T, worst, be) <= tolC("T-1390")
         end
