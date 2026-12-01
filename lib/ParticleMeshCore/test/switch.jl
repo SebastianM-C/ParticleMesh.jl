@@ -94,3 +94,111 @@ end
         @test contains(read(gq("--status"), String), "waiting, in the order they will run:\n  (none)")
     end
 end
+
+"The machine GPU queue of scripts/gpu-queue.sh on a fresh directory, with fast polls and stall checks and no GPU to read."
+function queue_env()
+    q = mktempdir()
+    env = ("GPU_QUEUE_DIR" => q, "PM_GPU_LOCK" => joinpath(q, "lock"), "GPU_QUEUE_POLL" => "0.1",
+           "GPU_QUEUE_STALL_EVERY" => "1", "GPU_QUEUE_GRACE" => "2", "GPU_QUEUE_UTIL_CMD" => "echo 0", "HOME" => q)
+    queue = normpath(joinpath(@__DIR__, "..", "..", "..", "scripts", "gpu-queue.sh"))
+    return q, env, (args...) -> addenv(`bash $queue $args`, env...)
+end
+
+"Wait up to 30 s for `cond()`."
+function wait_for(cond)
+    deadline = time() + 30
+    while !cond() && time() < deadline
+        sleep(0.1)
+    end
+    return cond()
+end
+
+"Whether a process with exactly this command line is running."
+running(args) = any(readdir("/proc")) do d
+    all(isdigit, d) || return false
+    cl = try read("/proc/$d/cmdline", String) catch; "" end
+    return cl == join(args, '\0') * '\0'
+end
+
+@testset "T-1212 a driver holds the GPU only for the part inside gpu_turn [A6]" begin
+    q, env, gq = queue_env()
+    order = joinpath(q, "order.txt")
+    note(s) = open(io -> println(io, s), order, "a")
+    withenv(env...) do
+        hold = "bash $(normpath(joinpath(@__DIR__, "..", "..", "..", "scripts", "gpu-queue.sh"))) --hold -t driver"
+        note("compile")                   # before the turn: a queued job may run meanwhile
+        @test gpu_turn(hold) do
+            read(gq("-d", "-t", "J", "--", "sh", "-c", "echo job >> $order"), String)
+            sleep(0.5)
+            note("measure")
+            42
+        end == 42
+        @test wait_for(() -> count(==("job"), readlines(order)) == 1)
+        @test readlines(order) == ["compile", "measure", "job"]   # J waited for the turn to end
+        @test isempty(GPU_HOLD)
+        # A turn whose body throws gives the GPU back too: the next job runs.
+        @test_throws ErrorException gpu_turn(() -> error("boom"), hold)
+        read(gq("-d", "-t", "K", "--", "sh", "-c", "echo after >> $order"), String)
+        @test wait_for(() -> "after" in readlines(order))
+        @test gpu_turn(() -> 1, "") == 1  # no command, no turn
+    end
+end
+
+@testset "T-1213 the queue stops a job on its timeout or when it stalls, with its whole process group [A6]" begin
+    q, env, gq = queue_env()
+    log(tag) = joinpath(q, "$tag.log")
+    withenv(env...) do
+        # A timeout stops the job and a child that ignores TERM, with exit 124 and the reason.
+        p = run(ignorestatus(gq("-t", "to", "-l", log("to"), "--timeout", "1", "--",
+                                "sh", "-c", "sleep 87 & sh -c 'trap \"\" TERM; sleep 88'")))
+        @test p.exitcode == 124
+        @test !running(["sleep", "87"]) && !running(["sleep", "88"])
+        lines = readlines(log("to"))
+        @test any(contains("timeout: it held the GPU for 1s; stopping it"), lines)
+        @test startswith(last(lines), "# gpu-run finished: exit 124 after ")
+        # A job with no output, no CPU use and an idle GPU is stopped as stalled.
+        p = run(ignorestatus(gq("-t", "st", "-l", log("st"), "--stall", "2", "--", "sleep", "89")))
+        @test p.exitcode == 124 && !running(["sleep", "89"])
+        @test any(contains("stall: no GPU use, no CPU use and no output for "), readlines(log("st")))
+        # One that computes in silence, as a compiling job does, is not.
+        p = run(ignorestatus(gq("-t", "busy", "-l", log("busy"), "--stall", "2", "--",
+                                "sh", "-c", "end=\$((\$(date +%s) + 4)); while [ \$(date +%s) -lt \$end ]; do :; done; exit 7")))
+        @test p.exitcode == 7
+        # A signal to the queue stops the job too, and the log still ends with its finish line.
+        sig = run(gq("-t", "sig", "-l", log("sig"), "--", "sleep", "86"); wait = false)
+        @test wait_for(() -> isfile(log("sig")) && any(contains("got the GPU"), readlines(log("sig"))))
+        kill(sig, Base.SIGTERM)
+        wait(sig)
+        @test sig.exitcode == 143 && !running(["sleep", "86"])
+        @test startswith(last(readlines(log("sig"))), "# gpu-run finished: exit 143 ")
+        hist = readlines(joinpath(q, "history.log"))
+        @test endswith.(hist, [" stopped=timeout", " stopped=stall", "prep=0s", " stopped=signal"]) == trues(4)
+    end
+end
+
+@testset "T-1214 the backlog runs whenever the queue runs dry, one file at a time, never ahead of a job [A6]" begin
+    q, env, gq = queue_env()
+    order = joinpath(q, "order.txt")
+    backlog = joinpath(q, "backlog")
+    mkpath(backlog)
+    for i in 1:3
+        write(joinpath(backlog, "0$i-chunk"), "echo fill$i >> $order; sleep 0.2\n")
+    end
+    withenv(env...) do
+        @test contains(read(gq("--status"), String), "backlog, run when the queue is empty: 3 job(s), next 01-chunk")
+        # A job that finishes starts the backlog, and each backlog job starts the next.
+        run(gq("-t", "real", "--", "sh", "-c", "echo real >> $order"))
+        @test wait_for(() -> isfile(order) && "fill3" in readlines(order))
+        @test readlines(order) == ["real", "fill1", "fill2", "fill3"]
+        @test length(readdir(joinpath(backlog, "taken"))) == 3
+        @test wait_for(() -> count(contains("tag=fill-"), readlines(joinpath(q, "history.log"))) == 3)
+        @test all(contains("prio=9"), filter(contains("tag=fill-"), readlines(joinpath(q, "history.log"))))
+        # While a job holds the GPU, --fill leaves the backlog alone; it runs after that job.
+        write(joinpath(backlog, "09-late"), "echo late >> $order\n")
+        read(gq("-d", "-t", "holder", "--", "sleep", "1"), String)
+        @test wait_for(() -> contains(read(gq("--status"), String), "running: tag=holder"))
+        run(gq("--fill"))
+        @test isfile(joinpath(backlog, "09-late"))
+        @test wait_for(() -> last(readlines(order)) == "late")
+    end
+end
