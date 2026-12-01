@@ -327,6 +327,25 @@ trapped_small(x...; kw...) = trapped_objective(x...; ppl = 8, t_end = 190.0, cap
 # points and one L-BFGS-B step on the case at λ₀/8.
 include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
 
+@testset "T-1444 a driver's run directory: the commit, the backend's hardware, the script and the inputs git does not fix [A6, WP-111]" begin
+    mktempdir() do d
+        data = joinpath(d, "data.txt")
+        write(data, "abc")
+        dir = run_dir("t1444", joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"); prefix = "optim", work_package = "WP-111",
+                      dir = joinpath(d, "run"), params = Dict{String,Any}("n" => 3), backend = opt_backend("cpu"),
+                      extra_inputs = [data, joinpath(REPO, "scripts", "optim", "problem.jl")])
+        m = RunManifests.read_manifest(dir)
+        @test m["commit"] == RunManifests.git_commit(REPO).commit && haskey(m, "changed")
+        @test m["backend"] == "KernelAbstractions CPU" && m["cpu"] == Sys.cpu_info()[1].model && m["julia"] == string(VERSION)
+        @test m["script"] == joinpath("scripts", "optim", "trapped2d_opt.jl") && m["run_id"] == "run"
+        @test m["work_package"] == "WP-111" && m["parameters"] == Dict{String,Any}("n" => 3)
+        clean = !haskey(m["changed"], joinpath("scripts", "optim", "problem.jl"))
+        @test m["inputs"][data] == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        @test length(m["inputs"]) == (clean ? 1 : 2)                # a tracked input only when it differs from the commit
+    end
+    @test_throws ArgumentError opt_backend("metal")
+end
+
 @testset "T-970 the optimizer's box is WP-068's and holds the base point and the starts with z in [0.6, 1.5], and the delay stays at the base point's [WP-068]" begin
     base = [TCASE.x0[i] for i in TCASE.free]
     @test TRAPPED_BOX.scale == [TCASE.scale[i] for i in TCASE.free] == [6.0, 10.0, 80.0, 0.072]
@@ -971,6 +990,36 @@ end
     @test launched_fraction(w).interior > 0.9995 && launched_fraction(w).interior > launched_fraction(b).interior
 end
 
+@testset "T-1372 the pulse's check takes the dopant's rate law and the particle counts, the case's by default, each case in a directory of its own [WP-087, WP-104]" begin
+    # One point at λ₀/8 as in T-1185: the case's law and counts given explicitly change no bit, and
+    # the record says what ran.
+    x, E, read = random_start(1), budget(2.2), (; rise = (0.5, 3.0), fade = BCASE.fade)
+    run(; kw...) = pulse_run_point(x; ppl = 8, ny = 1, t_end = 190.0, grad = false, energy = E, read, kw...)
+    base = run()
+    @test base["J"] > 1e-3 && (base["law"], base["ppc"], base["ion_ppc"]) == ("adk", [2, 2], [1, 1])
+    @test base["names"] == string.(collect(PCASE.names)) && base["scale"] == collect(PULSE_BOX.scale)
+    same = run(; law = "adk", ppc = (2, 2), ion_ppc = (1, 1))
+    @test all(same[k] == base[k] for k in keys(base) if k != "seconds")
+    # Tong and Lin's barrier-suppressed rate releases the electrons differently, and more particles
+    # sample them differently; each record carries its case.
+    tl = run(; law = "tong-lin")
+    @test tl["law"] == "tong-lin" && tl["J"] != base["J"] && tl["weight_born"] != base["weight_born"]
+    p4 = run(; ppc = (4, 4), ion_ppc = (2, 2))
+    @test (p4["ppc"], p4["ion_ppc"]) == ([4, 4], [2, 2]) && p4["J"] != base["J"]
+    @test_throws ArgumentError run(; law = "bsi")
+    # the directories: the case's keep their names, any other case gets its own
+    o = Dict{String,Any}(string(k) => v for (k, v) in pairs(PULSE_CHECK_DEFAULTS))
+    @test check_dir("d", 13, o) == joinpath("d", "check") && check_dir("d", 10, o) == joinpath("d", "check-p10") && check_dir("d", 10) == joinpath("d", "check-p10")
+    @test check_dir("d", 10, merge(o, Dict("law" => "tong-lin", "ppc" => 4, "ion_ppc" => 2))) == joinpath("d", "check-p10-tong-lin-ppc4-ion2")
+    @test check_dir("d", 13, merge(o, Dict("ppc" => 8))) == joinpath("d", "check-adk-ppc8-ion1")
+    @test check_case(merge(o, Dict("law" => "tong-lin", "ppc" => 4))) == (law = "tong-lin", ppc = (4, 4), ion_ppc = (1, 1))
+    # grad = 0 keeps the runs with duals, 2 the differences
+    pts = ["best" => x, "reference" => collect(PCASE.x0)]
+    @test [j[1] for j in pulse_check_jobs(pts, merge(o, Dict("grad" => 0)))] == ["best-f64-grad", "reference-f64-grad"]
+    d2 = pulse_check_jobs(pts, merge(o, Dict("grad" => 2)))
+    @test length(d2) == 20 && all(j -> !j[2][:grad], d2) && length(pulse_check_jobs(pts, o)) == 22
+end
+
 # the grid, particle and pusher studies (WP-094), in modules of their own
 include(joinpath(@__DIR__, "..", "..", "resolution", "test", "resolution.jl"))
 
@@ -979,3 +1028,6 @@ include(joinpath(@__DIR__, "pulse2d_screen.jl"))
 
 # the 3D pulse-shape case and its optimizer (WP-087)
 include(joinpath(@__DIR__, "pulse3d.jl"))
+
+# the analysis of long-horizon gradients (WP-104), in a module of its own
+include(joinpath(@__DIR__, "horizon2d.jl"))

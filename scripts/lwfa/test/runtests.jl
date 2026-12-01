@@ -1077,7 +1077,7 @@ end
         @test man["backend"] == "KernelAbstractions CPU" && haskey(man, "run_seconds")
     end
     @test backend_named("cpu") isa CPU
-    @test_throws ErrorException backend_named("metal")
+    @test_throws ArgumentError backend_named("metal")
 end
 
 # --- one pair of runs (lwfa.jl's compare_pair) ------------------------------------------------------
@@ -1861,3 +1861,6 @@ end
 # the ionization case (WP-081)
 include(joinpath(@__DIR__, "ionization.jl"))
 include(joinpath(@__DIR__, "case_reader.jl"))
+
+# the 3D GPU benchmark against PIConGPU (WP-090), which builds on the ionization case
+include(joinpath(@__DIR__, "..", "..", "bench3d", "test", "bench3d.jl"))

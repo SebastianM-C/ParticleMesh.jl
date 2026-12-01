@@ -5,7 +5,7 @@
 # stay in the lab frame and the PML of the back edge corrects By, Bz, Ey, Ez across x as at N = 2.
 # The 2D theory of the window carries over through T-1030: a 3D window run that does not vary
 # along y or z is the 2D window run. The problems are in em3d_cases.jl (`window_plasma_3d`,
-# `window_lwfa_3d`, the invariant pair); after em3d_step.jl, whose helpers and worker this file
+# `window_lwfa_3d`, the invariant pair); after em3d_step.jl, whose helpers this file
 # reuses, and window_cases.jl.
 
 using ParticleMeshElectromagnetic: injection_column, load_window_columns!, velocity_momentum, BackPMLFields, AntennaPlanes, WindowEdges,
@@ -279,25 +279,16 @@ end
 
 # --- T-1034 ---------------------------------------------------------------------------------
 
-# The 3D window step in Reference mode is bitwise across reruns, launch shapes and 1 and 4
-# threads (`window3d_step_digests`: the laser into its plasma with y, z and the back edge
+# The 3D window step in Reference mode is bitwise across reruns and launch shapes
+# (`window3d_step_digests`: the laser into its plasma with y, z and the back edge
 # absorbing, and a warm plasma whose every refill draws), and the two modes agree to roundoff in
 # the fields (Float64, the laser run to 120 steps).
-@testset "T-1034 the 3D window step is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode, and the modes agree [A4, WP-074]" begin
+@testset "T-1034 the 3D window step is bitwise across reruns and launch shapes in Reference mode, and the modes agree [A4, WP-074]" begin
     ref = window3d_step_digests()
     @test length(ref) == 2 * length(TYPES) && allunique(last.(ref))
     @test window3d_step_digests() == ref
     for wgs in (32, 256)
         @test window3d_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        fields = split.(em3d_worker_lines(nt, "EM3DW "))
-        got = Dict((String(f[3]), String(f[4])) => parse(UInt64, f[5]) for f in fields)
-        @test all(f -> parse(Int, f[2]) == nt, fields)
-        @test length(got) == length(ref)
-        for (label, T, d) in ref
-            @test get(got, (label, type_label(T)), nothing) == d
-        end
     end
     prob = window_lwfa_3d(Float64; nsteps = 120)
     a, b = window_state_3d(prob; mode = Reference()), window_state_3d(prob; mode = Fast())

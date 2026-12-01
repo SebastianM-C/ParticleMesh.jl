@@ -4,8 +4,6 @@
 # boundaries_cases.jl, compared with the discrete theory of the same scheme (`layer_rt`); the
 # plasma runs are `open_plasma_2d`, whose particles leave through both edges.
 
-foreach(start_determinism_worker, DETERMINISM_THREADS)   # the worker runs (determinism_cases.jl) beside this file's in-process runs
-
 using ForwardDiff: ForwardDiff, Partials
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D, LayerFactors, absorb_b!, absorb_e!
 
@@ -240,20 +238,11 @@ end
 
 # --- T-454 ----------------------------------------------------------------------------------
 
-@testset "T-454 the open-boundary step is bitwise across reruns, launch shapes and 1 and 4 threads in Reference mode [A4, WP-027]" begin
+@testset "T-454 the open-boundary step is bitwise across reruns and launch shapes in Reference mode [A4, WP-027]" begin
     ref = open_step_digests()
     @test ref == open_step_digests()
     for wgs in (32, 256)
         @test open_step_digests(; workgroupsize = wgs) == ref
-    end
-    for nt in (1, 4)
-        lines = filter(startswith("EM2DO "), split(worker_output(nt), '\n'))
-        got = Dict(String(f[3]) => parse(UInt64, f[4]) for f in split.(lines))
-        @test all(f -> parse(Int, f[2]) == nt, split.(lines))
-        @test length(got) == length(ref)
-        for (T, d) in ref
-            @test get(got, type_label(T), nothing) == d
-        end
     end
 end
 
@@ -375,12 +364,9 @@ end
         more_particles, _ = step_bytes_open(mode; ppc = (8, 8), cells = (16, 16))
         larger_grid, _ = step_bytes_open(mode; ppc = (2, 2), cells = (64, 48))
         @info "T-457 bytes per open-boundary step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # at more than one thread the Reference sort allocates per particle (#82, as T-220); CI runs one thread
         # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
         bound = small + sorts * SORT_COUNTS_BYTES
-        if Threads.nthreads() == 1 || mode isa Fast
-            @test_alloc more_particles <= bound
-            @test_alloc larger_grid <= bound
-        end
+        @test_alloc more_particles <= bound skip = sort_allocates(mode)
+        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
     end
 end

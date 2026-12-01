@@ -1,5 +1,5 @@
 # The computations of the 3D flux tests (WP-042: T-940 to T-948), shared by flux3d.jl, gpu.jl and
-# threads_worker.jl, which repeats the Reference-mode digests with 1 and 4 threads. Needs setup.jl,
+# the digest driver (scripts/digest/digest.jl). Needs setup.jl,
 # helpers.jl, digest.jl, engine_cases.jl, engine2d_cases.jl, flux2d_cases.jl and engine3d_cases.jl.
 #
 # The grids have the cell sizes of the 3D engine tests (1/4, 3/8 and 1/2 per axis) and 8 × 7 × 6

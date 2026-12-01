@@ -11,7 +11,6 @@
 # arrays, and the device bytes of the state:
 #   julia +1.13 --project=scripts scripts/em1d/timing.jl cuda
 include(joinpath(@__DIR__, "common.jl"))
-using CUDACore: CUDACore, CUDABackend
 
 const TIMING = (("landau", 4096), ("two-stream", 1000), ("weibel", 512))
 const TIMING_STEPS = 50
@@ -130,15 +129,12 @@ function main_cpu()
 end
 
 function main_cuda()
-    CUDACore.functional() || error("timing.jl cuda: CUDA is not functional on this machine")
-    be = CUDABackend()
-    gpu = CUDACore.name(CUDACore.device())
-    total = Int(CUDACore.totalmem(CUDACore.device()))
+    be = backend_named("cuda")
+    hw = hardware(be)
+    gpu, total = hw["gpu"], hw["gpu_total_memory_bytes"]
     params = Dict{String,Any}("cases" => [c for (c, _) in TIMING], "particles" => collect(CUDA_PARTICLES),
                               "types" => collect(string.(CUDA_TYPES)))
-    dir = run_dir("timing-cuda", @__FILE__, "landau"; params, work_package = "WP-013", backend = "KernelAbstractions CUDA (CUDACore)",
-                  extra = Dict{String,Any}("gpu" => gpu, "gpu_total_memory_bytes" => total,
-                                           "cudacore" => string(pkgversion(CUDACore))))
+    dir = run_dir("timing-cuda", @__FILE__, "landau"; params, work_package = "WP-013", backend = be)
     rows = Dict{String,Any}[]
     for (name, _) in TIMING, T in CUDA_TYPES, mode in (Reference(), Fast()), np in CUDA_PARTICLES
         r = time_case_cuda(name, T, mode, np, be)

@@ -379,6 +379,19 @@ function check_box(box)
     return nothing
 end
 
+# The box of a recorder at N ≥ 2 is the grid's: ncells·cellsize per axis, up to the rounding of the
+# cell size from the length (#474). Another box would give the mode's unit vector `khat` of
+# another wave vector than the one the phase tables are of.
+function check_box(box, grid::PeriodicGrid)
+    check_box(box)
+    n, h = ncells(grid), cellsize(grid)
+    length(box) == length(n) || throw(ArgumentError("the box has $(length(box)) lengths, the grid $(length(n)) axes"))
+    fits = map((L, m, dx) -> abs(L - m * dx) <= 8 * max(eps(float(L)), eps(float(dx))) * abs(L), Tuple(box), Tuple(n), Tuple(h))
+    all(fits) ||
+        throw(ArgumentError("the box lengths $box are not the grid's cells times its cell sizes, $(map(*, Tuple(n), Tuple(h)))"))
+    return nothing
+end
+
 function history_arrays(backend, ::Type{T}, keys, sel::RecordSelection, entries::Integer) where {T}
     ks = recorded_keys(keys, sel)
     return NamedTuple{ks}(ntuple(_ -> KernelAbstractions.zeros(backend, T, entries), length(ks)))
@@ -394,7 +407,7 @@ end
 function HistoryRecorder(backend, ::Type{T}, grid::PeriodicGrid{2}, box, kmode::NTuple{2,Int}, nsteps::Integer; workgroupsize = nothing,
                          every::Integer = 1, record = RECORD_GROUPS) where {T}
     kmode == (0, 0) && throw(ArgumentError("the diagnostic mode must not be (0, 0)"))
-    check_box(box)
+    check_box(box, grid)
     sel = RecordSelection(record)
     n = ncells(grid)
     hist = history_arrays(backend, T, HISTORY_KEYS_2D, sel, check_cadence(nsteps, every))
@@ -412,7 +425,7 @@ end
 function HistoryRecorder(backend, ::Type{T}, grid::PeriodicGrid{3}, box, kmode::NTuple{3,Int}, nsteps::Integer; workgroupsize = nothing,
                          every::Integer = 1, record = RECORD_GROUPS) where {T}
     kmode == (0, 0, 0) && throw(ArgumentError("the diagnostic mode must not be (0, 0, 0)"))
-    check_box(box)
+    check_box(box, grid)
     sel = RecordSelection(record)
     n = ncells(grid)
     hist = history_arrays(backend, T, HISTORY_KEYS_3D, sel, check_cadence(nsteps, every))

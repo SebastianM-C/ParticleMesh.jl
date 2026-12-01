@@ -18,31 +18,6 @@ using ParticleMeshElectromagnetic.PulseShapes: ZernikeBeam, profile, profile_mom
 gaussian_zernike(w; r = 18, aberrations = ()) = (na = 8 / w;
     ZernikeBeam(; na, amplitude = GaussianPupil(; fill = 1 // 4), aberrations, radial = ceil(Int, 1.1na * r), angular = 4 * ceil(Int, 1.1na * r)))
 
-"The aberrated flattened pupil of the runs: na 1/2, a super-Gaussian near field, astigmatism, coma and spherical aberration."
-flat_zernike(; aberrations = (0, 0, 0.03, 0, 0.05, 0, 0.04, 0, 0, 0, 0, 0.05), radial = 16, angular = 48) =
-    ZernikeBeam(; na = 0.5, amplitude = SuperGaussianPupil(; radius = 0.6, order = 2), aberrations, radial, angular)
-
-"""
-    zernike_problem(T; beam, ncx = 12, nct = 6, length = (60, 24, 24), duration = 5, position = 6, focus = 14, polarization = 0,
-                    chirp = 0, a0 = 1, tend = 60, center = middle, boundaries = periodic) -> EMProblem{3}
-
-[`antenna3d_problem`](@ref) with a 3D [`ShapedLaser`](@ref) of the ZernikeBeam `beam` and a
-GaussianEnvelope in place of the GaussianLaser; the beam's numbers converted to `T`.
-"""
-function zernike_problem(::Type{T}; beam, ncx = 12, nct = 6, length = (60, 24, 24), duration = 5, position = 6, focus = 14, polarization = 0,
-                         chirp = 0, a0 = 1, tend = 60, center = nothing, boundaries = (:periodic, :periodic, :periodic), species = ()) where {T}
-    ny, nz = nct isa Tuple ? nct : (nct, nct)
-    h = (2π / ncx, 2π / ny, 2π / nz)
-    n = ntuple(d -> round(Int, length[d] / h[d]), 3)
-    L = ntuple(d -> T(n[d] * h[d]), 3)
-    dt = T(95 // 100) / sqrt(sum(d -> 1 / (L[d] / n[d])^2, 1:3))
-    c = center === nothing ? (n[2] * h[2] / 2, n[3] * h[3] / 2) : center
-    laser = ShapedLaser(; a0 = T(a0), delay = 6 * T(duration), focus = T(focus), position = Float64(position), center = c,
-                        polarization = T(polarization), profile = PulseShapes.convert_eltype(T, beam),
-                        envelope = GaussianEnvelope(; duration = T(duration), chirp = T(chirp)))
-    return EMProblem("zernike-3d", L, n, dt, round(Int, tend / value_of(dt)), species, 1, (1, 0, 0); lasers = (laser,), boundaries)
-end
-
 """
     zernike_run(prob; mode = Reference(), probes = (), be = CPU(), workgroupsize = nothing, solver = Yee()) -> (; st, prob, p, A, ip)
 
@@ -75,9 +50,6 @@ function zernike_run(prob; mode = Reference(), probes = (), be = CPU(), workgrou
     end
     return (; st, prob, p, A, ip)
 end
-
-"The host copy of a tabulated laser's table, (n_y, n_z, 12)."
-host_table(l) = Array(l.profile.values)
 
 """
     table_dtft(r) -> (; Ey, Ez)
@@ -413,30 +385,6 @@ end
         @test abs(ad) > 0
         @test s.rel[s.istar] <= C * max(s.floor_rel, 1e-10)
     end
-end
-
-"""
-    zernike_digest(; be = CPU(), workgroupsize = nothing, solver = Yee()) -> UInt64
-
-T-1167 and T-1168: a Reference run of an aberrated Zernike laser polarized at 0.6 rad into a
-drifting plasma, the digest of its table and of every evolved array.
-"""
-function zernike_digest(; be = CPU(), workgroupsize = nothing, solver = Yee())
-    T = Float64
-    tenth = one(T) / 10
-    sp = (SpeciesDescription{T}(:electron, -one(T), one(T), tenth, zero(T), (1, 0, 0), (1, 2, 2), (3tenth, tenth, -tenth),
-                                (tenth / 2, tenth / 2, tenth / 2), 1),)
-    prob = zernike_problem(T; beam = flat_zernike(; radial = 12, angular = 32), ncx = 8, nct = 6, length = (16, 12, 12), duration = 2,
-                           position = 4, focus = 8, polarization = 3 // 5, a0 = 1 // 2, tend = 15, species = sp)
-    s = EMState(prob, EMNumerics(; workgroupsize, current = Esirkepov(), solver); backend = be)
-    q = tabulate(s, params(prob))
-    initialize!(s, q)
-    run!(s, q, prob.nsteps)
-    h = hash(bits(host_table(only(q.lasers))))
-    for a in evolved(s)
-        h = hash(bits(Array(a)), h)
-    end
-    return h
 end
 
 # --- T-1167 ---------------------------------------------------------------------------------

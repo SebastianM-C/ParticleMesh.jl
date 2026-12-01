@@ -27,7 +27,7 @@ using JSON
 using Dates
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
-using RunManifests: write_manifest, file_hash
+using RunManifests: write_manifest
 
 struct RK4 end
 
@@ -89,17 +89,11 @@ function main(periods)
     stamp = Dates.format(now(UTC), "yyyymmddTHHMMSS")
     dir = joinpath(REPO, "scripts", "runs", "pushers-energy-$stamp")
     mkpath(dir)
-    inputs = String[@__FILE__, joinpath(REPO, "lib", "RunManifests", "src", "RunManifests.jl"),
-                    joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")]
-    for (root, _, fs) in walkdir(joinpath(REPO, "lib", "ParticleMeshElectromagnetic", "src")), f in fs
-        endswith(f, ".jl") && push!(inputs, joinpath(root, f))
-    end
-    hashes = Dict{String,Any}(relpath(f, REPO) => "sha256:" * file_hash(f) for f in sort(inputs))
     params = Dict{String,Any}("periods_of_2pi" => periods, "qm" => 1,
                               "cases" => [Dict("name" => c.name, "dt" => Float64(c.dt(Float64)), "x0" => collect(c.x0), "u0" => collect(c.u0))
                                           for c in CASES])
     write_manifest(dir; root = REPO,
-                   extra = Dict{String,Any}("inputs" => hashes, "run_id" => basename(dir), "work_package" => "WP-015",
+                   extra = Dict{String,Any}("script" => relpath(@__FILE__, REPO), "run_id" => basename(dir), "work_package" => "WP-015",
                                             "test" => "T-236", "parameters" => params, "julia" => string(VERSION),
                                             "threads" => Threads.nthreads(), "cpu" => Sys.cpu_info()[1].model))
     schemes = (Boris(), Vay(), HigueraCary(), BorisExactRotation(), RK4())

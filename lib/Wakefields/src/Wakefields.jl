@@ -19,7 +19,11 @@ The package holds the 2D optimization cases of WP-064 and WP-065: their files (`
 `TRAPPED_CASE`, and as flat named tuples `BCASE`, `TCASE`), their problems and numerics ([`born_problem`](@ref),
 [`trapped_problem`](@ref)), the fixed laser energy ([`pulse_energy`](@ref),
 [`a0_for_energy`](@ref)), and their objectives and tables ([`born_energy`](@ref),
-[`trapped_energy`](@ref), [`born_summary`](@ref), [`trapped_summary`](@ref)).
+[`trapped_energy`](@ref), [`born_summary`](@ref), [`trapped_summary`](@ref)), and WP-084's 3D
+trapped case (`TRAPPED_3D_CASE`, [`trapped3d_problem`](@ref), [`trapped3d_numerics`](@ref),
+[`trapped3d_start`](@ref), the round pulse's energy [`pulse_energy3`](@ref) and its objective
+[`trapped_energy3`](@ref)), and the pulse-shape cases of WP-087 on both (`PULSE_CASE`,
+`PULSE_3D_CASE`, [`pulse_problem`](@ref), [`pulse3_problem`](@ref) and their objectives).
 
 The package uses only names that `ParticleMeshElectromagnetic` makes public, and adds no method to
 another package's function for another package's types.
@@ -36,6 +40,7 @@ using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: level_as
+using ParticleMeshElectromagnetic.PulseShapes: radial_node, zernike
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
 export ionization_energies, ionization_energy, nuclear_charge, atomic_record, photon_energy, field_unit_au
@@ -45,12 +50,18 @@ export born_problem, born_numerics, born_start, born_state, born_energy, born_ob
 export smooth_rise, back_band_end, plasma_peak_energy, plasma_fast_weight, plasma_fast_energy
 export pulse_energy, a0_for_energy, trapped_point, trapped_capacity
 export trapped_problem, trapped_state, trapped_parts, trapped_energy, trapped_objective, trapped_summary
+export pulse_energy3, a0_for_energy3, trapped3d_capacity, trapped3d_problem, trapped3d_numerics, trapped3d_start, trapped_parts3, trapped_energy3
 public BORN_CASE, TRAPPED_CASE, case_with, parse_case, upgrade_case, crosscode_grid, case_levels, case_gather, CASE_LAWS, CASE_GATHERS
 public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_fade, check_rise, check_from
-public slot_energy, slot_trapped, species_trapped
+public slot_energy, slot_trapped, species_trapped, TRAPPED_3D_CASE, budget3
+export pulse_shape, pulse_a0, pulse_problem, pulse_state, pulse_objective, pulse3_shape, pulse3_a0, pulse3_problem, pulse3_start, pulse3_state, pulse3_objective
+public PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, PULSE3_BALANCE, pulse_na, pulse3_na, pulse3_nparams, pulse3_unit
+public focal_fwhm, focal_fwhm3, spherical_balance, check_pulse_time, check_pulse3_time, launched_fraction, launched_share3, strehl, strehl3
 
 include("atomic.jl")
 include("case.jl")
 include("cases2d.jl")
+include("cases3d.jl")
+include("pulses.jl")
 
 end
