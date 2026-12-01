@@ -19,7 +19,7 @@
 # Namelist. `namelist` is the generator the runs of runs/lowdisp-smilei-1 were made with, and it
 # writes their namelist.py byte for byte (the session that merged it checked all 44). Units are
 # Smilei's, normalized with ω₀ (A1). Box and plasma as ParticleMesh's case, box back at x = 0 at
-# t = 0. The laser follows scripts/lwfa/lwfa.jl's `smilei_laser` (ghost-node offset, carrier phase
+# t = 0. The laser follows `CrossCode.LWFA.smilei_laser` (ghost-node offset, carrier phase
 # with the Gouy phase, the narrower waist for the Silver–Müller response); its amplitude is set by
 # the vacuum energy calibration (`a0scale`, below), not by the analytic launch factor. Kept apart
 # from ParticleMesh on purpose, the same for every solver: Smilei's envelope is timed along the
@@ -122,7 +122,7 @@ end
 """
     smilei_laser(d, a0scale) -> NamedTuple
 
-As scripts/lwfa/lwfa.jl's `smilei_laser`, with the case's antenna plane x_a = 12Δx at λ₀/32 (box
+As `CrossCode.LWFA.smilei_laser`, with the case's antenna plane x_a = 12Δx at λ₀/32 (box
 coordinates): the axis peak crosses x = 0 at delay − x_a, and the focus is 80 from x = 0.
 """
 function smilei_laser(d, a0scale)

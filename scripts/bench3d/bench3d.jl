@@ -16,7 +16,7 @@
 #   ionization.jl builds it for each code, with the dopant (`plasma`) and without it
 #   (`plasma-nodopant`), in the case's precision, without the outputs: the application number.
 #   PIConGPU's moving window needs a second, hidden local domain ahead of the window
-#   (scripts/lwfa/picongpu.jl), so it computes more cells than ParticleMesh; the timing records
+#   (`CrossCode.LWFA`'s PIConGPU column), so it computes more cells than ParticleMesh; the timing records
 #   both boxes.
 #
 # How the codes are matched in `uniform` (each line a choice, the case holds the numbers):
@@ -56,6 +56,8 @@ const T_START = time()
 using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 const T_PACKAGES = time()
 isdefined(@__MODULE__, :pm_ion_problem) || include(joinpath(@__DIR__, "..", "lwfa", "ionization.jl"))   # once, when the LWFA tests have it already
+using CrossCode: PIConGPUDeck
+using CrossCode.PIConGPUDeck: reference_units
 
 const BENCH = @__DIR__
 const PIC_BENCH_SUPERCELL = (8, 8, 4)
