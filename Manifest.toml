@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "bf4941f7f3f1202bd9ae99bffd531a528b99b465"
+project_hash = "a80dc14056ef0c5ef3ad5bee8657b5f01e2bb544"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -406,10 +406,14 @@ uuid = "a8cc5b0e-0ffa-5ad4-8c14-923d3ee1735f"
 version = "4.2.0"
 
 [[deps.CrossCode]]
-deps = ["HDF5", "RunManifests", "SHA", "Statistics", "TOML"]
+deps = ["Dates", "HDF5", "JSON", "RunManifests", "SHA", "Statistics", "TOML"]
 path = "lib/CrossCode"
 uuid = "5a5ce863-a9c4-4cb5-9504-5a0bd7e74226"
 version = "0.1.0-DEV"
+weakdeps = ["Wakefields"]
+
+    [deps.CrossCode.extensions]
+    CrossCodeWakefieldsExt = "Wakefields"
 
 [[deps.DataAPI]]
 git-tree-sha1 = "abe83f3a2f1b857aac70ef8b269080af17764bbe"

@@ -4,9 +4,14 @@ using Aqua
 @testset "T-1460 CrossCode passes Aqua's checks and depends on no simulation code [A6, A9, WP-113]" begin
     Aqua.test_all(CrossCode)
     # what the generators and readers need, and nothing that loads ParticleMesh or the LWFA layer,
-    # so a change there does not run this suite (CI picks suites from these files)
-    deps = keys(TOML.parsefile(joinpath(pkgdir(CrossCode), "Project.toml"))["deps"])
-    @test Set(deps) == Set(["HDF5", "RunManifests", "SHA", "Statistics", "TOML"])
+    # so a change there does not run this suite (CI picks suites from these files); Wakefields only
+    # as the weak dependency of the LWFA extension, which this suite does not load
+    project = TOML.parsefile(joinpath(pkgdir(CrossCode), "Project.toml"))
+    @test Set(keys(project["deps"])) == Set(["Dates", "HDF5", "JSON", "RunManifests", "SHA", "Statistics", "TOML"])
+    @test Set(keys(project["weakdeps"])) == Set(["Wakefields"])
+    @test project["extensions"] == Dict("CrossCodeWakefieldsExt" => "Wakefields")
+    @test Base.get_extension(CrossCode, :CrossCodeWakefieldsExt) === nothing
+    @test !any(id -> startswith(id.name, "ParticleMesh") || id.name == "Wakefields", keys(Base.loaded_modules))   # nor through a dependency
 end
 
 # The variants of a case that prepare_run is asked for: the builds, layouts, modes and budget that
