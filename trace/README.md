@@ -32,11 +32,11 @@ The next session that picks up an open package citing the goal re-reads it again
 
 ## Commands
 
-From the repository root; the checker uses only the standard library, so it needs no environment (the `scripts/` one works too):
+From the repository root; the checker is the package `lib/TraceCheck`, which uses only the standard library:
 
 ```
-julia +1.13 scripts/trace/build.jl [--check]
-julia +1.13 scripts/trace/test/runtests.jl
+julia +1.13 --project=lib/TraceCheck -m TraceCheck [--check]
+julia +1.13 --project=lib/TraceCheck -e 'using Pkg; Pkg.test()'
 ```
 
-`build.jl` prints coverage (per goal: packages, tests), what is left of each active package, and the errors. `--check` exits 1 on an error: a malformed file or front matter, an unknown front-matter key, an unknown goal, package or tag, an active package without its `Left:` line or a done one that still has it, a duplicate or untagged test id, or a forbidden engine dependency (ModelingToolkit, MethodOfLines or Molly in the root or a `lib/` `Project.toml`, or Checkpointing as anything but a weak dependency). CI runs both commands. The check sees only the packages present, so it cannot catch a reused id or a citation of a deleted package outside test tags and `depends_on`; the next id comes from the git log as above.
+The first prints coverage (per goal: packages, tests), what is left of each active package, and the errors. `--check` exits 1 on an error: a malformed file or front matter, an unknown front-matter key, an unknown goal, package or tag, an active package without its `Left:` line or a done one that still has it, a duplicate or untagged test id, or a forbidden engine dependency (ModelingToolkit, MethodOfLines or Molly in the root or a `lib/` `Project.toml`, or Checkpointing as anything but a weak dependency). CI runs the check on every pull request and the tests when `lib/TraceCheck` changes. The check sees only the packages present, so it cannot catch a reused id or a citation of a deleted package outside test tags and `depends_on`; the next id comes from the git log as above.

@@ -192,9 +192,10 @@ jobs:
               tests = {name for name, p in pkgs.items()
                        if any(under(f, d) for f in files for d in [p["test"], *uses[name]["paths"]])}
               run = code | tests
-              # The scripts' suites load every package: all of them when a package or scripts/ changed
-              # (scripts/trace aside, which the trace job tests).
-              scripts = [s["name"] for s in SCRIPTS] if run or any(under(f, "scripts") and not under(f, "scripts/trace") for f in files) else []
+              # The scripts' suites: all of them when scripts/ or a package that scripts/Project.toml
+              # names changed.
+              loaded = {n for section in ("deps", "sources") for n in toml("scripts/Project.toml").get(section, {})}
+              scripts = [s["name"] for s in SCRIPTS] if run & loaded or any(under(f, "scripts") for f in files) else []
               if ".github/workflows/CI.yml" in files:
                   print("this workflow changed: at least the cheapest suite of each kind", file=sys.stderr)
                   run |= SMOKE[0]
@@ -335,19 +336,17 @@ jobs:
           git diff --exit-code -- Manifest.toml scripts/Manifest.toml
   trace:
     name: Trace records and test tags
-    # The goal links, test tags and engine dependencies of the whole repository, on every pull request.
-    # The checker uses only the standard library (TOML, Test), so it runs without an environment, a
-    # cache or a precompile.
+    # The goal links, test tags and engine dependencies of the whole repository, on every pull request,
+    # by lib/TraceCheck (whose own tests are a package suite of the julia job). It uses only the
+    # standard library, so it needs no cache, instantiate or precompile.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
         with:
           version: '1.13'
-      - name: Tests of the trace checker
-        run: julia --startup-file=no scripts/trace/test/runtests.jl
       - name: Goal links, test tags and engine dependencies
-        run: julia --startup-file=no scripts/trace/build.jl --check
+        run: julia --startup-file=no --project=lib/TraceCheck -m TraceCheck --check
 
   # The test suites of scripts/, one job per directory, in parallel, when the pull request touches
   # scripts/ or code (`scripts` in `changes`), each file in a process of its own. scripts/optim's long
@@ -609,8 +608,8 @@ jobs:
             tested weekly, not on pull requests), split into the groups of each package's
             test/groups.toml, for the packages whose code or tests the diff changes and the packages
             that depend on them (every package when it changes a root Project or Manifest file, the
-            cheapest suites when it changes this workflow; the "Changed paths" job's log names them); the trace job runs the tests of scripts/trace,
-            and the Scripts (...) jobs those of scripts/crosscode, scripts/lwfa, scripts/optim,
+            cheapest suites when it changes this workflow; the "Changed paths" job's log
+            names them, lib/TraceCheck's among them); the Scripts (...) jobs run those of scripts/crosscode, scripts/lwfa, scripts/optim,
             scripts/deposition and scripts/rundata when the diff touches scripts/ or code, scripts/optim
             without the long testsets of scripts/optim/test/pulse3d.jl (about three hours) unless the diff touches the 3D pulse driver;
             they run weekly, so do not run them yourself. For those tests, that is the result your

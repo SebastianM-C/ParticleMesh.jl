@@ -1,10 +1,8 @@
-# Tests of the trace checker: julia +1.13 scripts/trace/test/runtests.jl
+# Tests of the trace checker: julia +1.13 --project=lib/TraceCheck -e 'using Pkg; Pkg.test()'
 using Test
+using TraceCheck
 
-include(joinpath(@__DIR__, "..", "Trace.jl"))
-using .Trace
-
-const ROOT = dirname(dirname(dirname(@__DIR__)))
+const ROOT = TraceCheck.repository()
 
 # A small repository: two goals, two packages, one test file, a root Project.toml.
 function fixture()
