@@ -1,0 +1,10 @@
+eltype = "f32"
+points = 10
+gpu = "NVIDIA GeForce RTX 5090"
+mode = "timeline"
+cells = [224, 128, 128]
+case = "3d"
+nsteps = 985
+
+[keys]
+mode = "timeline"
