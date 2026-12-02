@@ -1,9 +1,14 @@
 # A prototype of a deterministic tile deposit for Reference() at N = 3: the engine's per-bin
-# patches summed in shared memory per tile of bins instead of going through DRAM.
+# patches summed in shared memory per tile of bins instead of going through DRAM. Not adopted:
+# it pays in Float32 only (reports/wp-115-tile-deposit.md).
 #
 #   julia +1.13 --project=scripts scripts/fast3d/tiles.jl check                       # CPU: against the engine's Reference, bits across reruns
-#   julia +1.13 --project=scripts scripts/fast3d/tiles.jl time <cpu|cuda> <out.toml> [key=value ...]
-#   ncu --profile-from-start off ... julia +1.13 --project=scripts scripts/fast3d/tiles.jl profile cuda [key=value ...]
+#   julia +1.13 --project=scripts scripts/fast3d/tiles.jl time <cpu|cuda> <run dir> [key=value ...]
+#   ncu --profile-from-start off ... julia +1.13 --project=scripts scripts/fast3d/tiles.jl profile cuda <run dir> [key=value ...]
+#   julia +1.13 --project=scripts scripts/fast3d/tiles.jl table <run dir>...        # the report's table
+#
+# `time` writes `result.toml` and `manifest.toml` into its run directory, `profile` the manifest
+# (ncu writes its report next to it).
 #
 # The engine's Reference() deposit (`flux_reference.jl`) writes every bin's patch (its particles'
 # flux values on the nodes of the bin's frame, summed in slot order) to a global array and then
@@ -319,7 +324,7 @@ function time_ms(f, be, reps)
     return best
 end
 
-function time_tiles(backend_name, out, kv)
+function time_tiles(backend_name, dir, kv)
     be = backend_name == "cuda" ? CUDABackend() : CPU()
     c = parse(Int, get(kv, "cells", "128"))
     ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
@@ -348,8 +353,10 @@ function time_tiles(backend_name, out, kv)
         res["$(key)_rerun_bitwise"] = all(map((a, b) -> Array(a) == Array(b), Jt, Jt2))
         res["$(key)_partial_MB"] = sizeof(tl.partial) / 1e6
     end
-    mkpath(dirname(abspath(out)))
+    mkpath(dir)
+    out = joinpath(dir, "result.toml")
     open(io -> TOML.print(io, res), out, "w")
+    tiles_manifest(dir, backend_name, res["gpu"], T; outputs = ("result.toml",))
     for k in sort(collect(keys(res)))
         println("tiles.jl: ", k, " = ", res[k])
     end
@@ -362,7 +369,7 @@ window, after a warm-up of each, for ncu with `--profile-from-start off`: the ke
 window are flux_patch/flux_reduce (engine) and tile_partial/tile_reduce, one launch each per
 component. Keys as `time` (one B, one layout).
 """
-function profile_tiles(kv)
+function profile_tiles(dir, kv)
     be = CUDABackend()
     c = parse(Int, get(kv, "cells", "128"))
     ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
@@ -377,6 +384,30 @@ function profile_tiles(kv)
     ref(); tiles()
     hw_counter_window(() -> (ref(); tiles()), be)
     println("tiles.jl profile: done, $(alive_count(only(st.species))) particles, B=$B $(nameof(typeof(layout)))")
+    mkpath(dir)
+    tiles_manifest(dir, "cuda", string(CUDACore.name(CUDACore.device())), T)
+end
+
+function tiles_manifest(dir, backend_name, gpu, T; outputs = ())
+    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "work_package" => "WP-115",
+        "generator" => "scripts/fast3d/tiles.jl", "args" => join(PROGRAM_ARGS, ' '), "backend" => backend_name, "gpu" => gpu,
+        "float" => string(T), "outputs" => Dict{String,Any}(f => "sha256:" * file_hash(joinpath(dir, f)) for f in outputs)))
+end
+
+"The report's table: per run directory of `time`, the deposit times and the tile deposit's checks."
+function tiles_table(dirs)
+    rows = ["| float | particles per cell | particles | Reference ms | Fast (sorted) ms | tiles, per node ms | tiles, by bin ms | tiles vs Reference, max rel. diff | tiles rerun bitwise |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    r3(x) = string(round(x; digits = 2))
+    for d in dirs
+        r = TOML.parsefile(joinpath(d, "result.toml"))
+        B = only(unique(m[1] for m in (match(r"^tiles_B(\d+)_", k) for k in keys(r)) if m !== nothing))
+        k(name, what) = r["tiles_B$(B)_$(name)_$(what)"]
+        push!(rows, "| $(r["float"]) | $(prod(r["ppc"])) | $(r["particles"]) | $(r3(r["reference_ms"])) | $(r3(r["fast_sorted_ms"])) | " *
+                    "$(r3(k("cell", "ms"))) | $(r3(k("bins", "ms"))) | $(round(max(k("cell", "vs_reference_reldiff"), k("bins", "vs_reference_reldiff")); sigdigits = 2)) | " *
+                    "$(k("cell", "rerun_bitwise") & k("bins", "rerun_bitwise")) |")
+    end
+    println(join(rows, '\n'))
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
@@ -385,8 +416,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
     elseif CMD_TILES == "time"
         time_tiles(PROGRAM_ARGS[2], PROGRAM_ARGS[3], parse_kv(PROGRAM_ARGS[4:end]))
     elseif CMD_TILES == "profile"
-        profile_tiles(parse_kv(PROGRAM_ARGS[3:end]))
+        profile_tiles(PROGRAM_ARGS[3], parse_kv(PROGRAM_ARGS[4:end]))
+    elseif CMD_TILES == "table"
+        tiles_table(PROGRAM_ARGS[2:end])
     else
-        error("tiles.jl: check, time or profile")
+        error("tiles.jl: check, time, profile or table")
     end
 end
