@@ -5,7 +5,8 @@
 # and agrees with the engine's Reference deposit_flux! to roundoff (at N = 2 the 2D deposit, at
 # N = 3 the 3D one by cells and by nearest-node bins), and the variants that claim the engine's
 # bits or bits independent of the launch have them. Then the coloured tiles' passes (T-1303) and
-# summary.jl's ratios on synthetic runs (T-1304).
+# summary.jl's ratios on synthetic runs (T-1304). Last, WP-115's tile deposit prototype
+# (scripts/fast3d/tiles.jl, T-1480).
 using Test
 include(joinpath(@__DIR__, "..", "check.jl"))
 VERBOSE[] = false
@@ -75,5 +76,21 @@ include(joinpath(@__DIR__, "..", "summary.jl"))
         @test occursin("| T2 | 2026-11-17 | a CPU, 4 threads | floats | 0.75 |", table)
         @test occursin("| T2 | 2026-11-17 | a CPU, 4 threads | duals | 2.0 |", table)
         @test !occursin("2026-11-28", table)
+    end
+end
+
+module TileDeposit
+include(joinpath(@__DIR__, "..", "..", "fast3d", "tiles.jl"))
+end
+
+@testset "T-1480 tile deposit prototype: within 100 eps of Reference, bitwise on rerun, by bin as per node [WP-115, A4]" begin
+    cases = TileDeposit.check_cases()
+    @test length(cases) == 9
+    for c in cases
+        @testset "$(c.name)" begin
+            @test c.d < c.bound
+            @test c.rerun
+            @test c.as_per_node
+        end
     end
 end

@@ -288,26 +288,42 @@ function reference_state(cells, ppc, at, be, T)
     return st
 end
 
-function check()
-    ok = true
+"""
+    check_cases() -> Vector of named tuples
+
+The CPU check of every second phase on three small states: the largest difference from the
+engine's `Reference()` relative to the component's largest value (`d`, and `bound`, 100 eps),
+whether a second deposit gives the same bits (`rerun`), and for the bin-major phase whether it has
+the per-node phase's bits (`as_per_node`; `true` for the others). T-1480 runs it.
+"""
+function check_cases()
+    out = NamedTuple[]
     for (cells, ppc, B, T) in (((12, 12, 12), (2, 2, 2), 4, Float64), ((12, 10, 9), (1, 1, 1), 4, Float32), ((8, 8, 8), (2, 2, 2), 2, Float32)),
         layout in (PMC.CellMajor(), PMC.StencilMajor(), BinMajor())
         st = reference_state(cells, ppc, 3, CPU(), T)
         Je, Jt, Jt2 = newJ(st), newJ(st), newJ(st)
         zeroJ!(Je); engine_deposit!(Je, st, Reference())
-        tl = tile_setup(st, B, layout)
-        zeroJ!(Jt); deposit_tiles!(Jt, tl, st)
+        zeroJ!(Jt); deposit_tiles!(Jt, tile_setup(st, B, layout), st)
         zeroJ!(Jt2); deposit_tiles!(Jt2, tile_setup(st, B, layout), st)
+        as_per_node = true
         if layout isa BinMajor
             Jn = newJ(st); zeroJ!(Jn); deposit_tiles!(Jn, tile_setup(st, B, PMC.StencilMajor()), st)
-            ok &= all(map((a, b) -> Array(a) == Array(b), Jt, Jn)) || (println("tiles check: BinMajor differs from the per-node sums"); false)
+            as_per_node = all(map((a, b) -> Array(a) == Array(b), Jt, Jn))
         end
-        d = maximum(map(reldiff, Jt, Je))
-        same = all(map((a, b) -> Array(a) == Array(b), Jt, Jt2))
-        good = d < 100 * eps(T) && same
+        name = "$(join(cells, '×')) cells, $(join(ppc, '×')) per cell, B = $B, $(nameof(typeof(layout))), $T"
+        push!(out, (; name, d = maximum(map(reldiff, Jt, Je)), bound = 100 * eps(T), rerun = all(map((a, b) -> Array(a) == Array(b), Jt, Jt2)),
+                    as_per_node, T))
+    end
+    return out
+end
+
+function check()
+    ok = true
+    for c in check_cases()
+        good = c.d < c.bound && c.rerun && c.as_per_node
         ok &= good
-        println("tiles check: $(join(cells, '×')) ppc $(join(ppc, '×')) B=$B $(nameof(typeof(layout))) $T: tiles vs engine Reference max rel diff $(d) ",
-                "($(round(d / eps(T); digits = 2)) eps); rerun bitwise $(same): ", good ? "ok" : "FAIL")
+        println("tiles check: $(c.name): tiles vs engine Reference max rel diff $(c.d) ($(round(c.d / eps(c.T); digits = 2)) eps); ",
+                "rerun bitwise $(c.rerun); as per node $(c.as_per_node): ", good ? "ok" : "FAIL")
     end
     ok || error("tiles.jl check failed")
     return ok
