@@ -1,0 +1,29 @@
+# gpu-run 2026-12-02T04:49:27Z tag=wp115-ncu-p8 prio=5 host=rtx5090-workstation cwd=~/pm-fast3d cmd=/usr/local/cuda/bin/ncu --profile-from-start off --clock-control none --set detailed --section WarpStateStats --section SchedulerStats --section Occupancy --section LaunchStats --section MemoryWorkloadAnalysis_Tables -f -o scripts/runs/wp115-tiles-ncu-p8/profile julia +1.13 --project=scripts scripts/fast3d/tiles.jl profile cuda scripts/runs/wp115-tiles-ncu-p8 cells=128 ppc=2x2x2 B=4 layout=bins at=20
+# gpu-run 2026-12-02T04:51:21Z got the GPU after waiting 114s
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 3410409 (~/.julia/juliaup/julia-1.13.4+0.x64.linux.gnu/bin/julia)
+==PROF== Profiling "gpu_flux_patch_kernel_" - 0: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_flux_reduce_kernel_" - 1: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_flux_patch_kernel_" - 2: 0%....50%....100% - 40 passes
+==PROF== Profiling "gpu_flux_reduce_kernel_" - 3: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_flux_patch_kernel_" - 4: 0%....50%....100% - 39 passes
+==PROF== Profiling "gpu_flux_reduce_kernel_" - 5: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_partial_bins_kernel_" - 6: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_reduce_kernel_" - 7: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_partial_bins_kernel_" - 8: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_reduce_kernel_" - 9: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_partial_bins_kernel_" - 10: 0%....50%....100% - 38 passes
+==PROF== Profiling "gpu_tile_reduce_kernel_" - 11: 0%....50%....100% - 38 passes
+┌ Warning: CUDA runtime library `libnvperf_target.so` was loaded from a system path, `/opt/nvidia/nsight-compute/2026.3.1/target/linux-desktop-glibc_2_11_3-x64/./libnvperf_target.so`.
+│ This may cause errors.
+│ 
+│ If you're running under a profiler, this situation is expected. Otherwise,
+│ ensure that your library path environment variable (e.g., `PATH` on Windows
+│ or `LD_LIBRARY_PATH` on Linux) does not include CUDA library paths.
+│ 
+│ In any other case, please file an issue.
+└ @ CUDACore ~/.julia/packages/CUDACore/gfTex/src/initialization.jl:208
+tiles.jl profile: done, 16777216 particles, B=4 BinMajor
+==PROF== Disconnected from process 3410409
+==PROF== Report: ~/pm-fast3d/scripts/runs/wp115-tiles-ncu-p8/profile.ncu-repz
+# gpu-run finished: exit 0 after 41s; waited 114s; log: ~/gpu-queue/logs/wp115-ncu-p8-20261202T044927Z.log

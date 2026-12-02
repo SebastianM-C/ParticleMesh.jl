@@ -1,0 +1,21 @@
+# gpu-run 2026-12-02T04:49:27Z tag=wp115-f64-p1 prio=5 host=rtx5090-workstation cwd=~/pm-fast3d cmd=julia +1.13 --project=scripts scripts/fast3d/tiles.jl time cuda scripts/runs/wp115-tiles-f64-p1 cells=128 ppc=1x1x1 B=4 layout=cell,bins reps=10 at=20 float=64
+# gpu-run 2026-12-02T04:49:51Z got the GPU after waiting 24s
+tiles.jl: at = 20
+tiles.jl: cells = [128, 128, 128]
+tiles.jl: fast_sorted_ms = 1.342578
+tiles.jl: fast_vs_reference_reldiff_folded = 1.1931365242768594e-15
+tiles.jl: float = Float64
+tiles.jl: gpu = NVIDIA GeForce RTX 5090
+tiles.jl: particles = 2097152
+tiles.jl: ppc = [1, 1, 1]
+tiles.jl: reference_ms = 12.225107
+tiles.jl: reps = 10
+tiles.jl: tiles_B4_bins_ms = 19.506811
+tiles.jl: tiles_B4_bins_partial_MB = 134.217728
+tiles.jl: tiles_B4_bins_rerun_bitwise = true
+tiles.jl: tiles_B4_bins_vs_reference_reldiff = 4.3771381671480623e-16
+tiles.jl: tiles_B4_cell_ms = 25.360394
+tiles.jl: tiles_B4_cell_partial_MB = 134.217728
+tiles.jl: tiles_B4_cell_rerun_bitwise = true
+tiles.jl: tiles_B4_cell_vs_reference_reldiff = 4.3771381671480623e-16
+# gpu-run finished: exit 0 after 23s; waited 24s; log: ~/gpu-queue/logs/wp115-f64-p1-20261202T044927Z.log
