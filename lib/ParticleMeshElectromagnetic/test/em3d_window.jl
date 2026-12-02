@@ -497,7 +497,7 @@ end
     @test capacity(st.species[1]) == ceil(Int, 3 / 2 * prod(prob.cells) * 2)
     @test injection_column(st.aux.window) == prob.cells[1] - 3
     ψ = values(back_absorber(st).ψ)
-    @test keys(back_absorber(st).ψ) == (:By, :Bz, :Ey, :Ez) && all(a -> size(a) == (6, 12, 12), ψ)
+    @test keys(back_absorber(st).ψ) == (:By, :Bz, :Ey, :Ez, :Jy, :Jz) && all(a -> size(a) == (6, 12, 12), ψ)
     @test all(a -> count(b -> a === b, evolved(st)) == 1, (ψ..., st.aux.window.lost..., st.aux.window.fast...))
     # a zero-profile back-edge PML is the bare window's step bit for bit (its corrections add zeros)
     for T in TYPES

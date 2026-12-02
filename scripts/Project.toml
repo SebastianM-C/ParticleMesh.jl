@@ -30,6 +30,7 @@ Wakefields = "5bac17cb-53d0-4222-aee2-a23d4db0f8e8"
 [sources]
 CrossCode = {path = "../lib/CrossCode"}
 GPUDiagnostics = {rev = "03fdf1c4daeb61b2d9d5156b2f37e35f94525902", url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"}
+KernelAbstractions = {rev = "6e7fac6cae28ef48447ea42ebd12a372d21468f1", url = "https://github.com/SebastianM-C/KernelAbstractions.jl"}
 LinearModes = {path = "../lib/LinearModes"}
 ParticleMesh = {path = ".."}
 ParticleMeshElectromagnetic = {path = "../lib/ParticleMeshElectromagnetic"}

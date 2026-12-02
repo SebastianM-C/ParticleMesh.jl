@@ -32,6 +32,7 @@ const TEST_FILES = [
     "pml.jl",                 # WP-034: T-540 to T-549, after boundaries.jl (its helpers)
     "window.jl",              # WP-028: T-470 to T-479
     "pml_back.jl",            # WP-034: T-570 to T-576, the PML on the window's back edge, after window.jl
+    "pml_current.jl",         # WP-105: T-1380 to T-1386, the PML's current in its layer and α at its outer face
     "m4_step.jl",             # WP-079: T-1085 to T-1093, the M4 solver in the 2D step, after antenna.jl, shaped_antenna.jl and pml_back.jl (their helpers)
     "lwfa_gradient.jl",       # WP-043: T-580 to T-582, a gradient through a small LWFA run, after window.jl
     "witness.jl",             # WP-047: T-640 to T-645, the witness bunch and its mean energy gain, after lwfa_gradient.jl
@@ -42,7 +43,7 @@ const TEST_FILES = [
     "recorder.jl",            # WP-062: T-810 to T-812 and T-814, the recorder's cadence and selection; its own helpers
     "restart.jl",             # WP-056: T-740 to T-746 and T-748, the closed state and the restart, after params.jl (its helpers)
     "checkpointing.jl",       # WP-080, WP-084, WP-086, WP-114: T-1112, T-1150, T-1170, T-1171, T-1470, checkpointed reverse mode through Checkpointing.jl (their bodies rerun on CUDA in gpu.jl); the case files' helpers only
-    "ka_reverse_rule.jl",     # WP-098: T-1330, T-1331, the Enzyme patch of scripts/enzyme/ (its worker in a subprocess), and the body of T-1332 (gpu.jl); its own helpers
+    "ka_reverse_rule.jl",     # WP-098, WP-107: T-1330, T-1331, the reverse rule of the KernelAbstractions fork and its options in scripts/enzyme/ (its worker in a subprocess), and the body of T-1332 (gpu.jl); its own helpers
     "modifiers.jl",           # WP-057: T-750 to T-754 and T-759, the one field solve and its tuple of modifiers, after restart.jl (its helpers)
     "one_step.jl",            # WP-057: T-755 to T-757, the one step body over N, after modifiers.jl (its helpers)
     "ionization.jl",          # WP-059: T-770 to T-779, T-781, T-782, T-784 and T-785, the field ionization of a dopant; its own helpers

@@ -661,13 +661,14 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
-   `NoCurrent()`: J stays as it is;
+   `NoCurrent()`: J stays as it is, apart from a PML's layer rows (item 6);
 5. with an open axis 2 (WP-027), retire the particles that crossed the box edge, after the current
    of their last move is deposited;
 6. the mesh solve of the numerics, [`solve_fields!`](@ref) (Yee: B half step, E full step with J,
    B half step), which walks the state's field modifiers around the sub-steps
    ([`field_modifiers`](@ref): an open axis' absorbing layer or PML, the PML of a window's back
-   edge, the antennas, each the parameters' laser on the state's plane, and the window's x edges);
+   edge, the antennas, each the parameters' laser on the state's plane, and the window's x edges;
+   a PML leaves on its layer rows of J the stretched current its E step took, WP-105);
 7. with a moving window, the shift by the cells it moved in this step ([`window_shifts`](@ref)):
    E, B and the particles one column back, the back column dropped, the fresh plasma of the
    injection column loaded with the parameters' densities, profile, drifts, thermal speeds and

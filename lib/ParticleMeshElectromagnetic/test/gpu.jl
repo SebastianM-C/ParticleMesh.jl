@@ -344,7 +344,7 @@ else
         body_T1174(GPU)
     end
 
-    @testset "T-1332 through the Enzyme patch on CUDA, #546's adjoints as on the CPU (T-1331), and one 2D step with a laser antenna gives the reverse gradient with respect to a₀ of a forward-mode dual [A3, A4, A7, WP-098]" begin
+    @testset "T-1332 through the KernelAbstractions fork's reverse rule on CUDA, #546's adjoints as on the CPU (T-1331), and one 2D step with a laser antenna gives the reverse gradient with respect to a₀ of a forward-mode dual [A3, A4, A7, WP-098, WP-107]" begin
         body_T1332(GPU)
     end
 
