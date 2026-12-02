@@ -1,0 +1,16 @@
+args = "profile cuda scripts/runs/wp115-tiles-ncu-p8 cells=128 ppc=2x2x2 B=4 layout=bins at=20"
+backend = "cuda"
+commit = "b412fd4bfe198929c3273ccdb9cfddb0af963b40"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/tiles.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp115-tiles-ncu-p8"
+updated = "2026-12-02T04:52:01.088Z"
+work_package = "WP-115"
+
+[changed]
+
+[inputs]
+
+[outputs]
