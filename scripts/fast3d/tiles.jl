@@ -6,6 +6,7 @@
 #   julia +1.13 --project=scripts scripts/fast3d/tiles.jl time <cpu|cuda> <run dir> [key=value ...]
 #   ncu --profile-from-start off ... julia +1.13 --project=scripts scripts/fast3d/tiles.jl profile cuda <run dir> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/tiles.jl table <run dir>...        # the report's table
+#   julia +1.13 --project=scripts scripts/fast3d/tiles.jl ncutable <run dir>...     # per kernel, from ncu's details page
 #
 # `time` writes `result.toml` and `manifest.toml` into its run directory, `profile` the manifest
 # (ncu writes its report next to it).
@@ -410,6 +411,70 @@ function tiles_table(dirs)
     println(join(rows, '\n'))
 end
 
+# The fields of one line of ncu's CSV export: every field quoted, a quote inside doubled.
+function csv_fields(line)
+    out, buf, inq, i = String[], IOBuffer(), false, 1
+    c = collect(line)
+    while i <= length(c)
+        ch = c[i]
+        if inq
+            if ch == '"'
+                (i < length(c) && c[i + 1] == '"') ? (write(buf, '"'); i += 1) : (inq = false)
+            else
+                write(buf, ch)
+            end
+        elseif ch == '"'
+            inq = true
+        elseif ch == ','
+            push!(out, String(take!(buf)))
+        else
+            write(buf, ch)
+        end
+        i += 1
+    end
+    push!(out, String(take!(buf)))
+    return out
+end
+
+const NCU_COLUMNS = [("Duration", "ms"), ("Registers Per Thread", ""), ("Static Shared Memory Per Block", "KB"), ("Block Size", ""),
+                     ("Block Limit Registers", ""), ("Block Limit Shared Mem", ""), ("Theoretical Occupancy", "%"), ("Achieved Occupancy", "%"),
+                     ("Eligible Warps Per Scheduler", ""), ("Compute (SM) Throughput", "%"), ("Memory Throughput", "%"), ("DRAM Throughput", "%")]
+
+"Per run directory of `profile`: one row per kernel launch of the deposit kernels, from ncu's details page (`profile_details.csv`)."
+function ncu_table(dirs)
+    println("| run | kernel | launch | ", join(map(c -> c[2] == "" ? c[1] : "$(c[1]) ($(c[2]))", NCU_COLUMNS), " | "), " |")
+    println("|", repeat("---|", 3 + length(NCU_COLUMNS)))
+    for d in dirs
+        lines = readlines(joinpath(d, "profile_details.csv"))
+        head = csv_fields(lines[1])
+        col(name) = findfirst(==(name), head)
+        vals = Dict{Tuple{String,String},String}()
+        kname = Dict{String,String}()
+        order = String[]
+        for l in lines[2:end]
+            f = csv_fields(l)
+            length(f) >= col("Metric Value") || continue
+            id, metric, unit, value = f[col("ID")], f[col("Metric Name")], f[col("Metric Unit")], f[col("Metric Value")]
+            haskey(kname, id) || (push!(order, id); kname[id] = f[col("Kernel Name")])
+            metric == "" && continue
+            v = metric == "Duration" && unit == "us" ? string(parse(Float64, replace(value, "," => "")) / 1000) :
+                metric == "Static Shared Memory Per Block" && unit == "byte/block" ? string(parse(Float64, replace(value, "," => "")) / 1000) : value
+            metric == "Memory Throughput" && unit != "%" && continue
+            vals[(id, metric)] = v
+            metric == "Block Size" && (vals[(id, metric)] = value)
+        end
+        seen = Dict{String,Int}()
+        for id in order
+            stem = match(r"^gpu_(\w+?)_kernel_", kname[id])
+            stem === nothing && continue
+            k = stem.captures[1]
+            seen[k] = get(seen, k, 0) + 1
+            fmt(v) = (x = tryparse(Float64, replace(v, "," => ""))) === nothing ? v : isinteger(x) ? string(Int(x)) : string(round(x; sigdigits = 3))
+            println("| ", basename(normpath(d)), " | ", k, " | ", seen[k], " | ", join(map(c -> fmt(get(vals, (id, c[1]), "")), NCU_COLUMNS), " | "), " |")
+        end
+    end
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     if CMD_TILES == "check"
         check()
@@ -419,6 +484,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
         profile_tiles(PROGRAM_ARGS[3], parse_kv(PROGRAM_ARGS[4:end]))
     elseif CMD_TILES == "table"
         tiles_table(PROGRAM_ARGS[2:end])
+    elseif CMD_TILES == "ncutable"
+        ncu_table(PROGRAM_ARGS[2:end])
     else
         error("tiles.jl: check, time, profile or table")
     end

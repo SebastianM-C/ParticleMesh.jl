@@ -1,0 +1,17 @@
+args = "time cuda scripts/runs/wp115-tiles-f32-p1 cells=128 ppc=1x1x1 B=4 layout=cell,bins reps=10 at=20 float=32"
+backend = "cuda"
+commit = "b412fd4bfe198929c3273ccdb9cfddb0af963b40"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/tiles.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp115-tiles-f32-p1"
+updated = "2026-12-02T04:52:24.803Z"
+work_package = "WP-115"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:c58b288d4bd2dd1f9c8d2d106c9fbc521bb0c3a9acd6cecf689b4449758bdd5e"
