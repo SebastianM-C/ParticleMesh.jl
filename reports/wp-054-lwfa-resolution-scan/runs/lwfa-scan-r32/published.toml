@@ -1,0 +1,32 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/picongpu-plasma/maps.h5"
+bytes = 2400256
+sha256 = "9b22a71c188daa20f7d93c381677b8051068eaecd9354ef3e4bf830fb16f95ce"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/picongpu-plasma/summary.json"
+bytes = 1616084
+sha256 = "55b37f43ed503025e0c61a1bd989ff85c36c93c9c4ed65bb9bda7190d0aa5589"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/picongpu-vacuum/summary.json"
+bytes = 905748
+sha256 = "9595fbd3875bacb48394201e7214944f05611e28040b2227455028bb75e17290"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/pm-plasma/maps.h5"
+bytes = 2424832
+sha256 = "e573c5bf36a0a2dfd16ba40a1f816940f9197d0d5e3f5b8957067102543ed877"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/pm-plasma/summary.json"
+bytes = 1607335
+sha256 = "5eaa2ebac728ee31fa04f3aaa1a792029bbf6629883a4b3a12da953c18899848"
+
+[[files]]
+path = "scripts/runs/lwfa-scan-r32/pm-vacuum/summary.json"
+bytes = 918160
+sha256 = "6f170d64f423ab3179f17b16696503c49858eb79d66f958ebd3ce361c0cf8733"

@@ -7,7 +7,7 @@
 | Runs | `pushers-energy-20261101T100328` (`scripts/pushers/energy.jl`, 10⁵ periods of 2π per case). The test numbers come from `Pkg.test()` of `lib/ParticleMeshElectromagnetic` at `716ddc0` (92 887 tests passed, 21 min, one thread); the T-236 numbers for Higuera and Cary's system come from `test/pushers.jl` at `3195804` |
 | Input hashes | SHA-256 of every input (module sources, the script, both manifests) in `pushers/pushers-energy-20261101T100328.manifest.toml` |
 | Environment | Julia 1.13.3, CPU only; the energy run used 4 threads on an Intel Xeon at 2.80 GHz (cloud container); the numbers are single-particle and do not depend on the thread count |
-| Figures | `pushers/energy_{hc_py1.625,hc_py1.775,qin_nonrelativistic,qin_relativistic}.png` with their JSON sidecars; `pushers/pushers-energy-20261101T100328.summary.json` |
+| Figures | `pushers/energy_{hc_py1.625,hc_py1.775,qin_nonrelativistic,qin_relativistic}.png`, their JSON sidecars on the run branch that `pushers/published.toml` names (`scripts/rundata/run-data.sh fetch`); `pushers/pushers-energy-20261101T100328.summary.json` |
 | Work package, resolution | WP-016 (goals A1, A2, A7, A8): section 4 and the recommendation in section 5 |
 | Commits, resolution | code, tests and scan script: `822245e55bf670dab498c17fcd2c8dadbcf552e5`, the scan ran on it with a clean tree |
 | Runs, resolution | `pushers-resolution-20261101T162138` (`scripts/pushers/resolution/scan.jl`); input hashes in `pushers/pushers-resolution-20261101T162138.manifest.toml`; the test numbers of T-240 to T-245 come from `test/pushers_resolution.jl` at the same commit |

@@ -1,0 +1,7 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-focus0/picongpu-vacuum/summary.json"
+bytes = 1353018
+sha256 = "bc72188ff8bcfc3e27224f4e2a3b8b1090917d4ecbc1438541538adae7cbe88e"

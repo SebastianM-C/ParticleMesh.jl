@@ -8,7 +8,7 @@
 | Runs | CPU box request `runs/lwfa-a2-1` (request commit `2b57dd0` = `905b93f` plus the prepared run directories, which is why the box's manifests say `dirty = true`): `pm-vacuum`, `pm-plasma`, `smilei-vacuum`, `smilei-plasma`; the summaries and 2D maps stay on that branch, the comparison is `lwfa-2d-a2/lwfa-a2-1-compare/` (commit `ae10436`, `dirty = false`) |
 | Input hashes | each run's `manifest.toml` (copied as `lwfa-2d-a2/lwfa-a2-1-compare/manifest-<run>.toml`), the box's `box-status.toml` |
 | Environment | the CPU box: AMD EPYC 9655, 16 threads; ParticleMesh with Julia 1.13.3, Float64, Reference mode; Smilei v5.1 (`438d43d`, the CPU image `particlemesh-smilei:e4f0148b8952fc87`), 16 OpenMP threads, one process |
-| Figures | `laser_amplitude.png`, `wake_axis.png`, `density_maps.png`, `spectrum.png` in `lwfa-2d-a2/lwfa-a2-1-compare/`, each with its JSON sidecar; the numbers below are in `comparison.json` |
+| Figures | `laser_amplitude.png`, `wake_axis.png`, `density_maps.png`, `spectrum.png` in `lwfa-2d-a2/lwfa-a2-1-compare/`, each with its JSON sidecar, those of `wake_axis.png` and `density_maps.png` on the run branch that `published.toml` there names (`scripts/rundata/run-data.sh fetch`); the numbers below are in `comparison.json` |
 | Status | measured, not independently reviewed; no number here is to leave the repository before that review |
 
 ## 1. Setup

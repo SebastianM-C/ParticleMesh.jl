@@ -1,0 +1,7 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-2-cuda/pm-plasma/summary.json"
+bytes = 2463178
+sha256 = "86845e881265611a12698ff1b2392da441d334b57a78d31762022eaaa7e592e7"
