@@ -67,7 +67,7 @@ The owner's GPU machines (a PC with an RTX 4080 SUPER, a workstation with an RTX
 
 ## Issues
 
-- Open and comment on issues in this repository freely, one problem per issue; comment on an open match instead of opening a duplicate. Label it: `upstream` (a suspected bug in a dependency or Julia), `factory` (the setup or the process: a denied action, tooling, a rule here that cannot be followed; say what you tried, the error and the time lost), `bug` (a defect outside your task), `follow-up` (work you found and left). Then continue.
+- Open and comment on issues in this repository freely, one problem per issue; comment on an open match instead of opening a duplicate. Label it: `upstream` (a suspected bug in a dependency or Julia), `factory` (the setup or the process: a denied action, tooling, a rule here that cannot be followed; say what you tried, the error and the time lost), `bug` (a defect outside your task). Work you found and left goes into your PR description or thread, not into an issue. Then continue.
 - Never post in another repository, and never edit, delete or transfer an issue; close one only through a merged PR that says `Fixes #<n>`. Issues are public, so this repository's content rules apply to them.
 - A suspected upstream bug goes to a fresh `upstream-reporter` subagent, which reduces it to a minimal example and posts it here. Meanwhile work around it, except for Reactant failures, which are parked (A9).
 - Never retry a denied action another way; open a `factory` issue.

@@ -17,7 +17,8 @@
 # The CPU box request covers ParticleMesh and Smilei; the PIConGPU directories go to the GPU runner
 # (`command: picongpu scripts/runs/lwfa-<tag>/picongpu-<kind>`), and `compare` takes PIConGPU in
 # when its summaries exist. How PIConGPU is matched, its axes swapped (its window moves along y),
-# is in scripts/lwfa/picongpu.jl.
+# is in the header of lib/CrossCode/ext/CrossCodeWakefieldsExt/picongpu.jl. The Smilei and PIConGPU
+# columns (namelists, decks, readers) are `CrossCode.LWFA`'s, which loads with Wakefields.
 #
 # How the codes are matched (each line a choice, the case file holds the numbers):
 #
@@ -107,7 +108,7 @@
 #   injection column), in one unit (`spectrum_scale`). ParticleMesh bins its particles of that
 #   region; Smilei's window histogram has the strips outside it taken off (two more
 #   DiagParticleBinning with a `moving_x` axis). PIConGPU's is binned from the electron dump of
-#   its plasma run (picongpu.jl's header, "Diagnostics"); a run without that dump has the plugin's
+#   its plasma run (the PIConGPU column's header, "Diagnostics"); a run without that dump has the plugin's
 #   histogram, over its whole simulated domain, which compares in the highest energy group and
 #   the highest occupied bin only.
 # - Numerics. Yee, Esirkepov, quadratic shapes, Boris, no current filter, Float64, Reference mode
@@ -123,49 +124,17 @@ using ParticleMeshElectromagnetic: window_shifts, window_charge!
 using Wakefields: read_case, crosscode_grid, crosscode_layout as derived, output_steps, PM_FRONT_FREE, pm_window_back, running_envelope,
                   envelope_halfwidth, spectrum_edges, pm_spectrum, pm_output
 using .ParticleMeshCore: guards, ncells, field
+using CrossCode.LWFA                  # the Smilei and PIConGPU columns: namelists, decks, readers, windows
 using HDF5
 
 const KINDS = ("smilei-vacuum", "smilei-plasma", "pm-vacuum", "pm-plasma")
 
 # --- the case -----------------------------------------------------------------------------------
 
-polarization_angle(case) = case.laser.polarization == "y" ? 0.0 :
-    error("polarization $(case.laser.polarization): only \"y\" is matched")
-
 "The case's `laser.envelope`: \"wavefront\" (the pulse of all three codes) or \"axis\" (ParticleMesh's default, when the key is absent)."
 function laser_envelope(case)
     e = get(case.laser, :envelope, "axis")
     return e == "wavefront" ? WavefrontTime() : e == "axis" ? AxisTime() : error("laser.envelope = $e: \"wavefront\" or \"axis\"")
-end
-
-# --- the windows and the region of the spectra -----------------------------------------------------
-
-"""
-    smilei_window_back(case, k) -> Int
-
-The lattice cell m of the first cell of Smilei's window in the output of step k: whole patches,
-one more at the end of every iteration j whose half-step time (j + ½)·Δt has c·(t − start) beyond
-what the window has moved, the output of step k coming before the move of iteration k
-(header, "The window").
-"""
-function smilei_window_back(case, k)
-    d = derived(case)
-    patch = d.nx ÷ Int(case.codes.smilei_patches[1])
-    return patch * max(0, ceil(Int, ((k - 0.5) * d.dt - Float64(case.window.start)) / (patch * d.dx)))
-end
-
-"""
-    spectrum_region(case, k) -> (lo, hi)
-
-The lattice cells lo ≤ m < hi (cell m spans x from m·Δx to (m + 1)·Δx) whose plasma all three
-codes hold in the output of step k: from the foremost of the three windows' backs to the first of
-their fronts, ParticleMesh's ending on its injection column. The histograms of the three codes
-are taken over these cells, so that their totals and their low energies compare.
-"""
-function spectrum_region(case, k)
-    d = derived(case)
-    pm, sm, pic = pm_window_back(case, k), smilei_window_back(case, k), picongpu_window_back(case, k)
-    return (max(pm, sm, pic), min(pm + d.nx - PM_FRONT_FREE, sm + d.nx, pic + picongpu_layout(case).window))
 end
 
 # --- ParticleMesh -------------------------------------------------------------------------------
@@ -210,330 +179,18 @@ function run_pm(dir; backend = CPU())
     return dir
 end
 
-# --- Smilei ---------------------------------------------------------------------------------------
-
-pyf(x) = repr(Float64(x))
-
-"Ghost cells of Smilei's fields at interpolation order 2 (`oversize`, `Params.cpp:1212`): its laser is applied that many cells behind xmin (`ElectroMagnBC2D_SM.cpp:28`)."
-const SMILEI_GHOST = 2
-
-"""
-    smilei_launch_factor(d) -> Float64
-
-The amplitude of the wave Smilei's Silver–Müller condition launches at normal incidence, per unit
-of the laser profile it is given: 2/(cos(kΔx/2) + cos(Δt/2)) at ω₀ = 1, with k the Yee wavenumber
-of ω₀ along x, sin(kΔx/2)/Δx = sin(Δt/2)/Δt (header, "The laser": the condition averages B over
-two half cells and E over two half steps).
-"""
-function smilei_launch_factor(d)
-    k = 2 / d.dx * asin(d.dx / d.dt * sin(d.dt / 2))
-    return 2 / (cos(k * d.dx / 2) + cos(d.dt / 2))
-end
-
-"""
-    smilei_laser(case) -> (; a0, waist, focus, center, duration, fwhm, phase_offset, back)
-
-The parameters of Smilei's `LaserGaussian2D` and its `tgaussian` that put the case's pulse on the
-lab plane x = 0 (header, "The laser"). Smilei's amplitude on its injection node, `back` =
-2Δx behind xmin, is tgaussian(t′ − center)·space(y)·sin(t′) with t′ = t + phase_offset +
-(y − y_c)²/(2|R|): `focus` is counted from that node, `center` = π/2 − ½·atan(focus/z_R) + 2πn makes
-the sine the case's cosine with its Gouy phase at the envelope's peak (the least n with center ≥
-the case's delay, so that the envelope starts as low as the other codes'), and `phase_offset` =
-center − (delay − back) puts the peak on the node at t = delay − back. `a0` is the case's divided
-by `smilei_launch_factor`, so that the launched wave has the case's amplitude. `waist` is
-√(w₀² − 1) for the case's w₀, `a0` carries the factor w₀/√(w₀² − 1) and z_R above is that waist's:
-Smilei's boundary condition multiplies the transverse spectrum of E_y by 1 − k_y²/4, which turns
-this narrower Gaussian beam into the case's (header).
-"""
-function smilei_laser(case)
-    d, L = derived(case), case.laser
-    back = SMILEI_GHOST * d.dx
-    focus = Float64(L.focus) + back
-    w0 = Float64(L.waist)
-    w0 > 1 || error("the waist must exceed c/ω₀ for the correction of Smilei's boundary condition")
-    waist = sqrt(w0^2 - 1)
-    zR = waist^2 / 2
-    c0 = π / 2 - atan(focus / zR) / 2
-    delay = Float64(L.delay)
-    center = c0 + 2π * ceil((delay - c0) / (2π))
-    return (; a0 = Float64(L.a0) / smilei_launch_factor(d) * w0 / waist, waist, focus, center, duration = 2 * center,
-              fwhm = 2 * Float64(L.duration) * sqrt(log(2)), phase_offset = center - (delay - back), back)
-end
-
-"The cells of the strips at the back and the front of Smilei's window whose spectra its two `moving_x` diagnostics resolve cell by cell: two patches."
-smilei_strip(case) = 2 * (derived(case).nx ÷ Int(case.codes.smilei_patches[1]))
-
-"The Smilei v5.1 namelist of the case (`plasma = false`: the laser in vacuum)."
-function smilei_namelist(case; plasma = true)
-    d = derived(case)
-    L, P, D = case.laser, case.plasma, case.diagnostics
-    ppc = collect(Int, P.particles_per_cell)
-    las = smilei_laser(case)
-    patches = collect(Int, case.codes.smilei_patches)
-    io = IOBuffer()
-    println(io, """
-    # Smilei namelist generated by scripts/lwfa/lwfa.jl from case "$(case.name)" ($(plasma ? "plasma" : "vacuum")).
-    # Do not edit; regenerate from the case file. Units: Smilei normalized, reference frequency = ω₀ (A1).
-    import math
-    import numpy as np
-
-    Main(
-        geometry = "2Dcartesian",
-        interpolation_order = 2,
-        cell_length = [$(pyf(d.dx)), $(pyf(d.dy))],
-        number_of_cells = [$(d.nx), $(d.ny)],
-        timestep = $(pyf(d.dt)),
-        simulation_time = $(pyf((d.steps + 0.5) * d.dt)),
-        number_of_patches = [$(patches[1]), $(patches[2])],
-        EM_boundary_conditions = [["silver-muller"], ["periodic"]],
-        solve_poisson = False,
-        random_seed = $(Int(P.seed)),
-        print_every = 500,
-    )
-
-    MovingWindow(
-        time_start = $(pyf(case.window.start)),
-        velocity_x = 1.0,
-    )
-
-    # The laser is applied $(SMILEI_GHOST) cells behind xmin, as sin(t) of the run's time: focus, center and
-    # phase_offset put the case's pulse (a cosine from the envelope's peak, with the Gouy phase) on x = 0.
-    # a0 and waist are not the case's $(pyf(L.a0)) and $(pyf(L.waist)): a0 is divided by the boundary condition's
-    # launch factor, and the beam is the narrower one (waist² − 1, the same a0·waist) that the condition's
-    # response to oblique components, 1 − k_y²/4, turns into the case's (smilei_laser in scripts/lwfa/lwfa.jl).
-    LaserGaussian2D(
-        box_side = "xmin",
-        a0 = $(pyf(las.a0)),
-        omega = 1.0,
-        focus = [$(pyf(las.focus)), $(pyf(d.yc))],
-        waist = $(pyf(las.waist)),
-        polarization_phi = $(pyf(polarization_angle(case))),
-        time_envelope = tgaussian(start = 0.0, duration = $(pyf(las.duration)), fwhm = $(pyf(las.fwhm)), center = $(pyf(las.center))),
-        phase_offset = $(pyf(las.phase_offset)),
-    )
-
-    DiagScalar(every = 50, precision = 10)
-    """)
-    if plasma
-        strip = smilei_strip(case)
-        ekin = "[\"ekin\", $(pyf(D.spectrum_ekin[1])), $(pyf(D.spectrum_ekin[2])), $(Int(D.spectrum_ekin[3]))]"
-        println(io, """
-        def plasma_density(x, y):
-            s = np.clip((x - $(pyf(P.vacuum))) / $(pyf(P.ramp)), 0.0, 1.0)
-            return $(pyf(P.density)) * np.sin(0.5 * math.pi * s)**2
-
-        for name, charge, mass, frozen in (("electron", -1.0, 1.0, 0.0), ("ion", 1.0, 1836.15267343, $(pyf(4 * d.steps * d.dt)))):
-            Species(
-                name = name,
-                position_initialization = "regular",
-                regular_number = [$(ppc[1]), $(ppc[2])],
-                momentum_initialization = "cold",
-                particles_per_cell = $(prod(ppc)),
-                mass = mass,
-                charge = charge,
-                number_density = plasma_density,
-                time_frozen = frozen,
-                boundary_conditions = [["remove", "remove"], ["periodic", "periodic"]],
-            )
-
-        # 0: the window's spectrum; 1 and 2: the same cell by cell over the $(strip) cells at its back and at its
-        # front, which the reader takes off outside the region all three codes hold (spectrum_region)
-        DiagParticleBinning(
-            deposited_quantity = "weight",
-            every = $(d.every),
-            species = ["electron"],
-            axes = [$ekin],
-        )
-        DiagParticleBinning(
-            deposited_quantity = "weight",
-            every = $(d.every),
-            species = ["electron"],
-            axes = [["moving_x", 0.0, $(pyf(strip * d.dx)), $strip], $ekin],
-        )
-        DiagParticleBinning(
-            deposited_quantity = "weight",
-            every = $(d.every),
-            species = ["electron"],
-            axes = [["moving_x", $(pyf((d.nx - strip) * d.dx)), $(pyf(d.nx * d.dx)), $strip], $ekin],
-        )
-        """)
-    end
-    println(io, """
-    DiagFields(
-        every = $(d.every),
-        fields = [$(plasma ? "\"Ex\", \"Ey\", \"Rho_electron\"" : "\"Ex\", \"Ey\"")],
-        datatype = "double",
-    )""")
-    return String(take!(io))
-end
-
-const SMILEI_RUN_SH = """
-#!/usr/bin/env bash
-# Generated by scripts/lwfa/lwfa.jl. Runs inside the Smilei container with the run directory at
-# /run-dir (PM_RUN_DIR) and the worktree read-only at /worktree.
-set -euo pipefail
-cd "\${PM_RUN_DIR:-/run-dir}"
-export OMP_NUM_THREADS=16
-export OMP_SCHEDULE=dynamic
-{
-  echo "# smilei binary: \$(command -v smilei)"
-  echo "# smilei version: \$(cat /opt/smilei/VERSION 2>/dev/null || echo unknown)"
-  echo "# threads: \$OMP_NUM_THREADS, cpus: \$(nproc)"
-  echo "# cpu model: \$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')"
-} > container.txt
-echo "# start: \$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" >> container.txt
-smilei namelist.py > smilei.log 2>&1
-echo "# end: \$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" >> container.txt
-"""
-
-_xfirst(a::AbstractMatrix) = permutedims(a)
-
-# The datasets `timestep<step>` of a Smilei ParticleBinning file, by step.
-function smilei_binning(path)
-    out = Dict{Int,Array{Float64}}()
-    h5open(path, "r") do f
-        for k in keys(f)
-            startswith(k, "timestep") || continue
-            out[parse(Int, k[9:end])] = Float64.(read(f[k]))
-        end
-    end
-    return out
-end
-
-# A strip histogram as (cell, energy bin): Smilei writes [moving_x][ekin] in C order, which HDF5.jl reads as (ekin, moving_x).
-function strip_matrix(a, strip, bins)
-    size(a) == (bins, strip) && return permutedims(a)
-    size(a) == (strip, bins) && strip != bins && return a
-    error("a strip histogram of size $(size(a)), expected $bins energy bins by $strip cells")
-end
-
-"""
-    smilei_region_spectrum(window, back, front, case, it, mx) -> hist
-
-Smilei's spectrum over `spectrum_region(case, it)`: the window's histogram minus the cells of
-its back strip behind the region and of its front strip ahead of it (`back`, `front` as
-(cell, energy bin), the strips of `smilei_strip` cells at the two ends of the window, whose first
-cell is the lattice cell `mx`).
-"""
-function smilei_region_spectrum(window, back, front, case, it, mx)
-    d, strip = derived(case), smilei_strip(case)
-    lo, hi = spectrum_region(case, it)
-    nb, nf = lo - mx, mx + d.nx - hi                      # cells of the window behind and ahead of the region
-    0 <= nb <= strip && 0 <= nf <= strip || error("step $it: the region $lo to $hi leaves $nb and $nf cells of Smilei's window (first cell $mx) outside, beyond its strips of $strip")
-    h = copy(window)
-    for j in 1:nb
-        h .-= @view back[j, :]
-    end
-    for j in (strip - nf + 1):strip
-        h .-= @view front[j, :]
-    end
-    return h
-end
-
-"Read Smilei's dumps in `dir` into the summary format of `pm_output`."
-function summarize_smilei(dir)
-    case = read_case(joinpath(dir, "case.toml"))
-    d = derived(case)
-    plasma = strip(read(joinpath(dir, "kind.txt"), String)) == "plasma"
-    steps = output_steps(case)
-    maps_at = Set(steps[collect(Int, case.diagnostics.map_outputs)])
-    outs = Any[]
-    bins = Int(case.diagnostics.spectrum_ekin[3])
-    spectra = plasma ? smilei_binning(joinpath(dir, "ParticleBinning0.h5")) : Dict{Int,Array{Float64}}()
-    # the strips: absent in a run prepared before they existed, and then the spectrum is the window's
-    strips = plasma && all(i -> isfile(joinpath(dir, "ParticleBinning$i.h5")), (1, 2)) ?
-        (smilei_binning(joinpath(dir, "ParticleBinning1.h5")), smilei_binning(joinpath(dir, "ParticleBinning2.h5"))) : nothing
-    covers = strips === nothing ? "window" : "region"
-    failed = String[]
-    h5open(joinpath(dir, "Fields0.h5"), "r") do f
-        data = f["data"]
-        for key in sort(collect(keys(data)); by = k -> parse(Int, k))
-            it = parse(Int, key)
-            grp = data[key]
-            xm = Float64(read_attribute(grp, "x_moved"))
-            mx = round(Int, xm / d.dx)
-            abs(mx * d.dx - xm) <= 1e-6 * d.dx || error("x_moved = $xm is not a whole number of cells")
-            Ex, Ey = _xfirst(read(grp["Ex"])), _xfirst(read(grp["Ey"]))   # Ex (nx + 2, ny + 1) dual in x; Ey (nx + 1, ny + 2) dual in y
-            ja = d.jaxis + 1                                                # primal row of the axis (index jaxis from 0)
-            out = Dict{String,Any}("step" => it, "t" => it * d.dt, "x_moved" => xm,
-                                   "Ex_axis" => Ex[:, ja], "Ex_m0" => mx,  # dual index i (from 0) ↔ m = i + mx, at x = (m − ½)Δx
-                                   "Ey_axis" => (Ey[:, ja] .+ Ey[:, ja + 1]) ./ 2, "Ey_m0" => mx,   # dual rows jaxis, jaxis + 1 at y_c ∓ Δy/2
-                                   "Ey_absmax" => maximum(abs, Ey))
-            out["Ey_envelope"] = running_envelope(out["Ey_axis"], envelope_halfwidth(case))
-            if plasma
-                ρ = _xfirst(read(grp["Rho_electron"]))                      # (nx + 1, ny + 1), primal
-                out["rho_axis"], out["rho_m0"] = ρ[:, ja], mx
-                window = haskey(spectra, it) ? vec(spectra[it]) : Float64[]
-                out["spectrum_window"] = window
-                out["spectrum"] = window
-                if strips !== nothing && !isempty(window)
-                    # a strip that cannot be read or does not reach the region must not cost the summary: the
-                    # window's spectrum stays, without a `spectrum_region`, and the summary says why
-                    try
-                        s = smilei_strip(case)
-                        out["spectrum"] = smilei_region_spectrum(window, strip_matrix(strips[1][it], s, bins), strip_matrix(strips[2][it], s, bins), case, it, mx)
-                        out["spectrum_region"] = collect(spectrum_region(case, it))
-                    catch err
-                        push!(failed, "step $it: " * sprint(showerror, err))
-                    end
-                end
-                it in maps_at && (out["map"] = (rho = ρ[1:(end - 1), 1:(end - 1)], Ey = Ey[1:(end - 1), 2:(end - 1)], m0 = mx))
-            end
-            push!(outs, out)
-        end
-    end
-    secs = try
-        lines = readlines(joinpath(dir, "container.txt"))
-        stamp(p) = DateTime(first(filter(l -> startswith(l, p), lines))[length(p) + 1:end][1:23], "yyyy-mm-ddTHH:MM:SS.sss")
-        Dates.value(stamp("# end: ") - stamp("# start: ")) / 1000
-    catch
-        nothing
-    end
-    write_summary(dir, outs; code = "Smilei", stride = collect(Int, case.diagnostics.map_stride),
-                  extra = Dict{String,Any}("seconds" => secs, "spectrum_edges" => spectrum_edges(case),
-                                           "spectrum_covers" => isempty(failed) ? covers : "window at the outputs named in spectrum_failed",
-                                           "spectrum_failed" => failed))
-    return dir
-end
-
-# --- summaries ------------------------------------------------------------------------------------
-
-"""
-Write the outputs as `summary.json` (lineouts, scalars, spectra) and the 2D maps as `maps.h5`.
-A map keeps every `stride[1]`-th column, those of lattice m divisible by it (so the maps of the
-three codes share their columns), and every `stride[2]`-th row from the first; its `m0` is the m of
-its first kept column, its `stride` attribute the two strides. At the case's `map_stride` the
-three maps of a run are a few megabytes, and the CPU box returns them.
-"""
-function write_summary(dir, outs; code, extra = Dict{String,Any}(), stride = (1, 1))
-    h5open(joinpath(dir, "maps.h5"), "w") do f
-        for o in outs
-            haskey(o, "map") || continue
-            g = create_group(f, "step$(o["step"])")
-            mp = o["map"]
-            i0 = mod(-mp.m0, stride[1]) + 1
-            g["rho"], g["Ey"] = mp.rho[i0:stride[1]:end, 1:stride[2]:end], mp.Ey[i0:stride[1]:end, 1:stride[2]:end]
-            HDF5.attributes(g)["m0"] = mp.m0 + i0 - 1
-            HDF5.attributes(g)["stride"] = collect(Int, stride)
-            HDF5.attributes(g)["t"] = o["t"]
-        end
-    end
-    rows = [Dict{String,Any}(k => v for (k, v) in o if k != "map") for o in outs]
-    open(io -> JSON.print(io, merge(Dict{String,Any}("code" => code, "outputs" => rows), extra)), joinpath(dir, "summary.json"), "w")
-    return dir
-end
-
 # --- prepare --------------------------------------------------------------------------------------
 
 """
-    prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "smilei", "picongpu")) -> root
+    prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "smilei", "picongpu"), runs) -> root
 
 Write the run directories of `case_path` under scripts/runs/lwfa-<tag>/ (each code of `codes`,
-each medium of `media`) and the CPU box request of the ParticleMesh and Smilei ones.
+each medium of `media`) and the CPU box request of the ParticleMesh and Smilei ones; `runs` in
+place of scripts/runs/ writes them elsewhere (the request still names scripts/runs/).
 """
-function prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "smilei", "picongpu"))
+function prepare(case_path, tag; media = ("vacuum", "plasma"), codes = ("pm", "smilei", "picongpu"), runs = joinpath(REPO, "scripts", "runs"))
     case = read_case(case_path)
-    root = joinpath(REPO, "scripts", "runs", "lwfa-$tag")
+    root = joinpath(runs, "lwfa-$tag")
     ispath(root) && error("$root exists")
     laser_envelope(case) isa WavefrontTime ||
         @warn "case $(case.name) has no laser.envelope = \"wavefront\": ParticleMesh runs its default pulse (the envelope in t − delay alone), Smilei and PIConGPU theirs along the wavefront"

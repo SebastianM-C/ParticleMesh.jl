@@ -79,6 +79,41 @@ jobs:
             with `gh pr merge --auto --squash`. Problems that need the owner go into one `factory` issue
             (`gh issue create --label factory --body-file <file>`), after checking the open ones for a match.
           claude_args: |
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --max-turns 80
             --allowedTools "Bash(julia:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch:*),Bash(git switch:*),Bash(git checkout:*),Bash(git add:*),Bash(git restore:*),Bash(git commit:*),Bash(git push -u origin HEAD),Bash(git push origin HEAD),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue create:*),Bash(gh issue comment:*),Read,Edit,Write,Grep,Glob"
+
+  # Nobody watches the weekly run: a failure, or an update that ends without a pull request, opens an
+  # issue (or comments on the open one). A separate job, so that the token that writes issues here is
+  # not the session's.
+  report:
+    name: Report a run without a result
+    needs: run
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open or update the issue when there is no pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.run.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          started=$(gh run view "$GITHUB_RUN_ID" --json startedAt -q .startedAt)
+          # The factory app's pull requests on a pkg/ branch, opened or pushed to since the run started.
+          prs=$(gh pr list --state all --limit 50 --json number,headRefName,updatedAt |
+            jq --arg started "$started" '[.[] | select((.headRefName | startswith("pkg/")) and .updatedAt >= $started)] | length')
+          echo "session: $RESULT, pull requests since $started: $prs"
+          if [ "$RESULT" = success ] && [ "$prs" -gt 0 ]; then exit 0; fi
+          {
+            echo "The weekly dependency update ended ($RESULT) with $prs pull request(s) opened or updated: $RUN_URL"
+            echo
+            echo "Its log shows how far it came. Opened by \`.github/workflows/package-manager.yml\`; close it when an update has gone through."
+          } > "$RUNNER_TEMP/body.md"
+          .github/report-failure.sh "Weekly dependency update ended without a result" "$RUNNER_TEMP/body.md"
