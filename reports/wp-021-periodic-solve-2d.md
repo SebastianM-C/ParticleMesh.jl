@@ -8,6 +8,7 @@
 | Input hashes | SHA-256 of every input file in each run's manifest: `wp-021-periodic-solve-2d/<run>.manifest.toml`. Both say `dirty = true`. The 1-thread run names the base commit, because it started before the engine code was committed; the 4-thread run names `eac0306`, the branch's engine commit before the rebase. Both ran the same `lib/ParticleMeshCore/src/spectral.jl` and the same script (the same SHA-256 in both manifests and in the files as committed), with the uncommitted plan text and work package in the tree, which are not inputs of the runs. |
 | Environment | Julia 1.13.3, KernelAbstractions 0.10 CPU backend; Intel Xeon Processor @ 2.10GHz (the model string the CPU reports), 4 vCPUs of a shared cloud VM; 1 and 4 threads |
 | Figures | `wp-021-periodic-solve-2d/periodic_solve_t{1,4}.png`, each with its JSON sidecar (every timing row) |
+| Scripts | Not kept on `main`: `git show 1333cd0:scripts/engine2d/periodic_solve_timing.jl` |
 | Status | measured, not independently reviewed; no number here is to leave the repository before that review. Timings on a shared VM: each is the median of 5 samples, with the spread (min, max) in the sidecar. |
 
 ## 1. Setup

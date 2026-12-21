@@ -8,6 +8,7 @@
 | Input hashes | SHA-256 of every input file in each run's manifest: `wp-018-engine-2d/<run>.manifest.toml`. The manifests say `dirty = true`: the prototype runs had the uncommitted 2D test files in the tree, the ported runs the uncommitted plan text; neither is an input of the run, and the hashed inputs are the committed files. |
 | Environment | Julia 1.13.3, KernelAbstractions 0.10 CPU backend (POCL), AcceleratedKernels 0.5; Intel Xeon Processor @ 2.10GHz (the model string `lscpu` reports), 4 vCPUs of a shared cloud VM; 1 and 4 threads |
 | Figures | `wp-018-engine-2d/prototypes_t{1,4}.png`, `ported_t{1,4}.png`, `proxy_t{1,4}.png`, `ported_t{1,4}_run2.png`, `proxy_t{1,4}_run2.png`, `n1_timing_t{1,4}_{before,after}.png`, each with its JSON sidecar; `scratch_t{1,4}.json`; `n1_digests_t{1,4}_{before,after}.json` |
+| Scripts | Not kept on `main`: `git show 1333cd0:scripts/engine2d/timing.jl`, `git show 1333cd0:scripts/engine2d/n1_bits.jl` |
 | Status | measured, not independently reviewed; no number here is to leave the repository before that review. Timings on a shared VM: every figure is the median of repeated samples with the spread (min, max) next to it. |
 
 ## 1. Setup
