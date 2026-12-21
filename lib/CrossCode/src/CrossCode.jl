@@ -11,6 +11,8 @@ cases of `scripts/crosscode/cases/`: their input generators and the readers of t
   files (`param_files`), the run arguments and script, and a run directory (`prepare_run`).
 - `SmileiRead`, `PIConGPURead`: Smilei's `scalars.txt` and `Fields<n>.h5`, PIConGPU's openPMD
   and energy files, as arrays with their positions.
+- `LWFA`: the two codes on Wakefields' LWFA and ionization cases (`scripts/lwfa/`), with their
+  methods in the extension `CrossCodeWakefieldsExt`, which loads with Wakefields.
 
 The package loads no simulation code. The cases, the container recipes and the run directories
 stay where the repository keeps them: `scripts/crosscode/cases/`, `scripts/crosscode/containers/`
@@ -28,5 +30,6 @@ const CROSSCODE = joinpath(SCRIPTS, "crosscode")
 include("smilei.jl")
 include("read.jl")
 include("picongpu.jl")
+include("lwfa.jl")
 
 end

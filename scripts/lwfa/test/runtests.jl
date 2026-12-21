@@ -5,6 +5,8 @@ using Test
 include(joinpath(@__DIR__, "..", "lwfa.jl"))
 using ParticleMeshElectromagnetic: ramp_factor
 using Wakefields: Wakefields, parse_case
+using CrossCode: PIConGPUDeck
+using CrossCode.PIConGPUDeck: reference_units
 
 # A5's case and its coarse-grid reference, the input of reports/lwfa-2d-a2.md.
 const CASE_FILES = [joinpath(@__DIR__, "..", "cases", f) for f in ("lwfa-2d.toml", "lwfa-2d-a2.toml")]
@@ -133,7 +135,7 @@ end
     end
 end
 
-# --- PIConGPU (scripts/lwfa/picongpu.jl) -------------------------------------------------------------
+# --- PIConGPU (CrossCode.LWFA's PIConGPU column) -------------------------------------------------------------
 
 cnum(text, key) = parse(Float64, match(Regex("\\b$key = ([-+0-9.eE]+)"), text).captures[1])
 
@@ -171,7 +173,7 @@ cnum(text, key) = parse(Float64, match(Regex("\\b$key = ([-+0-9.eE]+)"), text).c
     vac = picongpu_param_files(CASE; plasma = false)
     @test occursin("InitPipeline = pmacc::mp_list<>", vac["speciesInitialization.param"])
     @test !occursin("energyHistogram", picongpu_arguments(picongpu_parameters(CASE; plasma = false)))
-    # the plasma run dumps its electrons, with WriteSpecies.hpp shadowed so that the dump returns (picongpu.jl's header, #412); the vacuum run has neither
+    # the plasma run dumps its electrons, with WriteSpecies.hpp shadowed so that the dump returns (the header of CrossCode's extension picongpu.jl, #412); the vacuum run has neither
     @test occursin("using FileOutputParticles = VectorAllSpecies;", f["fileOutput.param"])
     @test occursin("using FileOutputParticles = MakeSeq_t<>;", vac["fileOutput.param"])
     run_sh = picongpu_run_script(picongpu_parameters(CASE))
@@ -1861,6 +1863,7 @@ end
 # the ionization case (WP-081)
 include(joinpath(@__DIR__, "ionization.jl"))
 include(joinpath(@__DIR__, "case_reader.jl"))
+include(joinpath(@__DIR__, "crosscode.jl"))
 
 # the 3D GPU benchmark against PIConGPU (WP-090), which builds on the ionization case
 include(joinpath(@__DIR__, "..", "..", "bench3d", "test", "bench3d.jl"))
