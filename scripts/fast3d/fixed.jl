@@ -176,14 +176,17 @@ end
     return map((stg, a, b) -> core_axis(shape, stg, a, b), st, PMC.particle_offset(s, i, Val(3)), δ0)
 end
 
-# The register sums of the components `CS` (18 nodes each at order 2, a tuple of Int64 per node).
+# The register sums of the components `CS` (18 nodes each at order 2): of the fixed-point values
+# (`Val(:int)`, any order of the bin's particles gives the same bits) or of the values themselves
+# in slot order (`Val(:float)`, one conversion per node and bin instead of one per particle; the
+# same bits for the same slot order, which no launch shape or thread count changes).
 @generated add_int_tuples(a::NTuple{M,Int64}, b::NTuple{M,Int64}) where {M} = :($(Expr(:meta, :inline)); ($((:(a[$m] + b[$m]) for m in 1:M)...),))
-@generated function core_zeros(::J, ::Val{CS}, ::Val{K}) where {J<:Tuple,CS,K}
-    z = Expr(:tuple, (Int64(0) for _ in 1:fieldcount(fieldtype(fieldtype(J, 1), :q)))...)
+@generated function core_zeros(::J, ::Type{T}, ::Val{A}, ::Val{CS}, ::Val{K}) where {J<:Tuple,T,A,CS,K}
+    z = A === :int ? Expr(:tuple, (Int64(0) for _ in 1:fieldcount(fieldtype(fieldtype(J, 1), :q)))...) : :(zero(T))
     nodes = Expr(:tuple, (z for _ in 1:K)...)
-    return Expr(:tuple, (nodes for _ in CS)...)
+    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, (nodes for _ in CS)...))
 end
-@generated function core_add(acc, J, s, i, ax, sx, ::Val{CS}) where {CS}
+@generated function core_add(acc, J, s, i, ax, sx, ::Val{A}, ::Val{CS}) where {A,CS}
     ex = Expr(:block, Expr(:meta, :inline))
     out = Expr(:tuple)
     for (j, C) in enumerate(CS)
@@ -191,7 +194,7 @@ end
         kind = PMC.Along{C}()
         v, a, f = Symbol(:v, C), Symbol(:a, C), Symbol(:f, C)
         push!(ex.args, :($v = PMC.flux_values($kind, PMC.flux_parts($kind, s, i, ax, sx, PMC.NoQuantity(), Val(false)))), :($a = acc[$j]), :($f = J[$C].f))
-        push!(out.args, Expr(:tuple, (:(add_int_tuples($a[$k], $f($v[$k]))) for k in 1:K)...))
+        push!(out.args, Expr(:tuple, (A === :int ? :(add_int_tuples($a[$k], $f($v[$k]))) : :($a[$k] + $v[$k]) for k in 1:K)...))
     end
     push!(ex.args, out)
     return ex
@@ -199,7 +202,7 @@ end
 @generated function core_store!(J, acc, b::NTuple{3,Int}, ::Val{CS}, ::Val{P}) where {CS,P}
     adds = Expr[]
     for (j, C) in enumerate(CS), (k, m) in enumerate(CartesianIndices(ntuple(d -> d == C ? P : P + 1, 3)))
-        push!(adds, :(add_ints!(J[$C], acc[$j][$k], (b[1] + $(m[1] - 1), b[2] + $(m[2] - 1), b[3] + $(m[3] - 1)))))
+        push!(adds, :(store_sum!(J[$C], acc[$j][$k], (b[1] + $(m[1] - 1), b[2] + $(m[2] - 1), b[3] + $(m[3] - 1)))))
     end
     return quote
         $(Expr(:meta, :inline))
@@ -209,6 +212,8 @@ end
         return nothing
     end
 end
+@inline store_sum!(J, v::Tuple, I) = add_ints!(J, v, I)
+@inline store_sum!(J, v, I) = PMC.atomic_add!(J, v, I)
 @generated function add_components!(J, s, i, ax, b, sx, full, ::Val{CS}) where {CS}
     return quote
         $(Expr(:meta, :inline))
@@ -217,29 +222,45 @@ end
     end
 end
 
-@kernel function bin_kernel!(J, s, @Const(seg_start), @Const(seg_stop), shape::PMC.Shape{P}, st, bins, n, nb, g::Int32, lo, sx, vCS, vK) where {P}
+# The particles of a bin in chunks of 32: first the ones inside the bin's 3³ nodes into registers,
+# the others remembered in a mask; then one add per node; then the others one by one. The second
+# loop keeps a GPU warp from walking the long path in every iteration because of one lane.
+@kernel function bin_kernel!(J, s, @Const(seg_start), @Const(seg_stop), shape::PMC.Shape{P}, st, bins, n, nb, g::Int32, lo, sx, vA, vCS, vK) where {P}
     L = Int32(@index(Global, Linear))
-    acc = core_zeros(J, vCS, vK)
-    hit = false
-    @inbounds for i in seg_start[L]:seg_stop[L]
-        if s.status[i] == PMC.ALIVE
-            full = PMC.particle_full(s, i, shape, st, n)
-            if !(full[1] | full[2] | full[3]) && PMC.linear_cell(PMC.particle_bin(bins, s, i, nb), nb) == L
-                acc = core_add(acc, J, s, i, core_axes(s, i, shape, st), sx, vCS)
-                hit = true
-            else
-                ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
-                b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
-                add_components!(J, s, i, ax, b, sx, full, vCS)
+    T = eltype(s.w)
+    @inbounds i0, i1 = seg_start[L], seg_stop[L]
+    while i0 <= i1
+        acc = core_zeros(J, T, vA, vCS, vK)
+        hit = false
+        others = UInt32(0)
+        @inbounds for k in Int32(0):min(Int32(31), i1 - i0)
+            i = i0 + k
+            if s.status[i] == PMC.ALIVE
+                full = PMC.particle_full(s, i, shape, st, n)
+                if !(full[1] | full[2] | full[3]) && PMC.linear_cell(PMC.particle_bin(bins, s, i, nb), nb) == L
+                    acc = core_add(acc, J, s, i, core_axes(s, i, shape, st), sx, vA, vCS)
+                    hit = true
+                else
+                    others |= UInt32(1) << k
+                end
             end
         end
-    end
-    if hit
-        z = L - Int32(1)
-        b1 = z % nb[1]
-        z = z ÷ nb[1]
-        B = (b1, z % nb[2], z ÷ nb[2])
-        core_store!(J, acc, map((b, l) -> Int(b + Int32(1) + l + g), B, lo), vCS, Val(P))
+        if hit
+            z = L - Int32(1)
+            b1 = z % nb[1]
+            z = z ÷ nb[1]
+            B = (b1, z % nb[2], z ÷ nb[2])
+            core_store!(J, acc, map((b, l) -> Int(b + Int32(1) + l + g), B, lo), vCS, Val(P))
+        end
+        @inbounds while others != UInt32(0)
+            i = i0 + Int32(trailing_zeros(others))
+            others &= others - UInt32(1)
+            full = PMC.particle_full(s, i, shape, st, n)
+            ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
+            b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
+            add_components!(J, s, i, ax, b, sx, full, vCS)
+        end
+        i0 += Int32(32)
     end
 end
 
@@ -258,8 +279,8 @@ common(st) = (; s = only(st.species), shape = st.numerics.shape, stg = PME.rho_s
               sx = map(h -> h / st.dt, PMC.cellsize(st.grid)))
 
 """
-`J` from zero, folded, by fixed-point sums: `how` is `:particle` or `:bin`, `groups` the components
-per launch of `:bin`. The guards are folded on the integers, so that a value counts the same
+`J` from zero, folded, by fixed-point sums: `how` is `:particle`, `:int` or `:float` (`bin_kernel!`
+with those register sums), `groups` the components per launch of the last two. The guards are folded on the integers, so that a value counts the same
 whether it lands in a guard or in its periodic image.
 """
 function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 3),))
@@ -276,7 +297,8 @@ function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 
         lo = ntuple(d -> PMC.deposit_reach(ws.bins, shape, stg[d], d)[1], 3)
         P = PMC.order(shape)
         for G in groups
-            bin_kernel!(be)(sums, s, ws.seg_start, ws.seg_stop, shape, stg, ws.bins, n, nb, g, lo, sx, Val(G), Val(P * (P + 1)^2); ndrange = prod(nb))
+            bin_kernel!(be)(sums, s, ws.seg_start, ws.seg_stop, shape, stg, ws.bins, n, nb, g, lo, sx, Val(how), Val(G), Val(P * (P + 1)^2);
+                            ndrange = prod(nb))
         end
     end
     foreach(q -> foreach(a -> PMC.fold_guards!(a, st.grid), q), fs.q)
@@ -375,16 +397,18 @@ function check_cases()
         deposit_engine!(Jr, st, Reference())
         P == 0 ? deposit_fast54!(J54, st) : foreach(copyto!, J54, Jr)     # no float atomics on duals
         deposit_fixed!(Jp, fs, st, :particle, Val(L))
-        deposit_fixed!(Jb, fs, st, :bin, Val(L))
+        deposit_fixed!(Jb, fs, st, :int, Val(L))
         as_bin = same_bits(Jp, Jb)
-        rerun = same_bits(Jb, deposit_fixed!(Jx, fs, st, :bin, Val(L)))
-        split = same_bits(Jb, deposit_fixed!(Jx, fs, st, :bin, Val(L); groups = ((1,), (2,), (3,))))
-        d54, dfix = maximum(reldiffs(J54, Jr)), maximum(reldiffs(Jp, Jr))
+        rerun = same_bits(Jb, deposit_fixed!(Jx, fs, st, :int, Val(L)))
+        split = same_bits(Jb, deposit_fixed!(Jx, fs, st, :int, Val(L); groups = ((1,), (2,), (3,))))
+        deposit_fixed!(Jb, fs, st, :float, Val(L))
+        d54, dfix = maximum(reldiffs(J54, Jr)), max(maximum(reldiffs(Jp, Jr)), maximum(reldiffs(Jb, Jr)))
+        rerun &= same_bits(Jb, deposit_fixed!(Jx, fs, st, :float, Val(L)))
         for _ in 1:3
             push_only!(st)
         end
         deposit_fixed!(Jp, fs, st, :particle, Val(L))
-        stale = same_bits(Jp, deposit_fixed!(Jx, fs, st, :bin, Val(L)))
+        stale = same_bits(Jp, deposit_fixed!(Jx, fs, st, :int, Val(L)))
         permute_species!(s, randperm(MersenneTwister(1), PMC.capacity(s)))
         permuted = same_bits(Jp, deposit_fixed!(Jx, fs, st, :particle, Val(L)))
         push!(out, (; name = "$(join(cells, '×')) cells, $(prod(ppc)) per cell, $V, $P partials, $L limb$(L == 1 ? "" : "s")", V, fast54 = d54, fixed = dfix,
@@ -408,6 +432,10 @@ end
 
 # --- the times ----------------------------------------------------------------------------------------
 
+const PER_COMPONENT = ((1,), (2,), (3,))
+"The deposits by bins: the register sums and the components per launch."
+const BIN_DEPOSITS = Dict("bin" => (:float, ((1, 2, 3),)), "bin3" => (:float, PER_COMPONENT), "binint" => (:int, ((1, 2, 3),)), "binint3" => (:int, PER_COMPONENT))
+
 function time_ms(f, be, reps)
     best = Inf
     for _ in 1:reps
@@ -421,7 +449,7 @@ function time_ms(f, be, reps)
 end
 
 "Time the deposits of `names` on a state; `res` gets `<name>_ms` and, per fixed-point deposit, its difference from the first deposit."
-function time_deposits!(res, st, names, be, reps, vL::Val{L}, groups) where {L}
+function time_deposits!(res, st, names, be, reps, vL::Val{L}) where {L}
     J = Dict(d => newJ(st) for d in names)
     fs = any(startswith("bin"), names) || "particle" in names ? FixedScratch(first(values(J)), vL) : nothing
     fs === nothing || (res["fixed_scratch_MB"] = scratch_bytes(fs) / 1e6)
@@ -432,8 +460,7 @@ function time_deposits!(res, st, names, be, reps, vL::Val{L}, groups) where {L}
             d == "fast" ? () -> deposit_engine!(J[d], st, Fast()) :
             d == "fast54" ? () -> deposit_fast54!(J[d], st) :
             d == "particle" ? () -> deposit_fixed!(J[d], fs, st, :particle, vL) :
-            d == "bin" ? () -> deposit_fixed!(J[d], fs, st, :bin, vL; groups) :
-            d == "bin3" ? () -> deposit_fixed!(J[d], fs, st, :bin, vL; groups = ((1,), (2,), (3,))) : error("deposit $d")
+            haskey(BIN_DEPOSITS, d) ? () -> deposit_fixed!(J[d], fs, st, BIN_DEPOSITS[d][1], vL; groups = BIN_DEPOSITS[d][2]) : error("deposit $d")
         res["$(d)_ms"] = time_ms(f, be, reps)
         println("fixed.jl: $d $(round(res["$(d)_ms"]; digits = 3)) ms"); flush(stdout)
     end
@@ -441,8 +468,10 @@ function time_deposits!(res, st, names, be, reps, vL::Val{L}, groups) where {L}
     for d in names[2:end]
         res["$(d)_vs_$(names[1])"] = reldiffs(J[d], J[names[1]])
     end
-    fixed = filter(d -> d in ("particle", "bin", "bin3"), names)
-    length(fixed) > 1 && (res["fixed_same_bits"] = all(d -> same_bits(J[d], J[fixed[1]]), fixed))
+    for d in filter(d -> d == "particle" || haskey(BIN_DEPOSITS, d), names)
+        again = d == "particle" ? deposit_fixed!(newJ(st), fs, st, :particle, vL) : deposit_fixed!(newJ(st), fs, st, BIN_DEPOSITS[d][1], vL; groups = BIN_DEPOSITS[d][2])
+        res["$(d)_rerun_bitwise"] = same_bits(J[d], again)
+    end
     return res
 end
 
@@ -462,7 +491,7 @@ function time_fixed(backend_name, dir, kv)
     gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
     res = Dict{String,Any}("cells" => [c, c, c], "ppc" => collect(ppc), "float" => string(V), "partials" => P, "limbs" => L,
                            "particles" => alive_count(only(st.species)), "at" => at, "stale" => stale, "reps" => reps, "gpu" => gpu)
-    time_deposits!(res, st, names, be, reps, Val(L), ((1, 2, 3),))
+    time_deposits!(res, st, names, be, reps, Val(L))
     if stale == 0
         res["sort_ms"] = time_ms(() -> PMC.sort_by_cell!(only(st.species), st.grid, only(st.ws)), be, reps)
     end
@@ -477,14 +506,14 @@ end
 
 "One row per run directory of `time`."
 function fixed_table(dirs)
-    ds = ("reference", "fast", "fast54", "particle", "bin", "bin3")
-    println("| type | per cell | stale steps | sort ms | ", join(ds, " ms | "), " ms | same bits |")
+    ds = ("reference", "fast", "fast54", "particle", "bin", "bin3", "binint", "binint3")
+    println("| type | per cell | stale steps | sort ms | ", join(ds, " ms | "), " ms | reruns bitwise |")
     println("|", repeat("---|", 5 + length(ds)))
     for d in dirs
         r = TOML.parsefile(joinpath(d, "result.toml"))
         ms(k) = haskey(r, k) ? string(round(r[k]; digits = 2)) : ""
         t = r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}"
-        println("| $t | $(prod(r["ppc"])) | $(r["stale"]) | $(ms("sort_ms")) | ", join(map(k -> ms("$(k)_ms"), ds), " | "), " | $(get(r, "fixed_same_bits", "")) |")
+        println("| $t | $(prod(r["ppc"])) | $(r["stale"]) | $(ms("sort_ms")) | ", join(map(k -> ms("$(k)_ms"), ds), " | "), " | $(all(k -> !endswith(k, "_rerun_bitwise") || r[k], keys(r))) |")
     end
 end
 
