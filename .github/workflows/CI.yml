@@ -20,6 +20,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
+env:
+  # The model of the review, which its verdict names.
+  REVIEW_MODEL: claude-opus-5-6
+
 jobs:
   # Which parts of the repository a pull request touches, and the groups the Julia tests run in. The
   # other jobs skip their steps when a pull request touches no code, instead of skipping the job: a
@@ -453,30 +457,59 @@ jobs:
           fi
           echo "clean"
 
-  # The automated review, as the last jobs of this workflow: the code lens always, the numerics lens when
-  # the diff touches src/, lib/, test/, benchmark/, scripts/, docs/goals/ or the architecture (briefs in
-  # .claude/agents/*-reviewer.md, read from the base branch so a PR cannot edit an existing reviewer; a
-  # brief new in the PR is taken from the PR, and .claude/ is a code-owner path). The review depends on
-  # the tests through `needs`: the lenses start when every CI job above has succeeded, and the gate
-  # fails without a review when one has not. The lens runs the PR's tests in the job that holds the
+  # Nobody watches the weekly run, so its failure opens an issue (or comments on the open one). A failure
+  # of the pre-release alone is allowed (A6) and opens none.
+  weekly-failure:
+    name: Report a failed weekly run
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size]
+    if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The weekly CI run on \`main\` at ${GITHUB_SHA:0:7} did not pass: $RUN_URL"
+            echo
+            gh run view "$GITHUB_RUN_ID" --json jobs \
+              -q '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "- [\(.name)](\(.url)): \(.conclusion)"'
+            echo
+            echo "Pre-release jobs may fail (A6). Opened by \`.github/workflows/CI.yml\`; close it with the pull request that fixes the failure."
+          } > "$RUNNER_TEMP/body.md"
+          .github/report-failure.sh "Weekly CI run failed on main" "$RUNNER_TEMP/body.md"
+
+  # The automated review, as the last jobs of this workflow: one session with the code brief, and the
+  # numerics brief too when the diff touches Julia code with numerics in it, docs/goals/ or the
+  # architecture (briefs in .claude/agents/*-reviewer.md, read from the base branch so a PR cannot edit an
+  # existing reviewer; .claude/ is a code-owner path). The review depends on
+  # the tests through `needs`: it starts when every CI job above has succeeded, and the gate
+  # fails without a review when one has not. The review runs the PR's tests in the job that holds the
   # review token, so a same-repository PR could read it from test code; fork PRs are excluded, which
   # limits that to collaborators and the factory app. The gate job is a required check: it approves the
-  # PR as github-actions[bot] when every lens passes, or requests changes and fails. The lenses report
+  # PR as github-actions[bot] when the review passes, or requests changes and fails. The review reports
   # blocking findings only. A PR whose diff
   # touches a path in the base branch's CODEOWNERS waits for the owner, is labelled `waits-for-owner` and
   # says so in the review.
   # Merge policy: F4 in docs/plan/factory-and-observability.md. Merging itself is GitHub's auto-merge,
   # enabled by the PR author (see CLAUDE.md, "Pull requests"). "Re-run failed jobs" on a run repeats
   # what failed and the jobs behind it, never the tests that passed: a failed CI job and then the
-  # review, or a lens job that broke and then the gate. A gate that failed on a lens's blocking
-  # finding is answered by a push; to review the same commit again, re-run its `Review (...)` job,
+  # review, or a review job that broke and then the gate. A gate that failed on a blocking
+  # finding is answered by a push; to review the same commit again, re-run its `Review` job,
   # since re-running the gate alone repeats the stored verdict.
   # Secrets: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, a Max subscription token). If the action
   # ever rejects the plain GITHUB_TOKEN, install the Claude GitHub App on the repository, drop the
-  # github_token input and grant `id-token: write` to the lens job instead.
-  lenses:
-    name: Choose the review lenses
-    # The review depends on the tests: it starts when every CI job above has succeeded, so a lens always
+  # github_token input and grant `id-token: write` to the review job instead.
+  scope:
+    name: Choose what the review covers
+    # The review depends on the tests: it starts when every CI job above has succeeded, so it always
     # has the test result of the commit it reviews.
     needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size]
     # Drafts are not reviewed. Dependabot PRs and PRs from forks see no repository secrets, so they
@@ -489,7 +522,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      lenses: ${{ steps.pick.outputs.lenses }}
+      numerics: ${{ steps.pick.outputs.numerics }}
       owned: ${{ steps.owned.outputs.files }}
     steps:
       # A shallow checkout and then the base branch's history (--unshallow completes the PR's too),
@@ -497,16 +530,20 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: Numerics lens only when code, goals or the architecture change
+      - name: The numerics brief only when the diff can change numerics
         id: pick
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
         run: |
           git fetch --no-tags --unshallow origin "$BASE"
-          if git diff --name-only "origin/$BASE...HEAD" | grep -qE '^((src|lib|test|benchmark|scripts|docs/goals)/|docs/plan/architecture-draft\.md$)'; then
-            echo 'lenses=["code","numerics"]' >> "$GITHUB_OUTPUT"
+          # Julia files of the packages, their tests, the benchmarks and the scripts, with their case and
+          # tolerance files; not the bookkeeping packages, project files and manifests, or the run-data scripts.
+          if git diff --name-only "origin/$BASE...HEAD" \
+              | grep -vE '(^|/)(Project|Manifest)\.toml$|^lib/(TraceCheck|RunManifests)/|^scripts/rundata/' \
+              | grep -qE '^(src|lib|test|benchmark|scripts)/.*\.(jl|toml)$|^docs/goals/|^docs/plan/architecture-draft\.md$'; then
+            echo 'numerics=true' >> "$GITHUB_OUTPUT"
           else
-            echo 'lenses=["code"]' >> "$GITHUB_OUTPUT"
+            echo 'numerics=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Paths owned in the base branch's CODEOWNERS (the PR waits for the owner)
         id: owned
@@ -540,11 +577,11 @@ jobs:
           print("files=" + json.dumps(owned))
           EOF
 
-  lens:
-    name: Review (${{ matrix.lens }})
-    needs: lenses
-    # As for `lenses`: the skipped test groups are in this job's chain too (#445).
-    if: ${{ !cancelled() && needs.lenses.result == 'success' }}
+  review:
+    name: Review
+    needs: scope
+    # As for `scope`: the skipped test groups are in this job's chain too (#445).
+    if: ${{ !cancelled() && needs.scope.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -552,31 +589,26 @@ jobs:
       pull-requests: read
       issues: read
       actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        lens: ${{ fromJSON(needs.lenses.outputs.lenses) }}
     steps:
-      # As in `lenses`: the base branch's history without the run branches.
+      # As in `scope`: the base branch's history without the run branches.
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: Reviewer brief and contract from the base branch
+      - name: Reviewer briefs and contract from the base branch
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
-          LENS: ${{ matrix.lens }}
+          NUMERICS: ${{ needs.scope.outputs.numerics }}
         run: |
           git fetch --no-tags --unshallow origin "$BASE"
           git show "origin/$BASE:CLAUDE.md" > "$RUNNER_TEMP/contract.md"
-          if ! git show "origin/$BASE:.claude/agents/$LENS-reviewer.md" > "$RUNNER_TEMP/brief.md" 2>/dev/null; then
-            # A brief that does not exist on the base branch yet is being introduced by this PR; it needs
-            # the owner's approval anyway (.claude/ is a CODEOWNERS path), so use the PR's copy.
-            echo "::warning::no $LENS-reviewer brief on $BASE yet; using this PR's copy"
-            cp ".claude/agents/$LENS-reviewer.md" "$RUNNER_TEMP/brief.md"
+          git show "origin/$BASE:.claude/agents/code-reviewer.md" > "$RUNNER_TEMP/brief.md"
+          if [ "$NUMERICS" = true ]; then
+            printf '\n\n' >> "$RUNNER_TEMP/brief.md"
+            git show "origin/$BASE:.claude/agents/numerics-reviewer.md" >> "$RUNNER_TEMP/brief.md"
           fi
       - name: The CI jobs of this run
-        # They have all finished and succeeded, or this job would not run (`needs` of the lenses job); the
-        # list tells the lens which ran.
+        # They have all finished and succeeded, or this job would not run (`needs` of the scope job); the
+        # list tells the review which ran.
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -603,10 +635,10 @@ jobs:
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
-            You are the ${{ matrix.lens }} reviewer of this repository. Your brief is the file
-            ${{ runner.temp }}/brief.md and the contract every change must respect is
-            ${{ runner.temp }}/contract.md; both come from the base branch (only a brief that is new in
-            this PR comes from the PR itself). The CI jobs of this commit finished before this review
+            You are the reviewer of this repository. Your brief is the file ${{ runner.temp }}/brief.md
+            (the code reviewer's, followed by the numerics reviewer's when the change can touch numerics:
+            then you do both reviews) and the contract every change must respect is
+            ${{ runner.temp }}/contract.md; both come from the base branch. The CI jobs of this commit finished before this review
             started and are listed in ${{ runner.temp }}/ci.md: every one of them passed. The Julia jobs
             run the tests of the root package and of every lib/ package on Julia 1.13 (the pre-release is
             tested weekly, not on pull requests), split into the groups of each package's
@@ -629,31 +661,31 @@ jobs:
             merge; each has a file, a line (0 when none applies) and one sentence saying what is wrong and
             how to verify it. The summary is two sentences.
           claude_args: |
-            --model claude-opus-5-5
-            --max-turns 60
+            --model ${{ env.REVIEW_MODEL }}
+            --effort high
+            --max-turns 120
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(julia:*),Read,Grep,Glob"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"line":{"type":"integer"},"note":{"type":"string"}},"required":["file","line","note"]}}},"required":["verdict","summary","findings"]}'
       - name: Save the verdict
         env:
           VERDICT: ${{ steps.review.outputs.structured_output }}
-          LENS: ${{ matrix.lens }}
         run: |
           mkdir -p "$RUNNER_TEMP/verdict"
           # Fail closed: no output, or no verdict, is not a pass.
           if ! printf '%s\n' "$VERDICT" | jq -e '.verdict == "pass" or .verdict == "fail"' >/dev/null 2>&1; then
-            echo "the $LENS lens returned no verdict" >&2
+            echo "the review returned no verdict" >&2
             exit 1
           fi
-          printf '%s\n' "$VERDICT" | jq --arg lens "$LENS" '. + {lens: $lens}' > "$RUNNER_TEMP/verdict/$LENS.json"
-          jq -r '"\(.lens): \(.verdict), \(.findings | length) finding(s)"' "$RUNNER_TEMP/verdict/$LENS.json"
+          printf '%s\n' "$VERDICT" > "$RUNNER_TEMP/verdict/verdict.json"
+          jq -r '"\(.verdict), \(.findings | length) finding(s)"' "$RUNNER_TEMP/verdict/verdict.json"
       - uses: actions/upload-artifact@v7
         with:
-          name: verdict-${{ matrix.lens }}
-          path: ${{ runner.temp }}/verdict/${{ matrix.lens }}.json
+          name: verdict
+          path: ${{ runner.temp }}/verdict/verdict.json
 
   gate:
     name: Review gate
-    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size, lenses, lens]
+    needs: [test, reactant, manifests, trace, scripts-tests, leak-scan, report-size, scope, review]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -662,73 +694,64 @@ jobs:
       issues: write
     steps:
       - name: No review without passing tests
-        # A failed or cancelled CI job skips the lenses, which must not read as a draft's skipped review.
+        # A failed or cancelled CI job skips the review, which must not read as a draft's skipped review.
         if: ${{ needs.test.result != 'success' || needs.reactant.result != 'success' || needs.manifests.result != 'success' || needs.trace.result != 'success' || needs.scripts-tests.result != 'success' || needs.leak-scan.result != 'success' || needs.report-size.result != 'success' }}
         run: |
           echo "a CI job did not pass, so no review ran; fix the failing job and push, or re-run the failed jobs" >&2
           exit 1
       - name: Skipped review passes the gate without an approval
-        if: ${{ needs.lenses.result == 'skipped' }}
+        if: ${{ needs.scope.result == 'skipped' }}
         run: echo "draft, Dependabot or fork pull request; no automated approval"
       - name: An incomplete review blocks
-        # Covers a failed lens selection too: then the lens jobs are skipped, which must not pass the gate.
-        if: ${{ needs.lenses.result == 'failure' || needs.lenses.result == 'cancelled' || needs.lens.result == 'failure' || needs.lens.result == 'cancelled' || (needs.lenses.result == 'success' && needs.lens.result == 'skipped') }}
+        # Covers a failed `scope` too: then the review is skipped, which must not pass the gate.
+        if: ${{ needs.scope.result == 'failure' || needs.scope.result == 'cancelled' || needs.review.result == 'failure' || needs.review.result == 'cancelled' || (needs.scope.result == 'success' && needs.review.result == 'skipped') }}
         run: |
-          echo "a review job did not complete; see the Review (...) jobs" >&2
+          echo "the review did not complete; see the Review job" >&2
           exit 1
       - uses: actions/download-artifact@v8
-        if: ${{ needs.lens.result == 'success' }}
+        if: ${{ needs.review.result == 'success' }}
         with:
-          pattern: verdict-*
-          merge-multiple: true
+          name: verdict
           path: verdicts
       - name: Approve or request changes
-        if: ${{ needs.lens.result == 'success' }}
+        if: ${{ needs.review.result == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          LENSES: ${{ needs.lenses.outputs.lenses }}
-          OWNED: ${{ needs.lenses.outputs.owned }}
+          NUMERICS: ${{ needs.scope.outputs.numerics }}
+          OWNED: ${{ needs.scope.outputs.owned }}
         run: |
           set -euo pipefail
-          expected=$(printf '%s' "$LENSES" | jq 'length')
           owned=$(printf '%s' "${OWNED:-[]}" | jq -r 'if length > 0 then "**Waits for the owner:** this PR changes owner paths (" + (map("`" + . + "`") | join(", ")) + ")." else "" end')
-          body=$(jq -rs '
+          body=$(jq -r '
             def line: "- `\(.file)`\(if .line > 0 then ":\(.line)" else "" end): \(.note)";
-            "Automated review of \(env.HEAD[0:7]) by the \(map(.lens) | join(" and ")) lens(es), written by Claude Code (claude-opus-5-5) in `.github/workflows/CI.yml`.\n\n"
-            + (map("### \(.lens): \(.verdict)\n\n\(.summary)\n"
-                   + (if (.findings | length) > 0 then "\n" + (.findings | map(line) | join("\n")) + "\n" else "" end))
-               | join("\n"))
-          ' verdicts/*.json)
+            "Automated review of \(env.HEAD[0:7]) (code\(if env.NUMERICS == "true" then " and numerics" else "" end)), written by Claude Code (\(env.REVIEW_MODEL)) in `.github/workflows/CI.yml`.\n\n"
+            + "### \(.verdict)\n\n\(.summary)\n"
+            + (if (.findings | length) > 0 then "\n" + (.findings | map(line) | join("\n")) + "\n" else "" end)
+          ' verdicts/verdict.json)
           # Command substitution drops trailing newlines, so the blank line is added here.
           if [ -n "$owned" ]; then body="$owned"$'\n\n'"$body"; fi
-          count=$(jq -rs 'length' verdicts/*.json)
-          passes=$(jq -rs 'map(select(.verdict == "pass")) | length' verdicts/*.json)
-          if [ "$count" != "$expected" ]; then
-            echo "expected $expected verdict(s), found $count" >&2
-            exit 1
-          fi
           # If the repository setting "Allow GitHub Actions to create and approve pull requests" is off,
           # the approve call errors and this job turns red rather than stalling silently.
-          if [ "$passes" = "$expected" ]; then
+          if [ "$(jq -r .verdict verdicts/verdict.json)" = pass ]; then
             gh pr review "$PR" --approve --body "$body"
           else
             gh pr review "$PR" --request-changes --body "$body"
-            echo "$((count - passes)) lens(es) requested changes" >&2
+            echo "the review requested changes" >&2
             exit 1
           fi
       - name: Label pull requests that wait for the owner
         # Never blocks the merge; the label is how the owner finds the changes that wait for him. It also
         # runs after an incomplete review or a "request changes" verdict, each of which fails an earlier step.
-        if: ${{ !cancelled() && needs.lenses.result == 'success' }}
+        if: ${{ !cancelled() && needs.scope.result == 'success' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          OWNED: ${{ needs.lenses.outputs.owned }}
+          OWNED: ${{ needs.scope.outputs.owned }}
         run: |
           if [ "$(printf '%s' "${OWNED:-[]}" | jq 'length')" != 0 ]; then
             gh pr edit "$PR" --add-label waits-for-owner

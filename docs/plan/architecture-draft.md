@@ -67,7 +67,7 @@ To take now: the container / interaction / simulator / logger vocabulary, the ar
 5. Reference kernels use only patterns the raiser handles: index arithmetic, loads and stores, scalar math; no shared-memory or warp-intrinsic tricks. Optimized native variants may exist behind the same interface.
 6. Parameters are arrays or scalars of `T`, never baked into closures, so Enzyme-MLIR can see them.
 7. A Reactant CPU smoke test runs in CI once Reactant is unparked (A9; §0.7): each kernel compiled with `@compile` and compared with the native CPU result, growing to one step of the electromagnetic module as it lands, first on an electrostatic case with no transverse fields and then with the full fields (A9: there is no electrostatic module). It needs no GPU, so the cloud sessions can run it. Until then no package depends on Reactant, and rules 1 to 6 keep every kernel ready for it. Once it runs, its failures are handled as A9 prescribes: our kernel is fixed, Reactant itself is parked.
-8. The AD strategy sits behind an interface (`jvp(step!, state, params, seeds)`, later `vjp`): the native path implements it with the tangent-bundle layout (§4), the Reactant path with Enzyme-MLIR forward mode on the raised program. User code does not see the difference.
+8. The AD strategy sits behind an interface (`jvp(step!, state, params, seeds)`, later `vjp`): the native path implements it with arrays of duals (§4), the Reactant path with Enzyme-MLIR forward mode on the raised program. User code does not see the difference.
 
 Long term and unscheduled: TPU runs, multi-host sharding, reverse mode over the full loop on Reactant, P³M and Molly interoperability, EDM symbolic forces inside raised kernels (B6 extended: can an MTK-generated force be raised?).
 
@@ -135,7 +135,7 @@ The rule: the hot loop is plain numeric kernels over typed arrays; everything sy
 L4  Optimization / campaigns     Optimization.jl, BO baseline, run manifests, cloud (EDM backends)
 L3  Symbolic front-end (opt.)    MTK particle models → force kernels; MOL staggered groups → Maxwell update;
                                  LaserTypes.jl / Symbolics expressions → laser & density kernels; parameter identities
-L2  Differentiation              tangent-bundle layout (value + P tangents), Dual-number push, per-component atomics;
+L2  Differentiation              forward mode on arrays of `ForwardDiff.Dual`, sorted deposition for them (A8);
                                  Enzyme forward/reverse on kernels; Reactant path: same KA kernels traced, raised, sharded (smoke test once Reactant is unparked, A9)
 L1  Parallel layout              PeriodicGrid{N} with guard cells, slab/block decomposition, halo + particle exchange,
                                  moving window as a global shift; single device → multi-device node → MPI
@@ -180,7 +180,7 @@ RZ with azimuthal modes is a separate numerics path (cylindrical Maxwell, mode-d
 
 ### Forward mode with about 3 parameters (phase 1)
 
-- Tangent-bundle layout rather than `CuArray{Dual}`: every field and particle array exists as a value array plus `P` tangent arrays. Inside `push_particles!` and `gather!` the thread loads value and tangents into a local `ForwardDiff.Dual{Tag,T,P}`, does the arithmetic, and stores the components back. `deposit_flux!` (§0.7 item 13) adds value and each tangent with separate primitive atomics, since atomics on `Dual` structs are not available. `P = 0` recovers the primal code with no overhead.
+- Field and particle arrays hold `ForwardDiff.Dual{Tag,T,P}` elements, and every kernel runs on them unchanged (A8). Atomics on `Dual` structs are not available, so deposition takes the sorted path for them in both modes (`effective_mode`). A plain `T` runs the primal code with no overhead.
 - Cost: memory and FLOPs scale as `P + 1`. A 2D run at 2048 × 512 cells, 16 particles per cell, FP32, P = 3 needs roughly 2 GB for particles, which fits the 4080.
 - Which parameters are active is a setup-time decision (a₀, w₀ or τ, n₀, focus position, ramp length). Through L3 these are symbolic parameter identities, so "active parameter" is a tag on the MTK parameter and the tangent seeding is generated, not hand-written.
 - Noise and non-smoothness (cell crossings, injection events) are discussed with the objective; the layout above is neutral to that discussion.
