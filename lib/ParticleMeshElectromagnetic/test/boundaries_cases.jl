@@ -364,7 +364,7 @@ Gauss's law `D⁻ₓEx + D⁻_yEy − (ρ − ρ̄₀)` on the free node rows an
 their segments until the next sort), `scale = (n₁ + n₂)·max|ρ|`; ∇·B on the free centre rows
 j₀ = cells … n₂ − cells − 1 with T-360's `bscale`; `ρbar` the current mean of ρ.
 """
-function open_residuals(st, ρbar0)
+function open_residuals(st, ρbar0; edge = 1)
     (; grid, numerics) = st
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
@@ -376,7 +376,7 @@ function open_residuals(st, ρbar0)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)
     L = numerics.absorber.cells
     I1 = (g + 1):(g + n[1])
-    free = (g + 1 + L + 1):(g + 1 + n[2] - L - 1)
+    free = (g + 1 + L + edge):(g + 1 + n[2] - L - edge)
     lay = setdiff((g + 1):(g + n[2]), free)
     cfree = (g + 1 + L):(g + 1 + n[2] - L - 1)
     ρ, Ex, Ey, Bx, By = Array(ρd), Array(st.fields.Ex), Array(st.fields.Ey), Array(st.fields.Bx), Array(st.fields.By)

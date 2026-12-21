@@ -11,9 +11,9 @@
 #       julia +1.13 -t 2 --project=lib/ParticleMeshElectromagnetic/test scripts/enzyme/trapped3d.jl grad [key=value ...]
 #
 # The module's test environment carries Enzyme, Checkpointing, CUDA and CUDACore; the repository's
-# root project is stacked behind it for `ParticleMesh`, and lib/Wakefields for the case's ionization level. The one patch (ka_reverse_rule.jl): Active kernel
-# arguments with their adjoints, a rule of KernelAbstractions' Enzyme extension (#546; upstream in
-# KernelAbstractions#979). The other two that WP-084 needed are the engine's since WP-086: the
+# root project is stacked behind it for `ParticleMesh`, and lib/Wakefields for the case's ionization level. Active kernel arguments with their
+# adjoints come from the reverse rule of the KernelAbstractions fork (ka_reverse_rule.jl; #546; upstream
+# in KernelAbstractions#979). The other two that WP-084 needed are the engine's since WP-086: the
 # species loops of `current!` as `map`s (#384), the flag counts through `add_count!` and the
 # density ramp through `sin` (#551, #545). A second thread samples the device memory.
 #

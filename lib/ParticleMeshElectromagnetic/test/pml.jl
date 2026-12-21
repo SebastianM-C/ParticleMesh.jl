@@ -142,7 +142,8 @@ end
 # --- T-543 ----------------------------------------------------------------------------------
 
 # Gauss's law with particles leaving through the PML: the correction changes Ex only on its layer
-# Node() rows and Ey not at all, so D⁻·E = ρ − ρ̄₀ to roundoff on the node rows off the layer, and
+# Node() rows and Ey not at all, so D⁻·E = ρ − ρ̄₀ to roundoff on the node rows off the layer, the
+# rows j₀ = L and n₂ − L beside it included (`edge = 0`; their Ey below is in the layer), and
 # ∇·B on the cell centres whose Bx row is off it, as T-451 measures for the layer (`open_residuals`).
 @testset "T-543 Gauss's law and ∇·B to roundoff off the PML with particles leaving, all three types, both modes [A2, A7, A8, WP-034]" begin
     C, CB = emC("T-451"), emC("T-451", "C_divB")
@@ -150,14 +151,14 @@ end
         prob, _ = open_plasma_2d(T; amplitude = seeded(T, 1 / 10))
         st = open_state(prob, PML(; cells = 4); mode)
         ρbar0 = open_residuals(st, zero(T)).ρbar
-        r = open_residuals(st, ρbar0)
+        r = open_residuals(st, ρbar0; edge = 0)
         worst = r.free / (base_eps(T) * r.scale)
         worstB = worst_layer = 0.0
         n0 = alive_total(st)
         p = params(prob)
         for k in 1:prob.nsteps
             step!(st, p, k)
-            r = open_residuals(st, ρbar0)
+            r = open_residuals(st, ρbar0; edge = 0)
             worst = max(worst, r.free / (base_eps(T) * r.scale * sqrt(k + 1)))
             r.bscale > 0 && (worstB = max(worstB, r.divB / (base_eps(T) * r.bscale * sqrt(k))))
             worst_layer = max(worst_layer, Float64(r.layer / (base_eps(T) * r.scale * sqrt(k + 1))))
@@ -180,7 +181,7 @@ end
 # form of the profile at the layer rows (exactly b = 1, c = 0, q = 0 at the rows whose depth is
 # zero), its convolution fields start at zero and are zero again at the start of a new run (a
 # snapshot of the start, or `reset_convolution!`; no step zeroes them, WP-056), every guard
-# is its interior image after a solve, and only the layer rows of Bx, Bz, Ex, Ez change against the
+# of E and B is its interior image after a solve, and only the layer rows of Bx, Bz, Ex, Ez (and Jx, Jz) change against the
 # plain solve.
 @testset "T-544 a zero-profile PML is the periodic step bit for bit; coefficients, rows and guards [A2, A4, A8, WP-034]" begin
     for T in TYPES
@@ -204,7 +205,7 @@ end
         solve_fields!(Yee(), sl.fields, sl.grid, prob.dt, sl.modifiers, nothing, 1)
         solve_fields!(Yee(), plain, sl.grid, prob.dt)
         refilled = map(a -> fill_guards!(copy(a), sl.grid), sl.fields)
-        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), keys(sl.fields))
+        @test all(c -> bits(Array(getfield(sl.fields, c))) == bits(Array(getfield(refilled, c))), (:Ex, :Ey, :Ez, :Bx, :By, :Bz))
         g, n = guards(sl.grid), ncells(sl.grid)
         inner = (g + 1):(g + n[1])
         # the B after the second half step reads the corrected E, so off-layer B rows next to it
@@ -261,7 +262,7 @@ end
                 @test (b[k], c[k], q[k]) == (1.0, 0.0, 0.0)
             else
                 r = d / 8
-                σ, κ, α = 1.5 * r^3, 1 + r^2, 0.2 * (1 - r)
+                σ, κ, α = 1.5 * r^3, 1 + r^2, 0.02 + 0.18 * (1 - r)     # α_min = α_max/10 at the outer face (WP-105)
                 be = exp(-(σ / κ + α) * τ)
                 @test b[k] ≈ be rtol = 1e-14
                 @test c[k] ≈ σ * (be - 1) / (κ * (σ + κ * α)) rtol = 1e-13
@@ -273,15 +274,16 @@ end
     @test size(L.ψ.Bx) == (ncells(st.grid)[1], 8)
     # each correction on its own: the B correction changes Bx and Bz on their layer rows and
     # nothing else, advancing ψBx and ψBz only when asked (the second half step), and the E
-    # correction changes Ex and Ez only, each advancing its ψ
+    # correction changes Ex and Ez only, each advancing its ψ, and the layer rows of Jx and Jz, which
+# it writes the stretched current into (WP-105)
     foreach(a -> (a .= randn(Xoshiro(11), size(a)); fill_guards!(a, st.grid)), values(st.fields))
     g, n = guards(st.grid), ncells(st.grid)
     inner, rows = (g + 1):(g + n[1]), vcat((g + 1):(g + 4), (g + n[2] - 3):(g + n[2]))
     for (fn, changed, ψs, adv) in ((pml_b!, (:Bx, :Bz), (:Bx, :Bz), false), (pml_b!, (:Bx, :Bz), (:Bx, :Bz), true),
-                                   (pml_e!, (:Ex, :Ez), (:Ex, :Ez), true))
+                                   (pml_e!, (:Ex, :Ez, :Jx, :Jz), (:Ex, :Ez, :Jx, :Jz), true))
         Lc = PMLFields(pml, st.grid, prob.dt; backend = CPU())
-        foreach(c -> (a = getfield(Lc.ψ, c); a .= randn(Xoshiro(13), size(a))), (:Bx, :Bz, :Ex, :Ez))
-        ψ0 = map(c -> copy(getfield(Lc.ψ, c)), (Bx = :Bx, Bz = :Bz, Ex = :Ex, Ez = :Ez))
+        foreach(c -> (a = getfield(Lc.ψ, c); a .= randn(Xoshiro(13), size(a))), (:Bx, :Bz, :Ex, :Ez, :Jx, :Jz))
+        ψ0 = map(c -> copy(getfield(Lc.ψ, c)), (Bx = :Bx, Bz = :Bz, Ex = :Ex, Ez = :Ez, Jx = :Jx, Jz = :Jz))
         f = map(copy, st.fields)
         fn === pml_b! ? fn(Lc, f, st.grid, prob.dt / 2, adv, nothing) : fn(Lc, f, st.grid, prob.dt, nothing)
         for c in keys(f)
@@ -424,7 +426,7 @@ end
 # for bit; and with a real PML and a warm plasma leaving through both y edges, Gauss's law holds
 # to roundoff across the shifts on the nodes off the layer rows and off the back nodes 1 and 2
 # (T-473's scale and constant).
-@testset "T-549 the PML in the moving window: the convolution fields shift with the fields, Gauss's law off the layer across shifts [A2, A4, A8, WP-034]" begin
+@testset "T-549 the PML in the moving window: the convolution fields shift with the fields, Gauss's law off the layer across shifts [A2, A4, A8, WP-034, WP-105]" begin
     warm(T) = window_plasma(T; cells = (24, 16), thermal = (T(1) / 10, T(1) / 10, T(1) / 10), nsteps = 60, open_y = true)
     for T in TYPES
         prob = warm(T)
@@ -439,12 +441,12 @@ end
     # the shift of the convolution fields
     st = window_state(warm(Float64); absorber = PML(; cells = 4, kappa_max = 2, alpha_max = 0.1))
     L = open_absorber(st)
-    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(17), size(getfield(L.ψ, c)))), (:Bx, :Bz, :Ex, :Ez))
-    before = map(c -> copy(getfield(L.ψ, c)), (:Bx, :Bz, :Ex, :Ez))
+    foreach(c -> (getfield(L.ψ, c) .= randn(Xoshiro(17), size(getfield(L.ψ, c)))), keys(L.ψ))
+    before = map(c -> copy(getfield(L.ψ, c)), keys(L.ψ))
     PME_shift = ParticleMeshElectromagnetic.shift_absorber!
     PME_shift(L, nothing)
     n1 = ncells(st.grid)[1]
-    for (c, old) in zip((:Bx, :Bz, :Ex, :Ez), before)
+    for (c, old) in zip(keys(L.ψ), before)
         new = getfield(L.ψ, c)
         @test new[1:(n1 - 1), :] == old[2:n1, :]
         @test all(iszero, new[n1, :])

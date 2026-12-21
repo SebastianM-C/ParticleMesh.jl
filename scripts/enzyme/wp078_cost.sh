@@ -18,8 +18,8 @@ echo "[$(stamp)] instantiate"
 julia +1.13 --project -e 'using Pkg; Pkg.instantiate(workspace = true)' > "$OUT/instantiate.log" 2>&1
 # The runs in reports/wp-078-reverse-mode-at-production-size.md also loaded
 # scripts/enzyme/spike/unrolled_species.jl, at b3e46201. Since WP-086 the engine carries its
-# flag sum and ramp (through sin rather than a sinpi rule), so only the reverse rule of
-# ka_reverse_rule.jl (which common.jl installs) is patched in.
+# flag sum and ramp (through sin rather than a sinpi rule), and the reverse rule comes
+# with the KernelAbstractions fork (options in ka_reverse_rule.jl, which common.jl installs).
 for m in primal dual1 dual4 reverse; do
     reps=3; [ "$m" = reverse ] && reps=2
     echo "[$(stamp)] cost: $m"

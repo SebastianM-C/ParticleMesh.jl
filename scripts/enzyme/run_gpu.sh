@@ -10,7 +10,7 @@ out="scripts/runs/enzyme-gpu-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$out"
 J=(julia +1.13 --startup=no --project=lib/ParticleMeshElectromagnetic/test)
 export PM_BACKEND=cuda
-{ echo "# commit $(git rev-parse HEAD), patch scripts/enzyme/ka_reverse_rule.jl $(git hash-object scripts/enzyme/ka_reverse_rule.jl), started $(date -u +%FT%TZ)"; nvidia-smi --query-gpu=name,driver_version --format=csv,noheader; } > "$out/summary.txt"
+{ echo "# commit $(git rev-parse HEAD), rule options scripts/enzyme/ka_reverse_rule.jl $(git hash-object scripts/enzyme/ka_reverse_rule.jl), started $(date -u +%FT%TZ)"; nvidia-smi --query-gpu=name,driver_version --format=csv,noheader; } > "$out/summary.txt"
 run() {  # run <log name> <command...>: once at the default heap, again at 1 GiB if that fails
     local name="$1"; shift
     echo "== $(date -u +%H:%M:%S) $name: $*" >> "$out/summary.txt"

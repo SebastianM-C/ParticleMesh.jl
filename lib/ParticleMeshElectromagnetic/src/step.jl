@@ -617,6 +617,20 @@ function current!(::Esirkepov, st::EMState{N}) where {N}
     return st
 end
 
+# `Fast()`'s sort by cell before the push of step `k`, every `numerics.fast_sort` steps
+# (`EMNumerics`); a species that the step sorts anyway (`Reference()`, or the fallback of a type
+# without atomics) is left alone. A `map` over the species, as in `current!` (#384).
+function fast_sort!(st::EMState, k::Integer)
+    every = st.numerics.fast_sort
+    every > 0 && (k - 1) % every == 0 || return st
+    wgs = st.numerics.workgroupsize
+    map(deposited_species(st), deposited_workspaces(st)) do s, ws
+        sorts(st, s) || sort_by_cell!(s, st.grid, ws; workgroupsize = wgs)
+        return nothing
+    end
+    return st
+end
+
 """
     step!(state, params, k; observer = state.recorder) -> state
 
@@ -634,7 +648,8 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    [`FieldIonization`](@ref)) is ionized by the rates of the parameters' levels in Eⁿ at its
    atoms, and at a birth step releases its electrons, which from then on are pushed, deposited,
    retired and shifted as a species of the problem is;
-2. per species: store the old position as extras, push the momentum in Eⁿ, Bⁿ gathered at xⁿ on
+2. per species: in `Fast()` mode with a sort period (`EMNumerics(; fast_sort)`, WP-106) at the
+   steps it names, sort by cell; store the old position as extras, push the momentum in Eⁿ, Bⁿ gathered at xⁿ on
    each component's stagger (the pusher of the numerics; with a [`CompensatedGather`](@ref) from
    the sharpened copy, which the step writes before the ionization, whose rates and births read it
    too) and move the particle along every
@@ -646,13 +661,14 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
-   `NoCurrent()`: J stays as it is;
+   `NoCurrent()`: J stays as it is, apart from a PML's layer rows (item 6);
 5. with an open axis 2 (WP-027), retire the particles that crossed the box edge, after the current
    of their last move is deposited;
 6. the mesh solve of the numerics, [`solve_fields!`](@ref) (Yee: B half step, E full step with J,
    B half step), which walks the state's field modifiers around the sub-steps
    ([`field_modifiers`](@ref): an open axis' absorbing layer or PML, the PML of a window's back
-   edge, the antennas, each the parameters' laser on the state's plane, and the window's x edges);
+   edge, the antennas, each the parameters' laser on the state's plane, and the window's x edges;
+   a PML leaves on its layer rows of J the stretched current its E step took, WP-105);
 7. with a moving window, the shift by the cells it moved in this step ([`window_shifts`](@ref)):
    E, B and the particles one column back, the back column dropped, the fresh plasma of the
    injection column loaded with the parameters' densities, profile, drifts, thermal speeds and
@@ -676,7 +692,7 @@ being no source and no refill, but the check is the same); the default observer,
 `ArgumentError`. The step reads and writes the state's evolved arrays ([`evolved`](@ref)) and
 nothing else that outlives it but the cache `K` (whose bits do not enter the evolved arrays: a
 run's fields and particles are the same under every observer), and `k` enters only through the source's time,
-the window's position and the witness bunch's injection step: no step is special, so a run
+the window's position, the witness bunch's injection step and `Fast()`'s sort period: no step is special, so a run
 continues from any step of a saved state ([`restore!`](@ref)).
 
 The kernels that already read what a precondition of the engine or the module concerns flag it
@@ -710,6 +726,7 @@ function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     inject_witness!(witness_frame(st), p.witness, grid, k, wgs)
     sharpen_gather!(st)
     ionize!(ionization_frame(st), st, p, k)
+    fast_sort!(st, k)
     pf = particle_fields(st)
     for s in (deposited_species(st)..., witness_species(st)...)
         launcher(push_kernel!, get_backend(s), wgs)(s, pf, numerics.pusher, read_shape(numerics), g, s.q / s.m * dt / 2, dt_dx, n;

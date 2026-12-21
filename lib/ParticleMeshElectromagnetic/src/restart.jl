@@ -71,13 +71,15 @@ later sort overwrites; take a fresh `evolved(state)` after a step:
 1. per species: the cells and the offsets per axis, the momenta `u[1:3]`, the weights, the status
    and the alive count;
 2. the fields of [`field_layout`](@ref), in its order: E and B, and the current J of the last step
-   (a step with `Esirkepov()` writes it before reading it; with `NoCurrent()` it is kept as it is);
-3. at N = 2 and 3, where the state has them: the four convolution fields of each open axis' PML
-   (`values(ψ)`: along y `ψ.Bx`, `ψ.Bz`, `ψ.Ex`, `ψ.Ez`; along z `ψ.Bx`, `ψ.By`, `ψ.Ex`, `ψ.Ey`;
+   (a step with `Esirkepov()` writes it before reading it; with `NoCurrent()` it is kept as it is, except on
+   a PML's layer rows, where the E step writes back the stretched current, WP-105);
+3. at N = 2 and 3, where the state has them: the six convolution fields of each open axis' PML
+   (`values(ψ)`: along y `ψ.Bx`, `ψ.Bz`, `ψ.Ex`, `ψ.Ez`, `ψ.Jx`, `ψ.Jz`; along z `ψ.Bx`, `ψ.By`,
+   `ψ.Ex`, `ψ.Ey`, `ψ.Jx`, `ψ.Jy`;
    axis 2 before axis 3); the moving window's counters, per species `lost` and then per
    species `fast`; the evolved arrays of every other field modifier in the order of the state's
-   tuple ([`evolved_arrays`](@ref): the four convolution fields of the window's back-edge PML,
-   `ψ.By`, `ψ.Bz`, `ψ.Ey`, `ψ.Ez`, and those of a modifier the state was given with
+   tuple ([`evolved_arrays`](@ref): the six convolution fields of the window's back-edge PML,
+   `ψ.By`, `ψ.Bz`, `ψ.Ey`, `ψ.Ez`, `ψ.Jy`, `ψ.Jz`, and those of a modifier the state was given with
    [`with_modifiers`](@ref)); the witness bunch's particles, as a species; of a
    [`FieldIonization`](@ref) the atoms as a species, their extras (`pending`, `emitted` and the
    bound population of each level), the electrons as a species and the counter `lost`.

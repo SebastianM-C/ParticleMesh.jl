@@ -1,8 +1,9 @@
 # WP-050: what the Enzyme scripts share (chain_rule.jl, cost.jl): the GPU switch, the WP-023
 # case, the state, the differentiated function and the state's floating-point arrays.
 using ParticleMeshCore, ParticleMeshElectromagnetic, KernelAbstractions, ForwardDiff, Enzyme
-# KernelAbstractions' reverse rule for kernels with Active arguments (#546), the one patch; its
-# switches are the driver options overwritten= and kaconst=, taken out of ARGS here
+# KernelAbstractions' reverse rule for kernels with Active arguments (#546) comes with the fork that
+# the test environment pins; its options are the driver options overwritten=, kaconst=, tape= and
+# sync=, taken out of ARGS here (ka_reverse_rule.jl)
 include(joinpath(@__DIR__, "ka_reverse_rule.jl"))
 install_ka_reverse_rule!(; ka_rule_options!(ARGS)...)
 # PM_BACKEND=cuda runs the state on the GPU (CUDACore of the test environment). The CUDA package is

@@ -25,6 +25,13 @@ evolved_copy(st) = map(Array, evolved(st))
 "Whether two tuples of arrays have the same bits."
 same_arrays(a, b) = length(a) == length(b) && all(map((x, y) -> bits(Array(x)) == bits(Array(y)), a, b))
 
+"""
+Whether a slot's arrays sit where `host` says, against the state's evolved arrays `ev`: host
+copies (`Array`s), or arrays of the state's own types (its backend's). On the CPU backend the two
+coincide; on a GPU a device slot that went to the host, or a host slot left on the device, shows.
+"""
+slot_where(slot, ev, host) = length(slot) == length(ev) && all(map((a, b) -> host ? a isa Array : typeof(a) === typeof(b), slot, ev))
+
 "A value that no evolved array holds in these runs: NaN, or the largest integer of the type."
 poison(::Type{T}) where {T<:AbstractFloat} = T(NaN)
 poison(::Type{T}) where {T<:Integer} = typemax(T)
@@ -46,13 +53,13 @@ Revolve's forward schedule with `c` checkpoints over the run of `build()`'s prob
 against the uninterrupted run (T-1112, T-1150): the schedule ends on the run's last state, its working
 copy is the state before the last step, every checkpoint holds the evolved arrays of a step of the
 run and, restored, continues to the run's end bit for bit. Returns the checkpoints' steps and the
-uninterrupted run's last state.
+uninterrupted run's last state. The states are on the backend `be`.
 """
-function revolve_forward_check(label, build, host, c)
+function revolve_forward_check(label, build, host, c; be = CPU())
     prob, num = build()
     n = prob.nsteps
     p = params(prob)
-    ref = EMState(prob, num)
+    ref = EMState(prob, num; backend = be)
     initialize!(ref, prob)
     run_bits = [evolved_copy(ref)]
     for k in 1:n
@@ -60,7 +67,7 @@ function revolve_forward_check(label, build, host, c)
         push!(run_bits, evolved_copy(ref))
     end
     @test window_shifts(ref, n) > 0
-    st = EMState(prob, num)
+    st = EMState(prob, num; backend = be)
     initialize!(st, prob)
     body = StepBody(st, Ref(p))
     scheme = Checkpointing.instantiate(typeof(body), Revolve(c; storage = checkpoint_storage(; host)), n)
@@ -73,7 +80,7 @@ function revolve_forward_check(label, build, host, c)
     for slot in slots
         arrays = slot
         @test sum(sizeof, arrays) == sum(sizeof, evolved(st))      # the evolved arrays, nothing more
-        @test all(a -> a isa Array, arrays) || !host
+        @test slot_where(arrays, evolved(st), host)
         k = findfirst(b -> same_arrays(arrays, b), run_bits)
         @test k !== nothing
         k === nothing && continue
@@ -108,11 +115,11 @@ restore, into a state whose evolved arrays were overwritten, gives the stored st
 u-turns' steps, the restores' steps (the steps run before the restored state) and whether a slot
 was written again.
 """
-function revolve_reverse_check(build, host, c, run_bits; storage = c -> checkpoint_storage(; host))
+function revolve_reverse_check(build, host, c, run_bits; storage = c -> checkpoint_storage(; host), be = CPU())
     prob, num = build()
     n = prob.nsteps
     p = params(prob)
-    st = EMState(prob, num)
+    st = EMState(prob, num; backend = be)
     initialize!(st, prob)
     b0 = StepBody(st, Ref(p))
     scheme = Checkpointing.instantiate(typeof(b0), Revolve(c; storage = storage(c)), n)
@@ -160,10 +167,15 @@ function revolve_reverse_check(build, host, c, run_bits; storage = c -> checkpoi
     return (; turns, restores, rewritten)
 end
 
-@testset "T-1112 Revolve's forward schedule with checkpoint_storage: every checkpoint is a step of the uninterrupted run and continues to its end bit for bit, 2D and 3D, device and host slots [A4, WP-080]" begin
+"T-1112's body on the backend `be` (T-1471 reruns it on CUDA)."
+function body_T1112(be)
     for (label, build) in CKPT_CASES, host in (false, true), c in (2, 4)
-        revolve_forward_check(label, build, host, c)
+        revolve_forward_check(label, build, host, c; be)
     end
+end
+
+@testset "T-1112 Revolve's forward schedule with checkpoint_storage: every checkpoint is a step of the uninterrupted run and continues to its end bit for bit, 2D and 3D, device and host slots [A4, WP-080]" begin
+    body_T1112(CPU())
     # a slot never stored is refused
     st = EMState(plasma_step_2d(Float64), EMNumerics())
     sb = CKPT_EXT.EvolvedStorage{typeof(StepBody(st, Ref(nothing))),false}(2)
@@ -184,10 +196,11 @@ function trapped3d_small()
     return prob, EMNumerics(; absorber = PML(; cells = 4), back_absorber = PML(; cells = 4), gather = CompensatedGather(; k = 1))
 end
 
-@testset "T-1150 Revolve's schedule with checkpoint_storage over the 3D trapped-beam case: antenna, window, PMLs on the open faces and the back edge, ionization and the compensated gather; every checkpoint continues to the run's end bit for bit, and the reverse sweep, its adjoints replaced by checks, meets every step of the run bit for bit [A4, WP-084]" begin
+"T-1150's body on the backend `be` (T-1471 reruns it on CUDA)."
+function body_T1150(be)
     # the forward schedule into device slots, the whole schedule into host slots (on the CPU both
-    # are Arrays, through the two copy paths)
-    r = revolve_forward_check("3D trapped-beam case", trapped3d_small, false, 3)
+    # are Arrays, through the two copy paths; T-1471 reruns it on CUDA)
+    r = revolve_forward_check("3D trapped-beam case", trapped3d_small, false, 3; be)
     # the run does what the case does: the window moves, the pulse ionizes the dopant, and the
     # checkpoints hold the PMLs' convolution fields beside the particles and the fields
     st = r.ref
@@ -201,10 +214,14 @@ end
     wf, fr = ParticleMeshElectromagnetic.window_frame(st), ParticleMeshElectromagnetic.ionization_frame(st)
     counters = (wf.lost..., wf.fast..., fr.lost)
     @test all(x -> any(y -> y === x, ev), counters)
-    rv = revolve_reverse_check(trapped3d_small, true, 3, r.run_bits)
+    rv = revolve_reverse_check(trapped3d_small, true, 3, r.run_bits; be)
     @test rv.rewritten                                               # the reverse sweep wrote slots again
     @test any(isodd, rv.restores) && any(iseven, rv.restores)
     @info "T-1150 reverse schedule" restored_steps = sort(unique(rv.restores)) turns = length(rv.turns)
+end
+
+@testset "T-1150 Revolve's schedule with checkpoint_storage over the 3D trapped-beam case: antenna, window, PMLs on the open faces and the back edge, ionization and the compensated gather; every checkpoint continues to the run's end bit for bit, and the reverse sweep, its adjoints replaced by checks, meets every step of the run bit for bit [A4, WP-084]" begin
+    body_T1150(CPU())
 end
 
 # --- T-1170 (WP-086) -----------------------------------------------------------------------------
@@ -232,11 +249,11 @@ function reachable_arrays!(out, seen, x)
 end
 array_bytes(as) = sum(sizeof, as; init = 0)
 
-"The uninterrupted run of `build()`'s problem: its problem, numerics, parameters and the evolved arrays after every step (host copies, 0 to n)."
-function uninterrupted_bits(build)
+"The uninterrupted run of `build()`'s problem on the backend `be`: its problem, numerics, parameters and the evolved arrays after every step (host copies, 0 to n)."
+function uninterrupted_bits(build; be = CPU())
     prob, num = build()
     p = params(prob)
-    ref = EMState(prob, num)
+    ref = EMState(prob, num; backend = be)
     initialize!(ref, prob)
     bits_ = [evolved_copy(ref)]
     for k in 1:prob.nsteps
@@ -409,25 +426,18 @@ end
 "Every workspace's flag that its last sort's order is current (the resort scratch's), in order."
 order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.deposited_workspaces(st)]
 
-@testset "T-1470 checkpoint_storage takes a StepBody: a scheme over another loop body is refused when it is instantiated, through @ad_checkpoint's closure under Enzyme too; a store copies the state's evolved arrays into new memory, device or host, and into the same memory at the next store, and leaves the state's evolved arrays, kinetic-energy cache and workspaces' sort order as they were; a restore into a state whose workspaces keep their sort order continues the run bit for bit [A4, WP-114]" begin
-    # another loop body: refused where the scheme learns its type, before any step
-    for host in (false, true)
-        @test_throws r"not a StepBody" Checkpointing.instantiate(typeof(identity), Revolve(2; storage = checkpoint_storage(; host)), 4)
-    end
-    # and a StepBody is stepped with a step index, which Online_r2 does not give
-    @test_throws r"step index" StepBody(transfer_state(2), Ref(nothing))()
-    st0 = transfer_state(2)
-    W = lcg_like(st0.fields.Ex, 41)
-    st = deepcopy(st0)
-    @test_throws r"not a StepBody" autodiff(Reverse, transfers_closure, Active, Duplicated(st, Enzyme.make_zero(st)), Const(W), Const(4),
-                                            Const(Revolve(2; storage = checkpoint_storage())))
+"""
+T-1470's stores and restores on the backend `be` (T-1471 reruns them on CUDA): into a state whose
+workspaces keep their last sort's order (resort), device and host slots.
+"""
+function body_T1470(be)
     # a store, into a state whose workspaces keep their last sort's order (resort): the slot holds
     # the evolved arrays' bits in new memory, and nothing of the state changes
     prob = window_plasma(Float64; cells = (24, 6), nsteps = 8, start = 0, drift = (1 // 2, 0, 0))
     num = EMNumerics(; resort = true)
-    _, _, p, run_bits = uninterrupted_bits(() -> (prob, num))
+    _, _, p, run_bits = uninterrupted_bits(() -> (prob, num); be)
     for host in (false, true)
-        st = EMState(prob, num)
+        st = EMState(prob, num; backend = be)
         initialize!(st, prob)
         for k in 1:4
             step!(st, p, k)
@@ -447,7 +457,7 @@ order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.dep
             slot1 = slot
             @test same_arrays(slot, run_bits[5])
             @test !any(a -> any(b -> b === a, evolved(st)), slot)
-            @test all(a -> a isa Array, slot) || !host
+            @test slot_where(slot, evolved(st), host)
             @test same_arrays(evolved(st), run_bits[5])
             @test bits(Array(st.K)) == K && st.fresh[] == fresh
             @test order_flags(st) == flags
@@ -466,4 +476,19 @@ order_flags(st) = [ws.resort.ordered[] for ws in ParticleMeshElectromagnetic.dep
         end
         @test same_arrays(evolved(st), run_bits[end])
     end
+end
+
+@testset "T-1470 checkpoint_storage takes a StepBody: a scheme over another loop body is refused when it is instantiated, through @ad_checkpoint's closure under Enzyme too; a store copies the state's evolved arrays into new memory, device or host, and into the same memory at the next store, and leaves the state's evolved arrays, kinetic-energy cache and workspaces' sort order as they were; a restore into a state whose workspaces keep their sort order continues the run bit for bit [A4, WP-114]" begin
+    # another loop body: refused where the scheme learns its type, before any step
+    for host in (false, true)
+        @test_throws r"not a StepBody" Checkpointing.instantiate(typeof(identity), Revolve(2; storage = checkpoint_storage(; host)), 4)
+    end
+    # and a StepBody is stepped with a step index, which Online_r2 does not give
+    @test_throws r"step index" StepBody(transfer_state(2), Ref(nothing))()
+    st0 = transfer_state(2)
+    W = lcg_like(st0.fields.Ex, 41)
+    st = deepcopy(st0)
+    @test_throws r"not a StepBody" autodiff(Reverse, transfers_closure, Active, Duplicated(st, Enzyme.make_zero(st)), Const(W), Const(4),
+                                            Const(Revolve(2; storage = checkpoint_storage())))
+    body_T1470(CPU())
 end

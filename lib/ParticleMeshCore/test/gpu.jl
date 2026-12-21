@@ -338,6 +338,10 @@ else
         rerun_on(GPU, (("T-1310", body_T1310), ("T-1312", body_T1312), ("T-1318", body_T1318)))
     end
 
+    @testset "T-1392 Fast() on CUDA leaves out only adds of exact zeros: the flux is the sum of all its frame's values to the roundoff of a sum in any order, N = 1, 2 and 3 [A4, WP-106]" begin
+        rerun_on(GPU, (("T-1390", body_T1390),))
+    end
+
     @testset "T-1354 the precondition flags on CUDA: the flux deposit's, the resort's and gather_flux!'s, set where a precondition breaks and nowhere else [A4, WP-100]" begin
         rerun_on(GPU, (("T-1350", body_T1350), ("T-1351", body_T1351), ("T-1352", body_T1352)))
     end

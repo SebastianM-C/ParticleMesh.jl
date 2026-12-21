@@ -27,6 +27,7 @@ TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [sources]
+KernelAbstractions = {rev = "6e7fac6cae28ef48447ea42ebd12a372d21468f1", url = "https://github.com/SebastianM-C/KernelAbstractions.jl"}
 LinearModes = {path = "../../LinearModes"}
 ParticleMeshCore = {path = "../../ParticleMeshCore"}
 ParticleMeshElectromagnetic = {path = ".."}

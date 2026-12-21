@@ -23,10 +23,15 @@
 #
 # The window starts after the timed steps. <out.toml> gets the case, the steps, the seconds per
 # step of the timed steps and the device's name.
+#
+# With PM_GPU_HOLD set (a driver started outside the machine's GPU queue, `scripts/gpu-queue.sh`),
+# the workload first compiles on a small case without holding the GPU, then runs the cell inside
+# its GPU turn (`with_turn`); a timeout around it counts the wait for the turn too.
 include(joinpath(@__DIR__, "..", "optim", "trapped3d_case.jl"))
 using CUDA
 using GPUDiagnostics: hw_counter_window, compiled_kernels, kernel_times
 include(joinpath(@__DIR__, "memory_view.jl"))
+include(joinpath(@__DIR__, "..", "..", "lib", "ParticleMeshCore", "test", "gpu_switch.jl"))
 using ForwardDiff: ForwardDiff
 using TOML
 
@@ -61,6 +66,39 @@ function case_start(case, eltype, keys)
         return trapped3d_start(free; backend = BE, ppl, nt)
     end
     error("workload.jl: the case is 2d or 3d, got $case")
+end
+
+"""
+The keys of the small case on which a cell compiles before its GPU turn: the same case, element
+type and point at a coarser resolution (2D: `ppl=16 ny=1`, half the cells in each direction, as
+`study.jl`'s probe; 3D: `ppl=8`), so that its kernels have the cell's types.
+"""
+small_keys(case, keys) = merge(keys, case == "2d" ? Dict("ppl" => "16", "ny" => "1") : Dict("ppl" => "8"))
+
+"""
+    with_turn(warm, cell) -> (cell's result, seconds of the warm-up or `nothing`)
+
+`cell()` inside the machine's GPU turn (`gpu_turn`, taken through PM_GPU_HOLD), after `warm()` has
+compiled the kernels on the small case without the turn, so that a driver started outside the
+queue does not hold the card while it compiles. Without PM_GPU_HOLD (a job of the queue, which
+holds the card already, or a machine without a queue) `cell()` runs at once and nothing is warmed.
+"""
+function with_turn(warm, cell)
+    isempty(get(ENV, "PM_GPU_HOLD", "")) && return cell(), nothing
+    t = @elapsed warm()
+    GC.gc(true)
+    ON_CPU || CUDACore.reclaim()
+    println("warm-up on the small case: ", round(t; digits = 1), " s; now waiting for the GPU turn"); flush(stdout)
+    return gpu_turn(cell), t
+end
+
+"The small case of `small_keys`, run to the cell's window and through it: compiles what the cell's steps launch."
+function warm_up(case, eltype, keys)
+    st, p, prob = case_start(case, eltype, small_keys(case, keys))
+    k0 = max(1, round(Int, parse(Float64, get(keys, "at", "0.6")) * prob.nsteps))
+    run!(st, p, min(prob.nsteps, k0 + parse(Int, get(keys, "steps", "2"))))
+    KernelAbstractions.synchronize(BE)
+    return nothing
 end
 
 "Particles alive in each species, the ionization electrons last."
@@ -103,6 +141,13 @@ function main(args)
     length(args) >= 3 || error("usage: workload.jl <case> <eltype> <out.toml> [key=value ...]")
     case, eltype, out = args[1], args[2], args[3]
     keys = parse_keys(args[4:end])
+    info, t_warm = with_turn(() -> warm_up(case, eltype, keys), () -> run_cell(case, eltype, out, keys))
+    t_warm === nothing || (info["warm_up_seconds"] = t_warm; open(io -> TOML.print(io, info), out, "w"))
+    return info
+end
+
+"The cell's run: the timeline, or the run to the window, the timed steps and the window; writes <out.toml>."
+function run_cell(case, eltype, out, keys)
     st, p, prob = case_start(case, eltype, keys)
     if get(keys, "mode", "profile") == "timeline"
         pts = timeline(st, p, prob, keys)

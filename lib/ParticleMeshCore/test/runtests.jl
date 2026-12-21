@@ -20,6 +20,7 @@ const TEST_FILES = [
     "engine3d.jl",      # WP-042: T-870 to T-875, the engine at N = 3 outside the flux deposition
     "flux3d.jl",        # WP-042: T-940 to T-945 and T-947 to T-949, the flux deposition at N = 3
     "flux_n.jl",        # WP-097: T-1310 to T-1315, T-1317 and T-1318, the one flux deposition over N (after flux2d.jl and flux3d.jl, whose helpers it uses)
+    "fast_flux.jl",     # WP-106: T-1390, T-1391, the Fast flux leaves out the adds of exact zeros (after flux_n.jl, whose helpers it uses)
     "checks.jl",        # WP-100: T-1350 to T-1353, the precondition flags (after flux_n.jl, whose helpers it uses)
     "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3; WP-110: T-1430 to T-1432, the one flux pullback over N
     "transposes.jl",    # WP-069: T-980, deposit! as the transpose of gather! for every bins choice

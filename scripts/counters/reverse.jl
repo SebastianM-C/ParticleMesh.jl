@@ -12,9 +12,9 @@
 #     julia +1.13 --project=lib/ParticleMeshElectromagnetic/test scripts/counters/reverse.jl <case> <out.toml> [key=value ...]
 #
 # The electromagnetic test environment carries Enzyme and CUDA; the root project, lib/Wakefields
-# and scripts/ (for GPUDiagnostics) are stacked behind it. `common.jl` of scripts/enzyme installs the
-# KernelAbstractions reverse rule (`ka_reverse_rule.jl`) and takes its switches `overwritten=` and
-# `kaconst=` out of the arguments; PM_CUDA_HEAP sets the device malloc heap that Enzyme's dynamic
+# and scripts/ (for GPUDiagnostics) are stacked behind it. `common.jl` of scripts/enzyme sets the
+# options of the KernelAbstractions fork's reverse rule (`ka_reverse_rule.jl`) and takes them,
+# `overwritten=`, `kaconst=`, `tape=` and `sync=`, out of the arguments; PM_CUDA_HEAP sets the device malloc heap that Enzyme's dynamic
 # tapes use.
 #
 # <case>  2d or 3d, as in `workload.jl` (Float32 only).
@@ -28,7 +28,10 @@
 #         (`reverse_timeline`) into `timeline.json`.
 #
 # <out.toml> gets the case, the seconds of the plain steps and of the reverse passes (compiling and
-# timed), the device memory around them, the KA rule's switches and the device's name.
+# timed), the parameters' adjoint of each timed pass, the device memory around them, the KA rule's
+# switches and the device's name. With PM_GPU_HOLD set, a reverse pass on `workload.jl`'s small case
+# compiles first, without the GPU turn (`with_turn`, `warm_up_seconds`), and the compiling pass of
+# the cell then compiles only what the small case did not launch.
 include(joinpath(@__DIR__, "..", "enzyme", "common.jl"))
 include(joinpath(@__DIR__, "..", "enzyme", "contract.jl"))
 include(joinpath(@__DIR__, "workload.jl"))
@@ -72,6 +75,9 @@ function reverse_window!(st, p, first, k; shared, fade = TCASE.fade, rise = TCAS
     return dst, dpr[]
 end
 
+"The parameters' adjoint as text (every digit `show` prints), so runs with other rule options can be compared; cut at 4000 characters."
+adjoint_text(dp) = (t = sprint(show, dp); length(t) > 4000 ? first(t, 4000) * "…" : t)
+
 pool_gib() = ON_GPU ? CUDACore.MemoryInfo().pool_used_bytes / 2^30 : 0.0
 reclaim() = (GC.gc(true); ON_GPU && CUDACore.reclaim())
 
@@ -112,11 +118,31 @@ function reverse_timeline(st, p, prob, keys; shared)
     return pts
 end
 
+"The small case of `small_keys` to the cell's window, then one reverse pass there: compiles the augmented forward and reverse kernels of the cell's steps."
+function reverse_warm_up(case, keys; shared)
+    st, p, prob = case_start(case, "f32", small_keys(case, keys))
+    k = parse(Int, get(keys, "steps", "1"))
+    kw = max(1, round(Int, parse(Float64, get(keys, "at", "0.6")) * prob.nsteps))
+    kw + k - 1 <= prob.nsteps || return nothing
+    run!(st, p, kw - 1)
+    run!(deepcopy(st), p, k; first = kw)
+    sync()
+    reverse_window!(st, p, kw, k; shared)
+    return nothing
+end
+
 function reverse_main(args)
     length(args) >= 2 || error("usage: reverse.jl <case> <out.toml> [key=value ...]")
     case, out = args[1], args[2]
     keys = parse_keys(args[3:end])
     shared = get(keys, "shadow", "shared") == "shared"
+    info, t_warm = with_turn(() -> reverse_warm_up(case, keys; shared), () -> reverse_cell(case, out, keys; shared))
+    t_warm === nothing || (info["warm_up_seconds"] = t_warm; open(io -> TOML.print(io, info), out, "w"))
+    return info
+end
+
+"The cell's run: the reverse timeline, or the run to the window, the plain and reverse passes timed and the window; writes <out.toml>."
+function reverse_cell(case, out, keys; shared)
     st, p, prob = case_start(case, "f32", keys)
     if get(keys, "mode", "profile") == "timeline"
         ON_GPU || error("reverse.jl: the timeline needs the GPU (Enzyme's reverse fails on the CPU backend, #509)")
@@ -145,6 +171,7 @@ function reverse_main(args)
     t_compile = @elapsed reverse_window!(deepcopy(st), p, kw, k; shared)
     println("reverse.jl: ", case, ": first reverse pass (compiles) ", round(t_compile; digits = 1), " s"); flush(stdout)
     ts = Float64[]
+    adjoints = String[]
     peak = 0.0
     for _ in 1:reps
         reclaim()
@@ -153,6 +180,7 @@ function reverse_main(args)
         t = @elapsed (r = reverse_window!(s, p, kw, k; shared))
         peak = max(peak, pool_gib() - base)
         push!(ts, t)
+        push!(adjoints, adjoint_text(r[2]))
         r = nothing; s = nothing
     end
     reclaim()
@@ -174,6 +202,7 @@ function reverse_main(args)
     info = Dict{String,Any}("case" => case, "eltype" => "f32", "mode" => "reverse", "nsteps" => prob.nsteps, "window_first_step" => kw, "window_steps" => k,
                             "plain_seconds_per_step" => t_plain / k, "reverse_compile_seconds" => t_compile, "reverse_seconds" => ts,
                             "reverse_seconds_per_step" => median(ts) / k, "pool_after_reverse_gib" => peak, "shadow" => shared ? "shared" : "full",
+                            "parameter_adjoints" => adjoints,
                             "ka_reverse_rule" => ka_rule_manifest(), "heap_bytes" => get(ENV, "PM_CUDA_HEAP", "default"),
                             "cells" => collect(st.grid.n), "particles_alive" => alive, "gpu" => ON_GPU ? CUDA.name(CUDA.device()) : "none",
                             "keys" => keys)

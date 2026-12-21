@@ -248,7 +248,7 @@ function back_rt(geo, pml, pol, kx)
     κt = 2 * sin(geo.ky * geo.dy / 2) / geo.dy
     sm = pml_sigma_max(pml, Float64(dx))
     function bc(p)
-        σ, κ, α = pml_profile(sm, pml.kappa_max, pml.alpha_max, (pml.order, pml.kappa_order, pml.alpha_order), p, geo.nx, geo.cells)
+        σ, κ, α = pml_profile(sm, pml.kappa_max, pml.alpha_max, pml.alpha_min, (pml.order, pml.kappa_order, pml.alpha_order), p, geo.nx, geo.cells)
         b = exp(-(σ / κ + α) * dt)
         c = σ > 0 ? σ * (b - 1) / (κ * (σ + κ * α)) : 0.0
         return (b, c, κ)

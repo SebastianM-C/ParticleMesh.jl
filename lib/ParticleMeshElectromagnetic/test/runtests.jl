@@ -32,6 +32,7 @@ const TEST_FILES = [
     "pml.jl",                 # WP-034: T-540 to T-549, after boundaries.jl (its helpers)
     "window.jl",              # WP-028: T-470 to T-479
     "pml_back.jl",            # WP-034: T-570 to T-576, the PML on the window's back edge, after window.jl
+    "pml_current.jl",         # WP-105: T-1380 to T-1386, the PML's current in its layer and α at its outer face
     "m4_step.jl",             # WP-079: T-1085 to T-1093, the M4 solver in the 2D step, after antenna.jl, shaped_antenna.jl and pml_back.jl (their helpers)
     "lwfa_gradient.jl",       # WP-043: T-580 to T-582, a gradient through a small LWFA run, after window.jl
     "witness.jl",             # WP-047: T-640 to T-645, the witness bunch and its mean energy gain, after lwfa_gradient.jl
@@ -41,8 +42,8 @@ const TEST_FILES = [
     "params.jl",              # WP-055: T-730 to T-735, the step as a function of the state and the parameters, after harness.jl
     "recorder.jl",            # WP-062: T-810 to T-812 and T-814, the recorder's cadence and selection; its own helpers
     "restart.jl",             # WP-056: T-740 to T-746 and T-748, the closed state and the restart, after params.jl (its helpers)
-    "checkpointing.jl",       # WP-080, WP-084, WP-086, WP-114: T-1112, T-1150, T-1170, T-1171, T-1470, checkpointed reverse mode through Checkpointing.jl; the case files' helpers only
-    "ka_reverse_rule.jl",     # WP-098: T-1330, T-1331, the Enzyme patch of scripts/enzyme/ (its worker in a subprocess), and the body of T-1332 (gpu.jl); its own helpers
+    "checkpointing.jl",       # WP-080, WP-084, WP-086, WP-114: T-1112, T-1150, T-1170, T-1171, T-1470, checkpointed reverse mode through Checkpointing.jl (their bodies rerun on CUDA in gpu.jl); the case files' helpers only
+    "ka_reverse_rule.jl",     # WP-098, WP-107: T-1330, T-1331, the reverse rule of the KernelAbstractions fork and its options in scripts/enzyme/ (its worker in a subprocess), and the body of T-1332 (gpu.jl); its own helpers
     "modifiers.jl",           # WP-057: T-750 to T-754 and T-759, the one field solve and its tuple of modifiers, after restart.jl (its helpers)
     "one_step.jl",            # WP-057: T-755 to T-757, the one step body over N, after modifiers.jl (its helpers)
     "ionization.jl",          # WP-059: T-770 to T-779, T-781, T-782, T-784 and T-785, the field ionization of a dopant; its own helpers
@@ -61,6 +62,7 @@ const TEST_FILES = [
     "m4_zernike_3d.jl",       # WP-093: T-1266 to T-1268, the M4 solver with the 3D shaped antenna, after em3d_zernike.jl (its helpers)
     "antenna_kernels.jl",     # WP-112: T-1450, the Yee antenna's one kernel pair over N for every laser; the case files' helpers only
     "m4_3d.jl",               # WP-079: T-1094 to T-1097, the M4 solver in the 3D step, after em3d_step.jl, em3d_open.jl and em3d_antenna.jl (their helpers)
+    "fast_sort.jl",           # WP-106: T-1393 to T-1395, Fast() mode's sort period, after em3d_step.jl (its helpers)
     "em3d_window.jl",         # WP-074: T-1030 to T-1038, the moving window of the 3D step, after em3d_step.jl (its helpers)
     "m4_window_3d.jl",        # WP-079: T-1100, the M4 solver in the 3D moving window, after em3d_window.jl (its helpers)
     "em3d_ionization.jl",     # WP-075: T-1040 to T-1048, the field ionization of the 3D step (its shared helpers in em3d_cases.jl)
