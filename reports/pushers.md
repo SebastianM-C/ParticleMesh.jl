@@ -296,6 +296,6 @@ Proposed edit of A2: "Higuera–Cary with half-step momentum centring, Boris and
 ## 6. Open items
 
 - The journal version of Higuera and Cary (Phys. Plasmas 24, 052104) was not read. The figures our literature note cites from it (Figs. 3–4, δH ≈ 0.1) and the p_y,0 values are not in arXiv v1.
-- Gordon and Hafizi were read in arXiv:2006.10146v1. The arXiv record lists DOI 10.1016/j.cpc.2020.107628, which was not checked against the journal.
+- Gordon and Hafizi were read in arXiv:2006.10146v1. The journal version (Comput. Phys. Commun. 258, 107628 (2021)) was not compared with it.
 - The error at A5's LWFA step should be checked in a focused, finite pulse against a high-order reference (a non-goal of WP-016).
 - WP-016's results have not been independently reviewed.

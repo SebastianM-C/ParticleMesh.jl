@@ -18,7 +18,8 @@
 #       <dir>/check/, against the recorded gradient's projection
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl ablate <dir>
 #       at every start's optimum above the reference: plain runs without the modes, with the
-#       balanced spherical mode alone, and without the chirp, into <dir>/ablate/
+#       balanced spherical mode alone, without the GDD, the TOD or both, and with the TOD's sign
+#       changed, into <dir>/ablate/
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report <out dir> <run dir>
 #       the figures (pulse3d_paths.png, pulse3d_shapes.png), each with its JSON sidecar, and
 #       tables.md, into <out dir> (pulse3d_opt_report.jl)
@@ -262,7 +263,9 @@ What the wavefront and the chirp add at an optimum `x`: `optimum` is `x` itself,
 ablation's commit so the others compare with it like for like; `modes0` keeps the focus, the GDD and the
 TOD and sets every mode to zero (the unaberrated pulse at the optimum's focus and chirp), `z12`
 keeps only the balanced spherical mode of the modes, and `chirp0` keeps the focus and the modes
-with GDD = TOD = 0.
+with GDD = TOD = 0. The chirp's two parts one at a time: `gdd0` and `tod0` set only the GDD or only
+the TOD to zero, and `todflip` changes the TOD's sign, which mirrors the intensity envelope in time
+and leaves its peak, its duration and the sign of the chirp as they are.
 """
 function pulse3_ablations(x)
     k = length(PCASE3.modes)
@@ -270,7 +273,10 @@ function pulse3_ablations(x)
     modes0 = copy(x); modes0[2:(1 + k)] .= 0
     z12 = copy(modes0); z12[i12] = x[i12]
     chirp0 = copy(x); chirp0[(2 + k):end] .= 0
-    return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0)]
+    gdd0 = copy(x); gdd0[2 + k] = 0
+    tod0 = copy(x); tod0[3 + k] = 0
+    todflip = copy(x); todflip[3 + k] = -x[3 + k]
+    return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0), ("gdd0", gdd0), ("tod0", tod0), ("todflip", todflip)]
 end
 
 """
@@ -278,7 +284,7 @@ end
 
 At every start's optimum of `dir` with J above the reference point's, plain runs of
 [`pulse3_ablations`](@ref) on the optimization's numerics, into <dir>/ablate/<start>-<name>.json
-(a file that exists is kept).
+(a file that exists is kept), next to a manifest of their own.
 """
 function main_pulse3_ablate(dir)
     results = load_results(dir)
@@ -286,8 +292,8 @@ function main_pulse3_ablate(dir)
     cfg = pulse3_config(m)
     store = PointStore(joinpath(dir, "points"); run = x -> error("the ablation reads the optimization's records; the point $x has none"))
     Jref = record!(store, collect(PCASE3.x0))["J"]
-    adir = joinpath(dir, "ablate")
-    mkpath(adir)
+    adir = run_dir("pulse3d-ablate", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, "ablate"),
+                   params = merge(m, Dict{String,Any}("run" => basename(abspath(dir)))), backend = cfg.backend)
     for n in sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
         results[n]["J"] > Jref || continue
         x = Float64.(results[n]["free"])

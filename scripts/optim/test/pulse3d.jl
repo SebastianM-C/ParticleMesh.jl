@@ -338,13 +338,14 @@ end
     @test isempty(pulse3_check_rows(cdir, "reference"))
 end
 
-@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, and without its chirp [WP-087]" begin
+@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, and without its chirp or a part of it [WP-087]" begin
     x = [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]
     a = Dict(pulse3_ablations(x))
-    @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0"] && a["optimum"] == x
+    @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0", "gdd0", "tod0", "todflip"] && a["optimum"] == x
     i12 = 1 + findfirst(==(12), PCASE3.modes)
     @test a["modes0"] == [110.0; zeros(11); 6.5; 24.0]
     @test a["z12"][i12] == x[i12] && a["z12"][[1:(i12 - 1); (i12 + 1):14]] == a["modes0"][[1:(i12 - 1); (i12 + 1):14]]
     @test a["chirp0"] == [x[1:12]; 0.0; 0.0]
+    @test a["gdd0"] == [x[1:12]; 0.0; 24.0] && a["tod0"] == [x[1:12]; 6.5; 0.0] && a["todflip"] == [x[1:12]; 6.5; -24.0]
     @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
 end

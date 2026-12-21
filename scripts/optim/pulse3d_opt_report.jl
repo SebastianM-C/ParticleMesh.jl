@@ -198,12 +198,12 @@ function pulse3_report(out, dir)
     adir = joinpath(dir, "ablate")
     if isdir(adir)
         recs = [JSON.parsefile(joinpath(adir, f)) for f in sort(readdir(adir)) if endswith(f, ".json")]
-        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed, on the ablation's commit):\n")
-        println(io, "| start | J in the optimization | optimum again | no modes | balanced spherical mode alone | no GDD and TOD |")
-        println(io, "|---|---|---|---|---|---|")
+        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit):\n")
+        println(io, "| start | J in the optimization | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
+        println(io, "|---|---|---|---|---|---|---|---|---|")
         for n in unique(r["start"] for r in recs)
             J(a) = (k = findfirst(r -> r["start"] == n && r["ablation"] == a, recs); k === nothing ? nothing : recs[k]["J"])
-            println(io, "| $n | $(p3fmt(results[n]["J"])) | $(p3fmt(J("optimum"))) | $(p3fmt(J("modes0"))) | $(p3fmt(J("z12"))) | $(p3fmt(J("chirp0"))) |")
+            println(io, "| $n | $(p3fmt(results[n]["J"])) | $(p3fmt(J("optimum"))) | $(p3fmt(J("modes0"))) | $(p3fmt(J("z12"))) | $(p3fmt(J("chirp0"))) | $(p3fmt(J("gdd0"))) | $(p3fmt(J("tod0"))) | $(p3fmt(J("todflip"))) |")
         end
         println(io)
     end
