@@ -6,6 +6,7 @@
 #
 #   julia +1.13 --project=scripts scripts/fast3d/fixed.jl check                       # CPU: against the engine's Reference, bits across orders
 #   julia +1.13 --project=scripts scripts/fast3d/fixed.jl time <cpu|cuda> <run dir> [key=value ...]
+#   julia +1.13 --project=scripts scripts/fast3d/fixed.jl trapped <cpu|cuda> <run dir> [key=value ...]   # the trapped 3D case's whole step
 #   julia +1.13 --project=scripts scripts/fast3d/fixed.jl table <run dir>...          # one row per run and deposit
 #
 # Fixed point. A value x becomes round(x·2^e), an Int64. The exponent comes from a bound on the
@@ -40,7 +41,7 @@ const CMD_FIXED = isempty(ARGS) ? "check" : ARGS[1]
 empty!(ARGS)
 push!(ARGS, "none")   # fast3d.jl's own command: none of its branches runs
 include(joinpath(@__DIR__, "fast3d.jl"))
-if CMD_FIXED == "time" && length(PROGRAM_ARGS_FIXED) >= 2 && PROGRAM_ARGS_FIXED[2] == "cuda"
+if CMD_FIXED in ("time", "trapped") && length(PROGRAM_ARGS_FIXED) >= 2 && PROGRAM_ARGS_FIXED[2] == "cuda"
     @eval using CUDACore: CUDACore, CUDABackend
 end
 using ForwardDiff: ForwardDiff, Dual, Partials, value, partials
@@ -99,12 +100,13 @@ end
 end
 @inline tuple_max(a::Tuple, b::Tuple) = map(max, a, b)
 
-"The fixed-point form per component for the species as it is: one device reduction."
-function fixed_forms(s, sx, ::Val{L}) where {L}
-    T = eltype(s.w)
+"The fixed-point form per component for the species as they are (one, or a tuple that shares the sums): one device reduction each."
+fixed_forms(s::Species, sx, vL::Val) = fixed_forms((s,), sx, vL)
+function fixed_forms(ss::Tuple, sx, ::Val{L}) where {L}
+    T = eltype(ss[1].w)
     z = ntuple(_ -> zero(scalartype(T)), Val(nscalars(T)))
-    b = mapreduce(Bound(s.q), tuple_max, s.w, s.status, s.offset..., PMC.old_offsets(s)...; init = z)
-    h = ceil(Int, log2(PMC.capacity(s)))
+    b = mapreduce(s -> mapreduce(Bound(s.q), tuple_max, s.w, s.status, s.offset..., PMC.old_offsets(s)...; init = z), tuple_max, ss)
+    h = ceil(Int, log2(sum(PMC.capacity, ss)))
     all(isfinite, b) || error("a non-finite weight, offset or partial")
     return map(sx) do x
         scale = map(b) do bk
@@ -151,9 +153,12 @@ end
     return nothing
 end
 
-@kernel function particle_kernel!(J, s, shape, st, n, g::Int32, sx)
+# With `seg_stop` only the slots behind the last segment: the particles that came since the sort.
+@inline in_tail(::Nothing, i) = true
+@inline in_tail(seg_stop, i) = @inbounds i > seg_stop[length(seg_stop)]
+@kernel function particle_kernel!(J, s, shape, st, n, g::Int32, sx, seg_stop)
     i = @index(Global, Linear)
-    @inbounds if s.status[i] == PMC.ALIVE
+    @inbounds if in_tail(seg_stop, i) && s.status[i] == PMC.ALIVE
         ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
         full = PMC.particle_full(s, i, shape, st, n)
         b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
@@ -279,20 +284,18 @@ common(st) = (; s = only(st.species), shape = st.numerics.shape, stg = PME.rho_s
               sx = map(h -> h / st.dt, PMC.cellsize(st.grid)))
 
 """
-`J` from zero, folded, by fixed-point sums: `how` is `:particle`, `:int` or `:float` (`bin_kernel!`
-with those register sums), `groups` the components per launch of the last two. The guards are folded on the integers, so that a value counts the same
-whether it lands in a guard or in its periodic image.
+Species `s` added into the `sums` (one per component: `FixedSum`s, or the fields for float
+atomics): `how` is `:particle`, `:int` or `:float` (`bin_kernel!` with those register sums on the
+segments of the workspace's last sort, with `tail` the slots behind them per particle), `groups`
+the components per launch of the last two.
 """
-function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 3),))
-    (; s, shape, stg, n, g, sx) = common(st)
+function add_species!(sums, s, ws, st, how; groups = ((1, 2, 3),), tail = false)
+    shape, stg, n, g = st.numerics.shape, PME.rho_stagger(Val(3)), Int32.(st.grid.n), Int32(PMC.guards(st.grid))
+    sx = map(h -> h / st.dt, PMC.cellsize(st.grid))
     be = get_backend(s)
-    forms = fixed_forms(s, sx, vL)
-    foreach(q -> foreach(a -> fill!(a, Int64(0)), q), fs.q)
-    sums = map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J)
     if how === :particle
-        particle_kernel!(be)(sums, s, shape, stg, n, g, sx; ndrange = PMC.capacity(s))
+        particle_kernel!(be)(sums, s, shape, stg, n, g, sx, nothing; ndrange = PMC.capacity(s))
     else
-        ws = only(st.ws)
         nb = Int32.(PMC.nbins(ws.bins, st.grid.n))
         lo = ntuple(d -> PMC.deposit_reach(ws.bins, shape, stg[d], d)[1], 3)
         P = PMC.order(shape)
@@ -300,7 +303,22 @@ function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 
             bin_kernel!(be)(sums, s, ws.seg_start, ws.seg_stop, shape, stg, ws.bins, n, nb, g, lo, sx, Val(how), Val(G), Val(P * (P + 1)^2);
                             ndrange = prod(nb))
         end
+        tail && particle_kernel!(be)(sums, s, shape, stg, n, g, sx, ws.seg_stop; ndrange = PMC.capacity(s))
     end
+    return nothing
+end
+
+"""
+`J` from zero, folded, by fixed-point sums of the state's one species (`how` and `groups` as
+`add_species!`). The guards are folded on the integers, so that a value counts the same whether it
+lands in a guard or in its periodic image.
+"""
+function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 3),))
+    s, ws = only(st.species), only(st.ws)
+    be = get_backend(s)
+    forms = fixed_forms(s, common(st).sx, vL)
+    foreach(q -> foreach(a -> fill!(a, Int64(0)), q), fs.q)
+    add_species!(map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J), s, ws, st, how; groups)
     foreach(q -> foreach(a -> PMC.fold_guards!(a, st.grid), q), fs.q)
     zeroJ!(J)
     foreach((a, q, f) -> to_field_kernel!(be)(a, q, f; ndrange = length(a)), J, fs.q, forms)
@@ -308,9 +326,8 @@ function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 
 end
 
 function deposit_fast54!(J, st)
-    (; s, shape, stg, n, g, sx) = common(st)
     zeroJ!(J)
-    particle_kernel!(get_backend(s))(J, s, shape, stg, n, g, sx; ndrange = PMC.capacity(s))
+    add_species!(J, only(st.species), only(st.ws), st, :particle)
     foreach(a -> PMC.fold_guards!(a, st.grid), J)
     return J
 end
@@ -504,6 +521,178 @@ function time_fixed(backend_name, dir, kv)
     return res
 end
 
+# --- the whole step of the trapped 3D case ---------------------------------------------------------------
+
+# The module sorts a species at every window shift. With `SORT_AT_SHIFT[] == false` the prototype's
+# step leaves that sort out too: the shift's retired slots stay empty until the periodic sort.
+const SORT_AT_SHIFT = Ref(true)
+if CMD_FIXED == "trapped"
+    @eval using Wakefields: TRAPPED_3D_CASE, budget3, trapped3d_capacity, trapped3d_start, trapped_energy3, trapped_objective, TCASE
+    @eval function PME.sort_after_shift!(st::EMState, s, ws)
+        SORT_AT_SHIFT[] && PMC.sort_by_cell!(s, st.grid, ws)
+        return nothing
+    end
+end
+
+"`reference`: the module's step. `<how>-sort<K>`, `<how>-shift`: the step below, `how` one of fast54, particle, bin, bin3, sorted every K steps or at the window's shifts only."
+function parse_step(v)
+    v == "reference" && return (; name = v, how = :reference, groups = ((1, 2, 3),), every = 0)
+    m = match(r"^(fast54|particle|bin3|bin)-(?:sort(\d+)|shift)$", v)
+    m === nothing && error("step $v")
+    how = m[1] == "fast54" ? :fast54 : m[1] == "particle" ? :particle : :float
+    return (; name = String(v), how, groups = m[1] == "bin3" ? PER_COMPONENT : ((1, 2, 3),), every = m[2] === nothing ? 0 : parse(Int, m[2]))
+end
+
+"The module's `step!` (Reference mode) without its sorts and with the deposit of `v`; `times` as `variant_step!`'s."
+function fixed_step!(st, p, k, v, fs; times = nothing)
+    (; numerics, grid, fields, dt) = st
+    be = get_backend(st.ρ)
+    n, g = Int32.(grid.n), Int32(PMC.guards(grid))
+    dt_dx = map(h -> dt / h, grid.dx)
+    window = PME.window_frame(st)
+    ss, wss = PME.deposited_species(st), PME.deposited_workspaces(st)
+    st.fresh[] = false
+    SORT_AT_SHIFT[] = v.every == 0
+    phase!(times, :push, be) do
+        PME.sharpen_gather!(st)
+        PME.ionize!(PME.ionization_frame(st), st, p, k)
+    end
+    v.every > 0 && (k - 1) % v.every == 0 && phase!(() -> foreach((s, ws) -> PMC.sort_by_cell!(s, grid, ws), ss, wss), times, :sort, be)
+    phase!(times, :push, be) do
+        pf = PME.particle_fields(st)
+        for s in ss
+            PME.push_kernel!(be)(s, pf, numerics.pusher, PME.read_shape(numerics), g, s.q / s.m * dt / 2, dt_dx, n; ndrange = PMC.capacity(s))
+        end
+        PME.retire_x!(window, st)
+    end
+    phase!(times, :deposit, be) do
+        J = (fields.Jx, fields.Jy, fields.Jz)
+        zeroJ!(J)
+        if v.how === :fast54
+            foreach((s, ws) -> add_species!(J, s, ws, st, :particle), ss, wss)
+        else
+            forms = fixed_forms(ss, map(h -> h / dt, PMC.cellsize(grid)), Val(1))
+            foreach(q -> foreach(a -> fill!(a, Int64(0)), q), fs.q)
+            sums = map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J)
+            foreach((s, ws) -> add_species!(sums, s, ws, st, v.how; v.groups, tail = true), ss, wss)
+            foreach((a, q, f) -> to_field_kernel!(be)(a, q, f; ndrange = length(a)), J, fs.q, forms)
+        end
+        for a in J
+            PME.zero_x_edges!(window, a)
+            PMC.fold_guards!(a, grid)
+        end
+        PME.filter_current!(numerics.filter, fields, grid, st.ρ; edges = window)
+    end
+    phase!(times, :fields, be) do
+        PME.retire_open!(PME.open_absorbers(st), st)
+        PME.solve_fields!(numerics.solver, fields, grid, dt, st.modifiers, p, k)
+    end
+    phase!(() -> PME.advance_window!(window, st, p, k), times, :window, be)
+    return st
+end
+
+"""
+The trapped 3D case (WP-084; `ppl` cells per λ₀, `rows` transverse cells) run to the end once per
+step variant: ms per step over the whole run, the split of `split` synchronized steps from step
+`at` on, the objective J with its partials, and with `partials=4` duals of the four free
+parameters. Keys (defaults): steps=reference,particle-sort4,bin-sort4 partials=0 ppl=16 rows=128
+t_end=300 at=600 split=20.
+"""
+function trapped(backend_name, dir, kv)
+    be = backend_name == "cuda" ? CUDABackend() : CPU()
+    P = parse(Int, get(kv, "partials", "0"))
+    ppl, rows, at, nsplit = (parse(Int, get(kv, k, d)) for (k, d) in (("ppl", "16"), ("rows", "128"), ("at", "600"), ("split", "20")))
+    t_end = parse(Float64, get(kv, "t_end", "300"))
+    θ0 = [TCASE.x0[i] for i in TCASE.free]
+    θ = P == 0 ? Float32.(θ0) : [Dual{FixedTag}(Float32(θ0[j]), ntuple(i -> Float32(i == j), P)...) for j in eachindex(θ0)]
+    gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
+    res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
+    mkpath(dir)
+    for v in parse_step.(split(get(kv, "steps", "reference,particle-sort4,bin-sort4"), ','))
+        SORT_AT_SHIFT[] = true
+        start() = trapped3d_start(θ; backend = be, ppl, rows, capacity = trapped3d_capacity(ppl), t_end, energy = Float32(budget3()))
+        st, p, prob = start()
+        nsteps = prob.nsteps
+        fs = v.how in (:reference, :fast54) ? nothing : FixedScratch((st.fields.Jx, st.fields.Jy, st.fields.Jz), Val(1))
+        one!(k; times = nothing) = v.how === :reference ? (times === nothing ? step!(st, p, k; observer = nothing) : reference_split!(st, p, k, times)) :
+                                   fixed_step!(st, p, k, v, fs; times)
+        for k in 1:3
+            one!(k)
+        end
+        sync(be)
+        t0 = time_ns()
+        for k in 4:(at - 1)
+            one!(k)
+        end
+        sync(be)
+        t1 = time_ns()
+        times = Dict(ph => 0.0 for ph in (:sort, :push, :deposit, :fields, :window))
+        for k in at:(at + nsplit - 1)
+            one!(k; times)
+        end
+        sync(be)
+        t2 = time_ns()
+        for k in (at + nsplit):nsteps
+            one!(k)
+        end
+        sync(be)
+        t3 = time_ns()
+        SORT_AT_SHIFT[] = true
+        J = trapped_energy3(st)
+        r = Dict{String,Any}("ms_per_step" => (t1 - t0 + t3 - t2) / 1e6 / (nsteps - nsplit - 3), "J" => collect(Float64, scalars(J)),
+                             "alive" => [alive_count(s) for s in PME.deposited_species(st)], "capacity" => [PMC.capacity(s) for s in PME.deposited_species(st)],
+                             "split_ms" => Dict(String(ph) => 1e3 * t / nsplit for (ph, t) in times), "steps" => nsteps)
+        res[v.name] = r
+        println("fixed.jl trapped: $(v.name): $(round(r["ms_per_step"]; digits = 3)) ms per step, split ",
+                join(("$ph $(round(x; digits = 2))" for (ph, x) in r["split_ms"]), ", "), ", J ", r["J"], ", alive ", r["alive"])
+        flush(stdout)
+        open(io -> TOML.print(io, res), joinpath(dir, "result.toml"), "w")
+        st = p = fs = nothing
+        release(be)
+    end
+    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/fixed.jl",
+        "args" => join(PROGRAM_ARGS_FIXED, ' '), "backend" => backend_name, "gpu" => gpu, "float" => P == 0 ? "Float32" : "Dual{Float32,$P}",
+        "outputs" => Dict{String,Any}("result.toml" => "sha256:" * file_hash(joinpath(dir, "result.toml")))))
+    return res
+end
+
+"The module's step with its phases timed: `step!`'s calls in its order."
+function reference_split!(st, p, k, times)
+    (; numerics, grid, fields, dt) = st
+    be = get_backend(st.ρ)
+    n, g = Int32.(grid.n), Int32(PMC.guards(grid))
+    dt_dx = map(h -> dt / h, grid.dx)
+    window = PME.window_frame(st)
+    ss, wss = PME.deposited_species(st), PME.deposited_workspaces(st)
+    st.fresh[] = false
+    phase!(times, :push, be) do
+        PME.sharpen_gather!(st)
+        PME.ionize!(PME.ionization_frame(st), st, p, k)
+        pf = PME.particle_fields(st)
+        for s in ss
+            PME.push_kernel!(be)(s, pf, numerics.pusher, PME.read_shape(numerics), g, s.q / s.m * dt / 2, dt_dx, n; ndrange = PMC.capacity(s))
+        end
+        PME.retire_x!(window, st)
+    end
+    phase!(() -> foreach((s, ws) -> PMC.sort_by_cell!(s, grid, ws), ss, wss), times, :sort, be)
+    phase!(times, :deposit, be) do
+        J = (fields.Jx, fields.Jy, fields.Jz)
+        zeroJ!(J)
+        foreach((s, ws) -> deposit_flux!(Reference(), J..., s, numerics.shape, PME.rho_stagger(Val(3)), grid, ws; dt), ss, wss)
+        for a in J
+            PME.zero_x_edges!(window, a)
+            PMC.fold_guards!(a, grid)
+        end
+        PME.filter_current!(numerics.filter, fields, grid, st.ρ; edges = window)
+    end
+    phase!(times, :fields, be) do
+        PME.retire_open!(PME.open_absorbers(st), st)
+        PME.solve_fields!(numerics.solver, fields, grid, dt, st.modifiers, p, k)
+    end
+    phase!(() -> PME.advance_window!(window, st, p, k), times, :window, be)
+    return st
+end
+
 "One row per run directory of `time`."
 function fixed_table(dirs)
     ds = ("reference", "fast", "fast54", "particle", "bin", "bin3", "binint", "binint3")
@@ -522,6 +711,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
         check()
     elseif CMD_FIXED == "time"
         time_fixed(PROGRAM_ARGS_FIXED[2], PROGRAM_ARGS_FIXED[3], parse_kv(PROGRAM_ARGS_FIXED[4:end]))
+    elseif CMD_FIXED == "trapped"
+        trapped(PROGRAM_ARGS_FIXED[2], PROGRAM_ARGS_FIXED[3], parse_kv(PROGRAM_ARGS_FIXED[4:end]))
     elseif CMD_FIXED == "table"
         fixed_table(PROGRAM_ARGS_FIXED[2:end])
     else
