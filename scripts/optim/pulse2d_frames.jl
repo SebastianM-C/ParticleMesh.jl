@@ -7,7 +7,7 @@
 #       f,p3,p4,gdd,tod; frames of the electron density, the laser's envelope, the born and the
 #       plasma's fast electrons and E_x on the axis, as trapped2d_frames.jl writes them, and J's two
 #       parts over time; keys as trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu
-#       gather=compensated frames=50 sample=2500); writes <out dir>/manifest.toml and
+#       gather=compensated frames=50 sample=2500) and phase=0.0, the carrier phase; writes <out dir>/manifest.toml and
 #       <out dir>/<label>.json
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl vacuum <out dir> <run dir> <label>=<point> ...
 #       the vacuum beams (`PulseShapes.profile`) without running the case: for every point of
@@ -18,6 +18,8 @@ const PULSE_FRAME_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "trapped2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse2d_opt.jl"))
+
+const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phase = 0.0)
 
 "The five parameters a point names: `best`, a start's name, `reference`, or five numbers."
 function pulse_point(at, rundir)
@@ -47,7 +49,7 @@ function pulse_frames(dir, label, free, o)
     backend = opt_backend(o["backend"])
     gather = opt_gather(o["gather"])
     energy = budget(PCASE.a0_energy)
-    prob = pulse_problem(F.(free); energy = F(energy), ppl = o["ppl"], ny = o["ny"], float = F)
+    prob = pulse_problem(F.(free); energy = F(energy), phase = F(o["phase"]), ppl = o["ppl"], ny = o["ny"], float = F)
     st, p, _ = start_of(prob; ppl = o["ppl"], ny = o["ny"], backend, gather)
     h = Float64.(value_of.(cellsize(st.grid)))
     n = ncells(st.grid)
@@ -144,8 +146,8 @@ end
 if length(PULSE_FRAME_ARGS) >= 4
     cmd, out, rundir = PULSE_FRAME_ARGS[1:3]
     if cmd == "frames"
-        keys_ = filter(a -> any(k -> startswith(a, string(k) * "="), keys(FRAME_DEFAULTS)), PULSE_FRAME_ARGS[4:end])
-        o, _ = parse_options(keys_, FRAME_DEFAULTS)
+        keys_ = filter(a -> any(k -> startswith(a, string(k) * "="), keys(PULSE_FRAME_DEFAULTS)), PULSE_FRAME_ARGS[4:end])
+        o, _ = parse_options(keys_, PULSE_FRAME_DEFAULTS)
         labels = pulse_labels(setdiff(PULSE_FRAME_ARGS[4:end], keys_))
         points = Dict(l => pulse_point(at, rundir) for (l, at) in labels)
         dir = run_dir("pulse2d-frames", @__FILE__; prefix = "optim", work_package = "WP-087", dir = out,

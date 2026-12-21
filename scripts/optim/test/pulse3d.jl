@@ -347,5 +347,6 @@ end
     @test a["z12"][i12] == x[i12] && a["z12"][[1:(i12 - 1); (i12 + 1):14]] == a["modes0"][[1:(i12 - 1); (i12 + 1):14]]
     @test a["chirp0"] == [x[1:12]; 0.0; 0.0]
     @test a["gdd0"] == [x[1:12]; 0.0; 24.0] && a["tod0"] == [x[1:12]; 6.5; 0.0] && a["todflip"] == [x[1:12]; 6.5; -24.0]
+    @test ablation_phases(4) ≈ [0, π / 4, π / 2, 3π / 4] && ablation_phases(1) == [0]
     @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
 end
