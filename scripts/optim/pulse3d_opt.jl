@@ -20,6 +20,9 @@
 #       at every start's optimum above the reference: plain runs without the modes, with the
 #       balanced spherical mode alone, without the GDD, the TOD or both, and with the TOD's sign
 #       changed, each at `phases` carrier phases evenly over half a cycle from 0, into <dir>/ablate/
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl chirpmap <dir> [phases=4 gdd=4,8,12 tod=-30,-15,0,15,30]
+#       plain runs over a grid of the GDD and the TOD at the best optimum's focus and modes, at the
+#       same carrier phases, into <dir>/chirpmap/
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report <out dir> <run dir>
 #       the figures (pulse3d_paths.png, pulse3d_shapes.png), each with its JSON sidecar, and
 #       tables.md, into <out dir> (pulse3d_opt_report.jl)
@@ -321,6 +324,44 @@ function main_pulse3_ablate(dir, o)
 end
 
 """
+    pulse3_chirp_points(x, gdds, tods) -> Vector of (name, x′)
+
+The optimum `x` with its GDD and TOD replaced by every pair of `gdds` and `tods`, named g<i>t<j>.
+"""
+function pulse3_chirp_points(x, gdds, tods)
+    k = length(PCASE3.modes)
+    return [("g$(i)t$(j)", [x[1:(1 + k)]; g; t]) for (i, g) in enumerate(gdds) for (j, t) in enumerate(tods)]
+end
+
+"""
+    main_pulse3_chirpmap(dir, o)
+
+Plain runs at the best start's focus and modes over the grid of the GDDs `o["gdd"]` and the TODs
+`o["tod"]` ([`pulse3_chirp_points`](@ref)) and the carrier phases of `o["phases"]`
+([`ablation_phases`](@ref)), into <dir>/chirpmap/<name>-p<k>.json (a file that exists is kept),
+next to a manifest of their own.
+"""
+function main_pulse3_chirpmap(dir, o)
+    results = load_results(dir)
+    m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    cfg = pulse3_config(m)
+    best = argmax(n -> results[n]["J"], collect(keys(results)))
+    points = pulse3_chirp_points(Float64.(results[best]["free"]), parse.(Float64, split(o["gdd"], ",")), parse.(Float64, split(o["tod"], ",")))
+    cdir = run_dir("pulse3d-chirpmap", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, "chirpmap"),
+                   params = merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)), "start" => best)), backend = cfg.backend)
+    for (k, phase) in enumerate(ablation_phases(o["phases"])), (name, x) in points
+        id = "$name-p$(k - 1)"
+        f = joinpath(cdir, id * ".json")
+        isfile(f) && continue
+        r = pulse3_run_point(x; cfg..., phase, grad = false)
+        merge!(r, Dict{String,Any}("start" => best, "gdd" => x[end - 1], "tod" => x[end], "phase" => phase))
+        open(io -> JSON.print(io, r, 2), f, "w")
+        println("$id: J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
+    end
+    println("chirp map done: $cdir")
+end
+
+"""
     pulse3_check_rows(cdir, point) -> Vector of Dict
 
 The check's central differences at `point` ("best" or "reference"): per direction and step, the
@@ -344,8 +385,9 @@ end
 
 const PULSE3_CHECK_DEFAULTS = (steps = "5,7", directions = 3)
 const PULSE3_ABLATE_DEFAULTS = (phases = 4,)
+const PULSE3_CHIRPMAP_DEFAULTS = (phases = 4, gdd = "4,8,12", tod = "-30,-15,0,15,30")
 
-const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | report <out dir> <run dir>"
+const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | chirpmap <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
@@ -358,6 +400,9 @@ if abspath(PROGRAM_FILE) == (@__FILE__)
     elseif ARGS[1] == "ablate"
         o, _ = parse_options(ARGS[3:end], PULSE3_ABLATE_DEFAULTS)
         main_pulse3_ablate(ARGS[2], o)
+    elseif ARGS[1] == "chirpmap"
+        o, _ = parse_options(ARGS[3:end], PULSE3_CHIRPMAP_DEFAULTS)
+        main_pulse3_chirpmap(ARGS[2], o)
     elseif ARGS[1] == "report"
         include(joinpath(@__DIR__, "pulse3d_opt_report.jl"))
         pulse3_report(ARGS[2], ARGS[3])

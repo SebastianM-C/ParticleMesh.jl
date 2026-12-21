@@ -211,6 +211,19 @@ function pulse3_report(out, dir)
         end
         println(io)
     end
+    mdir = joinpath(dir, "chirpmap")
+    if isdir(mdir)
+        recs = [JSON.parsefile(joinpath(mdir, f)) for f in sort(readdir(mdir)) if endswith(f, ".json")]
+        gdds, tods, n = sort(unique(r["gdd"] for r in recs)), sort(unique(r["tod"] for r in recs)), length(unique(r["phase"] for r in recs))
+        println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): J's mean over the $n carrier phases kπ/$n with its range:\n")
+        println(io, "| GDD | ", join(("TOD $(p3fmt(t))" for t in tods), " | "), " |")
+        println(io, "|---|", repeat("---|", length(tods)))
+        for g in gdds
+            Js(t) = [r["J"] for r in recs if r["gdd"] == g && r["tod"] == t]
+            println(io, "| $(p3fmt(g)) | ", join(("$(p3fmt(sum(Js(t)) / length(Js(t)))) ($(p3fmt(minimum(Js(t)); d = 3))–$(p3fmt(maximum(Js(t)); d = 3)))" for t in tods), " | "), " |")
+        end
+        println(io)
+    end
     write(joinpath(out, "tables.md"), String(take!(io)))
     println("report written to $out")
 end
