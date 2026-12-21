@@ -87,33 +87,50 @@ end
     return from_scalars(T, ntuple(k -> (R(v[k]) + R(v[S + k]) / R(Int64(1) << LIMB)) / f.scale[k], Val(S)))
 end
 
-"A bound of the values of a particle's flux per unit Δx/Δt, one per scalar: `tangents` as the header says."
-struct Bound{Q}
-    q::Q
+# The bounds of particle `i`'s flux values, one tuple of a bound per scalar for the components along
+# the resolved axes (per unit Δx/Δt) and one per component across them (its quantity), as the header says.
+struct Bound{S,Q<:Tuple,N}
+    s::S
+    quantities::Q      # of the components out of the resolved space
 end
-@inline function (b::Bound)(w, status, δ::Vararg{Any,6})
-    k = scalars(b.q * w)
+Bound(s::Species{N}, q::Q) where {N,Q} = Bound{typeof(s),Q,N}(s, q)
+Adapt.adapt_structure(to, b::Bound{S,Q,N}) where {S,Q,N} = (s = Adapt.adapt(to, b.s); Bound{typeof(s),Q,N}(s, b.quantities))
+@inline function scalar_bounds(x, slopes::Tuple)
+    k = scalars(x)
     a = 2 * abs(k[1])
-    slopes = map((x...) -> +(map(abs, x)...), map(x -> Base.tail(scalars(x)), δ)...)
-    t = (a, map((dk, dδ) -> 2 * abs(dk) + a * dδ, Base.tail(k), slopes)...)
-    return status == PMC.ALIVE ? t : map(zero, t)
+    return (a, map((dk, dδ) -> 2 * abs(dk) + a * dδ, Base.tail(k), slopes)...)
 end
+@inline tuple_add2(a::Tuple, b::Tuple) = map(+, a, b)
 @inline tuple_max(a::Tuple, b::Tuple) = map(max, a, b)
+@inline tuple_max2(a::Tuple, b::Tuple) = map(tuple_max, a, b)
+@inline function (b::Bound{S,Q,N})(i) where {S,Q,N}
+    s = b.s
+    _, δ0 = PMC.old_position(s, i)
+    δ = PMC.particle_offset(s, i, Val(N))
+    slopes = reduce(tuple_add2, map(x -> map(abs, Base.tail(scalars(x))), (δ..., δ0...)))
+    t = (scalar_bounds(@inbounds(s.q * s.w[i]), slopes), map(q -> scalar_bounds(q(s, i), slopes), b.quantities)...)
+    return @inbounds(s.status[i]) == PMC.ALIVE ? t : map(x -> map(zero, x), t)
+end
+
+"The module's quantity per component: none along a resolved axis."
+quantities(::Val{N}) where {N} = (nt = PME.transverse_currents(Val(N)); PMC.flux_quantities(Val(N), get(nt, :quantity_y, PMC.NoQuantity()), get(nt, :quantity_z, PMC.NoQuantity())))
 
 "The fixed-point form per component for the species as they are (one, or a tuple that shares the sums): one device reduction each."
 fixed_forms(s::Species, sx, vL::Val) = fixed_forms((s,), sx, vL)
-function fixed_forms(ss::Tuple, sx, ::Val{L}) where {L}
+function fixed_forms(ss::Tuple, sx::NTuple{N,Any}, ::Val{L}) where {N,L}
     T = eltype(ss[1].w)
-    z = ntuple(_ -> zero(scalartype(T)), Val(nscalars(T)))
-    b = mapreduce(s -> mapreduce(Bound(s.q), tuple_max, s.w, s.status, s.offset..., PMC.old_offsets(s)...; init = z), tuple_max, ss)
+    R = scalartype(T)
+    q = quantities(Val(N))[(N + 1):3]
+    z = ntuple(_ -> ntuple(_ -> zero(R), Val(nscalars(T))), Val(4 - N))
+    b = mapreduce(s -> PMC.AK.mapreduce(Bound(s, q), tuple_max2, 1:PMC.capacity(s); backend = get_backend(s), init = z, neutral = z), tuple_max2, ss)
     h = ceil(Int, log2(sum(PMC.capacity, ss)))
-    all(isfinite, b) || error("a non-finite weight, offset or partial")
-    return map(sx) do x
-        scale = map(b) do bk
-            m = bk * scalartype(T)(ForwardDiff.value(x))
+    all(x -> all(isfinite, x), b) || error("a non-finite weight, momentum, offset or partial")
+    return ntuple(Val(3)) do C
+        bC, x = C <= N ? (b[1], R(ForwardDiff.value(sx[C]))) : (b[C - N + 1], one(R))
+        Fixed{L}(map(bC) do bk
+            m = bk * x
             iszero(m) ? one(m) : oftype(m, exp2(62 - h - (exponent(m) + 1)))
-        end
-        Fixed{L}(scale)
+        end)
     end
 end
 
@@ -146,25 +163,23 @@ end
 
 # The engine's `atomic_component!` with the closing prefix sum guarded too: on the component's own
 # axis the frame's last sum is added only where the particle crossed a node boundary along it.
-@inline function add_component!(J, vC::Val, s, i, ax, b, sx, full::NTuple{3,Bool})
-    kind = PMC.flux_kind(vC, Val(3))
-    parts = PMC.flux_parts(kind, s, i, ax, sx, PMC.NoQuantity(), Val(false))
-    PMC.atomic_add_block!(J, PMC.flux_values(kind, parts), b, Val(PMC.flux_dims(kind, parts)), full, Val((1, 2, 3)))
+@inline function add_component!(J, vC::Val, s, i, ax, b, sx, quantity, full::NTuple{N,Bool}) where {N}
+    kind = PMC.flux_kind(vC, Val(N))
+    parts = PMC.flux_parts(kind, s, i, ax, sx, quantity, Val(false))
+    PMC.atomic_add_block!(J, PMC.flux_values(kind, parts), b, Val(PMC.flux_dims(kind, parts)), full, Val(ntuple(identity, Val(N))))
     return nothing
 end
 
-# With `seg_stop` only the slots behind the last segment: the particles that came since the sort.
-@inline in_tail(::Nothing, i) = true
-@inline in_tail(seg_stop, i) = @inbounds i > seg_stop[length(seg_stop)]
-@kernel function particle_kernel!(J, s, shape, st, n, g::Int32, sx, seg_stop)
+# From slot `first` on: with `sorted_count` the particles that came since the last sort.
+@kernel function particle_kernel!(J, s, shape, st, n::NTuple{N,Int32}, g::Int32, sx, qs, first::Int32) where {N}
     i = @index(Global, Linear)
-    @inbounds if in_tail(seg_stop, i) && s.status[i] == PMC.ALIVE
+    @inbounds if i >= first && s.status[i] == PMC.ALIVE
         ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
         full = PMC.particle_full(s, i, shape, st, n)
-        b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
-        add_component!(J[1], Val(1), s, i, ax, b, sx, full)
-        add_component!(J[2], Val(2), s, i, ax, b, sx, full)
-        add_component!(J[3], Val(3), s, i, ax, b, sx, full)
+        b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(N)), ax)
+        add_component!(J[1], Val(1), s, i, ax, b, sx, qs[1], full)
+        add_component!(J[2], Val(2), s, i, ax, b, sx, qs[2], full)
+        add_component!(J[3], Val(3), s, i, ax, b, sx, qs[3], full)
     end
 end
 
@@ -176,38 +191,39 @@ end
     _, w0 = PMC.shape_weights(shape, stg, δ0)
     return (f, w0, w1)
 end
-@inline function core_axes(s, i, shape, st)
+@inline function core_axes(s, i, shape, st::NTuple{N,Any}) where {N}
     _, δ0 = PMC.old_position(s, i)
-    return map((stg, a, b) -> core_axis(shape, stg, a, b), st, PMC.particle_offset(s, i, Val(3)), δ0)
+    return map((stg, a, b) -> core_axis(shape, stg, a, b), st, PMC.particle_offset(s, i, Val(N)), δ0)
 end
+# The nodes of component `C` for such a particle: P + 1 per axis, P along the component's own.
+core_dims(C, N, P) = ntuple(d -> d == C ? P : P + 1, N)
 
-# The register sums of the components `CS` (18 nodes each at order 2): of the fixed-point values
+# The register sums of the components `CS` (18 nodes each at N = 3 and order 2): of the fixed-point values
 # (`Val(:int)`, any order of the bin's particles gives the same bits) or of the values themselves
 # in slot order (`Val(:float)`, one conversion per node and bin instead of one per particle; the
 # same bits for the same slot order, which no launch shape or thread count changes).
 @generated add_int_tuples(a::NTuple{M,Int64}, b::NTuple{M,Int64}) where {M} = :($(Expr(:meta, :inline)); ($((:(a[$m] + b[$m]) for m in 1:M)...),))
-@generated function core_zeros(::J, ::Type{T}, ::Val{A}, ::Val{CS}, ::Val{K}) where {J<:Tuple,T,A,CS,K}
+@generated function core_zeros(::J, ::Type{T}, ::Val{A}, ::Val{CS}, ::PMC.Shape{P}, ::Val{N}) where {J<:Tuple,T,A,CS,P,N}
     z = A === :int ? Expr(:tuple, (Int64(0) for _ in 1:fieldcount(fieldtype(fieldtype(J, 1), :q)))...) : :(zero(T))
-    nodes = Expr(:tuple, (z for _ in 1:K)...)
-    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, (nodes for _ in CS)...))
+    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, (Expr(:tuple, (z for _ in 1:prod(core_dims(C, N, P)))...) for C in CS)...))
 end
-@generated function core_add(acc, J, s, i, ax, sx, ::Val{A}, ::Val{CS}) where {A,CS}
+@generated function core_add(acc, J, s, i, ax::NTuple{N,Any}, sx, qs, ::Val{A}, ::Val{CS}) where {N,A,CS}
     ex = Expr(:block, Expr(:meta, :inline))
     out = Expr(:tuple)
     for (j, C) in enumerate(CS)
         K = fieldcount(fieldtype(acc, j))
-        kind = PMC.Along{C}()
+        kind = PMC.flux_kind(Val(C), Val(N))
         v, a, f = Symbol(:v, C), Symbol(:a, C), Symbol(:f, C)
-        push!(ex.args, :($v = PMC.flux_values($kind, PMC.flux_parts($kind, s, i, ax, sx, PMC.NoQuantity(), Val(false)))), :($a = acc[$j]), :($f = J[$C].f))
+        push!(ex.args, :($v = PMC.flux_values($kind, PMC.flux_parts($kind, s, i, ax, sx, qs[$C], Val(false)))), :($a = acc[$j]), :($f = J[$C].f))
         push!(out.args, Expr(:tuple, (A === :int ? :(add_int_tuples($a[$k], $f($v[$k]))) : :($a[$k] + $v[$k]) for k in 1:K)...))
     end
     push!(ex.args, out)
     return ex
 end
-@generated function core_store!(J, acc, b::NTuple{3,Int}, ::Val{CS}, ::Val{P}) where {CS,P}
+@generated function core_store!(J, acc, b::NTuple{N,Int}, ::Val{CS}, ::PMC.Shape{P}) where {N,CS,P}
     adds = Expr[]
-    for (j, C) in enumerate(CS), (k, m) in enumerate(CartesianIndices(ntuple(d -> d == C ? P : P + 1, 3)))
-        push!(adds, :(store_sum!(J[$C], acc[$j][$k], (b[1] + $(m[1] - 1), b[2] + $(m[2] - 1), b[3] + $(m[3] - 1)))))
+    for (j, C) in enumerate(CS), (k, m) in enumerate(CartesianIndices(core_dims(C, N, P)))
+        push!(adds, :(store_sum!(J[$C], acc[$j][$k], ($((:(b[$d] + $(m[d] - 1)) for d in 1:N)...),))))
     end
     return quote
         $(Expr(:meta, :inline))
@@ -219,10 +235,10 @@ end
 end
 @inline store_sum!(J, v::Tuple, I) = add_ints!(J, v, I)
 @inline store_sum!(J, v, I) = PMC.atomic_add!(J, v, I)
-@generated function add_components!(J, s, i, ax, b, sx, full, ::Val{CS}) where {CS}
+@generated function add_components!(J, s, i, ax, b, sx, qs, full, ::Val{CS}) where {CS}
     return quote
         $(Expr(:meta, :inline))
-        $((:(add_component!(J[$C], Val($C), s, i, ax, b, sx, full)) for C in CS)...)
+        $((:(add_component!(J[$C], Val($C), s, i, ax, b, sx, qs[$C], full)) for C in CS)...)
         return nothing
     end
 end
@@ -230,20 +246,23 @@ end
 # The particles of a bin in chunks of 32: first the ones inside the bin's 3³ nodes into registers,
 # the others remembered in a mask; then one add per node; then the others one by one. The second
 # loop keeps a GPU warp from walking the long path in every iteration because of one lane.
-@kernel function bin_kernel!(J, s, @Const(seg_start), @Const(seg_stop), shape::PMC.Shape{P}, st, bins, n, nb, g::Int32, lo, sx, vA, vCS, vK) where {P}
+# Bin `L`'s index per axis, from 0.
+@inline unlinear0(L::Int32, nb::NTuple{2,Int32}) = (z = L - Int32(1); (z % nb[1], z ÷ nb[1]))
+@inline unlinear0(L::Int32, nb::NTuple{3,Int32}) = (z = L - Int32(1); a = z % nb[1]; z = z ÷ nb[1]; (a, z % nb[2], z ÷ nb[2]))
+@kernel function bin_kernel!(J, s, @Const(seg_start), @Const(seg_stop), shape, st, bins, n::NTuple{N,Int32}, nb, g::Int32, lo, sx, qs, vA, vCS) where {N}
     L = Int32(@index(Global, Linear))
     T = eltype(s.w)
     @inbounds i0, i1 = seg_start[L], seg_stop[L]
     while i0 <= i1
-        acc = core_zeros(J, T, vA, vCS, vK)
+        acc = core_zeros(J, T, vA, vCS, shape, Val(N))
         hit = false
         others = UInt32(0)
         @inbounds for k in Int32(0):min(Int32(31), i1 - i0)
             i = i0 + k
             if s.status[i] == PMC.ALIVE
                 full = PMC.particle_full(s, i, shape, st, n)
-                if !(full[1] | full[2] | full[3]) && PMC.linear_cell(PMC.particle_bin(bins, s, i, nb), nb) == L
-                    acc = core_add(acc, J, s, i, core_axes(s, i, shape, st), sx, vA, vCS)
+                if !any(full) && PMC.linear_cell(PMC.particle_bin(bins, s, i, nb), nb) == L
+                    acc = core_add(acc, J, s, i, core_axes(s, i, shape, st), sx, qs, vA, vCS)
                     hit = true
                 else
                     others |= UInt32(1) << k
@@ -251,19 +270,15 @@ end
             end
         end
         if hit
-            z = L - Int32(1)
-            b1 = z % nb[1]
-            z = z ÷ nb[1]
-            B = (b1, z % nb[2], z ÷ nb[2])
-            core_store!(J, acc, map((b, l) -> Int(b + Int32(1) + l + g), B, lo), vCS, Val(P))
+            core_store!(J, acc, map((b, l) -> Int(b + Int32(1) + l + g), unlinear0(L, nb), lo), vCS, shape)
         end
         @inbounds while others != UInt32(0)
             i = i0 + Int32(trailing_zeros(others))
             others &= others - UInt32(1)
             full = PMC.particle_full(s, i, shape, st, n)
             ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, st, n)
-            b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
-            add_components!(J, s, i, ax, b, sx, full, vCS)
+            b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(N)), ax)
+            add_components!(J, s, i, ax, b, sx, qs, full, vCS)
         end
         i0 += Int32(32)
     end
@@ -280,8 +295,11 @@ function FixedScratch(J, ::Val{L}) where {L}
 end
 scratch_bytes(fs::FixedScratch) = sum(q -> sum(sizeof, q), fs.q)
 
-common(st) = (; s = only(st.species), shape = st.numerics.shape, stg = PME.rho_stagger(Val(3)), n = Int32.(st.grid.n), g = Int32(PMC.guards(st.grid)),
+common(st) = (; s = only(st.species), shape = st.numerics.shape, stg = PME.rho_stagger(Val(ndims(st))), n = Int32.(st.grid.n), g = Int32(PMC.guards(st.grid)),
               sx = map(h -> h / st.dt, PMC.cellsize(st.grid)))
+
+"The particles that the last sort put into the segments (an empty bin's segment ends at 0, so the last bin's end does not tell)."
+sorted_count(ws) = Int(maximum(ws.seg_stop))
 
 """
 Species `s` added into the `sums` (one per component: `FixedSum`s, or the fields for float
@@ -289,21 +307,19 @@ atomics): `how` is `:particle`, `:int` or `:float` (`bin_kernel!` with those reg
 segments of the workspace's last sort, with `tail` the slots behind them per particle), `groups`
 the components per launch of the last two.
 """
-function add_species!(sums, s, ws, st, how; groups = ((1, 2, 3),), tail = false)
-    shape, stg, n, g = st.numerics.shape, PME.rho_stagger(Val(3)), Int32.(st.grid.n), Int32(PMC.guards(st.grid))
+function add_species!(sums, s::Species{N}, ws, st, how; groups = ((1, 2, 3),), tail = false) where {N}
+    shape, stg, n, g, qs = st.numerics.shape, PME.rho_stagger(Val(N)), Int32.(st.grid.n), Int32(PMC.guards(st.grid)), quantities(Val(N))
     sx = map(h -> h / st.dt, PMC.cellsize(st.grid))
     be = get_backend(s)
     if how === :particle
-        particle_kernel!(be)(sums, s, shape, stg, n, g, sx, nothing; ndrange = PMC.capacity(s))
+        particle_kernel!(be)(sums, s, shape, stg, n, g, sx, qs, Int32(1); ndrange = PMC.capacity(s))
     else
         nb = Int32.(PMC.nbins(ws.bins, st.grid.n))
-        lo = ntuple(d -> PMC.deposit_reach(ws.bins, shape, stg[d], d)[1], 3)
-        P = PMC.order(shape)
+        lo = ntuple(d -> PMC.deposit_reach(ws.bins, shape, stg[d], d)[1], N)
         for G in groups
-            bin_kernel!(be)(sums, s, ws.seg_start, ws.seg_stop, shape, stg, ws.bins, n, nb, g, lo, sx, Val(how), Val(G), Val(P * (P + 1)^2);
-                            ndrange = prod(nb))
+            bin_kernel!(be)(sums, s, ws.seg_start, ws.seg_stop, shape, stg, ws.bins, n, nb, g, lo, sx, qs, Val(how), Val(G); ndrange = prod(nb))
         end
-        tail && particle_kernel!(be)(sums, s, shape, stg, n, g, sx, ws.seg_stop; ndrange = PMC.capacity(s))
+        tail && particle_kernel!(be)(sums, s, shape, stg, n, g, sx, qs, Int32(sorted_count(ws) + 1); ndrange = PMC.capacity(s))
     end
     return nothing
 end
@@ -313,12 +329,12 @@ end
 `add_species!`). The guards are folded on the integers, so that a value counts the same whether it
 lands in a guard or in its periodic image.
 """
-function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 3),))
+function deposit_fixed!(J, fs::FixedScratch, st, how, vL::Val; groups = ((1, 2, 3),), tail = false)
     s, ws = only(st.species), only(st.ws)
     be = get_backend(s)
     forms = fixed_forms(s, common(st).sx, vL)
     foreach(q -> foreach(a -> fill!(a, Int64(0)), q), fs.q)
-    add_species!(map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J), s, ws, st, how; groups)
+    add_species!(map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J), s, ws, st, how; groups, tail)
     foreach(q -> foreach(a -> PMC.fold_guards!(a, st.grid), q), fs.q)
     zeroJ!(J)
     foreach((a, q, f) -> to_field_kernel!(be)(a, q, f; ndrange = length(a)), J, fs.q, forms)
@@ -334,7 +350,8 @@ end
 
 function deposit_engine!(J, st, mode)
     zeroJ!(J)
-    deposit_flux!(mode, J..., only(st.species), st.numerics.shape, PME.rho_stagger(Val(3)), st.grid, only(st.ws); dt = st.dt)
+    deposit_flux!(mode, J..., only(st.species), st.numerics.shape, PME.rho_stagger(Val(ndims(st))), st.grid, only(st.ws); dt = st.dt,
+                  PME.transverse_currents(Val(ndims(st)))...)
     foreach(a -> PMC.fold_guards!(a, st.grid), J)
     return J
 end
@@ -346,19 +363,19 @@ newJ(st) = map(similar, (st.fields.Jx, st.fields.Jy, st.fields.Jz))
 
 struct FixedTag end
 "`fast3d.jl`'s uniform plasma, with `P` partials: of the density, the thermal speed and further sums of the two (synthetic directions)."
-function plasma_state(cells, ppc, at, be, ::Type{V}, P) where {V}
+function plasma_state(cells::NTuple{N,Int}, ppc, at, be, ::Type{V}, P) where {N,V}
     T = P == 0 ? V : Dual{FixedTag,V,P}
     seed(x, j) = P == 0 ? V(x) : Dual{FixedTag}(V(x), ntuple(k -> V(k == j ? 1 : k > 2 ? 1 / k : 0), P)...)
     dx = 2π / 32
-    dt = 0.95 / sqrt(3 / dx^2)
+    dt = 0.95 / sqrt(N / dx^2)
     v = seed(0.05, 2)
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), seed(0.072, 1), zero(T), (1, 0, 0), ppc, (zero(T), zero(T), zero(T)), (v, v, v), 1)
-    prob = EMProblem("fixed-$(join(cells, 'x'))", ntuple(k -> T(cells[k] * dx), 3), cells, T(dt), at + 1, (e,), 1, (1, 0, 0))
+    e = SpeciesDescription{T}(:electron, -one(T), one(T), seed(0.072, 1), zero(T), ntuple(d -> Int(d == 1), N), ppc, (zero(T), zero(T), zero(T)), (v, v, v), 1)
+    prob = EMProblem("fixed-$(join(cells, 'x'))", ntuple(k -> T(cells[k] * dx), N), cells, T(dt), at + 1, (e,), 1, ntuple(d -> Int(d == 1), N))
     st = EMState(prob, numerics(parse_variant("reference")); record = (), backend = be)
     p = params(prob)
     initialize!(st, p)
     for k in 1:at
-        variant_step!(st, p, k, parse_variant("reference"))
+        step!(st, p, k; observer = nothing)
     end
     sync(be)
     return st, p
@@ -394,6 +411,8 @@ function reldiffs(A, B)
 end
 same_bits(A, B) = all(map((a, b) -> isequal(comps(a), comps(b)), A, B))
 
+N_of(::Species{N}) where {N} = N
+
 """
     check_cases() -> Vector of named tuples
 
@@ -401,12 +420,12 @@ On small states on the CPU: the differences of `fast54` and the fixed-point sums
 `Reference()` (largest over value and partials, relative; `eps` of the element type), and whether
 the fixed-point sums have the same bits per particle and per bin, on a rerun, with the components
 in three launches, after a random permutation of the particle slots, and with particles that left
-their bins since the sort.
+their bins since the sort or came behind the sorted ones (`stale`).
 """
 function check_cases()
     out = NamedTuple[]
     for (cells, ppc, V, P, L) in (((12, 10, 9), (2, 2, 2), Float32, 0, 1), ((12, 10, 9), (1, 1, 1), Float64, 0, 1), ((12, 10, 9), (2, 1, 1), Float64, 0, 2),
-                                  ((10, 9, 8), (2, 1, 1), Float32, 4, 1))
+                                  ((10, 9, 8), (2, 1, 1), Float32, 4, 1), ((24, 20), (3, 2), Float32, 0, 1), ((16, 14), (2, 2), Float64, 2, 2))
         st, _ = plasma_state(cells, ppc, 4, CPU(), V, P)
         s = only(st.species)
         Jr, J54, Jp, Jb, Jx = ntuple(_ -> newJ(st), 5)
@@ -426,6 +445,14 @@ function check_cases()
         end
         deposit_fixed!(Jp, fs, st, :particle, Val(L))
         stale = same_bits(Jp, deposit_fixed!(Jx, fs, st, :int, Val(L)))
+        # the last plane's particles behind the sorted ones, their bins empty in the segments
+        last_plane = Array(s.cell[N_of(s)]) .>= cells[end] - 1
+        status = Array(s.status)
+        copyto!(s.status, ifelse.(last_plane, zero(eltype(status)), status))
+        PMC.sort_by_cell!(s, st.grid, only(st.ws))
+        fill!(s.status, PMC.ALIVE)
+        deposit_fixed!(Jp, fs, st, :particle, Val(L))
+        stale &= sorted_count(only(st.ws)) < PMC.capacity(s) && same_bits(Jp, deposit_fixed!(Jx, fs, st, :int, Val(L); tail = true))
         permute_species!(s, randperm(MersenneTwister(1), PMC.capacity(s)))
         permuted = same_bits(Jp, deposit_fixed!(Jx, fs, st, :particle, Val(L)))
         push!(out, (; name = "$(join(cells, '×')) cells, $(prod(ppc)) per cell, $V, $P partials, $L limb$(L == 1 ? "" : "s")", V, fast54 = d54, fixed = dfix,
@@ -494,19 +521,19 @@ end
 
 function time_fixed(backend_name, dir, kv)
     be = backend_name == "cuda" ? CUDABackend() : CPU()
+    ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))     # its length is N
     c = parse(Int, get(kv, "cells", "128"))
-    ppc = Tuple(parse.(Int, split(get(kv, "ppc", "2x2x2"), 'x')))
     V = get(kv, "float", "32") == "64" ? Float64 : Float32
     P, L, reps, at, stale = (parse(Int, get(kv, k, d)) for (k, d) in (("partials", "0"), ("limbs", "1"), ("reps", "10"), ("at", "20"), ("stale", "0")))
     names = String.(split(get(kv, "deposits", "reference,fast,fast54,particle,bin"), ','))
-    st, _ = plasma_state((c, c, c), ppc, at, be, V, P)
+    st, _ = plasma_state(map(_ -> c, ppc), ppc, at, be, V, P)
     for _ in 1:stale
         push_only!(st)
     end
     stale > 0 && (names = filter(!=("reference"), names))
     P > 0 && (names = filter(d -> !(d in ("fast", "fast54")), names))   # no float atomics on duals
     gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
-    res = Dict{String,Any}("cells" => [c, c, c], "ppc" => collect(ppc), "float" => string(V), "partials" => P, "limbs" => L,
+    res = Dict{String,Any}("cells" => fill(c, length(ppc)), "ppc" => collect(ppc), "float" => string(V), "partials" => P, "limbs" => L,
                            "particles" => alive_count(only(st.species)), "at" => at, "stale" => stale, "reps" => reps, "gpu" => gpu)
     time_deposits!(res, st, names, be, reps, Val(L))
     if stale == 0
@@ -527,7 +554,7 @@ end
 # step leaves that sort out too: the shift's retired slots stay empty until the periodic sort.
 const SORT_AT_SHIFT = Ref(true)
 if CMD_FIXED == "trapped"
-    @eval using Wakefields: TRAPPED_3D_CASE, budget3, trapped3d_capacity, trapped3d_start, trapped_energy3, trapped_objective, TCASE
+    @eval using Wakefields: TRAPPED_3D_CASE, budget3, trapped3d_capacity, trapped3d_start, trapped_energy3, trapped_energy, trapped_problem, trapped_point, start_of, TCASE
     @eval function PME.sort_after_shift!(st::EMState, s, ws)
         SORT_AT_SHIFT[] && PMC.sort_by_cell!(s, st.grid, ws)
         return nothing
@@ -544,7 +571,7 @@ function parse_step(v)
 end
 
 "The module's `step!` (Reference mode) without its sorts and with the deposit of `v`; `times` as `variant_step!`'s."
-function fixed_step!(st, p, k, v, fs; times = nothing)
+function fixed_step!(st, p, k, v, fs, vL; times = nothing)
     (; numerics, grid, fields, dt) = st
     be = get_backend(st.ρ)
     n, g = Int32.(grid.n), Int32(PMC.guards(grid))
@@ -571,7 +598,7 @@ function fixed_step!(st, p, k, v, fs; times = nothing)
         if v.how === :fast54
             foreach((s, ws) -> add_species!(J, s, ws, st, :particle), ss, wss)
         else
-            forms = fixed_forms(ss, map(h -> h / dt, PMC.cellsize(grid)), Val(1))
+            forms = fixed_forms(ss, map(h -> h / dt, PMC.cellsize(grid)), vL)
             foreach(q -> foreach(a -> fill!(a, Int64(0)), q), fs.q)
             sums = map((q, f, a) -> FixedSum(q, f, size(a)), fs.q, forms, J)
             foreach((s, ws) -> add_species!(sums, s, ws, st, v.how; v.groups, tail = true), ss, wss)
@@ -592,30 +619,34 @@ function fixed_step!(st, p, k, v, fs; times = nothing)
 end
 
 """
-The trapped 3D case (WP-084; `ppl` cells per λ₀, `rows` transverse cells) run to the end once per
+The trapped 3D case (WP-084; `ppl` cells per λ₀, `rows` transverse cells), or with `axes=2` the 2D
+one (WP-065; `ny` its transverse refinement), run to the end once per
 step variant: ms per step over the whole run, the split of `split` synchronized steps from step
 `at` on, the objective J with its partials, and with `partials=4` duals of the four free
-parameters. Keys (defaults): steps=reference,particle-sort4,bin-sort4 partials=0 ppl=16 rows=128
-t_end=300 at=600 split=20.
+parameters. Keys (defaults): steps=reference,particle-sort4,bin-sort4 axes=3 partials=0 float=32
+ppl=16 rows=128 ny=1 t_end=300 at=600 split=20. Float64 takes two limbs.
 """
 function trapped(backend_name, dir, kv)
     be = backend_name == "cuda" ? CUDABackend() : CPU()
     P = parse(Int, get(kv, "partials", "0"))
-    ppl, rows, at, nsplit = (parse(Int, get(kv, k, d)) for (k, d) in (("ppl", "16"), ("rows", "128"), ("at", "600"), ("split", "20")))
+    ppl, rows, at, nsplit, N, ny = (parse(Int, get(kv, k, d)) for (k, d) in (("ppl", "16"), ("rows", "128"), ("at", "600"), ("split", "20"), ("axes", "3"), ("ny", "1")))
+    V = get(kv, "float", "32") == "64" ? Float64 : Float32
+    vL = Val(V === Float64 ? 2 : 1)
     t_end = parse(Float64, get(kv, "t_end", "300"))
     θ0 = [TCASE.x0[i] for i in TCASE.free]
-    θ = P == 0 ? Float32.(θ0) : [Dual{FixedTag}(Float32(θ0[j]), ntuple(i -> Float32(i == j), P)...) for j in eachindex(θ0)]
+    θ = P == 0 ? V.(θ0) : [Dual{FixedTag}(V(θ0[j]), ntuple(i -> V(i == j), P)...) for j in eachindex(θ0)]
     gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
-    res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
+    res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "axes" => N, "ny" => ny, "float" => string(V), "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
     mkpath(dir)
     for v in parse_step.(split(get(kv, "steps", "reference,particle-sort4,bin-sort4"), ','))
         SORT_AT_SHIFT[] = true
-        start() = trapped3d_start(θ; backend = be, ppl, rows, capacity = trapped3d_capacity(ppl), t_end, energy = Float32(budget3()))
+        start() = N == 3 ? trapped3d_start(θ; backend = be, ppl, rows, capacity = trapped3d_capacity(ppl), t_end, energy = V(budget3()), float = V) :
+                  start_of(trapped_problem(trapped_point(θ)...; ppl, ny, t_end, float = V); ppl, ny, backend = be)
         st, p, prob = start()
         nsteps = prob.nsteps
-        fs = v.how in (:reference, :fast54) ? nothing : FixedScratch((st.fields.Jx, st.fields.Jy, st.fields.Jz), Val(1))
+        fs = v.how in (:reference, :fast54) ? nothing : FixedScratch((st.fields.Jx, st.fields.Jy, st.fields.Jz), vL)
         one!(k; times = nothing) = v.how === :reference ? (times === nothing ? step!(st, p, k; observer = nothing) : reference_split!(st, p, k, times)) :
-                                   fixed_step!(st, p, k, v, fs; times)
+                                   fixed_step!(st, p, k, v, fs, vL; times)
         for k in 1:3
             one!(k)
         end
@@ -638,7 +669,7 @@ function trapped(backend_name, dir, kv)
         sync(be)
         t3 = time_ns()
         SORT_AT_SHIFT[] = true
-        J = trapped_energy3(st)
+        J = N == 3 ? trapped_energy3(st) : trapped_energy(st)
         r = Dict{String,Any}("ms_per_step" => (t1 - t0 + t3 - t2) / 1e6 / (nsteps - nsplit - 3), "J" => collect(Float64, scalars(J)),
                              "alive" => [alive_count(s) for s in PME.deposited_species(st)], "capacity" => [PMC.capacity(s) for s in PME.deposited_species(st)],
                              "split_ms" => Dict(String(ph) => 1e3 * t / nsplit for (ph, t) in times), "steps" => nsteps)
@@ -651,7 +682,7 @@ function trapped(backend_name, dir, kv)
         release(be)
     end
     write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/fixed.jl",
-        "args" => join(PROGRAM_ARGS_FIXED, ' '), "backend" => backend_name, "gpu" => gpu, "float" => P == 0 ? "Float32" : "Dual{Float32,$P}",
+        "args" => join(PROGRAM_ARGS_FIXED, ' '), "backend" => backend_name, "gpu" => gpu, "float" => P == 0 ? string(V) : "Dual{$V,$P}",
         "outputs" => Dict{String,Any}("result.toml" => "sha256:" * file_hash(joinpath(dir, "result.toml")))))
     return res
 end
@@ -678,7 +709,7 @@ function reference_split!(st, p, k, times)
     phase!(times, :deposit, be) do
         J = (fields.Jx, fields.Jy, fields.Jz)
         zeroJ!(J)
-        foreach((s, ws) -> deposit_flux!(Reference(), J..., s, numerics.shape, PME.rho_stagger(Val(3)), grid, ws; dt), ss, wss)
+        foreach((s, ws) -> deposit_flux!(Reference(), J..., s, numerics.shape, PME.rho_stagger(Val(ndims(st))), grid, ws; dt, PME.transverse_currents(Val(ndims(st)))...), ss, wss)
         for a in J
             PME.zero_x_edges!(window, a)
             PMC.fold_guards!(a, grid)
