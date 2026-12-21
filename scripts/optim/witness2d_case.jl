@@ -116,7 +116,8 @@ end
 The objective at other witness centres from one run (`st`, `p` of `witness_state`): the witnesses are test particles, so their
 gains do not depend on the centre, which enters only through the weights (A3). The weighted mean
 of the run's gains with the weights recomputed at each centre, summed in lattice order as
-`witness_energy_gain` sums (all witnesses alive, as it requires).
+`witness_energy_gain` sums (all witnesses alive, as it requires). A centre so far outside the
+lattice's region that every weight underflows is an `ArgumentError`, as there, never a NaN.
 """
 function gain_at_centers(st, p, centers; length = WCASE.length)
     g = witness_gains(st, p)
@@ -125,7 +126,9 @@ function gain_at_centers(st, p, centers; length = WCASE.length)
     gains = Float64.(value_of.(g.gain))
     return map(centers) do c
         w = exp.(-((x0 .- c) ./ length) .^ 2 ./ 2)
-        sum(w .* gains) / sum(w)
+        den = sum(w)
+        den > 0 || throw(ArgumentError("the witness weights vanish (they underflow) at the centre $c, far outside the lattice's region"))
+        sum(w .* gains) / den
     end
 end
 
