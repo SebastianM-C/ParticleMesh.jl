@@ -51,9 +51,9 @@ const Adapt = PMC.Adapt
 # --- fixed point -----------------------------------------------------------------------------------
 
 @inline scalars(x::AbstractFloat) = (x,)
-@inline scalars(x::Dual) = (value(x), Tuple(partials(x))...)
+@generated scalars(x::Dual{Tag,V,P}) where {Tag,V,P} = :($(Expr(:meta, :inline)); (value(x), $((:(partials(x, $k)) for k in 1:P)...)))
 @inline from_scalars(::Type{T}, v::NTuple{1,Any}) where {T<:AbstractFloat} = v[1]
-@inline from_scalars(::Type{Dual{Tag,V,P}}, v::Tuple) where {Tag,V,P} = Dual{Tag}(v[1], Partials(Base.tail(v)))
+@inline from_scalars(::Type{Dual{Tag,V,P}}, v::Tuple) where {Tag,V,P} = Dual{Tag,V,P}(v[1], Partials{P,V}(Base.tail(v)))
 nscalars(::Type{T}) where {T<:AbstractFloat} = 1
 nscalars(::Type{Dual{Tag,V,P}}) where {Tag,V,P} = P + 1
 scalartype(::Type{T}) where {T<:AbstractFloat} = T
@@ -68,12 +68,18 @@ end
 # particles stay below 2^61.
 const LIMB = 39
 @inline to_int(y) = unsafe_trunc(Int64, y)
-@inline (f::Fixed{1})(x) = map((r, a) -> to_int(round(r * a)), scalars(x), f.scale)
-@inline function (f::Fixed{2,S,R})(x) where {S,R}
-    y = map(*, scalars(x), f.scale)
-    hi = map(round, y)
-    lo = map((a, b) -> round((a - b) * R(Int64(1) << LIMB)), y, hi)
-    return (map(to_int, hi)..., map(to_int, lo)...)
+# Written out per scalar, first limbs first: the per-bin kernel forms up to 54 of these per particle.
+@generated function (f::Fixed{L,S,R})(x) where {L,S,R}
+    ex = Expr(:block, Expr(:meta, :inline), :(r = scalars(x)))
+    hi, lo = Expr[], Expr[]
+    for k in 1:S
+        y, h = Symbol(:y, k), Symbol(:h, k)
+        push!(ex.args, :($y = r[$k] * f.scale[$k]), :($h = round($y)))
+        push!(hi, :(to_int($h)))
+        push!(lo, :(to_int(round(($y - $h) * $(R(Int64(1) << LIMB))))))
+    end
+    push!(ex.args, Expr(:tuple, hi..., (L == 2 ? lo : Expr[])...))
+    return ex
 end
 @inline to_value(f::Fixed{1,S,R}, ::Type{T}, v::NTuple{S,Int64}) where {S,R,T} = from_scalars(T, map((i, a) -> R(i) / a, v, f.scale))
 @inline function to_value(f::Fixed{2,S,R}, ::Type{T}, v::Tuple) where {S,R,T}
@@ -118,10 +124,14 @@ end
 Adapt.@adapt_structure FixedSum
 Base.size(J::FixedSum, d) = J.dims[d]
 
-@inline function add_ints!(J::FixedSum{N}, v::Tuple, I::NTuple{N,Int}) where {N}
-    l = PMC.dense_index(J, I)
-    map((q, x) -> (UA.modify!(pointer(q, l), +, x, UA.monotonic, UA.device); nothing), J.q, v)
-    return nothing
+@generated function add_ints!(J::FixedSum{N}, v::NTuple{M,Int64}, I::NTuple{N,Int}) where {N,M}
+    adds = (:(UA.modify!(pointer(J.q[$m], l), +, v[$m], UA.monotonic, UA.device)) for m in 1:M)
+    return quote
+        $(Expr(:meta, :inline))
+        l = PMC.dense_index(J, I)
+        $(adds...)
+        return nothing
+    end
 end
 @inline PMC.atomic_add!(J::FixedSum{N}, x, I::NTuple{N,Int}) where {N} = add_ints!(J, J.f(x), I)
 
@@ -167,7 +177,7 @@ end
 end
 
 # The register sums of the components `CS` (18 nodes each at order 2, a tuple of Int64 per node).
-@inline add_int_tuples(a::NTuple{M,Int64}, b::NTuple{M,Int64}) where {M} = map(+, a, b)
+@generated add_int_tuples(a::NTuple{M,Int64}, b::NTuple{M,Int64}) where {M} = :($(Expr(:meta, :inline)); ($((:(a[$m] + b[$m]) for m in 1:M)...),))
 @generated function core_zeros(::J, ::Val{CS}, ::Val{K}) where {J<:Tuple,CS,K}
     z = Expr(:tuple, (Int64(0) for _ in 1:fieldcount(fieldtype(fieldtype(J, 1), :q)))...)
     nodes = Expr(:tuple, (z for _ in 1:K)...)
@@ -363,7 +373,7 @@ function check_cases()
         Jr, J54, Jp, Jb, Jx = ntuple(_ -> newJ(st), 5)
         fs = FixedScratch(Jr, Val(L))
         deposit_engine!(Jr, st, Reference())
-        deposit_fast54!(J54, st)
+        P == 0 ? deposit_fast54!(J54, st) : foreach(copyto!, J54, Jr)     # no float atomics on duals
         deposit_fixed!(Jp, fs, st, :particle, Val(L))
         deposit_fixed!(Jb, fs, st, :bin, Val(L))
         as_bin = same_bits(Jp, Jb)
