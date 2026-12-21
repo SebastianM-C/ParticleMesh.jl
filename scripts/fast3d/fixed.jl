@@ -1,4 +1,4 @@
-# A prototype of a deterministic flux deposit at N = 3 without patches: the particles' values are
+# A prototype of a deterministic flux deposit at N = 2 and 3 without patches: the particles' values are
 # added to the nodes as 64-bit integers (fixed point) with relaxed atomics. Integer addition is
 # associative, so the sums are the same bits in any order: across reruns, thread counts, launch
 # shapes and particle orders. The engine's Reference() gets its bits from a full sort of every step
@@ -672,6 +672,9 @@ function trapped(backend_name, dir, kv)
         J = N == 3 ? trapped_energy3(st) : trapped_energy(st)
         r = Dict{String,Any}("ms_per_step" => (t1 - t0 + t3 - t2) / 1e6 / (nsteps - nsplit - 3), "J" => collect(Float64, scalars(J)),
                              "alive" => [alive_count(s) for s in PME.deposited_species(st)], "capacity" => [PMC.capacity(s) for s in PME.deposited_species(st)],
+                             "births_delayed" => PME.ionization_lost(st),       # births that found no free slot (a long sort period fills the buffer)
+                             "patch_MB" => sum(ws -> sizeof(ws.flux_patch) / 1e6, PME.deposited_workspaces(st)),
+                             "scratch_MB" => fs === nothing ? 0.0 : scratch_bytes(fs) / 1e6,
                              "split_ms" => Dict(String(ph) => 1e3 * t / nsplit for (ph, t) in times), "steps" => nsteps)
         res[v.name] = r
         println("fixed.jl trapped: $(v.name): $(round(r["ms_per_step"]; digits = 3)) ms per step, split ",
@@ -724,16 +727,48 @@ function reference_split!(st, p, k, times)
     return st
 end
 
-"One row per run directory of `time`."
+"The type of a run: `Float32`, `Dual{Float32,4}`."
+run_type(r) = r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}"
+
+"One row per run directory of `time`, then one per step variant of each run directory of `trapped`."
 function fixed_table(dirs)
+    trapped_runs = filter(d -> haskey(TOML.parsefile(joinpath(d, "result.toml")), "ppl"), dirs)
+    deposits_table(setdiff(dirs, trapped_runs))
+    isempty(trapped_runs) || println()
+    trapped_table(trapped_runs)
+    return nothing
+end
+
+function trapped_table(dirs)
+    isempty(dirs) && return nothing
+    phases = ("push", "sort", "window", "deposit", "fields")
+    println("| case | type | step | ms per step | ", join(phases, " | "), " | times faster | J, rel. to reference | births delayed |")
+    println("|", repeat("---|", 7 + length(phases)))
+    for d in dirs
+        r = TOML.parsefile(joinpath(d, "result.toml"))
+        steps = sort!(filter(k -> r[k] isa Dict, collect(keys(r))); by = k -> (k != "reference", r[k]["ms_per_step"]))
+        for k in steps
+            v = r[k]
+            ref = get(r, "reference", nothing)
+            speed = ref === nothing ? "" : string(round(ref["ms_per_step"] / v["ms_per_step"]; digits = 2))
+            # the largest relative difference over J and its partials
+            dJ = ref === nothing || k == "reference" ? "" : string(round(maximum(abs.(v["J"] .- ref["J"]) ./ abs.(ref["J"])); sigdigits = 2))
+            println("| $(r["axes"])D | $(run_type(r)) | $k | $(round(v["ms_per_step"]; digits = 2)) | ",
+                    join((round(v["split_ms"][ph]; digits = 2) for ph in phases), " | "), " | $speed | $dJ | $(v["births_delayed"]) |")
+        end
+    end
+    return nothing
+end
+
+function deposits_table(dirs)
+    isempty(dirs) && return nothing
     ds = ("reference", "fast", "fast54", "particle", "bin", "bin3", "binint", "binint3")
-    println("| type | per cell | stale steps | sort ms | ", join(ds, " ms | "), " ms | reruns bitwise |")
-    println("|", repeat("---|", 5 + length(ds)))
+    println("| cells | type | per cell | stale steps | sort ms | ", join(ds, " ms | "), " ms | reruns bitwise |")
+    println("|", repeat("---|", 6 + length(ds)))
     for d in dirs
         r = TOML.parsefile(joinpath(d, "result.toml"))
         ms(k) = haskey(r, k) ? string(round(r[k]; digits = 2)) : ""
-        t = r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}"
-        println("| $t | $(prod(r["ppc"])) | $(r["stale"]) | $(ms("sort_ms")) | ", join(map(k -> ms("$(k)_ms"), ds), " | "), " | $(all(k -> !endswith(k, "_rerun_bitwise") || r[k], keys(r))) |")
+        println("| $(length(r["ppc"]))D | $(run_type(r)) | $(prod(r["ppc"])) | $(r["stale"]) | $(ms("sort_ms")) | ", join(map(k -> ms("$(k)_ms"), ds), " | "), " | $(all(k -> !endswith(k, "_rerun_bitwise") || r[k], keys(r))) |")
     end
 end
 
@@ -747,6 +782,6 @@ if abspath(PROGRAM_FILE) == @__FILE__
     elseif CMD_FIXED == "table"
         fixed_table(PROGRAM_ARGS_FIXED[2:end])
     else
-        error("fixed.jl: check, time or table")
+        error("fixed.jl: check, time, trapped or table")
     end
 end
