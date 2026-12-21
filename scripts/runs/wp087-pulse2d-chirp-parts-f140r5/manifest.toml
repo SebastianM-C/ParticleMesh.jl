@@ -1,0 +1,31 @@
+backend = "KernelAbstractions CPU"
+commit = "eebd31895fbe35bdfcbbb5f693694296275ddc75"
+cpu = "Intel(R) Xeon(R) Processor @ 2.30GHz"
+dirty = false
+julia = "1.13.5"
+run_id = "wp087-pulse2d-chirp-parts-f140r5"
+script = "scripts/optim/pulse2d_frames.jl"
+threads = 2
+updated = "2026-12-21T22:43:04.983Z"
+work_package = "WP-087"
+
+[changed]
+
+[inputs]
+
+[parameters]
+backend = "cpu"
+float = 64
+frames = 2
+gather = "compensated"
+ny = 2
+ppl = 32
+run = "wp087-pulse2d-f140-scan"
+sample = 2500
+
+    [parameters.points]
+    f140r5chirp0 = [140.0, 0.010416512891165769, 0.003332851005451327, 0.0, 0.0]
+    f140r5gdd0 = [140.0, 0.010416512891165769, 0.003332851005451327, 0.0, -29.45636709652221]
+    f140r5optimum = [140.0, 0.010416512891165769, 0.003332851005451327, 9.397976703562653, -29.45636709652221]
+    f140r5tod0 = [140.0, 0.010416512891165769, 0.003332851005451327, 9.397976703562653, 0.0]
+    f140r5todflip = [140.0, 0.010416512891165769, 0.003332851005451327, 9.397976703562653, 29.45636709652221]
