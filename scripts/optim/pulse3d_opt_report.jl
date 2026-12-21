@@ -198,12 +198,16 @@ function pulse3_report(out, dir)
     adir = joinpath(dir, "ablate")
     if isdir(adir)
         recs = [JSON.parsefile(joinpath(adir, f)) for f in sort(readdir(adir)) if endswith(f, ".json")]
-        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit):\n")
-        println(io, "| start | J in the optimization | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
+        phases = sort(unique(r["phase"] for r in recs))
+        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the $(length(phases)) carrier phases kπ/$(length(phases)) with its range:\n")
+        println(io, "| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
         println(io, "|---|---|---|---|---|---|---|---|---|")
+        names = first.(pulse3_ablations(zeros(pulse3_nparams())))
         for n in unique(r["start"] for r in recs)
-            J(a) = (k = findfirst(r -> r["start"] == n && r["ablation"] == a, recs); k === nothing ? nothing : recs[k]["J"])
-            println(io, "| $n | $(p3fmt(results[n]["J"])) | $(p3fmt(J("optimum"))) | $(p3fmt(J("modes0"))) | $(p3fmt(J("z12"))) | $(p3fmt(J("chirp0"))) | $(p3fmt(J("gdd0"))) | $(p3fmt(J("tod0"))) | $(p3fmt(J("todflip"))) |")
+            Js(a) = [r["J"] for r in recs if r["start"] == n && r["ablation"] == a]
+            J0(a) = only(r["J"] for r in recs if r["start"] == n && r["ablation"] == a && r["phase"] == 0)
+            println(io, "| $n | 0 | ", join((p3fmt(J0(a)) for a in names), " | "), " |")
+            println(io, "| $n | mean | ", join(("$(p3fmt(sum(Js(a)) / length(Js(a)))) ($(p3fmt(minimum(Js(a)); d = 3))–$(p3fmt(maximum(Js(a)); d = 3)))" for a in names), " | "), " |")
         end
         println(io)
     end
