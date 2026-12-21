@@ -220,8 +220,8 @@ launch, in order, or all of the group by default (`nothing`). For the three comp
 `((1, 2, 3),)`, `((1, 2), (3,))` or `((1,), (2,), (3,))`. The bits are the same for every choice
 (T-1191). One benchmark run each at N = 2, on a 4-thread CPU and an RTX 5090
 (`git show 1333cd0:scripts/sort/flux_split_bench.jl`), found all three in one launch the fastest
-or within a few percent of it, for Float32, Float64 and duals up to `Dual{Float64,2}`, in the periodic box and the moving window, so no backend or type
-splits by default.
+or within a few percent of it, for Float32, Float64 and duals up to `Dual{Float64,2}`, in the
+periodic box and the moving window, so no backend or type splits by default.
 """
 function flux_components(components, G::Tuple = (1, 2, 3))
     components === nothing || components isa Integer && !(components isa Bool) && 1 <= components <= 3 ||
