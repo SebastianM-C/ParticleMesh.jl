@@ -156,7 +156,7 @@ end
     @test length(jobs) == 16 && jobs[1] == ("reference-phase0", collect(PCASE.x0), 0.0) && jobs[16][1] == "r1-phase7" && jobs[16][2] == x
     # the entry points hand each point and phase to the run with duals, at the run's numerics
     calls = []
-    stub(y; kw...) = (push!(calls, (y, Dict(kw))); Dict{String,Any}("J" => 1.0, "seconds" => 0.0, "dphase" => 0.0))
+    stub(y; kw...) = (push!(calls, (y, Dict(kw))); Dict{String,Any}("J" => 1.0, "gradient" => zeros(5), "seconds" => 0.0, "dphase" => 0.0))
     o = merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(SCREEN_DEFAULTS)), Dict{String,Any}("n" => 4, "backend" => "cpu", "ppl" => 8, "ny" => 1))
     d = main_sobol(mktempdir(), o; run = stub)
     @test [c[1] for c in calls] == sobol_points(4) && all(c -> c[2][:grad] && c[2][:ppl] == 8 && c[2][:ny] == 1, calls)
@@ -201,7 +201,7 @@ end
     store = PointStore(joinpath(opt, "points"); run = fake)
     record!(store, collect(PCASE.x0))
     for (k, n) in enumerate(("r1", "r2"))
-        optimize_start(store, random_start(k), joinpath(opt, n); maxiters = 3, pgtol = 1e-12, coords = PulseCoords())
+        optimize_start(store, random_start(k), joinpath(opt, n); maxiters = 3, pgtol = 1e-12, coords = BoxCoords(PULSE_BOX))
     end
     sob = mktempdir()
     open(io -> TOML.print(io, Dict("commit" => "abc", "parameters" => Dict("n" => 16, "ppl" => 8, "ny" => 1, "float" => 64, "backend" => "cpu", "gather" => "plain"))),

@@ -185,7 +185,7 @@ if length(PULSE_FRAME_ARGS) >= 3
         dir = run_dir("pulse2d-frames", @__FILE__; work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
                       params = merge(Dict{String,Any}(o), Dict{String,Any}("run" => basename(normpath(rundir)),
                                                                            "points" => Dict(l => points[l] for (l, _) in labels))),
-                      inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "problem.jl", "pulse2d_opt.jl",
+                      inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "pulse2d_opt.jl",
                                                                  "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl", "beam_spectrum.jl", "phases.jl")] ∪
                                [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
         n = o["phases"]

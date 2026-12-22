@@ -7,7 +7,7 @@
 #    own electrons (where J reads, and over the whole window ahead of the back band), every `series_every` c/ω₀, with the pulse's place and the wake's zero crossings
 #    at the read-out (where the position weight has to be 1).
 # 2. The scan: J at `scan` values of a₀ from plain runs, and at every second one the ForwardDiff
-#    derivative from a run with duals, through the Optimization.jl problem of problem.jl; the
+#    derivative from a run with duals, through the Optimization.jl problem (`case_problem`); the
 #    seconds of both kinds of run.
 # 3. Steepness and smoothness at the base a₀: the derivative against central differences over
 #    steps a₀·2⁻ᵏ, and `fine` runs spaced a₀·2⁻¹² apart, whose departure from a cubic through them
@@ -21,9 +21,9 @@
 
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "born2d_case.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
+using CaseOptimization: case_problem, value_gradient, runs
 
-"The scan's range in a₀ as a box of problem.jl: one parameter, z = a₀/2."
+"The scan's range in a₀ as a box: one parameter, z = a₀/2."
 const BORN_BOX = (lo = [1.5], hi = [2.4], scale = [2.0])
 const RUN = (a0 = 1.9, scan = 13, fine = 33, fine_step = 2.0^-12, fd_powers = 3:2:17, series_every = 5.0)
 
