@@ -522,6 +522,13 @@ end
     @test start_points(Dict{String,Any}("from" => dir)) == (; from = [8.5, 6.5, 109.0, 0.1])
     @test start_points(Dict{String,Any}("from" => "", "cap" => "cetal25")) == starts_of(coords_of(Dict{String,Any}("cap" => "cetal25")))
     @test_throws ErrorException start_points(Dict{String,Any}("from" => mktempdir()))
+    # the starts a run takes: in the order given, each once, and only known ones, before the run has a directory
+    o = Dict{String,Any}(string(k) => v for (k, v) in pairs(OPT_DEFAULTS))
+    @test chosen_starts(merge(o, Dict("starts" => "long,base"))) == NamedTuple{(:long, :base)}(starts_of(coords_of(o)))
+    @test chosen_starts(merge(o, Dict("from" => dir))) == (; from = [8.5, 6.5, 109.0, 0.1])
+    @test_throws "given twice" main_opt(joinpath(dir, "twice"), merge(o, Dict("starts" => "base,long,base", "backend" => "cpu")))
+    @test_throws "unknown starts bse" main_opt(joinpath(dir, "unknown"), merge(o, Dict("starts" => "base,bse", "backend" => "cpu")))
+    @test !ispath(joinpath(dir, "twice")) && !ispath(joinpath(dir, "unknown"))
 end
 
 include(joinpath(@__DIR__, "..", "pulse2d_opt.jl"))

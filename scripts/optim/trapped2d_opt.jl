@@ -259,6 +259,17 @@ function start_points(o)
     return (; from = Float64.(rs[argmax(n -> rs[n]["J"], collect(keys(rs)))]["free"]))
 end
 
+"The starts named by the option `starts`, in its order (or the one start of `from`). A name [`start_points`](@ref) does not have, or one given twice, is an error."
+function chosen_starts(o)
+    starts = start_points(o)
+    isempty(get(o, "from", "")) || return starts
+    names = Symbol.(split(o["starts"], ","))
+    allunique(names) || error("a start is given twice: starts = $(o["starts"])")
+    unknown = setdiff(names, keys(starts))
+    isempty(unknown) || error("unknown starts $(join(unknown, ", ")); the starts are $(join(keys(starts), ", "))")
+    return NamedTuple{Tuple(names)}(starts)
+end
+
 "The run's configuration from its options: what every point of a store is run with."
 point_config(o) = (; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), gather = opt_gather(o["gather"]),
                     energy = budget(o["a0E"]), run_setup(o)...)
@@ -276,18 +287,16 @@ end
 """
     main_opt(dir, o)
 
-Every start of `o["starts"]` in turn (or the one start of `from`, [`start_points`](@ref)), with
-one store for all of them: the first start's point run first, whose gradient sets the stopping
-tolerance, `o["pgtol"]` times its largest component in z.
+Every start of [`chosen_starts`](@ref) in turn, with one store for all of them: the first start's
+point run first, whose gradient sets the stopping tolerance, `o["pgtol"]` times its largest
+component in z.
 """
 function main_opt(dir, o)
     cfg = point_config(o)
+    chosen = chosen_starts(o)
     d = run_manifest("trapped2d-opt", dir, o)
     store = PointStore(joinpath(d, "points"); run = free -> run_point(free; cfg..., grad = true))
     coords = coords_of(o)
-    starts = start_points(o)
-    names = isempty(o["from"]) ? split(o["starts"], ",") : ["from"]
-    chosen = NamedTuple(Symbol(n) => starts[Symbol(n)] for n in names)
     base = free_of(coords, z_of(coords, first(chosen)))        # the first point the solver asks for
     return optimize_starts(store, coords, base, chosen, d; maxiters = o["maxiters"], pgtol = o["pgtol"])
 end
