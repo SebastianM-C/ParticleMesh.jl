@@ -2,15 +2,21 @@
 const COUNTS = ["smsp__sass_inst_executed", "smsp__sass_thread_inst_executed_pred_on", "smsp__sass_inst_executed_op_global_red", "smsp__sass_inst_executed_op_global_atom",
                 "smsp__sass_inst_executed_op_shared_atom", "smsp__sass_inst_executed_op_global_ld", "smsp__sass_sectors_mem_global", "smsp__sass_l1tex_tags_mem_global",
                 "smsp__sass_inst_executed_op_local"]
-function counts(f, metric)
+const LIB = "/w/prof/sasscount.so"
+GC.gc(); CUDA.reclaim()
+println("configured: ", ccall((:sass_config, LIB), Cint, (Ptr{Cstring}, Cint), COUNTS, length(COUNTS)))
+function counts(name, f, n)
     f(); mysync()
     ctx = CUDA.context().handle
-    out = zeros(Culonglong, 1)
-    r = ccall((:sass_begin, "/w/prof/sasscount.so"), Cint, (Ptr{Cvoid}, Ptr{Cstring}, Cint), ctx, [metric], 1)
-    r == 0 || return -1
+    out = zeros(Culonglong, length(COUNTS))
+    ccall((:sass_begin, LIB), Cint, (Ptr{Cvoid},), ctx) == 0 || return println(name, ": not started")
     f(); mysync()
-    r = ccall((:sass_end, "/w/prof/sasscount.so"), Cint, (Ptr{Cvoid}, Ptr{Culonglong}), ctx, out)
-    return r == 0 ? Int(out[1]) : -1
+    ccall((:sass_end, LIB), Cint, (Ptr{Cvoid}, Ptr{Culonglong}), ctx, out) == 0 || return println(name, ": not read")
+    println(name, ", ", n, " electrons; warps' instructions and sectors per 32 electrons, threads' instructions per electron")
+    for (m, c) in zip(COUNTS, out)
+        println("  ", rpad(replace(m, "smsp__sass_" => ""), 32), c, "  ", round(c / n * (occursin("thread", m) ? 1 : 32); digits = 2))
+    end
+    flush(stdout)
 end
 for (S, st) in ((1, st0), (5, st4))
     a = fluxargs(st)
@@ -25,20 +31,9 @@ for (S, st) in ((1, st0), (5, st4))
         println("electrons per bin: mean ", round(sum(occ) / length(occ); digits = 2), ", most ", maximum(occ), ", empty bins ", round(count(==(0), occ) / length(occ); digits = 3),
                 "; sum over warps of 32 times the fullest bin, over the electrons: ", round(32sum(w) / sum(occ); digits = 2))
     end
-    fs = ["engine" => () -> flux!(a, a.nodes), "cells" => () -> cells!(a, off, n, sets, :native)]
-    for (name, f) in fs
-        println("S = $S, $name, ", n, " electrons; warps' instructions and sectors per 32 electrons, threads' instructions per electron")
-        for m in COUNTS
-            c = counts(f, m)
-            println("  ", rpad(replace(m, "smsp__sass_" => ""), 32), c, "  ", round(c / n * (occursin("thread", m) ? 1 : 32); digits = 2))
-        end
-        flush(stdout)
-    end
+    counts("S = $S, engine", () -> flux!(a, a.nodes), n)
+    counts("S = $S, cells", () -> cells!(a, off, n, sets, :native), n)
     tl = tile_order!(a, 4)
-    println("S = $S, tiles")
-    for m in COUNTS
-        c = counts(() -> tiles!(a, tl, 4, S, tile_comps(S); threads = 64), m)
-        println("  ", rpad(replace(m, "smsp__sass_" => ""), 32), c, "  ", round(c / n * (occursin("thread", m) ? 1 : 32); digits = 2))
-    end
+    counts("S = $S, tiles", () -> tiles!(a, tl, 4, S, tile_comps(S); threads = 64), n)
     PMC.sort_by_cell!(a.s, a.grid, a.ws); flush(stdout)
 end

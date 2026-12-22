@@ -9,7 +9,8 @@
 #include <cupti_sass_metrics.h>
 #define OK(call) do { CUptiResult r = call; if (r != CUPTI_SUCCESS) { const char* e; cuptiGetResultString(r, &e); fprintf(stderr, "%s: %s\n", #call, e); return r; } } while (0)
 static std::vector<CUpti_SassMetrics_Config> cfg;
-extern "C" int sass_begin(CUcontext ctx, const char** names, int n) {
+// once per process: the counters it keeps on the device stay allocated
+extern "C" int sass_config(const char** names, int n) {
     CUpti_Profiler_Initialize_Params ip = {CUpti_Profiler_Initialize_Params_STRUCT_SIZE};
     OK(cuptiProfilerInitialize(&ip));
     CUpti_Device_GetChipName_Params cp = {CUpti_Device_GetChipName_Params_STRUCT_SIZE};
@@ -25,6 +26,9 @@ extern "C" int sass_begin(CUcontext ctx, const char** names, int n) {
     CUpti_SassMetricsSetConfig_Params sp = {CUpti_SassMetricsSetConfig_Params_STRUCT_SIZE};
     sp.pConfigs = cfg.data(); sp.numOfMetricConfig = n; sp.deviceIndex = 0;
     OK(cuptiSassMetricsSetConfig(&sp));
+    return 0;
+}
+extern "C" int sass_begin(CUcontext ctx) {
     CUpti_SassMetricsEnable_Params ep = {CUpti_SassMetricsEnable_Params_STRUCT_SIZE};
     ep.enableLazyPatching = 1; ep.ctx = ctx;
     OK(cuptiSassMetricsEnable(&ep));
@@ -48,8 +52,5 @@ extern "C" int sass_end(CUcontext ctx, unsigned long long* total) {
     CUpti_SassMetricsDisable_Params dp = {CUpti_SassMetricsDisable_Params_STRUCT_SIZE};
     dp.ctx = ctx;
     OK(cuptiSassMetricsDisable(&dp));
-    CUpti_SassMetricsUnsetConfig_Params up = {CUpti_SassMetricsUnsetConfig_Params_STRUCT_SIZE};
-    up.deviceIndex = 0;
-    OK(cuptiSassMetricsUnsetConfig(&up));
     return 0;
 }
