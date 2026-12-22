@@ -12,6 +12,35 @@ end
     ntuple(k -> (CUDA.atomic_add!(t.p + 8 * (l + W^3 * (k - 1)), toint(t.J, v, k)); nothing), Val(length(v)))
     return nothing
 end
+# one particle's adds: into its tile's shared sums, or into the grid if a node lies outside the tile's box
+@inline function tile_particle!(J, p, o, s, i, shape, sts, n, g, sx, qs, vB::Val{B}, vS::Val, vCS::Val) where {B}
+    ax = PMC.particle_axes(s, i, shape, sts, n)
+    full = PMC.particle_full(s, i, shape, sts, n)
+    c = PMC.particle_cell(s, i, Val(3))
+    b = (Int(c[1] + ax[1][1] + g), Int(c[2] + ax[2][1] + g), Int(c[3] + ax[3][1] + g))
+    in1(b, o, f) = b > o && b + 2 + f <= o + B + 4
+    if in1(b[1], o[1], full[1]) & in1(b[2], o[2], full[2]) & in1(b[3], o[3], full[3])
+        tile_components!(p, o, J, vB, vS, vCS, s, i, ax, b, sx, qs, full)
+    else
+        grid_components!(J, vCS, s, i, ax, b, sx, qs, full)
+    end
+    return nothing
+end
+@generated function tile_components!(p, o, J, ::Val{B}, ::Val{S}, ::Val{CS}, s, i, ax, b, sx, qs, full) where {B,S,CS}
+    W = B + 4
+    ex = [:(PMC.add_component!(TileNodes{$B,$W,typeof(J[$C]),typeof(p)}(J[$C], p + $(8 * W^3 * S * (m - 1)), o), Val($C), s, i, ax, b, sx, qs[$C], full)) for (m, C) in enumerate(CS)]
+    return Expr(:block, Expr(:meta, :inline), ex..., :(return nothing))
+end
+@generated grid_components!(J, ::Val{CS}, s, i, ax, b, sx, qs, full) where {CS} =
+    Expr(:block, Expr(:meta, :inline), [:(PMC.add_component!(J[$C], Val($C), s, i, ax, b, sx, qs[$C], full)) for C in CS]..., :(return nothing))
+@generated function flush_sum!(J, ::Val{CS}, ::Val{S}, m, k, I, v) where {CS,S}
+    ex = [:(if m == $mm && k == $kk
+                nodes = J[$C].nodes
+                L = I[1] + ((I[2] - 1) + (I[3] - 1) * nodes.dims[2]) * nodes.dims[1]
+                UA.modify!(pointer(nodes.q[$kk], L), +, v, UA.monotonic, UA.device)
+            end) for (mm, C) in enumerate(CS) for kk in 1:S]
+    return Expr(:block, Expr(:meta, :inline), ex..., :(return nothing))
+end
 function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, nt::NTuple{3,Int32}, ::Val{B}, ::Val{S}, ::Val{CS}) where {B,S,CS}
     W = B + 4
     NC = length(CS)
@@ -30,23 +59,10 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
     tc = (t0 % nt[1], (t0 ÷ nt[1]) % nt[2], t0 ÷ (nt[1] * nt[2]))
     o = map(a -> a * Int32(B) + g - Int32(PAD), tc)          # box nodes o+1 .. o+W
     J = map(PMC.loaded, nodes)
-    TN(m) = TileNodes{B,W,typeof(J[1]),typeof(pointer(sh))}(J[CS[m]], pointer(sh) + 8 * W^3 * S * (m - 1), o)
     i = Int(@inbounds tstart[t]) + Int(lid)
     stop = Int(@inbounds tstop[t])
     while i <= stop
-        let i = i                      # the closures below capture it
-        @inbounds if s.status[i] == PMC.ALIVE
-            ax = PMC.particle_axes(s, i, shape, sts, n)
-            full = PMC.particle_full(s, i, shape, sts, n)
-            b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
-            inside = all(ntuple(d -> b[d] > o[d] && b[d] + 2 + full[d] <= o[d] + W, Val(3)))
-            if inside
-                ntuple(m -> (PMC.add_component!(TN(m), Val(CS[m]), s, i, ax, b, sx, qs[CS[m]], full); nothing), Val(NC))
-            else
-                ntuple(m -> (PMC.add_component!(J[CS[m]], Val(CS[m]), s, i, ax, b, sx, qs[CS[m]], full); nothing), Val(NC))
-            end
-        end
-        end
+        @inbounds s.status[i] == PMC.ALIVE && tile_particle!(J, pointer(sh), o, s, i, shape, sts, n, g, sx, qs, Val(B), Val(S), Val(CS))
         i += G
     end
     CUDA.sync_threads()
@@ -59,15 +75,7 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
             k = (jj ÷ W^3) % S + 1
             m = jj ÷ (W^3 * S) + 1
             I = (o[1] + l % W + 1, o[2] + (l ÷ W) % W + 1, o[3] + l ÷ W^2 + 1)
-            ntuple(Val(NC)) do mm
-                if mm == m
-                    q = J[CS[mm]].nodes.q
-                    d = J[CS[mm]].nodes.dims
-                    L = I[1] + ((I[2] - 1) + (I[3] - 1) * d[2]) * d[1]
-                    ntuple(kk -> (kk == k && (@inbounds UA.modify!(pointer(q[kk], L), +, v, UA.monotonic, UA.device)); nothing), Val(S))
-                end
-                nothing
-            end
+            flush_sum!(J, Val(CS), Val(S), m, k, I, v)
         end
         j += G
     end
