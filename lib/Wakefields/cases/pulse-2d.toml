@@ -97,7 +97,7 @@ tod = 0.0
 
 [optimization]
 # The five parameters, the base point being the values above (the unaberrated, transform-limited
-# pulse focused at 80), with the scale of z = x ./ scale in problem.jl.
+# pulse focused at 80), with the scale of z = x ./ scale in the optimizer's problem.
 parameters = ["focus", "aberration3", "aberration4", "gdd", "tod"]
 scale = [80.0, 0.25, 0.25, 10.0, 25.0]
 free = ["focus", "aberration3", "aberration4", "gdd", "tod"]

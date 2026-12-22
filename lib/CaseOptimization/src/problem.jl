@@ -15,14 +15,6 @@
 # it a plain run of the case and a run with duals. It hands `reltol` to L-BFGS-B as `pgtol`: an
 # absolute tolerance on the largest component of the projected gradient, here in z.
 
-# `solve`, `LBFGSB` and `ReturnCode` are here for the drivers and tests that include this file.
-using Optimization: OptimizationFunction, OptimizationProblem, AutoForwardDiff, MaxSense, ReturnCode, solve
-using OptimizationBase: OptimizationBase
-using OptimizationLBFGSB: LBFGSB
-using DifferentiationInterface: DifferentiationInterface
-using ForwardDiff: ForwardDiff
-using TimerOutputs: TimerOutputs, TimerOutput, @timeit
-
 "The section of a problem's timer that a run at `z` goes to: a run with duals carries the gradient."
 run_kind(z) = eltype(z) <: ForwardDiff.Dual ? "run with duals" : "plain run"
 

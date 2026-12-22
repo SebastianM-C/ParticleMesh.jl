@@ -7,14 +7,6 @@
 # its inner optimizations (the hyperparameters, the acquisition) are Optimization.jl problems too,
 # solved by L-BFGS-B with ForwardDiff gradients.
 
-import LinearAlgebra
-using LinearAlgebra: Symmetric, cholesky, diag, dot, norm, I
-using SpecialFunctions: erfc
-using Optimization: OptimizationFunction, OptimizationProblem, AutoForwardDiff, MaxSense, ReturnCode, solve
-using OptimizationBase: OptimizationBase, OptimizationCache, OptimizationState, OptimizationStats
-using OptimizationLBFGSB: LBFGSB
-using SciMLBase: SciMLBase
-
 # Counter-based uniforms in [0, 1) (splitmix64 of seed and counter), so a run is reproducible
 # bit for bit without a random-number state.
 function splitmix64(x::UInt64)

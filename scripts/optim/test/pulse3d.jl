@@ -276,7 +276,7 @@ end
     @test pulse3_starts("r2"; spread = 0.02).r2[2:12] ≈ 0.4 .* starts.r2[2:12] rtol = 1e-15
     @test round.(starts.r1[[1, 2, 13, 14]]; digits = 4) == round.(random_start3(1)[[1, 2, 13, 14]]; digits = 4)
     @test_throws ErrorException pulse3_starts("r1,base")
-    c = Pulse3Coords()
+    c = BoxCoords(PULSE3_BOX)
     @test c.lo == PULSE3_BOX.lo ./ PULSE3_BOX.scale
     @test free_of(c, z_of(c, starts.r2)) ≈ starts.r2 rtol = 1e-15
     @test grad_z(c, z_of(c, starts.r2), collect(1.0:14.0)) ≈ collect(1.0:14.0) .* PULSE3_BOX.scale rtol = 1e-15
@@ -334,7 +334,7 @@ end
     g = collect(range(-1.0, 2.0; length = 14))
     jobs = pulse3_check_jobs(["best" => (x, g)], o)
     @test length(jobs) == 3 * 2 * 2
-    c = Pulse3Coords()
+    c = BoxCoords(PULSE3_BOX)
     gz = grad_z(c, z_of(c, x), g)
     j1 = Dict(jobs)["best-d1-s5-p"]
     @test j1[:d] ≈ gz ./ sqrt(sum(abs2, gz)) rtol = 1e-15

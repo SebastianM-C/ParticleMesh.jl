@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "442c1047caa22c94e26990317fbe6e8740023e06"
+project_hash = "c179000bc80ff5eaec191cd3be6436f5de7de94e"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -366,6 +366,12 @@ git-tree-sha1 = "0cfb779e24fdced77a05df1dbe99200821a9f563"
 registries = "General"
 uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.8+1"
+
+[[deps.CaseOptimization]]
+deps = ["DifferentiationInterface", "ForwardDiff", "JSON", "LinearAlgebra", "Optimization", "OptimizationBase", "OptimizationLBFGSB", "SciMLBase", "SpecialFunctions", "TimerOutputs"]
+path = "../lib/CaseOptimization"
+uuid = "58b83b5a-ea4e-4b54-942c-a23ebc614a0f"
+version = "0.1.0-DEV"
 
 [[deps.ChainRulesCore]]
 deps = ["LinearAlgebra"]

@@ -1,7 +1,7 @@
-# WP-048: how many points, and how much CPU time, Bayesian optimization (`BayesianEI`, bayes.jl) and
+# WP-048: how many points, and how much CPU time, Bayesian optimization (`BayesianEI`) and
 # the gradient-based L-BFGS-B need to reach the optimum of the WP-045 problem: the wake amplitude of
 # the small 2D LWFA case (wake2d_case.jl) over the pulse duration τ and the focus, at fixed a₀ and
-# density, in the WP-045 box. Both are solvers of the same Optimization.jl problem (problem.jl).
+# density, in the WP-045 box. Both are solvers of the same Optimization.jl problem (`case_problem` of CaseOptimization).
 #
 #   julia +1.13 --project=scripts -t 4 scripts/optim/bo_compare.jl [nstarts] [budget]
 #
@@ -16,8 +16,9 @@
 
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
-include(joinpath(@__DIR__, "bayes.jl"))
+using CaseOptimization: case_problem, runs, Record, BayesianEI, latin_hypercube, reach
+using Optimization: solve
+using OptimizationLBFGSB: LBFGSB
 
 # BO's exploration margins (standardized units): 0, the default, and 0.01, a common default elsewhere.
 const XIS = (0.0, 0.01)
