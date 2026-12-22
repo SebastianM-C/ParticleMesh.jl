@@ -99,17 +99,20 @@ module FixedDeposit
 include(joinpath(@__DIR__, "..", "..", "fast3d", "fixed.jl"))
 end
 
-@testset "T-1490 fixed-point deposit prototype: within roundoff of Reference, the same bits in any order [WP-116, A2, A4, A8]" begin
+@testset "T-1490 fixed-point deposit prototype: within roundoff of Reference, its integer sums the same bits in any order [WP-116, A2, A4, A8]" begin
     cases = FixedDeposit.check_cases()
     @test length(cases) == 6
+    @test any(c -> c.fullest > 32, cases)     # `bin_kernel!`'s second chunk of 32
     for c in cases
         @testset "$(c.name)" begin
             @test c.fast54 < 100 * eps(c.V)
-            @test c.fixed < max(100 * eps(c.V), 1e-10)     # one limb resolves 2^-39 of the largest value, not a Float64's eps
+            @test c.fixed < FixedDeposit.tolerance(c.V, c.L)
+            @test c.bound
             @test c.as_bin
             @test c.rerun
             @test c.split
             @test c.stale
+            @test c.dead
             @test c.permuted
         end
     end
