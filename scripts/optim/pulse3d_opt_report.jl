@@ -38,7 +38,7 @@ function pulse3_metric_rows(io, recs, keys_, key, cells)
         rs = filter(r -> key(r) == k, recs)
         m = pulse3_metric.(rs)
         avg(f) = p3fmt(sum(f, m) / length(m); d = 3)
-        println(io, "| ", join([cells(k); p3range([r["J"] for r in rs]); p3range([q.S for q in m]; d = 3); avg(q -> q.energy); avg(q -> q.width); avg(q -> 1000 * q.charge)], " | "), " |")
+        println(io, "| ", join([cells(k); p3range([r["J"] for r in rs]); p3range([q.S for q in m]; d = 3); avg(q -> q.energy); avg(q -> q.width); avg(q -> 1000 * q.charge); p3fmt(1000 * WEIGHT3_PC * sum(r["dark_weight"] for r in rs) / length(rs); d = 3)], " | "), " |")
     end
 end
 
@@ -258,13 +258,13 @@ function pulse3_report(out, dir)
         end
         println(io)
     end
-    metric = "S = √Q·E/ΔE of the trapped electrons' spectrum (`peak_metric`, smoothed by 0.5 MeV rms), E its peak, ΔE its FWHM and Q the charge inside, at 800 nm"
+    metric = "S = √Q·E/ΔE of the trapped electrons' spectrum (`peak_metric`, smoothed by 0.5 MeV rms), E its peak, ΔE its FWHM and Q the charge inside, at 800 nm; dark is the charge with u_x > 5 behind the first bucket, which neither J nor S counts"
     sdir = joinpath(dir, "spectra")
     if isdir(sdir)
         recs = [JSON.parsefile(joinpath(sdir, f)) for f in sort(readdir(sdir)) if endswith(f, ".json")]
         n = length(unique(r["phase"] for r in recs))
         println(io, "Spectra (`pulse3d_opt.jl spectra`: the reference and the optima again): $(p3over(n)); $metric:\n")
-        println(io, "| point | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) |\n|---|---|---|---|---|---|")
+        println(io, "| point | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |\n|---|---|---|---|---|---|---|")
         pulse3_metric_rows(io, recs, sort(unique(r["start"] for r in recs)), r -> r["start"], identity)
         println(io)
     end
@@ -274,7 +274,7 @@ function pulse3_report(out, dir)
         recs = [JSON.parsefile(joinpath(wdir, f)) for f in sort(readdir(wdir)) if endswith(f, ".json")]
         n = length(unique(r["phase"] for r in recs))
         println(io, "$what (`pulse3d_opt.jl chirpmap` with `into=$sub`, at $(recs[1]["start"])'s focus and modes): $(p3over(n)):\n")
-        println(io, "| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) |\n|---|---|---|---|---|---|---|")
+        println(io, "| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |\n|---|---|---|---|---|---|---|---|")
         pulse3_metric_rows(io, recs, sort(unique((r["gdd"], r["tod"]) for r in recs)), r -> (r["gdd"], r["tod"]), k -> join(p3fmt.(k), " | "))
         println(io)
     end

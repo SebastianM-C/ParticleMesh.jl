@@ -1,0 +1,22 @@
+branch = "runs/wp087-pulse-frames"
+commit = "87db9758115c5e608a5fea199c6c2724325dd0cb"
+
+[[files]]
+path = "scripts/runs/wp087-pulse3d-frames/manifest.toml"
+bytes = 1275
+sha256 = "d8370d674bd7541a350b0a66624f36da4bc6cb40cd03b08327cccd3512c8ded9"
+
+[[files]]
+path = "scripts/runs/wp087-pulse3d-frames/r2.json"
+bytes = 14498287
+sha256 = "4089ccd0baf21bba123221ad8ebedeb184095d7a65d8e2b57d6ad0b4321edc96"
+
+[[files]]
+path = "scripts/runs/wp087-pulse3d-frames/r5.json"
+bytes = 14469371
+sha256 = "2d844c5e518ce3e07d0931af58d34daaa27a4594cadb34ede79239c566d72c63"
+
+[[files]]
+path = "scripts/runs/wp087-pulse3d-frames/reference.json"
+bytes = 14270416
+sha256 = "1213ad4a50ab519085799d7575ff1328f994c38d554be2ce2b8358199a168cad"

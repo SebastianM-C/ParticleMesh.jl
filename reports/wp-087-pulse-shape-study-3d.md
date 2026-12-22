@@ -3,7 +3,9 @@
 **Summary.**
 - L-BFGS-B maximized J (the kinetic energy of the trapped electrons of the first bucket, as in 2D) on WP-084's 3D case at λ₀/16 in Float32, at the energy of the a₀ = 1.9 budget (a₀ = 1.943 at every point). It moved fourteen parameters: the focus, eleven Zernike modes (OSA j = 3, 5 to 14, j = 12 balanced against defocus) on a fixed round super-Gaussian near field, the GDD and the TOD. Five random starts ran, r1 to r3 and r5 on an RTX 5090 and r4 on an H100 NVL.
 - Four starts reach J = 0.584 to 0.616, against 0.01747 for the unaberrated, transform-limited pulse focused at 80: 33 to 35 times as much. The best is r5, J = 0.6165. r3 began at focus 69 with J = 1.2·10⁻⁴; its projected gradient (0.0036) was below `pgtol` (0.0040), so L-BFGS-B stopped at the start. r5 replaced it.
-- All four optima share the focus on its upper bound of 110 and the balanced spherical mode at −0.073 to −0.077 waves. The other ten modes are small (rms 0.011 to 0.031 waves). The chirp differs between starts, GDD 5.9 to 12 and TOD −18 to +30, because J has a ridge there: over the map of the two at r5's focus and modes, the best TOD goes from +30 at GDD 4 to −30 at GDD 12, and J stays at 0.59 to 0.60 along it (means over four carrier phases). Both ends lie on the box's bounds.
+- All four optima share the focus on its upper bound of 110 and the balanced spherical mode at −0.073 to −0.077 waves. The other ten modes are small (rms 0.011 to 0.031 waves). The chirp differs between starts, GDD 5.9 to 12 and TOD −18 to +30, because J has a ridge there: over the map of the two at r5's focus and modes, the best TOD goes from +45 at GDD 4 to −60 at GDD 16, and J stays at 0.59 to 0.60 along it (means over the carrier phase). The box's bound at GDD 12 cut through it. Past the bound J gains nothing: 0.602 at GDD 16, and 0.549 at best at GDD 20, on the map's edge at TOD −60.
+- The metric of the published experiment, S = √Q·E/ΔE, ranks the same beams differently. It is 0.211 to 0.244 √pC at the four optima and rises along the map with the GDD, from 0.17 to 0.22 at GDD 4 to 0.30 to 0.33 at GDD 20, because the peak narrows from 5.3 to 5.8 MeV to 2.8 MeV. The experiment's own pulse, scaled to this pulse's duration, has 4 % less J than r5 and 26 % more S.
+- Neither J nor S counts the electrons of the later wake periods. At the optima they carry 0.9 to 1.7 pC above u_x = 5, against 0.02 to 0.03 pC in the counted peak, so a spectrometer behind this plasma would mostly see them.
 - Ablations at each optimum, as means over four carrier phases: without the modes J falls by 21 to 23 %, and the balanced spherical mode alone keeps all of it (up to 1 % more). Without the GDD and TOD it falls by 26 to 27 %, without the GDD alone by 11 to 38 %, without the TOD alone by 2 to 5 %. Changing the TOD's sign costs 6 to 19 %, whichever sign the optimum has.
 - The carrier phase moves J at an optimum by up to 4 % around its mean. At the optimization's phase 0 the four optima differ by 6 %, and in the mean by 1.3 % (0.589 to 0.597), so their order is not established.
 - In vacuum the balanced spherical mode keeps the on-axis peak at the focus at 0.95 of the unaberrated one. It moves intensity forward along the beam: at 80 c/ω₀ past the focus the on-axis intensity is 0.415 to 0.420 against 0.368 unaberrated, and 80 c/ω₀ before it 0.326 against 0.368. As in 2D, where the wavefront moved the focus past its bound, the focus sits on its bound and the wavefront pushes the light further along.
@@ -14,10 +16,10 @@
 | | |
 |---|---|
 | Work package | WP-087 (`trace/wp/WP-087-pulse-shape-study.md`); goals A0, A3, A7, A8 |
-| Commits | optimization and check `353d6bd` (`dirty = false`); ablations `2cce078` and chirp map `8fcd0f3` (`dirty = false`); figures and tables rebuilt by the report script at the pull request's head |
-| Runs | `optim-pulse3d-opt-5090` on branch `runs/wp087-pulse3d-5090-opt`: `scripts/optim/pulse3d_opt.jl opt` with its defaults, one queue job per start (`starts=rN`), r4 on the H100 and merged into the directory (also on `runs/wp087-pulse3d-h100-r4`), then `opt` with `starts=r1,r2,r3,r4,r5` from the records, and `check`; the ablations and the chirp map (`ablate` and `chirpmap` with their defaults) on branch `runs/wp087-pulse3d-chirp-phases`; `report` |
+| Commits | optimization and check `353d6bd` (`dirty = false`); ablations `2cce078` and chirp map `8fcd0f3` (`dirty = false`); spectra and frames `1606104` (`dirty = false`); the wide chirp map and the map's spectra `1606104` with `lib/Wakefields/src/pulses.jl` as committed in `f37c685` (`dirty = true`, the file's SHA-256 in the manifests); figures and tables rebuilt by the report script at the pull request's head |
+| Runs | `optim-pulse3d-opt-5090` on branch `runs/wp087-pulse3d-5090-opt`: `scripts/optim/pulse3d_opt.jl opt` with its defaults, one queue job per start (`starts=rN`), r4 on the H100 and merged into the directory (also on `runs/wp087-pulse3d-h100-r4`), then `opt` with `starts=r1,r2,r3,r4,r5` from the records, and `check`; the ablations and the chirp map (`ablate` and `chirpmap` with their defaults) on branch `runs/wp087-pulse3d-chirp-phases`; `spectra`, `chirpmap` with `into=chirpmap-spectra` and with `into=chirpmap-wide` on branch `runs/wp087-pulse3d-spectra`; `scripts/optim/pulse3d_frames.jl` on branch `runs/wp087-pulse-frames`; `report` |
 | Input hashes | SHA-256 of every input in the run's `manifest.toml` under `wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` (`manifest-r4-h100.toml` for r4) |
-| Environment | Julia 1.13.4 (1.13.5 for the ablations and the chirp map, on a rented card of the same model and host CPU); NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host, and for r4 an NVIDIA H100 NVL (cloud, power limit 310 W) with an AMD EPYC 9454 host; KernelAbstractions CUDA, Reference mode, Float32 |
+| Environment | Julia 1.13.4 (1.13.5 for the ablations and the chirp map, on a rented card of the same model and host CPU, and for the spectra, the wide map and the frames, on another with an AMD EPYC 7V13 host); NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host, and for r4 an NVIDIA H100 NVL (cloud, power limit 310 W) with an AMD EPYC 9454 host; KernelAbstractions CUDA, Reference mode, Float32 |
 | Figures | `wp-087-pulse-shape-study/3d/pulse3d_paths.png`, `pulse3d_shapes.png`, each with its JSON sidecar, that of the shapes on the run branch that `wp-087-pulse-shape-study/published.toml` names (`scripts/rundata/run-data.sh fetch`) |
 | Status | measured; not rerun by a breaker; not independently reviewed, so no number here is to leave the repository before that review |
 
@@ -47,6 +49,10 @@ The ablations (`pulse3d_opt.jl ablate`) are plain Float32 runs at each optimum a
 A TOD of the other sign mirrors the envelope in time, with the same peak and duration. It also moves the envelope's peak against the carrier, by 0.4 to 1.4 rad at these optima, and a pulse this short feels its carrier phase. So every ablation runs at the carrier phases 0, π/4, π/2 and 3π/4, and the effect of a part is its effect on the mean. A phase of π flips the field, which only mirrors the run for a wavefront even across the polarization axis. The optimum's rerun at phase 0 agrees with the J recorded from the duals at `353d6bd` to 2·10⁻⁴.
 
 The chirp map (`pulse3d_opt.jl chirpmap`) takes r5's focus and modes and runs GDD 4, 8 and 12 with TOD −30 to 30 in steps of 15, at the same carrier phases.
+
+The wide map (`into=chirpmap-wide`) continues it to GDD 20 and TOD −75 and +45. Such a pulse is longer than the case's window leaves room for, so it starts 42/ω₀ later (`wait=42`), and the pulse is cut where its envelope falls below 10⁻⁵ of its peak (`tail=1e-5`). Its two carrier phases, 0 and π/2, have the four's mean at every point of the first map to within 3·10⁻⁴. The repeated point (12, −30) gives J = 0.6014 against 0.6018. Two of its points are the experiment's pulse in this pulse's units, GDD 14.17 and TOD −15.8, and the same with the TOD's sign changed. The fourth order, 3.6 in those units, is left out.
+
+The spectra bin the first bucket's electrons, with J's own weights, by energy. S follows Backhouse et al.: E is the energy of the highest dQ/dE, ΔE the full width at half maximum, twice the upper half width when the lower side does not fall to half, and Q the charge inside ΔE. The spectrum is smoothed by 0.5 MeV rms first, since it is made of macro-particles. The charge follows from the 3D density at 800 nm. The optima and the reference have spectra at four carrier phases, the first map at phase 0 only.
 
 ## Results
 
@@ -124,11 +130,63 @@ Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at r5's focus and modes): J's m
 | 8.0 | 0.538 (0.52–0.557) | 0.569 (0.55–0.588) | 0.5871 (0.568–0.606) | 0.5918 (0.571–0.612) | 0.5871 (0.573–0.602) |
 | 12.0 | 0.6018 (0.592–0.612) | 0.5951 (0.585–0.605) | 0.5751 (0.566–0.584) | 0.5502 (0.539–0.561) | 0.5261 (0.516–0.536) |
 
+Spectra (`pulse3d_opt.jl spectra`: the reference and the optima again): means over the 4 carrier phases kπ/4, with the range of J and S; S = √Q·E/ΔE of the trapped electrons' spectrum (`peak_metric`, smoothed by 0.5 MeV rms), E its peak, ΔE its FWHM and Q the charge inside, at 800 nm; dark is the charge with u_x > 5 behind the first bucket, which neither J nor S counts:
+
+| point | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |
+|---|---|---|---|---|---|---|
+| r1 | 0.5926 (0.575–0.61) | 0.217 (0.213–0.223) | 6.9 | 5.27 | 27.5 | 1110.0 |
+| r2 | 0.5918 (0.584–0.601) | 0.244 (0.237–0.253) | 6.98 | 4.49 | 24.7 | 1720.0 |
+| r4 | 0.5891 (0.565–0.613) | 0.211 (0.207–0.218) | 6.87 | 5.49 | 28.3 | 1340.0 |
+| r5 | 0.597 (0.577–0.616) | 0.217 (0.209–0.225) | 6.92 | 5.31 | 27.6 | 900.0 |
+| reference | 0.01359 (0.00962–0.0175) | 0.0381 (0.0289–0.0461) | 2.63 | 2.32 | 1.13 | 0.0 |
+
+The chirp map's points again, with spectra (`pulse3d_opt.jl chirpmap` with `into=chirpmap-spectra`, at r5's focus and modes): at the carrier phase 0:
+
+| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |
+|---|---|---|---|---|---|---|---|
+| 4.0 | -30.0 | 0.4105 | 0.165 | 6.59 | 5.84 | 21.4 | 2350.0 |
+| 4.0 | -15.0 | 0.4617 | 0.174 | 6.49 | 5.76 | 23.8 | 1890.0 |
+| 4.0 | 0.0 | 0.5236 | 0.183 | 6.39 | 5.7 | 26.5 | 1320.0 |
+| 4.0 | 15.0 | 0.5794 | 0.196 | 6.59 | 5.65 | 28.3 | 718.0 |
+| 4.0 | 30.0 | 0.6141 | 0.213 | 6.9 | 5.56 | 29.4 | 35.2 |
+| 8.0 | -30.0 | 0.5195 | 0.194 | 6.9 | 5.71 | 25.8 | 2480.0 |
+| 8.0 | -15.0 | 0.5498 | 0.2 | 6.8 | 5.57 | 26.9 | 2380.0 |
+| 8.0 | 0.0 | 0.5779 | 0.208 | 6.69 | 5.38 | 27.9 | 1800.0 |
+| 8.0 | 15.0 | 0.5957 | 0.218 | 6.69 | 5.09 | 27.3 | 1210.0 |
+| 8.0 | 30.0 | 0.6015 | 0.23 | 6.8 | 4.83 | 26.6 | 563.0 |
+| 12.0 | -30.0 | 0.592 | 0.239 | 7.0 | 4.62 | 24.9 | 2260.0 |
+| 12.0 | -15.0 | 0.585 | 0.244 | 6.9 | 4.41 | 24.3 | 2220.0 |
+| 12.0 | 0.0 | 0.5694 | 0.248 | 6.9 | 4.28 | 23.7 | 1930.0 |
+| 12.0 | 15.0 | 0.5498 | 0.244 | 6.8 | 4.16 | 22.3 | 1500.0 |
+| 12.0 | 30.0 | 0.5313 | 0.246 | 6.8 | 4.06 | 21.6 | 909.0 |
+
+Chirps past the optimization's box, the pulse and the window started later (`pulse3d_opt.jl chirpmap` with `into=chirpmap-wide`, at r5's focus and modes): means over the 2 carrier phases kπ/2, with the range of J and S:
+
+| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |
+|---|---|---|---|---|---|---|---|
+| 4.0 | 45.0 | 0.5974 (0.572–0.623) | 0.218 (0.211–0.224) | 6.95 | 5.29 | 27.5 | 530.0 |
+| 12.0 | -60.0 | 0.5634 (0.562–0.564) | 0.238 (0.237–0.24) | 7.1 | 4.49 | 22.7 | 1940.0 |
+| 12.0 | -45.0 | 0.5898 (0.585–0.595) | 0.243 (0.239–0.246) | 7.1 | 4.54 | 24.0 | 1930.0 |
+| 12.0 | -30.0 | 0.6014 (0.591–0.612) | 0.248 (0.239–0.257) | 7.1 | 4.49 | 24.5 | 1730.0 |
+| 14.17 | -15.8 | 0.5756 (0.57–0.581) | 0.273 (0.268–0.277) | 7.0 | 3.8 | 21.9 | 1390.0 |
+| 14.17 | 15.8 | 0.5038 (0.503–0.505) | 0.248 (0.243–0.252) | 6.85 | 3.87 | 19.6 | 1090.0 |
+| 16.0 | -75.0 | 0.5811 (0.58–0.582) | 0.3 (0.292–0.308) | 7.0 | 3.32 | 20.2 | 1160.0 |
+| 16.0 | -60.0 | 0.6019 (0.601–0.603) | 0.301 (0.292–0.31) | 7.0 | 3.37 | 21.0 | 1320.0 |
+| 16.0 | -45.0 | 0.6011 (0.598–0.604) | 0.298 (0.284–0.313) | 6.95 | 3.39 | 21.1 | 1340.0 |
+| 16.0 | -30.0 | 0.5774 (0.574–0.581) | 0.293 (0.28–0.306) | 6.9 | 3.42 | 21.0 | 1300.0 |
+| 16.0 | -15.0 | 0.5384 (0.536–0.541) | 0.281 (0.275–0.287) | 6.9 | 3.45 | 19.8 | 1180.0 |
+| 20.0 | -60.0 | 0.5491 (0.547–0.551) | 0.33 (0.317–0.342) | 6.75 | 2.82 | 18.9 | 316.0 |
+| 20.0 | -45.0 | 0.5177 (0.517–0.519) | 0.315 (0.303–0.328) | 6.69 | 2.83 | 17.8 | 384.0 |
+| 20.0 | -30.0 | 0.4716 (0.471–0.472) | 0.303 (0.295–0.311) | 6.69 | 2.85 | 16.7 | 427.0 |
+
 ## Published work
 
 Two groups have optimized the spectral phase of a wakefield driver, both with Bayesian optimization. Neither uses gradients or varies the wavefront.
 
-- Backhouse et al. (Phys. Rev. Accel. Beams 28, 121301 (2025)) optimized an experiment (800 nm, 0.8 J, 42 fs FWHM, hydrogen with nitrogen) over the focus and the second to fourth orders of the phase. The metric √Q·E/ΔE rewards a narrow spectrum, which J does not. The optimum is 501 fs², −3317 fs³ and 4485 fs⁴, focused 0.5 mm before the gas cell. The sign of their third order is ours: negative puts the slow slope in front (their Fig. 4(c)). In units of the transform-limited duration τ (from the 42 fs, assumed transform-limited) that is 2·GDD/τ² = 0.79 and TOD/τ³ = −0.07. r2 ends at 0.67 and −0.08, and the map's highest corner is 0.67 and −0.14.
+- Backhouse et al. (Phys. Rev. Accel. Beams 28, 121301 (2025)) optimized an experiment (800 nm, 0.8 J, 42 fs FWHM, hydrogen with nitrogen) over the focus and the second to fourth orders of the phase. The metric √Q·E/ΔE rewards a narrow spectrum, which J does not. The optimum is 501 fs², −3317 fs³ and 4485 fs⁴, focused 0.5 mm before the gas cell. The sign of their third order is ours: negative puts the slow slope in front (their Fig. 4(c)). In units of the transform-limited duration τ (from the 42 fs, assumed transform-limited) that is 2·GDD/τ² = 0.79 and TOD/τ³ = −0.07. r2 ends at 0.67 and −0.08, and the map's ridge passes 0.67 and −0.14 and then 0.89 and −0.28.
+- Their pulse in this case, at r5's focus and modes, gives J = 0.576 and S = 0.273 √pC. With the TOD's sign changed J falls by 12 % and S by 9 %, so the experiment's sign is the better one here by both measures.
+- S would lead this optimization out of its box towards their optimum and past it, since it still rises at GDD 20. In their gas a little more chirp than the optimum traps nothing, because the peak intensity falls below what the ionization needs. This denser plasma shows no such edge up to GDD 20.
+- On their beams the two measures disagree outright. The spectra of their Fig. 1(f, g), read off the figure above 30 MeV and good to perhaps 10 %, give 44 to 48 pC, 4.2 to 4.4 mJ and S = 2.0 to 2.7 √pC for the three broad beams, and 6 to 9 pC, 0.7 to 0.9 mJ and 11 to 13 √pC for two of the narrow ones (the paper gives 11 ± 2). J would pick the broad ones.
 - In their simulations the chirp has the strongest effect on the spectrum, and at equal a₀ a negative third order gives the better beams, an effect they call more subtle. Here too the GDD does more than the TOD, and a negative TOD is the better one at the GDD nearest theirs. At a smaller GDD the sign turns, a region their scans around one optimum do not cover.
 - Their focus moves upstream, which localizes the injection. Ours moves downstream to its bound, since J counts trapped energy and not its spread.
 - Djordjević et al. (Phys. Plasmas 33, 063101 (2026), arXiv:2512.09125) simulated a channel-guided 30 J, 92 fs pulse. With the GDD, TOD and FOD free, their optimum (−991 fs², −79 fs³, 103 473 fs⁴) raised the charge from 10.3 to 193.7 pC and lowered the mean energy from 9.36 to 7.1 GeV, with the TOD "a relatively minor contribution". Which sign of their GDD is an up-chirp was not established, so the signs are not compared.
@@ -140,7 +198,9 @@ The tables of every point, in the run's records and the paths sidecar. The sidec
 
 ## Open
 
-- No start converged in 20 iterations. J's ridge in GDD and TOD reaches the box's bounds at both ends, so whether it rises beyond GDD 12 with a negative TOD, towards the published optimum, needs a larger box.
+- No start converged in 20 iterations.
+- Past GDD 12 only the chirp was scanned, at r5's focus and modes. An optimization with the bound raised could move those too. At GDD 20 the best TOD is at or beyond the map's edge of −60.
+- S is measured here, not optimized. The dark charge is not resolved: few macro-particles carry it, so only its size is to be read.
 - J is optimized at the carrier phase 0 only.
 - The focus is on its bound in every start, and the wavefront moves light past it. Whether the modes do anything besides that needs a run with the focus bound raised past the dopant's section, as in 2D.
 - At r1's optimum the central differences of plain runs are 2 to 14 % below the duals' projection, with no convergence in the step from 2⁻⁵ to 2⁻⁷. One unverified reading is that J's thresholds (the trapping window) make it piecewise, and that the duals see only the smooth part. It is not checked, and the check did not run at r5's optimum.
@@ -148,4 +208,4 @@ The tables of every point, in the run's records and the paths sidecar. The sidec
 
 ## Data
 
-`wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` holds the run's `manifest.toml`, r4's `manifest-r4-h100.toml` and `published.toml`, which names the run branch with every point's record, each start's `result.json`, the check's records and the SHA-256 of each. Its `ablate/` and `chirpmap/` hold the same two files for those runs. `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/published.toml`, then the same with `ablate/published.toml` and `chirpmap/published.toml`, bring them back into `scripts/runs/optim-pulse3d-opt-5090/`. `julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report reports/wp-087-pulse-shape-study/3d scripts/runs/optim-pulse3d-opt-5090` then rebuilds the figures and tables.
+`wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` holds the run's `manifest.toml`, r4's `manifest-r4-h100.toml` and `published.toml`, which names the run branch with every point's record, each start's `result.json`, the check's records and the SHA-256 of each. Its `ablate/`, `chirpmap/`, `spectra/`, `chirpmap-spectra/` and `chirpmap-wide/` hold the same two files for those runs, and `wp-087-pulse-shape-study/3d/wp087-pulse3d-frames/` for the fields and electrons of the reference, r2 and r5 over the run (`scripts/optim/pulse3d_frames.jl`). `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/published.toml`, then the same with the `published.toml` of each of the five folders, bring them back into `scripts/runs/optim-pulse3d-opt-5090/`. `julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report reports/wp-087-pulse-shape-study/3d scripts/runs/optim-pulse3d-opt-5090` then rebuilds the figures and tables.
