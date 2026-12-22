@@ -1,6 +1,5 @@
-# Shared plumbing of the WP-018 measurements (the engine at N = 2): run directories with a
-# manifest (F3), PNG + JSON sidecar output, and a repeated timer. Used by n1_bits.jl and
-# timing.jl.
+# Shared plumbing of the scripts: run directories with a manifest (F3), PNG + JSON sidecar output,
+# and a repeated timer.
 
 using ParticleMesh
 using KernelAbstractions
