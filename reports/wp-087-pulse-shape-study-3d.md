@@ -17,7 +17,7 @@
 | Runs | `optim-pulse3d-opt-5090` on branch `runs/wp087-pulse3d-5090-opt`: `scripts/optim/pulse3d_opt.jl opt` with its defaults, one queue job per start (`starts=rN`), r4 on the H100 and merged into the directory (also on `runs/wp087-pulse3d-h100-r4`), then `opt` with `starts=r1,r2,r3,r4,r5` from the records, `check` and `ablate`; the ablations on branch `runs/wp087-pulse3d-5090-ablate`; `report` |
 | Input hashes | SHA-256 of every input in the run's `manifest.toml` under `wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` (`manifest-r4-h100.toml` for r4) |
 | Environment | Julia 1.13.4; NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host, and for r4 an NVIDIA H100 NVL (cloud, power limit 310 W) with an AMD EPYC 9454 host; KernelAbstractions CUDA, Reference mode, Float32 |
-| Figures | `wp-087-pulse-shape-study/3d/pulse3d_paths.png`, `pulse3d_shapes.png`, each with its JSON sidecar |
+| Figures | `wp-087-pulse-shape-study/3d/pulse3d_paths.png`, `pulse3d_shapes.png`, each with its JSON sidecar, that of the shapes on the run branch that `wp-087-pulse-shape-study/published.toml` names (`scripts/rundata/run-data.sh fetch`) |
 | Status | measured; not rerun by a breaker; not independently reviewed, so no number here is to leave the repository before that review |
 
 ## Setup

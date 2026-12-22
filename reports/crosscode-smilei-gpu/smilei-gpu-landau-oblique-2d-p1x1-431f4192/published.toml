@@ -1,0 +1,7 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/smilei-gpu-landau-oblique-2d-p1x1-431f4192/seed-coefficients.json"
+bytes = 303790
+sha256 = "9f6c95c234ebbf015400de73489a0ac3b9bbcfb4bca5d10a6eca7fb774972be2"

@@ -1,0 +1,22 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/pushers-energy-20261101T100328/energy_hc_py1.625.json"
+bytes = 1181975
+sha256 = "479971c979f15b1026211e3f33e3d73f39b196da0c891abcc871a060a60d718d"
+
+[[files]]
+path = "scripts/runs/pushers-energy-20261101T100328/energy_hc_py1.775.json"
+bytes = 1189710
+sha256 = "205f69ce02c808c1383076cc33d5884c0a1782cf58228198d3ff52495f9dd9de"
+
+[[files]]
+path = "scripts/runs/pushers-energy-20261101T100328/energy_qin_nonrelativistic.json"
+bytes = 1227141
+sha256 = "9de6b737d014569ed5b9f4221fc1fa53bd09ae387657cd215b33c6174c56be61"
+
+[[files]]
+path = "scripts/runs/pushers-energy-20261101T100328/energy_qin_relativistic.json"
+bytes = 1205358
+sha256 = "c00e39c93ae2dbca9e1c787805ea66a0ec5344184fc5cbc946fee66a9e35f581"

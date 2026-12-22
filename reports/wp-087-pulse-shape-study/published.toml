@@ -1,0 +1,17 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/wp-087-pulse-shape-study/3d/pulse3d_shapes.json"
+bytes = 367434
+sha256 = "3f9559a94399da0b53cc5896dcf1d67b44ccaf09fbf779b27256f06cb91f4a71"
+
+[[files]]
+path = "scripts/runs/wp-087-pulse-shape-study/focus140/pulse2d_shapes.json"
+bytes = 346696
+sha256 = "243d1a50c0e61590a3d7965bad6d017d029a0def59083c543d35edec0f60de0d"
+
+[[files]]
+path = "scripts/runs/wp-087-pulse-shape-study/pulse2d_shapes.json"
+bytes = 346092
+sha256 = "412e5beacd4afd460056bac6a565787f1cdd236818793ae9107fcd627fe24647"
