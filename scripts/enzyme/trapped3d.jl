@@ -138,7 +138,7 @@ The start's shadow and the bytes of its new arrays: `Enzyme.make_zero(st)`, or w
 workspace in a step is a call with a reverse rule of the engine (`sort_by_cell!`,
 `resort_by_cell!`, `deposit!`, `deposit_flux!`), and those give the workspace no adjoint and never
 read its shadow; under runtime activity a shadow that is its primal counts as constant. The
-workspaces are scratch, written before they are read within a call (the flux patches, the spare
+workspaces are scratch, written before they are read within a call (the flux sums, the spare
 sets, the keys and the permutation), most of a full shadow; the run records the bytes of the new arrays.
 """
 function shadow_of(st)
@@ -203,6 +203,22 @@ end
     sref = Ref{Any}(start_state(F.(THETA), o))
     return measured(() -> (s = sref[]; sref[] = nothing; reverse_run(s, p, n; kw...)))
 end
+"""
+The gradient dJ/dθ from the reverse pass's adjoints, as its two parts: the start's adjoint `dst`
+with the tangent of `initialize!` per parameter, and the parameters' `dp` with dp/dθ (`v` the cell
+volume).
+"""
+function gradient_from(dst, dp, o, v)
+    pd = params(trapped3d_problem(trapped_point(dual_theta(THETA, 4))...; ppl = o.ppl, nt = o.nt, rows = o.rows, ppc = o.ppc, ion_ppc = o.ion_ppc,
+                                  capacity = trapped3d_capacity(o.ppl; o.nt, o.ion_ppc, factor = o.cap), t_end = o.t_end, energy = F(budget3(o.a0E)), float = F))
+    g_params = [v * scalar_dot(dp, pd, j) for j in 1:4]
+    g_state = zeros(4)
+    for j in 1:4
+        g_state[j] = v * start_tangent(dst, j, o)
+        reclaim()
+    end
+    return g_state, g_params
+end
 "The case's sizes and parameters, from a start state that dies with this frame."
 @noinline function describe(o)
     st, p, prob = start3(F.(THETA), o)
@@ -266,15 +282,7 @@ function sequence(o; c, host, duals, dual4, primal, label)
         dst, dp = r.dst, r.dp
         r = nothing
         reclaim()
-        # the gradient: the start's adjoint with the tangent of initialize! per parameter, and the parameters' with dp/dθ
-        pd = params(trapped3d_problem(trapped_point(dual_theta(THETA, 4))...; ppl = o.ppl, nt = o.nt, rows = o.rows, ppc = o.ppc, ion_ppc = o.ion_ppc,
-                                      capacity = trapped3d_capacity(o.ppl; o.nt, o.ion_ppc, factor = o.cap), t_end = o.t_end, energy = F(budget3(o.a0E)), float = F))
-        g_params = [v * scalar_dot(dp, pd, j) for j in 1:4]
-        g_state = zeros(4)
-        t_tan = @elapsed for j in 1:4
-            g_state[j] = v * start_tangent(dst, j, o)
-            reclaim()
-        end
+        t_tan = @elapsed ((g_state, g_params) = gradient_from(dst, dp, o, v))
         g .= g_state .+ g_params
         res["gradient_reverse"] = g; res["gradient_reverse_start"] = g_state; res["gradient_reverse_params"] = g_params
         res["seconds_start_tangents"] = t_tan
@@ -359,4 +367,6 @@ function main_grad()
     any(e -> !occursin("Out of GPU memory", e), failed) && exit(2)
 end
 
-COMMAND == "grad" ? main_grad() : error("trapped3d.jl grad [key=value ...]")
+if abspath(PROGRAM_FILE) == @__FILE__
+    COMMAND == "grad" ? main_grad() : error("trapped3d.jl grad [key=value ...]")
+end

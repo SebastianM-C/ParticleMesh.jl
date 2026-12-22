@@ -41,8 +41,8 @@ Checkpointing.jl's own `ArrayStorage`, the schemes' default, holds working copie
 slot, and its stores are `restore!`s into them: the same bits (T-1170), with a kinetic-energy cache
 and a recorder per slot and a refresh of the slot's cache at every store (with `resort = true`, as
 the slots share the state's workspaces, also a full sort at the step after each store).
-`checkpoint_storage` copies the arrays alone, on the device or, with `host = true`, into host
-memory, where `ArrayStorage` cannot keep them. `Periodic` takes it for the period's boundaries and holds the steps inside a period in
+`checkpoint_storage` copies the arrays alone, on the device or, with `host = true`, into
+page-locked host memory (which the system cannot swap out), where `ArrayStorage` cannot keep them. `Periodic` takes it for the period's boundaries and holds the steps inside a period in
 its own `ArrayStorage`. `Online_r2` calls its body without a step index and takes no `StepBody`.
 
 Any other loop body, such as the closure that `@ad_checkpoint` makes, is refused when the scheme

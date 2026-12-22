@@ -100,7 +100,7 @@ function body_T1031(be)
             else
                 fast = max(fast, Float64(maximum(absdiff.(Array(ρ), Array(ρ0))) / (base_eps(T) * maximum(absmax, Array(ρ)))))
             end
-            ok_set &= particle_set_3d(st.species[1]) == particle_set_3d(fresh_window_load_3d(st, p, s_win))
+            ok_set &= particle_set(st.species[1]) == particle_set(fresh_window_load_3d(st, p, s_win))
         end
         s_end = window_shifts(st, prob.nsteps)
         @test s_end >= n[1]
@@ -161,13 +161,13 @@ function body_T1032(be)
         cb = open ? 6 : 2
         n = ncells(st.grid)
         rows = open ? ((pml.cells + 2):(n[2] - pml.cells), (pml.cells + 2):(n[3] - pml.cells)) : nothing
-        worst = 0.0
+        worst, umax = 0.0, 0.0
         for k in 1:prob.nsteps
             step!(st, p, k)
             k % 4 == 0 || continue
             worst = max(worst, window_gauss_worst_3d(st, p, k, s -> (1:cb..., ia - 1 - s, ia - s); rows))
+            umax = max(umax, maximum(abs ∘ value_of, Array(st.species[1].u[1])))
         end
-        umax = maximum(abs ∘ value_of, Array(st.species[1].u[1]))
         @info "T-1032" T mode open worst shifts = window_shifts(st, prob.nsteps) umax
         @test window_shifts(st, prob.nsteps) > prob.cells[1]
         @test umax > (open ? 1 / 50 : 1 / 10)      # with y and z open the PML takes the beam's wings
@@ -494,7 +494,7 @@ end
     @test map(m -> nameof(typeof(m)), st.modifiers) == (:PMLFields, :PMLFields, :BackPMLFields, :AntennaPlanes, :WindowEdges)
     @test st.modifiers[4].clock == ParticleMeshElectromagnetic.WindowClock(st.aux.window)
     @test back_absorber(st) === st.modifiers[3] && open_absorbers(st) === st.modifiers[1:2]
-    @test capacity(st.species[1]) == ceil(Int, 3 / 2 * prod(prob.cells) * 2)
+    @test capacity(st.species[1]) == ceil(Int, 3 / 2 * prod(prob.cells) * 2) + 4 * 2 * prod(prob.cells[2:3])    # four columns for the refills between two sorts
     @test injection_column(st.aux.window) == prob.cells[1] - 3
     ψ = values(back_absorber(st).ψ)
     @test keys(back_absorber(st).ψ) == (:By, :Bz, :Ey, :Ez, :Jy, :Jz) && all(a -> size(a) == (6, 12, 12), ψ)
@@ -508,7 +508,7 @@ end
         run!(b, params(pz), pz.nsteps)
         @test window_shifts(a, pz.nsteps) > 0
         @test all(c -> bits(Array(getfield(a.fields, c))) == bits(Array(getfield(b.fields, c))), keys(a.fields))
-        @test particle_set_3d(a.species[1]) == particle_set_3d(b.species[1])
+        @test particle_set(a.species[1]) == particle_set(b.species[1])
     end
     # a snapshot after 30 steps, restored into a state that ran on, continues bit for bit
     p = params(prob)
@@ -527,14 +527,14 @@ end
 
 # T-476 in 3D, the edges and the buffers. A plasma drifting backwards at 0.9 c (and across y and z)
 # crosses the back edge between shifts: exactly the particles whose cell along x jumped across the
-# seam in a step are retired, before the current (Fast mode, Float64, which keeps the slots), so in
+# seam in a step are retired, before the current (without a sort, `sort_every = 0`, so a slot is a particle), so in
 # a step without a shift Gauss's law does not change on the nodes 3 … n₁. A dilute plasma (10⁻⁴ n_c)
 # drifting forwards at 0.5 c stays twice as long in the window as one at rest: with no headroom
 # the refills run out of slots and count what they could not place, with a headroom of 3/2 none
 # is lost.
 function body_T1038(be)
     prob = window_plasma_3d(Float64; drift = (-0.9, 0.2, -0.1), nsteps = 20, vacuum = -10)
-    st = window_state_3d(prob; mode = Fast(), be)
+    st = window_state_3d(prob; sort_every = 0, be)
     p = params(prob)
     retired = 0
     for k in 1:prob.nsteps
@@ -555,9 +555,9 @@ function body_T1038(be)
     @info "T-1038 retired at the back edge" retired
     @test retired > 10
     fwd = window_plasma_3d(Float64; drift = (0.5, 0.0, 0.0), nsteps = 46, vacuum = -10, density = 1e-4)
-    tight = window_state_3d(fwd; headroom = 0, be)
+    tight = window_state_3d(fwd; sort_every = 1, headroom = 0, be)    # a longer period adds slots for the refills
     run!(tight, params(fwd), fwd.nsteps)
-    roomy = window_state_3d(fwd; headroom = 3 / 2, be)
+    roomy = window_state_3d(fwd; sort_every = 1, headroom = 3 / 2, be)
     run!(roomy, params(fwd), fwd.nsteps)
     @info "T-1038 lost particles" tight = window_lost(tight) roomy = window_lost(roomy)
     @test window_lost(tight)[1] > 0

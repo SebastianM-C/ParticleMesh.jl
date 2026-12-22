@@ -9,8 +9,7 @@ using .Theory: weibel_cold_growth_2d
     gauss_residual_2d(state) -> (; res, scale, divB, bscale)
 
 The discrete Gauss law of the 2D layout, `res = max |D⁻ₓEx + D⁻_yEy − (ρ − mean ρ)|` over the
-interior nodes with ρ deposited now in the state's mode (the species are sorted by their current
-cells after `initialize!` and after every step), `scale = (n₁ + n₂)·max|ρ|`; and
+interior nodes with ρ deposited now (`add_charge!`), `scale = (n₁ + n₂)·max|ρ|`; and
 `divB = max |D⁺ₓBx + D⁺_yBy|` at the cell centres with `bscale = (Σ_d 2/Δ_d)·max(|Bx|, |By|)`.
 `absmax` takes the partials of a dual too.
 """
@@ -19,7 +18,7 @@ function gauss_residual_2d(st)
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
     for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, RHO_STAGGER_2D, grid, ws)
+        add_charge!(ρd, st, s, ws)
     end
     fold_guards!(ρd, grid)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)
@@ -365,22 +364,17 @@ function step_bytes_2d_current(mode; ppc, cells)
     prob = plasma_step_2d(Float64; ppc, cells, nsteps = 4)
     st = state_2d(prob; mode, current = Esirkepov())
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 @testset "T-367 allocation per 2D step with current does not grow with particle count or grid size [A7, WP-023]" begin
     for mode in (Reference(), Fast())
-        small, sorts = step_bytes_2d_current(mode; ppc = (2, 2), cells = (16, 12))
-        more_particles, _ = step_bytes_2d_current(mode; ppc = (8, 8), cells = (16, 12))
-        larger_grid, _ = step_bytes_2d_current(mode; ppc = (2, 2), cells = (64, 48))
-        @info "T-367 bytes per 2D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
-        bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound skip = sort_allocates(mode)
-        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        small = step_bytes_2d_current(mode; ppc = (2, 2), cells = (16, 12))
+        more_particles = step_bytes_2d_current(mode; ppc = (8, 8), cells = (16, 12))
+        larger_grid = step_bytes_2d_current(mode; ppc = (2, 2), cells = (64, 48))
+        @info "T-367 bytes per 2D step with current" mode small more_particles larger_grid threads = Threads.nthreads()
+        @test_alloc more_particles <= small
+        @test_alloc larger_grid <= small
     end
 end
 

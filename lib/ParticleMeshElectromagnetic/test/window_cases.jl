@@ -47,18 +47,10 @@ function window_lwfa(::Type{T}; nsteps = 200, a0 = 1, ramp = 8, cells = (64, 16)
 end
 
 "The initialized state of a window problem."
-function window_state(prob; mode = Reference(), workgroupsize = nothing, headroom = 1 / 4, absorber = nothing, be = CPU(), solver = Yee())
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, headroom, absorber, solver); backend = be)
+function window_state(prob; mode = Reference(), sort_every = 4, workgroupsize = nothing, headroom = 1 / 4, absorber = nothing, be = CPU(), solver = Yee())
+    st = EMState(prob, EMNumerics(; mode, sort_every, workgroupsize, headroom, absorber, solver); backend = be)
     initialize!(st, prob)
     return st
-end
-
-"The alive particles of `s` as a sorted vector of (cell₁, cell₂, bits of δ₁, δ₂, u₁, u₂, u₃, w)."
-function particle_set(s)
-    alive = Array(s.status) .== ParticleMeshCore.ALIVE
-    c1, c2 = Array(s.cell[1])[alive], Array(s.cell[2])[alive]
-    rest = map(a -> Array(a)[alive], (s.offset[1], s.offset[2], s.u[1], s.u[2], s.u[3], s.w))
-    return sort([(c1[i], c2[i], map(a -> components(a[i]), rest)...) for i in eachindex(c1)])
 end
 
 "The fresh cold load of the window's plasma columns of species 1 at position `s`, of the parameters `p` (a scratch species)."

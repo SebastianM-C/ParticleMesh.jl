@@ -1,0 +1,17 @@
+args = "run cuda scripts/runs/wp116d-2d-f64p4-new axes=2 ppl=32 ny=2 at=1200 float=64 partials=4 steps=reference-sort4"
+backend = "cuda"
+commit = "2821b55a61fe2821bb0b47d0690fa91962597880"
+dirty = false
+float = "Dual{Float64,4}"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp116d-2d-f64p4-new"
+updated = "2026-12-22T07:59:23.938Z"
+work_package = "WP-116"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:f475ac9e898a018bb2488d5a88c85650afd5a1b5eda34b36db64b6af2e3b78e4"

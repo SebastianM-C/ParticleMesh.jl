@@ -57,22 +57,18 @@ end
 grid_T(g::PeriodicGrid{N}, ::Type{T}) where {N,T} = PeriodicGrid(g.n, map(d -> T(d), g.dx), guards(g))
 
 """
-    gauss_parts(state; sorted = false) -> (; divE, ρ)
+    gauss_parts(state) -> (; divE, ρ)
 
-The backward-difference divergence of E over the resolved axes and the charge deposited now in
-the state's mode at the primal nodes, on the host, as interior arrays, at N = 1, 2 and 3. The
-species are sorted by their current cells after every step; `sorted = true` sorts them first in
-Reference mode, as a state with an open axis needs (its retired particles stay in their segments
-until the next sort).
+The backward-difference divergence of E over the resolved axes and the charge deposited now
+(`add_charge!`) at the primal nodes, on the host, as interior arrays, at N = 1, 2 and 3.
 """
-function gauss_parts(st; sorted = false)
+function gauss_parts(st)
     (; grid, numerics) = st
     T = eltype(st.ρ)
     N = ndims(st)
     ρd = field(get_backend(st.ρ), T, grid)
     for (s, ws) in zip(st.species, st.ws)
-        sorted && numerics.mode isa Reference && sort_by_cell!(s, grid, ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, N == 1 ? RHO_STAGGER : ntuple(_ -> RHO_STAGGER, N), grid, ws)
+        add_charge!(ρd, st, s, ws)
     end
     fold_guards!(ρd, grid)
     g, n, h = guards(grid), grid.n, grid.dx

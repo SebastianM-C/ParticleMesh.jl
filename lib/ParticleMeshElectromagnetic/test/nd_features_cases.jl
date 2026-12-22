@@ -21,7 +21,7 @@ function features3d_digests(; workgroupsize = nothing, be = CPU())
     out = Tuple{String,DataType,UInt64}[]
     for T in TYPES
         prob = plasma_step_3d(T; nsteps = 12)
-        st = EMState(prob, EMNumerics(; workgroupsize, filter = BinomialFilter(1), resort = true); backend = be)
+        st = EMState(prob, EMNumerics(; workgroupsize, filter = BinomialFilter(1), resort = true, sort_every = 1); backend = be)
         initialize!(st, prob)
         run!(st, params(prob), prob.nsteps)
         push!(out, ("filter-resort", T, state_digest(st)))

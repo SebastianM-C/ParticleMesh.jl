@@ -309,7 +309,7 @@ end
 """
     antenna_divergences(st, p, nk, dt) -> (; gauss, gauss_col, divb, divb_col, scale, bscale)
 
-The Gauss residual `D⁻·E − (ρ − mean ρ)` (ρ deposited now in the state's mode) at every interior
+The Gauss residual `D⁻·E − (ρ − mean ρ)` (ρ deposited now, `add_charge!`) at every interior
 node and ∇·B at every cell centre, split into the maximum away from the antenna's columns
 (`gauss` off the E column `ia`, `divb` off the cell column `ia − 1`) and the maximum on them after
 subtracting the surface charges the antenna's corrections have accumulated over the `nk`
@@ -323,7 +323,7 @@ function antenna_divergences(st, p, nk, dt)
     l = a.laser
     ρd = field(CPU(), T, grid)
     for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, RHO_STAGGER_2D, grid, ws)
+        add_charge!(ρd, st, s, ws)
     end
     fold_guards!(ρd, grid)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)

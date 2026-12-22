@@ -265,10 +265,10 @@ const CHECK_MODES = (:run, :step, :off)
 """
     EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                current = Esirkepov(), filter = BinomialFilter(0), absorber = nothing, back_absorber = nothing, headroom = 1/4,
-               resort = false, node_bins = true, gather = nothing, checks = :run, fast_sort = 0)
+               resort = false, node_bins = true, gather = nothing, checks = :run, sort_every = 4)
 
 The numerical implementation, chosen by type (A10): the shape order, the deposition mode
-(`Reference()`, sorted and bitwise deterministic, or `Fast()`, atomics), the pusher, the mesh
+(`Reference()`, integer sums, bitwise deterministic, or `Fast()`, atomics on the numbers), the pusher, the mesh
 solver, the current and its filter. `workgroupsize` is passed to every engine launch (it selects
 the launch shape only). A fixed size has to fit every kernel of the step: the largest work-group
 a kernel accepts depends on the backend, the kernel and the element type (on the CPU (PoCL)
@@ -286,8 +286,8 @@ back), or `nothing`, the window's field-free outside alone; a state refuses it w
 window, and refuses a laser antenna that the layer reaches before its pulse is over. `headroom` sizes the particle buffers of
 a moving-window state, `(1 + headroom)·prod(cells)·prod(ppc)` slots per species, for particles
 that stay in the window longer than the plasma at rest (a refill that finds no free slot is
-counted, [`window_lost`](@ref)); other states ignore it. `resort` sorts the particles of a
-`Reference()` step from their order of the last sort (the engine's `resort_by_cell!`, WP-041),
+counted, [`window_lost`](@ref)); other states ignore it. `resort`, which needs `sort_every = 1`,
+sorts the particles of a step from their order of the last sort (the engine's `resort_by_cell!`, WP-041),
 with the particles a window refill or a birth added since merged in; `false` sorts every key
 anew (`sort_by_cell!`). Both give the same bits. The default is `false`: on the CPU the full sort
 of the keys is as fast (WP-041's step timings), and on an RTX 5090 the sort from the last order
@@ -295,9 +295,8 @@ is about 10 % faster in Float32 at 0.9 and 3.8 million particles but 10 to 20 % 
 and duals at 3.8 million (`git show 1333cd0:scripts/sort/gather_bench.jl`). `node_bins` groups the
 particles of the sort by
 the first node of their stencil with the shape and ρ's stagger (the engine's `NodeBins`, WP-041)
-instead of by cell: at order 2 the `Reference()` deposits then walk 3 bins per axis where they
-walk 4 cells, and the 2D flux patch holds 5 × 5 nodes per bin where a cell's holds 6 × 6; the
-current changes at roundoff (another order of summation), deterministic either way. On the
+instead of by cell: at order 2 the `Reference()` charge deposits (the initial charge, the
+diagnostics) then walk 3 bins per axis where they walk 4 cells. On the
 window's x axis, which is not periodic, the bins are not wrapped and run to the node past the last
 cell (`NodeBins`' `open`). The ionization's atoms keep cells.
 `gather` is what the particles read: `nothing`, the grid's E and B, or a [`CompensatedGather`](@ref),
@@ -306,8 +305,8 @@ laser's by default (WP-067), or a [`GalerkinGather`](@ref), each component read 
 along its staggered axes, the transpose of the current deposition, optionally with a compensation
 (WP-070); the mesh solve, the current and the diagnostics read the grid's.
 `checks` is when the state's precondition flags are read (WP-100, [`check_preconditions`](@ref)):
-kernels that already read the data flag a broken precondition of the engine or the module (an
-unsorted segment, a particle more than one cell from its old cell, a broken `resort`
+kernels that already read the data flag a broken precondition of the engine or the module (a value
+that is not finite in the `Reference()` current, a particle more than one cell from its old cell, a broken `resort`
 precondition, a dopant level past its rate maximum while still bound), and the host reads the
 flags (a device sync) and throws a `PreconditionError` that names the engine's (the dopant's
 warns). `:run` (the default) reads them
@@ -318,15 +317,17 @@ which allocates, costs more than the sort it saves, and throws its own `Argument
 the step, before the flags are read). `:off` builds the kernels without the
 flags. The checks change no bits.
 
-`fast_sort` sorts the particles of a `Fast()` step by cell (the engine's `sort_by_cell!`) before
-the push of every step `k` with `(k - 1) % fast_sort == 0`, and never with 0, the default (WP-106).
-`Fast()` needs no sort, but particles that leave their cell order spread each warp's gathers and
+`sort_every` sorts the particles by cell (the engine's `sort_by_cell!`) before the current of every
+step `k` with `(k - 1) % sort_every == 0`; `0` never does, `4` is the default (WP-106, WP-116).
+Neither deposition mode needs the order, but particles that leave it spread each warp's gathers and
 atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma at one and eight particles
-per cell (Float32), a sort every 5 steps made the step 2.7 to 2.9 times faster than without one,
-and 1.2 to 4.7 times faster than `Reference()`'s (`scripts/fast3d/fast3d.jl`); with a sort every step (`1`) the
-step costs what `Reference()`'s does. A step with a moving window already
-sorts at each of its shifts. `Reference()` sorts every step and ignores it, and so does an element
-type that falls back to `Reference()` (`effective_mode`).
+per cell (Float32), a sort every 5 steps made the `Fast()` step 2.7 to 2.9 times faster than none.
+From `2` on, a window's refills and a dopant's births between two sorts go behind the slots in use
+without a sort of their own, and the state allocates the slots for them; with `0` and `1` the
+particles are sorted at each window shift, and with `0` the born electrons before each birth step.
+`Reference()`'s fields do not depend on the order, so not on `sort_every`, as long as the slots it
+adds do not take a species past a power of two (the scale of the integer sums is taken from the
+capacity). Without a current (`NoCurrent()`) it counts as `0`.
 """
 struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     shape::S
@@ -343,20 +344,21 @@ struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     node_bins::Bool
     gather::GA
     checks::Symbol
-    fast_sort::Int
+    sort_every::Int
 end
 
 function EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                     current = Esirkepov(), filter::BinomialFilter = BinomialFilter(0), absorber = nothing, back_absorber = nothing,
                     headroom::Real = 1 / 4, resort::Bool = false, node_bins::Bool = true,
-                    gather = nothing, checks::Symbol = :run, fast_sort::Integer = 0)
+                    gather = nothing, checks::Symbol = :run, sort_every::Integer = 4)
     headroom >= 0 && isfinite(headroom) || throw(ArgumentError("headroom must be finite and ≥ 0, got $headroom"))
     gather === nothing || gather isa CompensatedGather || gather isa GalerkinGather ||
         throw(ArgumentError("gather = $gather: a state reads the grid's fields (nothing), a CompensatedGather(...) or a GalerkinGather(...)"))
     checks in CHECK_MODES || throw(ArgumentError("checks = $(repr(checks)): one of $(join(map(repr, CHECK_MODES), ", "))"))
-    fast_sort >= 0 || throw(ArgumentError("fast_sort must be ≥ 0 (0: never), got $fast_sort"))
+    sort_every >= 0 || throw(ArgumentError("sort_every must be ≥ 0 (0: never), got $sort_every"))
+    !resort || sort_every == 1 || throw(ArgumentError("resort = true sorts from the order of the step before: it needs sort_every = 1, got $sort_every"))
     return EMNumerics(shape, mode, pusher, solver, workgroupsize, current, filter, absorber, back_absorber, Float64(headroom), resort, node_bins,
-                      gather, checks, Int(fast_sort))
+                      gather, checks, Int(sort_every))
 end
 
 """

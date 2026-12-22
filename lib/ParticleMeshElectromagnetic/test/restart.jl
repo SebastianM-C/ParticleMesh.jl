@@ -144,7 +144,7 @@ const RESTART_CASES = (
     ("2D open axis with an absorbing layer, particles retired at both edges",
      T -> open_case(T), (0, 10, 25), (;)),
     ("2D window whose refill overflows the buffer (lost)",
-     T -> (window_plasma(T; drift = (one(T) / 2, zero(T), zero(T)), nsteps = 40, vacuum = -10, density = one(T) / 10000), EMNumerics(; headroom = 0)), (0, 15, 25), (;)),
+     T -> (window_plasma(T; drift = (one(T) / 2, zero(T), zero(T)), nsteps = 40, vacuum = -10, density = one(T) / 10000), EMNumerics(; headroom = 0)), (0, 22, 30), (;)),
     ("2D thermal window whose refill draws speeds above c (fast)",
      T -> (window_plasma(T; cells = (16, 6), ppc = (1, 1), vacuum = -100, ramp = 1, thermal = (3 * one(T) / 10, 3 * one(T) / 10, 3 * one(T) / 10), nsteps = 150, seed = 6),
            EMNumerics()), (0, 50, 100), (;)),
@@ -223,8 +223,8 @@ function body_T740(be)
     for snap in snaps
         @test differences(ref, continue_run!(EMState(prob, num; backend = be), prob, snap), snap.k) == String[]
     end
-    # restore! writes the saved arrays and rebuilds the cache, nothing else: in a mode that does not sort,
-    # the particles stay in the slots they were saved in (here out of cell order)
+    # restore! writes the saved arrays and rebuilds the cache, nothing else: the particles stay in the
+    # slots they were saved in (here out of cell order)
     prob, num = case_problem("landau", Float64; mode = Fast(), HARNESS_KW...)
     ref, snaps = run_with_snapshots(prob, num, (40,); be)
     saved = only(snaps)
@@ -279,13 +279,13 @@ junk!(x::Union{Tuple,NamedTuple}) = foreach(junk!, x)
 """
 Overwrite what a state holds besides its evolved arrays and its configuration: the cache `K`, the
 scratch field `ρ`, every workspace buffer (the sort's keys, permutation, temporaries and segment
-bounds, the flux patches), and at N = 2 the potential, the spectral buffers, the refill's flags,
+bounds, the integer sums of the current), and at N = 2 the potential, the spectral buffers, the refill's flags,
 the PMLs' shift scratch and the recorder's partial sums.
 """
 function scramble_scratch!(st::EMState)
     junk!((st.K, st.ρ))
     for ws in st.ws
-        junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, ws.flux_patch))
+        junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, flux_scratch(ws)))
         fill!(ws.perm, 1)
         fill!(ws.seg_start, Int32(1))
         fill!(ws.seg_stop, Int32(2))
@@ -540,8 +540,8 @@ end
 # --- T-744 ----------------------------------------------------------------------------------
 
 # No step is special. Without a laser, a window and a witness bunch nothing in a step reads the
-# step index, so the same ten steps taken as steps 11 to 20 and, from the saved state, as steps
-# 1 to 10 are the same steps bit for bit, with a PML whose convolution fields are not zero at the
+# step index but the sort, which comes every fourth step, so the same ten steps taken as steps 13 to
+# 22 and, from the saved state, as steps 1 to 10 are the same steps bit for bit, with a PML whose convolution fields are not zero at the
 # saved state: a step that zeroed them at step 1, as `step!` did while they were outside the
 # partition, would give another run.
 function body_T744(be)
@@ -551,11 +551,11 @@ function body_T744(be)
         p = params(prob)
         a = EMState(prob, num; backend = be)
         initialize!(a, prob)
-        run!(a, p, 10; observer = nothing)
+        run!(a, p, 12; observer = nothing)
         L = open_absorber(a)
         @test all(ψ -> any(!iszero, Array(ψ)), (L.ψ.Bx, L.ψ.Bz, L.ψ.Ex, L.ψ.Ez))
-        snap = snapshot(a, 10)
-        run!(a, p, 10; first = 11, observer = nothing)
+        snap = snapshot(a, 12)
+        run!(a, p, 10; first = 13, observer = nothing)
         b = restore!(EMState(prob, num; backend = be), snap)
         run!(b, p, 10; first = 1, observer = nothing)
         @test differences(a, b, 0; cache = false) == String[]
@@ -563,7 +563,7 @@ function body_T744(be)
     end
 end
 
-@testset "T-744 no step is special: without sources the same steps under other step indices are the same steps, convolution fields included [A4, WP-056]" begin
+@testset "T-744 no step is special: without sources the same steps under step indices a sort period apart are the same steps, convolution fields included [A4, WP-056]" begin
     body_T744(CPU())
 end
 

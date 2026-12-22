@@ -2042,9 +2042,11 @@ version = "0.1.0-DEV"
 
     [deps.ParticleMeshCore.extensions]
     ParticleMeshCoreEnzymeCoreExt = "EnzymeCore"
+    ParticleMeshCoreForwardDiffExt = "ForwardDiff"
 
     [deps.ParticleMeshCore.weakdeps]
     EnzymeCore = "f151be2c-9106-41f4-ab19-57ee4f262869"
+    ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 
 [[deps.ParticleMeshElectromagnetic]]
 deps = ["Adapt", "KernelAbstractions", "ParticleMeshCore"]
