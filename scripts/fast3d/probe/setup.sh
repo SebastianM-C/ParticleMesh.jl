@@ -1,18 +1,19 @@
 # On a rented GPU machine: Julia, the engine of pull request #695 at the commit the probes were written for, and the
-# probe files of commit $1 in /w/in; then start run.sh. Logs in /w/setup.log and /w/out.
+# probe files of commit $1 in /w/in; then start run.sh. Without reports/, which is most of the download.
 set -e
-P=$1; E=7052498
-mkdir -p /w/in /w/out /w/pm; cd /w
+P=$1; E=7052498dcc74c68832161a1afcddc7a38b9bd60e
+mkdir -p /w/in /w/out; cd /w
 unset LD_LIBRARY_PATH
-curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel 1.13 >/dev/null
+[ -d $HOME/.juliaup ] || curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel 1.13 >/dev/null
 export PATH=$HOME/.juliaup/bin:$PATH
-for x in "pm $E" "probes $P"; do
-    set -- $x; mkdir -p /w/$1; cd /w/$1; git init -q; git remote add origin https://github.com/SebastianM-C/ParticleMesh.jl
-    git fetch -q --depth 1 origin $(test $1 = pm && echo claude/project-thread-kbs1wu || echo $2)
-    git checkout -q FETCH_HEAD
-done
+get() {
+    rm -rf /w/$1; mkdir -p /w/$1; cd /w/$1; git init -q; git remote add origin https://github.com/SebastianM-C/ParticleMesh.jl
+    git config extensions.partialClone origin; git sparse-checkout set --no-cone '/*' '!/reports/'
+    git fetch -q --depth 1 --filter=blob:none origin $2; git checkout -q FETCH_HEAD
+}
+get pm $E; get probes $P
 echo cloned; date -u
-cd /w/pm; git fetch -q --depth 20 origin claude/project-thread-kbs1wu; git checkout -q $E
+cd /w/pm
 JULIA_NUM_PRECOMPILE_TASKS=12 julia +1.13 --project=scripts -e 'using Pkg; Pkg.instantiate(); using CUDA; CUDA.versioninfo()'
 date -u
 d=/w/probes/scripts/fast3d/probe; cp $d/server.jl $d/run.sh /w/
