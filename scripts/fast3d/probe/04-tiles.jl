@@ -16,7 +16,7 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
     W = B + 4
     NC = length(CS)
     M = W^3 * S * NC
-    sh = CuStaticSharedArray(Int64, Val(M))
+    sh = CuStaticSharedArray(Int64, (M,))
     t = blockIdx().x % Int32
     lid = (threadIdx().x - 1) % Int32
     G = blockDim().x % Int32
