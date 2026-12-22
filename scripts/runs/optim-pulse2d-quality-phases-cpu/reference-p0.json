@@ -1,0 +1,82 @@
+{
+  "J": 0.07343508002448515,
+  "J_born": 0.025014612190772282,
+  "J_plasma": 0.0,
+  "J_trapped": 0.025014612190772282,
+  "a0": 1.8976211123533206,
+  "cells": [
+    448,
+    256
+  ],
+  "commit": "d30f324150ade9378d488eb8051b7d19be046fed",
+  "dark_energy": 0.0,
+  "dark_weight": 0.0,
+  "dirty": false,
+  "dphase": null,
+  "eltype": "Float64",
+  "envelope_centroid": 0.0,
+  "envelope_duration": 6.0,
+  "fast_born_window": 0.001963813876890301,
+  "fast_plasma_window": 0.0,
+  "free": [
+    80.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "gather": "compensated",
+  "gradient": null,
+  "ion_ppc": [
+    1,
+    1
+  ],
+  "label": "reference",
+  "launched_box": 0.9981893168746787,
+  "launched_interior": 0.9939142616042217,
+  "law": "adk",
+  "mean_energy_born": 12.291600466883471,
+  "mean_energy_plasma": 0.0,
+  "names": [
+    "focus",
+    "aberration3",
+    "aberration4",
+    "gdd",
+    "tod"
+  ],
+  "ny": 2,
+  "objective": "quality",
+  "particles": 498196,
+  "phase": 0.0,
+  "ppc": [
+    2,
+    2
+  ],
+  "ppl": 32,
+  "quality": 0.07343508002448515,
+  "quality_born": 0.07343508002448515,
+  "quality_charge": 0.002035098054005874,
+  "quality_electrons": 4158.780537257358,
+  "quality_energy": 13.244564670858033,
+  "quality_width": 8.13629684997131,
+  "scale": [
+    80.0,
+    0.25,
+    0.25,
+    10.0,
+    25.0
+  ],
+  "seconds": 140.736134271,
+  "strehl": 0.9999999999999998,
+  "ux_max_born": 19.45605188075538,
+  "ux_max_plasma": 0.40582306224405534,
+  "weight_born": 0.002035098054005877,
+  "weight_plasma": 0.0,
+  "z": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}
