@@ -45,12 +45,24 @@ Check (`pulse3d_opt.jl check`: plain runs at x ± h·d in z, d1 the gradient's d
 | reference | d3 | 2^-5 | 0.060744 | 0.060276 | 1.01 |
 | reference | d3 | 2^-7 | 0.060358 | 0.060276 | 1.0 |
 
-Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed, on the ablation's commit):
+Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the 4 carrier phases kπ/4 with its range:
 
-| start | J in the optimization | optimum again | no modes | balanced spherical mode alone | no GDD and TOD |
+| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |
+|---|---|---|---|---|---|---|---|---|
+| r1 | 0 | 0.607 | 0.4876 | 0.6088 | 0.4292 | 0.5403 | 0.5672 | 0.5034 |
+| r1 | mean | 0.5926 (0.575–0.61) | 0.465 (0.443–0.488) | 0.5951 (0.577–0.613) | 0.4341 (0.407–0.461) | 0.5173 (0.495–0.54) | 0.5756 (0.554–0.596) | 0.5241 (0.503–0.546) |
+| r2 | 0 | 0.5837 | 0.4595 | 0.587 | 0.4305 | 0.3519 | 0.5671 | 0.5446 |
+| r2 | mean | 0.5918 (0.584–0.601) | 0.4632 (0.449–0.477) | 0.5978 (0.587–0.608) | 0.4331 (0.407–0.459) | 0.3682 (0.352–0.385) | 0.5703 (0.561–0.578) | 0.5417 (0.531–0.551) |
+| r4 | 0 | 0.5921 | 0.4756 | 0.5933 | 0.4307 | 0.4877 | 0.5669 | 0.5364 |
+| r4 | mean | 0.5891 (0.565–0.613) | 0.4544 (0.432–0.476) | 0.5899 (0.566–0.614) | 0.4358 (0.408–0.464) | 0.4783 (0.451–0.506) | 0.5765 (0.554–0.6) | 0.5557 (0.536–0.574) |
+| r5 | 0 | 0.6164 | 0.492 | 0.6166 | 0.4313 | 0.5587 | 0.5558 | 0.4634 |
+| r5 | mean | 0.597 (0.577–0.616) | 0.469 (0.446–0.492) | 0.597 (0.577–0.617) | 0.4363 (0.409–0.464) | 0.5325 (0.506–0.559) | 0.5655 (0.542–0.589) | 0.485 (0.463–0.507) |
+
+Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at r5's focus and modes): J's mean over the 4 carrier phases kπ/4 with its range:
+
+| GDD | TOD -30.0 | TOD -15.0 | TOD 0.0 | TOD 15.0 | TOD 30.0 |
 |---|---|---|---|---|---|
-| r1 | 0.6071 | 0.6071 | 0.4878 | 0.6089 | 0.4293 |
-| r2 | 0.5837 | 0.5837 | 0.4596 | 0.587 | 0.4306 |
-| r4 | 0.5922 | 0.5922 | 0.4757 | 0.5934 | 0.4308 |
-| r5 | 0.6165 | 0.6165 | 0.4922 | 0.6167 | 0.4314 |
+| 4.0 | 0.434 (0.411–0.458) | 0.4835 (0.462–0.506) | 0.5325 (0.507–0.559) | 0.5701 (0.544–0.596) | 0.5911 (0.568–0.614) |
+| 8.0 | 0.538 (0.52–0.557) | 0.569 (0.55–0.588) | 0.5871 (0.568–0.606) | 0.5918 (0.571–0.612) | 0.5871 (0.573–0.602) |
+| 12.0 | 0.6018 (0.592–0.612) | 0.5951 (0.585–0.605) | 0.5751 (0.566–0.584) | 0.5502 (0.539–0.561) | 0.5261 (0.516–0.536) |
 

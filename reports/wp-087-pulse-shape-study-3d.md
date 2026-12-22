@@ -3,8 +3,9 @@
 **Summary.**
 - L-BFGS-B maximized J (the kinetic energy of the trapped electrons of the first bucket, as in 2D) on WP-084's 3D case at λ₀/16 in Float32, at the energy of the a₀ = 1.9 budget (a₀ = 1.943 at every point). It moved fourteen parameters: the focus, eleven Zernike modes (OSA j = 3, 5 to 14, j = 12 balanced against defocus) on a fixed round super-Gaussian near field, the GDD and the TOD. Five random starts ran, r1 to r3 and r5 on an RTX 5090 and r4 on an H100 NVL.
 - Four starts reach J = 0.584 to 0.616, against 0.01747 for the unaberrated, transform-limited pulse focused at 80: 33 to 35 times as much. The best is r5, J = 0.6165. r3 began at focus 69 with J = 1.2·10⁻⁴; its projected gradient (0.0036) was below `pgtol` (0.0040), so L-BFGS-B stopped at the start. r5 replaced it.
-- All four optima share the focus on its upper bound of 110 and the balanced spherical mode at −0.073 to −0.077 waves. The other ten modes are small (rms 0.011 to 0.031 waves). The chirp differs between starts: GDD 5.9 to 12 and TOD −18 to +30, with r2's GDD and r5's TOD on their bounds.
-- Ablations at each optimum (plain runs on one commit): without the modes J falls by 20 to 21 %. The balanced spherical mode alone keeps all of it (0.03 to 0.6 % more). Without the GDD and TOD J falls by 26 to 30 %, to 0.429 to 0.431 for every start.
+- All four optima share the focus on its upper bound of 110 and the balanced spherical mode at −0.073 to −0.077 waves. The other ten modes are small (rms 0.011 to 0.031 waves). The chirp differs between starts, GDD 5.9 to 12 and TOD −18 to +30, because J has a ridge there: over the map of the two at r5's focus and modes, the best TOD goes from +30 at GDD 4 to −30 at GDD 12, and J stays at 0.59 to 0.60 along it (means over four carrier phases). Both ends lie on the box's bounds.
+- Ablations at each optimum, as means over four carrier phases: without the modes J falls by 21 to 23 %, and the balanced spherical mode alone keeps all of it (up to 1 % more). Without the GDD and TOD it falls by 26 to 27 %, without the GDD alone by 11 to 38 %, without the TOD alone by 2 to 5 %. Changing the TOD's sign costs 6 to 19 %, whichever sign the optimum has.
+- The carrier phase moves J at an optimum by up to 4 % around its mean. At the optimization's phase 0 the four optima differ by 6 %, and in the mean by 1.3 % (0.589 to 0.597), so their order is not established.
 - In vacuum the balanced spherical mode keeps the on-axis peak at the focus at 0.95 of the unaberrated one. It moves intensity forward along the beam: at 80 c/ω₀ past the focus the on-axis intensity is 0.415 to 0.420 against 0.368 unaberrated, and 80 c/ω₀ before it 0.326 against 0.368. As in 2D, where the wavefront moved the focus past its bound, the focus sits on its bound and the wavefront pushes the light further along.
 - No start converged. Each stopped at 20 iterations with a projected gradient of 0.020 to 0.171 in z, against `pgtol` 0.0040.
 - At the reference point the duals agree with central differences of plain runs to within 1 % (steps 2⁻⁵ and 2⁻⁷ along the gradient and two random directions). At r1's optimum the central differences are 2 to 14 % below the duals, and the gap does not shrink with the step. That is unexplained.
@@ -13,10 +14,10 @@
 | | |
 |---|---|
 | Work package | WP-087 (`trace/wp/WP-087-pulse-shape-study.md`); goals A0, A3, A7, A8 |
-| Commits | optimization and check `353d6bd` (`dirty = false`); ablations `5932550`; figures and tables rebuilt by the report script at the pull request's head |
-| Runs | `optim-pulse3d-opt-5090` on branch `runs/wp087-pulse3d-5090-opt`: `scripts/optim/pulse3d_opt.jl opt` with its defaults, one queue job per start (`starts=rN`), r4 on the H100 and merged into the directory (also on `runs/wp087-pulse3d-h100-r4`), then `opt` with `starts=r1,r2,r3,r4,r5` from the records, `check` and `ablate`; the ablations on branch `runs/wp087-pulse3d-5090-ablate`; `report` |
+| Commits | optimization and check `353d6bd` (`dirty = false`); ablations `2cce078` and chirp map `8fcd0f3` (`dirty = false`); figures and tables rebuilt by the report script at the pull request's head |
+| Runs | `optim-pulse3d-opt-5090` on branch `runs/wp087-pulse3d-5090-opt`: `scripts/optim/pulse3d_opt.jl opt` with its defaults, one queue job per start (`starts=rN`), r4 on the H100 and merged into the directory (also on `runs/wp087-pulse3d-h100-r4`), then `opt` with `starts=r1,r2,r3,r4,r5` from the records, and `check`; the ablations and the chirp map (`ablate` and `chirpmap` with their defaults) on branch `runs/wp087-pulse3d-chirp-phases`; `report` |
 | Input hashes | SHA-256 of every input in the run's `manifest.toml` under `wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` (`manifest-r4-h100.toml` for r4) |
-| Environment | Julia 1.13.4; NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host, and for r4 an NVIDIA H100 NVL (cloud, power limit 310 W) with an AMD EPYC 9454 host; KernelAbstractions CUDA, Reference mode, Float32 |
+| Environment | Julia 1.13.4 (1.13.5 for the ablations and the chirp map, on a rented card of the same model and host CPU); NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host, and for r4 an NVIDIA H100 NVL (cloud, power limit 310 W) with an AMD EPYC 9454 host; KernelAbstractions CUDA, Reference mode, Float32 |
 | Figures | `wp-087-pulse-shape-study/3d/pulse3d_paths.png`, `pulse3d_shapes.png`, each with its JSON sidecar, that of the shapes on the run branch that `wp-087-pulse-shape-study/published.toml` names (`scripts/rundata/run-data.sh fetch`) |
 | Status | measured; not rerun by a breaker; not independently reviewed, so no number here is to leave the repository before that review |
 
@@ -37,13 +38,15 @@ r4 ran on the H100 at the same commit with the same options. Its first point rep
 
 The check (`pulse3d_opt.jl check`) runs plain Float32 runs at x ± h·d in z, at r1's optimum (the best start when it ran, before r5) and at the reference. d is the gradient's direction and two random unit directions, and h is 2⁻⁵ and 2⁻⁷. Each is compared with the recorded duals' projection on d.
 
-The ablations (`pulse3d_opt.jl ablate`) run plain Float32 runs at each optimum above the reference, at commit `5932550`, which has `main` merged in:
+The ablations (`pulse3d_opt.jl ablate`) are plain Float32 runs at each optimum above the reference:
 - the optimum again;
 - with every mode set to zero;
 - with the balanced spherical mode as the only mode;
-- with GDD = TOD = 0.
+- with GDD = TOD = 0, with GDD = 0, with TOD = 0, and with the TOD's sign changed.
 
-The optimum's plain rerun there agrees with the J recorded from the duals at `353d6bd` to 5·10⁻⁷.
+A TOD of the other sign mirrors the envelope in time, with the same peak and duration. It also moves the envelope's peak against the carrier, by 0.4 to 1.4 rad at these optima, and a pulse this short feels its carrier phase. So every ablation runs at the carrier phases 0, π/4, π/2 and 3π/4, and the effect of a part is its effect on the mean. A phase of π flips the field, which only mirrors the run for a wavefront even across the polarization axis. The optimum's rerun at phase 0 agrees with the J recorded from the duals at `353d6bd` to 2·10⁻⁴.
+
+The chirp map (`pulse3d_opt.jl chirpmap`) takes r5's focus and modes and runs GDD 4, 8 and 12 with TOD −30 to 30 in steps of 15, at the same carrier phases.
 
 ## Results
 
@@ -100,14 +103,36 @@ Check (`pulse3d_opt.jl check`: plain runs at x ± h·d in z, d1 the gradient's d
 | reference | d3 | 2^-5 | 0.060744 | 0.060276 | 1.01 |
 | reference | d3 | 2^-7 | 0.060358 | 0.060276 | 1.0 |
 
-Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed, on the ablation's commit):
+Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the 4 carrier phases kπ/4 with its range:
 
-| start | J in the optimization | optimum again | no modes | balanced spherical mode alone | no GDD and TOD |
+| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |
+|---|---|---|---|---|---|---|---|---|
+| r1 | 0 | 0.607 | 0.4876 | 0.6088 | 0.4292 | 0.5403 | 0.5672 | 0.5034 |
+| r1 | mean | 0.5926 (0.575–0.61) | 0.465 (0.443–0.488) | 0.5951 (0.577–0.613) | 0.4341 (0.407–0.461) | 0.5173 (0.495–0.54) | 0.5756 (0.554–0.596) | 0.5241 (0.503–0.546) |
+| r2 | 0 | 0.5837 | 0.4595 | 0.587 | 0.4305 | 0.3519 | 0.5671 | 0.5446 |
+| r2 | mean | 0.5918 (0.584–0.601) | 0.4632 (0.449–0.477) | 0.5978 (0.587–0.608) | 0.4331 (0.407–0.459) | 0.3682 (0.352–0.385) | 0.5703 (0.561–0.578) | 0.5417 (0.531–0.551) |
+| r4 | 0 | 0.5921 | 0.4756 | 0.5933 | 0.4307 | 0.4877 | 0.5669 | 0.5364 |
+| r4 | mean | 0.5891 (0.565–0.613) | 0.4544 (0.432–0.476) | 0.5899 (0.566–0.614) | 0.4358 (0.408–0.464) | 0.4783 (0.451–0.506) | 0.5765 (0.554–0.6) | 0.5557 (0.536–0.574) |
+| r5 | 0 | 0.6164 | 0.492 | 0.6166 | 0.4313 | 0.5587 | 0.5558 | 0.4634 |
+| r5 | mean | 0.597 (0.577–0.616) | 0.469 (0.446–0.492) | 0.597 (0.577–0.617) | 0.4363 (0.409–0.464) | 0.5325 (0.506–0.559) | 0.5655 (0.542–0.589) | 0.485 (0.463–0.507) |
+
+Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at r5's focus and modes): J's mean over the 4 carrier phases kπ/4 with its range:
+
+| GDD | TOD -30.0 | TOD -15.0 | TOD 0.0 | TOD 15.0 | TOD 30.0 |
 |---|---|---|---|---|---|
-| r1 | 0.6071 | 0.6071 | 0.4878 | 0.6089 | 0.4293 |
-| r2 | 0.5837 | 0.5837 | 0.4596 | 0.587 | 0.4306 |
-| r4 | 0.5922 | 0.5922 | 0.4757 | 0.5934 | 0.4308 |
-| r5 | 0.6165 | 0.6165 | 0.4922 | 0.6167 | 0.4314 |
+| 4.0 | 0.434 (0.411–0.458) | 0.4835 (0.462–0.506) | 0.5325 (0.507–0.559) | 0.5701 (0.544–0.596) | 0.5911 (0.568–0.614) |
+| 8.0 | 0.538 (0.52–0.557) | 0.569 (0.55–0.588) | 0.5871 (0.568–0.606) | 0.5918 (0.571–0.612) | 0.5871 (0.573–0.602) |
+| 12.0 | 0.6018 (0.592–0.612) | 0.5951 (0.585–0.605) | 0.5751 (0.566–0.584) | 0.5502 (0.539–0.561) | 0.5261 (0.516–0.536) |
+
+## Published work
+
+Two groups have optimized the spectral phase of a wakefield driver, both with Bayesian optimization. Neither uses gradients or varies the wavefront.
+
+- Backhouse et al. (Phys. Rev. Accel. Beams 28, 121301 (2025)) optimized an experiment (800 nm, 0.8 J, 42 fs FWHM, hydrogen with nitrogen) over the focus and the second to fourth orders of the phase. The metric √Q·E/ΔE rewards a narrow spectrum, which J does not. The optimum is 501 fs², −3317 fs³ and 4485 fs⁴, focused 0.5 mm before the gas cell. The sign of their third order is ours: negative puts the slow slope in front (their Fig. 4(c)). In units of the transform-limited duration τ (from the 42 fs, assumed transform-limited) that is 2·GDD/τ² = 0.79 and TOD/τ³ = −0.07. r2 ends at 0.67 and −0.08, and the map's highest corner is 0.67 and −0.14.
+- In their simulations the chirp has the strongest effect on the spectrum, and at equal a₀ a negative third order gives the better beams, an effect they call more subtle. Here too the GDD does more than the TOD, and a negative TOD is the better one at the GDD nearest theirs. At a smaller GDD the sign turns, a region their scans around one optimum do not cover.
+- Their focus moves upstream, which localizes the injection. Ours moves downstream to its bound, since J counts trapped energy and not its spread.
+- Djordjević et al. (Phys. Plasmas 33, 063101 (2026), arXiv:2512.09125) simulated a channel-guided 30 J, 92 fs pulse. With the GDD, TOD and FOD free, their optimum (−991 fs², −79 fs³, 103 473 fs⁴) raised the charge from 10.3 to 193.7 pC and lowered the mean energy from 9.36 to 7.1 GeV, with the TOD "a relatively minor contribution". Which sign of their GDD is an up-chirp was not established, so the signs are not compared.
+- Both pulses are many cycles long. The one here is about one cycle long (3.0 fs FWHM at 800 nm), so its carrier phase matters and the comparison is of trends, not of numbers.
 
 ## Not shown
 
@@ -115,11 +140,12 @@ The tables of every point, in the run's records and the paths sidecar. The sidec
 
 ## Open
 
-- No start converged in 20 iterations, and the chirp is weakly determined: four optima with equal J within 6 % lie at GDD 5.9 to 12 and TOD −18 to +30. Two of them sit on a bound of the chirp.
+- No start converged in 20 iterations. J's ridge in GDD and TOD reaches the box's bounds at both ends, so whether it rises beyond GDD 12 with a negative TOD, towards the published optimum, needs a larger box.
+- J is optimized at the carrier phase 0 only.
 - The focus is on its bound in every start, and the wavefront moves light past it. Whether the modes do anything besides that needs a run with the focus bound raised past the dopant's section, as in 2D.
 - At r1's optimum the central differences of plain runs are 2 to 14 % below the duals' projection, with no convergence in the step from 2⁻⁵ to 2⁻⁷. One unverified reading is that J's thresholds (the trapping window) make it piecewise, and that the duals see only the smooth part. It is not checked, and the check did not run at r5's optimum.
 - A 3D vacuum run that measures the launched energy against `launched_share3` has not been done.
 
 ## Data
 
-`wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` holds the run's `manifest.toml`, r4's `manifest-r4-h100.toml` and `published.toml`, which names the run branch with every point's record, each start's `result.json`, the check's records and the SHA-256 of each. `ablate-published.toml` names the ablations' branch. `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/published.toml`, and the same with `ablate-published.toml`, bring them back into `scripts/runs/optim-pulse3d-opt-5090/`. `julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report reports/wp-087-pulse-shape-study/3d scripts/runs/optim-pulse3d-opt-5090` then rebuilds the figures and tables.
+`wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/` holds the run's `manifest.toml`, r4's `manifest-r4-h100.toml` and `published.toml`, which names the run branch with every point's record, each start's `result.json`, the check's records and the SHA-256 of each. Its `ablate/` and `chirpmap/` hold the same two files for those runs. `scripts/rundata/run-data.sh fetch reports/wp-087-pulse-shape-study/3d/optim-pulse3d-opt-5090/published.toml`, then the same with `ablate/published.toml` and `chirpmap/published.toml`, bring them back into `scripts/runs/optim-pulse3d-opt-5090/`. `julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report reports/wp-087-pulse-shape-study/3d scripts/runs/optim-pulse3d-opt-5090` then rebuilds the figures and tables.
