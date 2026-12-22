@@ -3,6 +3,7 @@
 append!(empty!(ARGS), ["run", "cuda"])
 include("/w/pm/scripts/fast3d/trapped.jl")
 using CUDA
+using GPUDiagnostics: hw_counter_window
 const UA = PMC.UnsafeAtomics
 const Adapt = PMC.Adapt
 const TABLES = false
@@ -15,13 +16,13 @@ for (S, st) in ((1, st0), (5, st4))
     off = bin_offset(a, n)[1]
     sets = last(first(cell_sets(Val(S))))
     flux!(a, a.nodes); cells!(a, off, n, sets, :native); push_kernel_time(st); mysync()
-    CUDA.@profile external = true begin
+    hw_counter_window(CUDABackend()) do
         flux!(a, a.nodes); cells!(a, off, n, sets, :native); mysync()
     end
     tl = tile_order!(a, 4)
     t!() = tiles!(a, tl, 4, S, tile_comps(S); threads = 64)
     t!(); mysync()
-    CUDA.@profile external = true begin
+    hw_counter_window(CUDABackend()) do
         t!(); mysync()
     end
     println("S = $S done, $n electrons"); flush(stdout)
