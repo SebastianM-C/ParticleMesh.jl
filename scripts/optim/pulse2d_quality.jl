@@ -41,9 +41,9 @@ function quality_phases(dir, points, o; point = pulse_run_point)
     for (label, x) in points
         get!(all_points, label, x) == x || error("$dir has $label at $(all_points[label]), not $x; take another label or directory")
     end
-    d = run_dir("pulse2d-quality-phases", @__FILE__; prefix = "optim", work_package = "WP-118", dir, backend = opt_backend(o["backend"]),
+    d = run_dir("pulse2d-quality-phases", @__FILE__; work_package = "WP-118", dir, backend = opt_backend(o["backend"]),
                 params = merge(Dict{String,Any}(o), Dict{String,Any}("points" => all_points)),
-                extra_inputs = [joinpath(@__DIR__, f) for f in ("pulse2d_opt.jl", "pulse2d_case.jl")])
+                inputs = [joinpath(@__DIR__, f) for f in ("pulse2d_opt.jl", "pulse2d_case.jl")])
     code = RunManifests.git_commit(@__DIR__)
     for (label, x) in points, k in 0:(o["phases"] - 1)
         f = joinpath(d, "$label-p$k.json")
