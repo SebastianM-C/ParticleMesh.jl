@@ -48,19 +48,15 @@ end
 fields3(::Type{T}, grid) where {T} = (field(backend, T, grid), field(backend, T, grid), field(backend, T, grid))
 
 """
-    flux2d(mode, s, shape, st, grid; dt, workgroupsize, be, quantity_z, flux_layout, bins, components) -> (Jx, Jy, Jz, ws)
+    flux2d(mode, s, shape, st, grid; dt, workgroupsize, be, quantity_z) -> (Jx, Jy, Jz)
 
-The 2D flux of `s` in `mode` on `be` into fresh fields, unfolded, with a flux workspace for
-(`shape`, `st`), sorting first when the mode needs it.
+The 2D flux of `s` in `mode` on `be` into fresh fields, unfolded, from the particles in the order
+they are in.
 """
-function flux2d(mode, s, shape, st, grid; dt = basetype(eltype(s))(1 // 4), workgroupsize = nothing, be = CPU(), quantity_z = QZ2,
-                flux_layout = ParticleMeshCore.flux_patch_layout(get_backend(s)), bins = CellBins(), components = nothing)
+function flux2d(mode, s, shape, st, grid; dt = basetype(eltype(s))(1 // 4), workgroupsize = nothing, be = CPU(), quantity_z = QZ2)
     T = eltype(s)
-    ws = Workspace(s, grid; flux = (shape, st), flux_layout, bins)
-    effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws; workgroupsize)
-    Jx, Jy, Jz = fields3(T, grid)
-    on(be, deposit_flux!, mode, Jx, Jy, Jz, s, shape, st, grid, ws; dt = T(dt), quantity_z, workgroupsize, components)
-    return Jx, Jy, Jz, ws
+    return on(be, deposit_flux!, mode, fields3(T, grid)..., s, shape, st, grid, Workspace(s, grid; flux = true); dt = T(dt), quantity_z,
+              workgroupsize)
 end
 
 """
@@ -74,7 +70,7 @@ function continuity_case_2d(::Type{T}, mode, shape, st; np = 400, seed = 3, work
     grid = grid2(T, flux_g2(shape, st))
     s = flux_species_2d(T, grid, np; seed, maxstep)
     ρold = deposited_2d(Reference(), at_old_positions(s), shape, st, grid; be)
-    ws = Workspace(s, grid; flux = (shape, st), bins)
+    ws = Workspace(s, grid; flux = true, bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
     ρnew = on(be, deposit!, mode, field(backend, T, grid), s, shape, st, grid, ws)
     Jx, Jy, Jz = fields3(T, grid)
@@ -108,40 +104,6 @@ function continuity_residual_2d(c)
         worst = max(worst, absmax(r))
     end
     return worst / (base_eps(eltype(c.Jx)) * ρmax / value_of(dt))
-end
-
-"""
-    flux_abs_2d(s, shape, st, grid, dt) -> (Ax, Ay, Az)
-
-Per node and component, the scale of T-302's per-node bound, on the host from the engine's
-per-particle stencil (`ParticleMeshCore.flux_stencil`): the sum over the particles whose cell
-frame (`flux_reach`) holds the node of the particle's |contribution| there where the node is in the
-particle's own frame too, and of its `tail_scale` where it is not. `Fast()` leaves out those
-nodes of the cell frame (zeros, and along a component's axis the prefix sum of all weight
-changes, roundoff of `q·w·Δx_d/Δt` whatever the size of the move).
-"""
-function flux_abs_2d(s, shape, st, grid, dt)
-    T = eltype(s)
-    sz = ncells(grid) .+ 2guards(grid)
-    A = ntuple(_ -> zeros(basetype(T), sz), 3)
-    n, g = Int32.(ncells(grid)), guards(grid)
-    sx = cellsize(grid) ./ dt
-    for i in 1:capacity(s)
-        s.status[i] == ParticleMeshCore.ALIVE || continue
-        lo, D, J = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2)
-        # the particle frame's extent per component: one node fewer along the component's own axis
-        lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2, ParticleMeshCore.ParticleFrame())
-        for d in 1:3
-            m = tail_scale(s, i, sx, d, J[d])
-            for k in eachindex(J[d])
-                k1, k2 = mod1(k, D[d][1]), (k - 1) ÷ D[d][1] + 1
-                r1, r2 = lo[1] + k1 - 1 - lp[1], lo[2] + k2 - 1 - lp[2]      # the node in the particle's frame
-                shared = 0 <= r1 < ext[d][1] && 0 <= r2 < ext[d][2]
-                A[d][s.cell[1][i] + lo[1] + k1 - 1 + g, s.cell[2][i] + lo[2] + k2 - 1 + g] += shared ? absmax(J[d][k]) : m
-            end
-        end
-    end
-    return A
 end
 
 "The stagger pairs of the 2D flux digests: ρ at (Node, Node), the module's, and (Center, Center)."
@@ -237,7 +199,7 @@ function flux_functional_2d(Δ, mode, seed; shape, st, dir)
         s.offset[1][i], s.offset[2][i] = δ
     end
     fill!(s.count, Int32(np))
-    Jx, Jy, Jz, _ = flux2d(mode, s, shape, st, grid; dt = 1 / 4)
+    Jx, Jy, Jz = flux2d(mode, s, shape, st, grid; dt = 1 / 4)
     foreach(a -> fold_guards!(a, grid), (Jx, Jy, Jz))
     I = CartesianIndices(Jx)
     return sum((sin(0.9a[1] + 0.4a[2]) + 1 / 3) * Jx[a] + (cos(0.7a[1] - 0.3a[2]) + 1 / 5) * Jy[a] +

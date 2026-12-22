@@ -124,16 +124,16 @@ status = "proposed"
 
 ["T-113"]
 quantity = "per face and node difference of Reference and Fast Jx, Jy, Jz"
-scale = "per face and node, Σ over the particles of the particle's |contribution| there, or, on a face past its own frame where the cell frame holds its roundoff tail (the prefix sum of all its weight changes), of the larger of its largest |contribution| and |q·w·Δx/Δt| (4000 particles on 10 cells, moves of up to 9/10 of a cell and of at most 1e-6 cells): Fast() adds in the particle's frame and leaves that face out, and the tail is roundoff of q·w·Δx/Δt whatever the size of the move"
+scale = "per node, eps(T)·A + K·u/2: A the sum of the magnitudes added there, K their number, u the unit of the Reference() integers (at most 2^(h - 60) of the largest particle's bound, 2^h ≥ the slots; for Float64 2^(h - 62) of that), which tells where a node holds only values far below the largest particle's (4000 particles on 10 cells, moves of up to 9/10 of a cell and of at most 1e-6 cells)"
 C = 32
-measured = { Float32 = 1.33, Float64 = 1.79 }
-status = "proposed: measured with 4 threads and with 1, the same values; Reference() sums per bin and then over the bins, Fast() per node"
+measured = { Float32 = 1.71, Float64 = 2.14 }
+status = "proposed: Fast() adds K values in Float32 or Float64 and rounds at each, Reference() rounds the sum once"
 
 ["T-114"]
 quantity = "partials of Jx, Jy, Jz from Dual weights against the Float64 flux of the partials"
 scale = "max|∂J|"
 C = 16
-measured = { "Dual{Float32,3}" = 3.88 }
+measured = { "Dual{Float32,3}" = 1.38 }
 status = "proposed"
 
 ["T-116"]
@@ -201,7 +201,7 @@ status = "proposed"
 quantity = "2D discrete continuity per node, |(ρ_new - ρ_old)/Δt + (Jx[j] - Jx[j - e₁])/Δx₁ + (Jy[j] - Jy[j - e₂])/Δx₂|"
 scale = "max|ρ|/Δt (400 particles, orders 1 and 2, every stagger pair, both modes)"
 C = 8
-measured = { Float32 = 1.70, Float64 = 2.02, "Dual{Float32,3}" = 2.06 }
+measured = { Float32 = 1.66, Float64 = 1.79, "Dual{Float32,3}" = 1.65 }
 status = "proposed"
 
 ["T-301"]
@@ -215,9 +215,9 @@ status = "proposed"
 
 ["T-302"]
 quantity = "per-node difference of Reference and Fast Jx, Jy, Jz at N = 2"
-scale = "Σ over the particles whose cell frame holds the node of the particle's |contribution| to the component there, or, where the node is outside the particle's own frame, of the larger of its largest |contribution| and, for Jx and Jy, |q·w·Δx_d/Δt| (3840 particles on 16 × 12 cells, moves of up to 9/10 of a cell and, for ρ on nodes, of at most 1e-6 cells): Fast() adds in the particle's frame (WP-041), so a node of Reference's roundoff tail holds no Fast contribution, and the tail is roundoff of q·w·Δx_d/Δt whatever the size of the move"
+scale = "T-113's (3840 particles on 16 × 12 cells, moves of up to 9/10 of a cell and, for ρ on nodes, of at most 1e-6 cells)"
 C = 32
-measured = { Float32 = 0.364, Float64 = 0.378 }
+measured = { Float32 = 3.09, Float64 = 4.25 }
 status = "proposed"
 
 ["T-304"]
@@ -231,7 +231,7 @@ status = "proposed"
 quantity = "partials of the 2D Jx, Jy, Jz from Dual weights against the Float64 flux of the partials"
 scale = "max|∂J|"
 C = 16
-measured = { "Dual{Float32,3}" = 2.03, primal = "bitwise equal to the Float32 run for both orders and all four stagger pairs" }
+measured = { "Dual{Float32,3}" = 1.36, primal = "bitwise equal to the Float32 run for both orders and all four stagger pairs" }
 status = "proposed"
 
 ["T-307"]
@@ -394,19 +394,6 @@ C_mode = 0.5
 measured = { Float32 = 0.0338, Float64 = 0.0425, "Dual{Float32,3}" = 0.0275, mean_Float32 = 0.00589, mean_Float64 = 0.0026, "mean_Dual{Float32,3}" = 0.00993, mode_Float32 = 0.21, mode_Float64 = 0.209, "mode_Dual{Float32,3}" = 0.21 }
 status = "proposed"
 
-# WP-041: the particle-frame stencil of Fast() (T-840).
-
-["T-840"]
-quantity = "a cell-frame Jx (Jy) value past the particle's frame along axis 1 (2): the prefix sum of all weight changes times the transverse average"
-scale = "|q·w·Δx_d/Δt| (|quantity_z| for Jz), per particle"
-C = 8
-measured = { Float32 = 0.686, Float64 = 0.722, "Dual{Float32,3}" = 0.827 }
-device_frames = 8
-measured_device_frames = { "Dual{Float32,3}, RTX 5090" = 1.03, "Float32, RTX 5090" = 0.0, "Float64, RTX 5090" = 0.0 }
-status = "proposed; device_frames bounds, on a GPU backend, the largest difference between a shared node's value in the cell frame and in the particle frame (or a tail node's and the last node's) where their bits differ, in the same scale: the bits are equal on the CPU, and on CUDA for Float32 and Float64, while Dual{Float32,3} differs at 479 to 1993 nodes per case in all 8 cases"
-
-
-
 # WP-041: the deposits by nearest-node bins (T-860, T-864).
 
 ["T-860"]
@@ -414,7 +401,7 @@ quantity = "discrete continuity of the Reference deposits by NodeBins of the dep
 scale = "eps·max|ρ|/Δt (T-110, T-300); per node the sum over the particles reaching it of their |contribution| (T-113's flux_abs, T-302's flux_abs_2d, folded), eps·max|ρ| for ρ"
 C = 8
 C_cells = 16
-measured = { Float32 = 1.63, Float64 = 2.16, "Dual{Float32,3}" = 1.92, cells = { Float32 = 1.59, Float64 = 1.59, "Dual{Float32,3}" = 2.00 }, "1d" = { Float32 = 2.82, Float64 = 3.59, "Dual{Float32,3}" = 3.21 }, "1d_cells" = { Float32 = 2.14, Float64 = 2.86, "Dual{Float32,3}" = 2.50 }, "T-864_Float64" = 1.67 }
+measured = { Float32 = 1.57, Float64 = 2.05, "Dual{Float32,3}" = 1.75, cells = { Float32 = 1.59, Float64 = 1.59, "Dual{Float32,3}" = 2.00 }, "1d" = { Float32 = 2.73, Float64 = 3.76, "Dual{Float32,3}" = 2.86 }, "1d_cells" = { Float32 = 2.14, Float64 = 2.86, "Dual{Float32,3}" = 2.50 }, "T-864_Float64" = 1.03 }
 status = "proposed"
 
 
@@ -452,18 +439,14 @@ measured = { Float64 = 2.0 }
 status = "proposed"
 
 ["T-944"]
-quantity = "per-node difference of Reference and Fast Jx, Jy, Jz at N = 3, guards folded (a node bin wraps periodically, so Reference writes a wrapped particle into the other guard image) (C); a bin-frame value past the particle's frame along the component's axis (C_tail); per node, unfolded, Fast's current added into a pattern minus the pattern minus its current into zeros (C_added; Reference's is bitwise)"
-scale = "Σ over the particles whose bin frame holds the node of the particle's |value| there, or, where the node is outside the particle's own frame, of the larger of its largest |value| and |q·w·Δx_d/Δt| (2688 particles on 8 × 7 × 6 cells, moves of up to 9/10 of a cell and, at order 2 on nodes by cell, of at most 1e-6 cells) (C); |q·w·Δx_d/Δt| per particle (C_tail); (k + 1)·(|pattern| + C's sum), k the particles whose own frame holds the node, the roundoff bound of Fast's atomic adds in the two runs (C_added)"
-C = 8
-C_tail = 8
+quantity = "per-node difference of Reference and Fast Jx, Jy, Jz at N = 3 (C); per node, Fast's current added into a pattern minus the pattern minus its current into zeros (C_added; Reference's is bitwise)"
+scale = "T-113's (2688 particles on 8 × 7 × 6 cells, moves of up to 9/10 of a cell and, at order 2 on nodes by cell, of at most 1e-6 cells) (C); (k + 1)·(|pattern| + C's sum), k the particles whose own frame holds the node, the roundoff bound of Fast's atomic adds in the two runs (C_added)"
+C = 32
 C_added = 1
-measured = { Float32 = 0.0716, Float64 = 0.0697 }
-measured_small_moves = { Float32 = 0.00257, Float64 = 0.00209 }
-measured_tail = { Float32 = 0.434, Float64 = 0.41, "Dual{Float32,3}" = 0.649 }
-measured_added = { Float32 = 0.147, Float64 = 0.0835 }
-measured_device = { "Float32 on CUDABackend" = 0.654, "Float64 on CUDABackend" = 0.561, "added Float32 on CUDABackend" = 0.251, "added Float64 on CUDABackend" = 0.173 }
-measured_order_device = { "Float32 on CUDABackend" = 0.192, "Float64 on CUDABackend" = 0.191, "Dual{Float32,3} on CUDABackend" = 0.247 }
-status = "proposed; measured_device on an RTX 5090 (T-946), the larger of the runs at 46373e1 and 82c1945; measured_order_device is T-946's device Reference against the host's sums in the stated order on this scale (C), the largest over NodeBins and CellBins, the same at both commits. On CUDA, T-946 also holds the device's Reference to the host's sums in the stated order (`reference_by_hand_3d`) per node within C on this scale, guards folded: the device gave none of the host's bits there on an RTX 5090 (all six cases, every component), which T-945 checks bit for bit on the CPU"
+measured = { Float32 = 4.84, Float64 = 5.42 }
+measured_small_moves = { Float32 = 3.42, Float64 = 4.71 }
+measured_added = { Float32 = 0.285, Float64 = 0.319 }
+status = "proposed: C is T-113's and T-302's"
 
 ["T-947"]
 quantity = "ForwardDiff derivative of Σ φ·Jx + Σ ψ·Jy + Σ χ·Jz in the displacement against fd_scan, end points within 1e-7 of a face, an edge or the corner: rel[istar] / floor_rel; and floor_rel itself"
@@ -477,7 +460,7 @@ status = "proposed; the measured values are of order 2, the asserted cases"
 quantity = "partials of the 3D Jx, Jy, Jz from Dual weights against the Float64 flux of the partials"
 scale = "max|∂J|"
 C = 16
-measured = { "Dual{Float32,3}" = 3.13, primal = "bitwise equal to the Float32 run for both orders, every tested triple and NodeBins" }
+measured = { "Dual{Float32,3}" = 2.52, primal = "bitwise equal to the Float32 run for both orders and every tested triple" }
 measured_breaker = { "Dual{Float32,3}" = 5.39 }
 status = "proposed; measured_breaker is the physics breaker's denser case (10 × 9 × 8 cells at 40 particles per cell, 28,800 particles)"
 
@@ -597,25 +580,27 @@ C = 16
 measured = { Float64 = 0.635 }
 status = "proposed"
 
-# WP-097: the one flux deposition over N (T-1310, T-1311).
+# WP-097: the one flux deposition over N (T-1310).
 
 ["T-1310"]
-quantity = "per node, the device's Reference flux against the host's sums in the stated order (per bin in slot order, then the bins in increasing index), N = 1, 2, 3; on the CPU backend the two are the same bits and nothing is measured"
-scale = "per node, the sum over the particles whose bin frame holds it of the particle's |value| there, or, where the node is outside the particle's own frame (zeros and the roundoff tail of its prefix sums), of the larger of its largest |value| and, along a resolved axis, |q·w·Δx_d/Δt|, as T-946's"
+quantity = "per node, the Reference flux against the exact sum of its particles' values as the host forms them, N = 1, 2, 3, on a device; on the CPU backend, where the values are the host's, the bound is that of the integers (half a unit per value and the conversion back), 1 with nothing to choose, and at most 0.998 (Float32) and 0.333 (Float64) is measured"
+scale = "per node, eps(T) times the sum over the particles whose own frame holds it of the particle's largest |value| of the component (a value near a cancellation of the prefix sums carries roundoff of that size)"
 C = 8
-measured = { "Float32 on CUDABackend" = 1.12, "Float64 on CUDABackend" = 0.709, "Dual{Float32,3} on CUDABackend" = 0.881 }
-status = "proposed: measured on an RTX 4080 SUPER"
+measured = { }
+status = "proposed: not yet measured on a device"
+
+["T-1497"]
+quantity = "per node, |∂J/∂Δt + J/Δt| (|∂J/∂Δt| for the module's quantities) of the Reference() flux with Δt = 3/10 carrying a unit partial, N = 1, 2, 3"
+scale = "(eps(T)·A + 3K·u/2)/Δt, with T-113's A, K and u"
+C = 8
+measured = { Float32 = 2.08, Float64 = 1.82 }
+status = "proposed"
 
 ["T-1390"]
+C_tail = 8
 quantity = "per node, Fast()'s flux (the adds of structural zeros left out) against the host's sum of every value of each particle's own frame in slot order, N = 1, 2, 3, Float32 and Float64; on the CPU backend at one thread the same bits and nothing is measured"
 scale = "per node, eps(T) times the sum over the particles whose own frame holds it of the particle's largest |value| of the component (on CUDA a value near a cancellation of the prefix sums carries roundoff of that size: against the sum of the |values| themselves an RTX 5090 measured up to 1e17, with the skip and without it alike)"
 C = 8
-measured = { "Float32 on CUDABackend" = 1.35, "Float64 on CUDABackend" = 1.23 }
+measured = { Float32 = 0.422, Float64 = 0.52, tail = { Float32 = 1.0, Float64 = 0.812 }, "Float32 on CUDABackend" = 1.35, "Float64 on CUDABackend" = 1.23 }
 status = "proposed: C is T-1310's; the atomics add in another order each run, and a device's values differ from the host's by their own roundoff; 0 at 2 and 4 CPU threads; measured on an RTX 5090 (T-1392)"
 
-["T-1311"]
-quantity = "at N = 1, a Jx value of a cell's or a node bin's frame past the particle's own frame: the prefix sum of all weight changes"
-scale = "|q·w·Δx/Δt| per particle"
-C = 8
-measured = { Float32 = 1.0, Float64 = 0.844, "Dual{Float32,3}" = 1.08 }
-status = "proposed"

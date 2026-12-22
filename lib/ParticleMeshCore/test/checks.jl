@@ -1,13 +1,12 @@
-# WP-100, the engine's precondition flags: T-1350 to T-1353 (T-1354 is their rerun on CUDA, gpu.jl).
+# The engine's precondition flags: T-1350 to T-1353 (WP-100) and T-1491 (WP-116); T-1354 is their rerun on CUDA (gpu.jl).
 # The species, grids and quantities are those of the flux tests per N (flux_n.jl's `flux_grid_n`,
 # `flux_species_n`, `flux_keywords`, whose files this one comes after), and the resort's (resort.jl).
 
-"The flux of the flux tests at `N` in `mode` into fresh fields from a species sorted by `bins` (`break!` runs on it after the sort); with the workspace."
-function checked_flux_n(vN::Val, ::Type{T}, mode, shape, st; be = CPU(), bins = CellBins(), checks = true, break! = identity) where {T}
+"The flux of the flux tests at `N` in `mode` into fresh fields (`break!` runs on the species before); with the workspace."
+function checked_flux_n(vN::Val, ::Type{T}, mode, shape, st; be = CPU(), checks = true, break! = identity) where {T}
     grid = flux_grid_n(vN, T)
     s = flux_species_n(vN, T, grid)
-    ws = Workspace(s, grid; flux = (shape, st), bins, checks)
-    sort_by_cell!(s, grid, ws)
+    ws = Workspace(s, grid; flux = true, checks)
     break!(s)
     J = ntuple(_ -> field(backend, T, grid), 3)
     on(be, deposit_flux!, mode, J..., s, shape, st, grid, ws; dt = T(basetype(T)(1 // 4)), flux_keywords(vN)...)
@@ -30,10 +29,10 @@ function jump!(s, i, k, grid; d = 1)
 end
 
 "`np` alive particles in random cells of `n` per axis, slots past `np` free, in a species of capacity `cap` (as resort.jl's species, without its extras)."
-function flagged_species(n::NTuple{N,Int}, cap, np; seed = 2) where {N}
+function flagged_species(n::NTuple{N,Int}, cap, np; seed = 2, T = Float64) where {N}
     state = UInt64(seed) * 0x9e3779b97f4a7c15 + 0x2545f4914f6cdd1d
     nextu() = (state = state * 0x5851f42d4c957f2d + 0x14057b7ef767814f; Float64(state >> 11) / 2.0^53)
-    s = Species(backend, Float64, cap; q = -1, m = 1, N)
+    s = Species(backend, T, cap; q = -1, m = 1, N)
     for i in 1:np
         for d in 1:N
             s.cell[d][i] = Int32(1 + floor(Int, n[d] * nextu()))
@@ -50,45 +49,60 @@ function body_T1350(be)
     for N in 1:3, T in TYPES
         vN = Val(N)
         shape, st = Quadratic, staggers(vN, Node())
-        for bins in (CellBins(), NodeBins(shape, st))
-            # sorted, and every particle within one cell of its old one: nothing flagged, in both modes
-            for mode in MODES_N
-                c = checked_flux_n(vN, T, mode, shape, st; be, bins)
-                @test flagged(c.ws) == ()
-            end
-            # a slot of a segment that left its bin after the sort (the cell moved by one, within the
-            # flux's reach), on the first axis and on the last: the Reference deposit flags :sorted, the
-            # Fast one, which needs no sort, nothing
+        finite_J(c) = map(J -> all(x -> all(isfinite, ParticleMeshCore.scalars(x)), J), c.J)
+        for mode in MODES_N
+            # every particle within one cell of its old one: nothing flagged, whatever moved or was freed since the sort
+            c = checked_flux_n(vN, T, mode, shape, st; be)
+            @test flagged(c.ws) == () && all(finite_J(c))
             for d in unique((1, N))
                 leave!(s) = (i = first_alive(s); from_old!(s, i, s.cell[d][i] == old_cells(s)[d][i] ? 1 : 0, flux_grid_n(vN, T); d))
-                @test flagged(checked_flux_n(vN, T, Reference(), shape, st; be, bins, break! = leave!).ws) == (:sorted,)
+                @test flagged(checked_flux_n(vN, T, mode, shape, st; be, break! = leave!).ws) == ()
             end
-            # a slot freed after the sort: the Reference deposit flags :sorted
             free!(s) = (s.status[first_alive(s)] = ParticleMeshCore.FREE; s)
-            @test flagged(checked_flux_n(vN, T, Reference(), shape, st; be, bins, break! = free!).ws) == (:sorted,)
-            # a cell two cells from the old one, then sorted, on the first axis forward and on the last
-            # backward: both modes flag :short_move (Fast for a Dual is its fallback to Reference)
-            for (d, k) in ((1, 2), (N, -2)), mode in MODES_N
+            @test flagged(checked_flux_n(vN, T, mode, shape, st; be, break! = free!).ws) == ()
+            # a cell two cells from the old one, on the first axis forward and on the last backward: both modes flag :short_move
+            for (d, k) in ((1, 2), (N, -2))
                 far!(s) = from_old!(s, first_alive(s), k, flux_grid_n(vN, T); d)
-                grid = flux_grid_n(vN, T)
-                s = flux_species_n(vN, T, grid)
-                far!(s)
-                ws = Workspace(s, grid; flux = (shape, st), bins)
-                sort_by_cell!(s, grid, ws)
-                J = ntuple(_ -> field(backend, T, grid), 3)
-                on(be, deposit_flux!, mode, J..., s, shape, st, grid, ws; dt = T(basetype(T)(1 // 4)), flux_keywords(vN)...)
-                @test flagged(ws) == (:short_move,)
+                @test flagged(checked_flux_n(vN, T, mode, shape, st; be, break! = far!).ws) == (:short_move,)
             end
-            # checks off: no flags, and the Reference deposit's bits are the checked one's
-            on_ = checked_flux_n(vN, T, Reference(), shape, st; be, bins)
-            off = checked_flux_n(vN, T, Reference(), shape, st; be, bins, checks = false)
-            @test off.ws.flags === nothing && flagged(off.ws) == ()
-            @test all(map(same_bits, on_.J, off.J))
         end
+        # a value that is not finite: the Reference current is NaN in the components it enters, and flagged
+        for bad in (NaN, Inf, -Inf), (name, a, comps) in (("w", s -> s.w, 1:3), ("offset", s -> s.offset[N], 1:3), ("old offset", s -> old_offsets(s)[1], 1:3))
+            spoil!(s) = (a(s)[first_alive(s)] = T(bad); s)
+            c = checked_flux_n(vN, T, Reference(), shape, st; be, break! = spoil!)
+            @test flagged(c.ws) == (:finite,)
+            @test all(C -> all(x -> isnan(value_of(x)), c.J[C]), comps)
+        end
+        if N < 3                           # the quantity of the components out of space alone: q·w·u
+            spoil_u!(s) = (s.u[2][first_alive(s)] = T(NaN); s)
+            c = checked_flux_n(vN, T, Reference(), shape, st; be, break! = spoil_u!)
+            @test flagged(c.ws) == (:finite,)
+            k = N + 1                                                                    # Jy at N = 1, Jz at N = 2: q·w·u₂
+            @test all(x -> isnan(value_of(x)), c.J[k]) && all(finite_J(c)[1:N])
+        end
+        # a free slot's values are not read
+        junk!(s) = (i = first_alive(s); s.status[i] = ParticleMeshCore.FREE; s.w[i] = T(NaN); s.offset[1][i] = T(Inf); s)
+        c = checked_flux_n(vN, T, Reference(), shape, st; be, break! = junk!)
+        @test flagged(c.ws) == () && all(finite_J(c))
+        # checks off: no flags, and the Reference deposit's bits are the checked one's
+        on_ = checked_flux_n(vN, T, Reference(), shape, st; be)
+        off = checked_flux_n(vN, T, Reference(), shape, st; be, checks = false)
+        @test off.ws.flags === nothing && flagged(off.ws) == ()
+        @test all(map(same_bits, on_.J, off.J))
+    end
+    # a partial that is not finite: that partial of the current is NaN, the value and the other partials are the ones without it
+    for N in 1:3
+        vN = Val(N)
+        run(break!) = checked_flux_n(vN, D3, Reference(), Quadratic, staggers(vN, Node()); be, break!)
+        good = run(identity)
+        c = run(s -> (i = first_alive(s); s.w[i] = mkdual(value(s.w[i]), partials(s.w[i])[1], NaN, partials(s.w[i])[3]); s))
+        @test flagged(c.ws) == (:finite,)
+        @test all(x -> isnan(partials(x)[2]), c.J[1])
+        @test all(((a, b),) -> all(k -> same_bits(getindex.(ParticleMeshCore.scalars.(a), k), getindex.(ParticleMeshCore.scalars.(b), k)), (1, 2, 4)), zip(c.J, good.J))
     end
 end
 
-@testset "T-1350 the flux deposit flags an unsorted segment (Reference) and a move past one cell (both modes), at N = 1, 2, 3, and checks off give the same bits [A4, WP-100]" begin
+@testset "T-1350 the flux deposit flags a move past one cell (both modes) and a value that is not finite, which makes the Reference current NaN, at N = 1, 2, 3; it needs no sort, and checks off give the same bits [A4, WP-100, WP-116]" begin
     body_T1350(CPU())
 end
 
@@ -172,6 +186,43 @@ end
     body_T1352(CPU())
 end
 
+# The Reference charge deposit reads the segments of the last sort: a particle that has left its bin since is
+# flagged, wherever it went and whatever the bins, and a sort makes the same species deposit in order again.
+function body_T1491(be)
+    for N in 1:3, bins in (CellBins(), NodeBins(Quadratic, ntuple(_ -> Node(), N))), T in (Float32, D3)
+        n = ntuple(d -> 7 - d, N)
+        grid = PeriodicGrid(n, ntuple(_ -> one(T), N), 2)
+        s = flagged_species(n, 3 * prod(n) + 5, 3 * prod(n); T)
+        ws = Workspace(s, grid; bins)
+        shape, st = Quadratic, ntuple(_ -> Node(), N)
+        dep() = on(be, deposit!, Reference(), field(backend, T, grid), s, shape, st, grid, ws)
+        on(be, sort_by_cell!, s, grid, ws)
+        ρ = dep()
+        @test flagged(ws) == () && any(!iszero, ρ)
+        for d in 1:N, k in (1, -1, 2)
+            i = first_alive(s)
+            c = s.cell[d][i]
+            jump!(s, i, k, grid; d)
+            dep()
+            @test flagged(ws) == (:sorted,)
+            clear_preconditions!(ws)
+            s.cell[d][i] = c
+        end
+        @test same_bits(dep(), ρ) && flagged(ws) == ()
+        jump!(s, first_alive(s), 1, grid)
+        on(be, sort_by_cell!, s, grid, ws)
+        dep()
+        @test flagged(ws) == ()
+        off = Workspace(s, grid; bins, checks = false)
+        on(be, sort_by_cell!, s, grid, off)
+        @test same_bits(on(be, deposit!, Reference(), field(backend, T, grid), s, shape, st, grid, off), dep())
+    end
+end
+
+@testset "T-1491 the Reference deposit! flags a particle that has left its bin since the last sort, with cell and node bins at N = 1, 2, 3, and gives the same bits with the checks off [A4, WP-100, WP-116]" begin
+    body_T1491(CPU())
+end
+
 @testset "T-1353 check_preconditions throws a PreconditionError that names every set flag; clear_preconditions! and checks off leave none [WP-100]" begin
     flags = precondition_flags(backend)
     @test check_preconditions(flags) === nothing
@@ -186,7 +237,7 @@ end
     @test err isa PreconditionError
     msg = sprint(showerror, err)
     @test startswith(msg, "PreconditionError: species electrons: ") && occursin("old position", msg) && occursin("append", msg) &&
-          !occursin("segment", msg)
+          !occursin("finite", msg)
     @test flagged(flags) == (:short_move, :resort)
     clear_preconditions!(flags)
     @test flagged(flags) == () && check_preconditions(flags) === nothing
@@ -194,5 +245,5 @@ end
     s = flux_species_n(Val(2), Float64, grid)
     off = Workspace(s, grid; checks = false)
     @test off.flags === nothing && check_preconditions(off) === nothing && clear_preconditions!(off) === off
-    @test length(precondition_flags(backend)) == length(PRECONDITIONS) == 3
+    @test length(precondition_flags(backend)) == length(PRECONDITIONS) == 4
 end

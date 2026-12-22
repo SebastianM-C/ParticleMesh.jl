@@ -1,17 +1,17 @@
 """
-    Workspace(species, grid; flux = nothing, flux_layout = flux_patch_layout(backend), append = nothing,
-              bins = CellBins(), key_sort = key_sort_alg(backend, capacity(species)), swap = true, checks = true)
+    Workspace(species, grid; flux = false, append = nothing, bins = CellBins(),
+              key_sort = key_sort_alg(backend, capacity(species)), swap = true, checks = true)
 
 Scratch for one species on one grid, allocated once: the sort keys and the `Int32` permutation, the
 AcceleratedKernels sort workspace, one permutation buffer per element type of the core SoA
 arrays (`Int32`, `T`, `UInt8`), the buffers of the species' extras, with `swap` the spare set of
 the species' arrays (`spare`), and the per-cell segment
-bounds `seg_start`, `seg_stop` that `sort_by_cell!` writes and the `Reference` deposition reads,
+bounds `seg_start`, `seg_stop` that `sort_by_cell!` writes and the `Reference()` `deposit!` reads,
 one entry per linear bin (`prod(nbins(bins, n))` of them, `prod(n)` but for an open axis of
 `NodeBins`; an empty bin has `seg_start = 1`, `seg_stop = 0`).
 The bins are `bins`: the cells (`CellBins()`, the default) or the first nodes of the particles'
 stencils (`NodeBins(shape, stagger)`, WP-041), which the sort, `resort_by_cell!` and the
-`Reference()` deposits all use.
+`Reference()` `deposit!` all use.
 
 `tmp_extras` holds one permutation buffer per extra, in the extras' order: the core buffer of
 the same element type where there is one (so `Int32`- and `T`-valued extras cost no scratch),
@@ -33,22 +33,17 @@ the time, never the bits.
 [`ResortScratch`](@ref)), which sorts from the order of the last sort with a tail of up to `k`
 particles added behind its count; without it `resort` is `nothing` and costs nothing.
 
-`flux = (shape, stagger)` adds the per-bin patches of the `Reference()` flux deposition with that
-shape and ρ's stagger (`deposit_flux!`; one `Stagger` per axis, at `N = 1` the `Stagger` itself is
-taken too): `flux_patch_values` values of `T` per linear bin (at order 2 on nodes by `NodeBins` of
-that shape and stagger 14 at `N = 1`, 75 at `N = 2` and 100 at `N = 3`, where the patch holds one
-component at a time), in the array `flux_patch`, stored in the order `flux_layout`:
-`StencilMajor()`, values × bins with one column per bin, or `CellMajor()`, bins × values; the
-default is the backend's (`flux_patch_layout`). Without `flux`, `flux_patch` is empty and costs
-nothing; `ws.flux` holds the pair with the stagger as a tuple.
+`flux = true` adds the integer sums that the `Reference()` [`deposit_flux!`](@ref) adds into, a
+[`FluxSums`](@ref) of the grid; a `FluxSums` itself is taken as it is, so that several species share
+one. Without it `ws.flux` is `nothing` and costs nothing.
 
 `checks = true` (the default) adds `flags`, one device `Int32` per precondition that the kernels
-which read the workspace check for free ([`PRECONDITIONS`](@ref): a segment that does not hold its
-bin's alive particles, a move of more than one cell, a broken precondition of `resort_by_cell!`),
+which read the workspace check for free ([`PRECONDITIONS`](@ref): a value that is not finite, a move
+of more than one cell, a broken precondition of `resort_by_cell!`),
 set in those kernels and read with [`check_preconditions`](@ref); with `checks = false` `flags` is
 `nothing` and the kernels are compiled without the checks.
 """
-struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FP,FS,FL,RS,B,FG}
+struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FS,RS,B,FG}
     key::VK
     perm::VP
     ak::AW
@@ -59,9 +54,7 @@ struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FP,FS,FL,RS,B,FG}
     spare::SP
     seg_start::VI
     seg_stop::VI
-    flux_patch::FP
     flux::FS
-    flux_layout::FL
     resort::RS
     bins::B
     flags::FG
@@ -78,12 +71,9 @@ on smaller arrays the two are within a few percent. The CPU backend keeps `Auto(
 """
 key_sort_alg(backend, cap::Integer) = !(backend isa KernelAbstractions.CPU) && cap >= (1 << 20) ? AK.RadixSort() : AK.Auto()
 
-function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = nothing,
-                   flux_layout = flux_patch_layout(get_backend(s)), append = nothing, bins = CellBins(),
+function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = false, append = nothing, bins = CellBins(),
                    key_sort = key_sort_alg(get_backend(s), capacity(s)), swap::Bool = true, checks::Bool = true) where {N,T}
-    flux === nothing || flux isa Tuple{Shape,NTuple{N,Stagger}} || N == 1 && flux isa Tuple{Shape,Stagger} ||
-        throw(ArgumentError("flux = (shape, stagger) with one stagger per axis (N = $N), got $flux"))
-    flux = flux === nothing ? nothing : (flux[1], flux_staggers(flux[2], Val(N)))
+    flux isa Union{Bool,FluxSums} || throw(ArgumentError("flux: true, false or a FluxSums to share, got $flux"))
     backend = get_backend(s)
     cap = capacity(s)
     cap <= typemax(Int32) || throw(ArgumentError("capacity $cap exceeds the Int32 permutation"))
@@ -100,12 +90,10 @@ function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = nothing,
     n = prod(nbins(bins, grid.n))
     seg_start = KernelAbstractions.ones(backend, Int32, n)
     seg_stop = KernelAbstractions.zeros(backend, Int32, n)
-    patch_size = flux === nothing ? (0, 0) : flux_patch_size(flux_layout, flux_patch_values(flux..., bins), n)
-    flux_patch = KernelAbstractions.zeros(backend, T, patch_size...)
+    sums = flux isa Bool ? (flux ? FluxSums(backend, T, grid) : nothing) : flux
     resort = append === nothing ? nothing : ResortScratch(s, n, append)
     flags = checks ? precondition_flags(backend) : nothing
-    return Workspace(key, perm, ak, tmp_i32, tmp_T, tmp_u8, tmp_extras, spare, seg_start, seg_stop, flux_patch, flux, flux_layout,
-                     resort, bins, flags)
+    return Workspace(key, perm, ak, tmp_i32, tmp_T, tmp_u8, tmp_extras, spare, seg_start, seg_stop, sums, resort, bins, flags)
 end
 
 # A second set of arrays of the same types and sizes (contents undefined).
@@ -143,7 +131,7 @@ function scratch_bytes(ws::Workspace)
     own = unique(objectid, Iterators.filter(b -> !any(c -> c === b, core), ws.tmp_extras))
     spare = ws.spare === nothing ? 0 : sum(sizeof, flat_arrays(ws.spare[]))
     return sizeof(ws.key) + sizeof(ws.perm) + sizeof(ws.tmp_i32) + sizeof(ws.tmp_T) + sizeof(ws.tmp_u8) +
-           sum(sizeof, own; init = 0) + spare + sizeof(ws.seg_start) + sizeof(ws.seg_stop) + sizeof(ws.flux_patch) + AK.nbytes(ws.ak.plan) +
+           sum(sizeof, own; init = 0) + spare + sizeof(ws.seg_start) + sizeof(ws.seg_stop) + sum_bytes(ws.flux) + AK.nbytes(ws.ak.plan) +
            resort_bytes(ws.resort)
 end
 

@@ -407,14 +407,12 @@ end
 
 @testset "T-548 allocation per PML step does not grow with particle count or grid size [A7, WP-034]" begin
     for mode in (Reference(), Fast())
-        small, sorts = step_bytes_pml(mode; ppc = (2, 2), cells = (16, 16))
-        more_particles, _ = step_bytes_pml(mode; ppc = (8, 8), cells = (16, 16))
-        larger_grid, _ = step_bytes_pml(mode; ppc = (2, 2), cells = (64, 48))
-        @info "T-548 bytes per PML step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
-        bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound skip = sort_allocates(mode)
-        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        small = step_bytes_pml(mode; ppc = (2, 2), cells = (16, 16))
+        more_particles = step_bytes_pml(mode; ppc = (8, 8), cells = (16, 16))
+        larger_grid = step_bytes_pml(mode; ppc = (2, 2), cells = (64, 48))
+        @info "T-548 bytes per PML step" mode small more_particles larger_grid threads = Threads.nthreads()
+        @test_alloc more_particles <= small
+        @test_alloc larger_grid <= small
     end
 end
 

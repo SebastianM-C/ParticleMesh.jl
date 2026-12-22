@@ -197,15 +197,14 @@ end
 # contraction on the other axes.
 @inline function axis_read(kind, replace::R, ax::NTuple{N,Any}, sl, gs, ::Val{d}, ::Type{T}) where {R,N,d,T}
     ax′ = Base.setindex(ax, replace(ax[d], sl[d]), d)
-    fs = term_factors(kind, flux_factors(kind, ax′, one(T), Val(false)), Val(N))
+    fs = term_factors(kind, flux_factors(kind, ax′, one(T)), Val(N))
     return foldl(+, map((f, g) -> dot_tuple(f[d], g[d]), fs, gs))
 end
 
 """
     component_pullback(G, Val(C), ax, sl, b, T) -> (U, n::NTuple{N}, o::NTuple{N})
 
-For component `C` of a particle's flux in its own frame (`ParticleFrame()`, no closing column, as
-`Fast()` adds it), with `G` its field's adjoint, the frame's axes `ax` and their slopes `sl`: the
+For component `C` of a particle's flux in its own frame, with `G` its field's adjoint, the frame's axes `ax` and their slopes `sl`: the
 read `U` of `G` on the component's values at scale one (`flux_factors`), and its derivatives with
 respect to each axis' new offset (`n`) and old offset (`o`), the same read with that axis' weights
 replaced by their slopes. The values are a sum of outer products (`flux_terms`), linear in each
@@ -214,7 +213,7 @@ read along that axis is a dot product with it. The component is `k·U` for its s
 """
 @inline function component_pullback(G, vC::Val, ax::NTuple{N,Any}, sl::NTuple{N,Any}, b::NTuple{N,Int}, ::Type{T}) where {N,T}
     kind = flux_kind(vC, Val(N))
-    parts = flux_factors(kind, ax, one(T), Val(false))
+    parts = flux_factors(kind, ax, one(T))
     dims = Val(flux_dims(kind, parts))
     fs = term_factors(kind, parts, Val(N))
     gs = map(f -> axis_contractions(G, f, b, dims), fs)
@@ -249,7 +248,7 @@ end
         T = eltype(s.w)
         c, δ = particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N))
         c0, δ0 = old_position(s, i)
-        ax = particle_axes(ParticleFrame(), s, i, shape, st, n)
+        ax = particle_axes(s, i, shape, st, n)
         sl = map((h, a, x, a0, x0, m) -> flux_axis_slopes(shape, h, a, x, a0, x0, m), st, c, δ, c0, δ0, n)
         b = map((a, f) -> Int(a + f[1] + g), c, ax)
         kinds = (flux_kind(Val(1), Val(N)), flux_kind(Val(2), Val(N)), flux_kind(Val(3), Val(N)))
@@ -272,26 +271,19 @@ fields (guards included), add into the shadow species `s̄`, for every alive par
 of its weight, of the deposited transverse quantities (through `pullback_quantity!`), of its current offsets and of its old offsets (`s̄`'s extras of `flux_extras`).
 One kernel at every `N`, on the forward's own parts ([`Along`](@ref), [`Across`](@ref),
 `flux_factors`): it reads `J̄` on Esirkepov's values along the move in the particle's frame (the
-frame of the `Fast()` path, whose left-out column has zero derivative, as its weight changes sum to
+node past its end along a component's own axis has zero derivative, as the weight changes sum to
 zero) and on the same values with one axis' weights replaced by their derivatives
 (`flux_axis_slopes`), as each value is linear in each axis' weights. The `J̄` are left as they are:
 the deposition adds. One work item per particle writing its own slots. The cells and the old cells
 are integers and take no adjoint; the derivative is that of the stencil within the cells the
 particle has (piecewise smooth in the positions, as the shape functions are).
 
-Guards: the pullback reads `J̄` where `Fast()` (and `Reference()` with `CellBins`) writes. With
-`NodeBins`, a `Reference()` deposit writes some contributions into the guard on the other side,
-the periodic image of the same node, so the pullback is its transpose only for an adjoint that is
-equal on a guard and its image, as the adjoint of [`fold_guards!`](@ref) is (a step folds after
-depositing); a loss that reads the unfolded guards directly gets the cell-bin transpose.
-
-The quantities are `deposit_flux!`'s: one for each component out of the resolved space, none for
-the others (checked alike). `components` and `planes`, the `Reference()` path's split into
-launches, take no part: the pullback reads `J̄` per particle.
+The pullback reads `J̄` where the deposit writes, guards included. The quantities are
+`deposit_flux!`'s: one for each component out of the resolved space, none for the others (checked
+alike).
 """
 function flux_pullback!(s̄::Species{N}, J̄x, J̄y, J̄z, s::Species{N}, shape::Shape, stagger::Union{Stagger,Tuple{Vararg{Stagger}}},
-                        grid::PeriodicGrid{N}; dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing,
-                        components = nothing, planes = nothing) where {N}
+                        grid::PeriodicGrid{N}; dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing) where {N}
     st = flux_staggers(stagger, Val(N))
     quantities = flux_quantities(Val(N), quantity_y, quantity_z)
     foreach(q -> q isa NoQuantity || check_pullback(q, s̄, s), quantities)

@@ -13,6 +13,7 @@
 |---|---|
 | Work package | WP-115 (`trace/wp/WP-115-deterministic-tile-deposit.md`); goals A2, A4 |
 | Code | `scripts/fast3d/tiles.jl` (`check`, `time`, `profile`; it includes `scripts/fast3d/fast3d.jl` for the case): the runs at commit `b412fd4b`, `dirty = false`; `table` and `ncutable` at this pull request's head |
+| Code on `main` | `tiles.jl` compared itself with the per-bin patches that WP-116 replaced, and left with them; it is in the tree of commit `2662c478` |
 | Runs | `wp115-tiles-f32-p1`, `wp115-tiles-f32-p8`, `wp115-tiles-f64-p1`, `wp115-tiles-f64-p8` (`time`), `wp115-tiles-ncu-p1`, `wp115-tiles-ncu-p8` (`profile` under Nsight Compute); records `wp-115-tile-deposit/<run>/`, data on the run branch `runs/wp115-tiles-5090` |
 | Input hashes | SHA-256 of `result.toml` in each `manifest.toml`; of every file in each `published.toml` |
 | Environment | Julia 1.13 (`julia +1.13`; the minor version is not recorded), the `scripts/` manifest at `b412fd4b` (KernelAbstractions 0.10.8), KernelAbstractions CUDA on an NVIDIA GeForce RTX 5090; Nsight Compute 2026.3.1, clocks not locked; the CPU check on the POCL CPU backend of a 4-core cloud container |

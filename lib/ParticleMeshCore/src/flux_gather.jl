@@ -28,8 +28,7 @@ read with the shape one order lower along the component's own axis and the shape
 top hat, and the limit holds only away from its jumps. A particle at rest gives
 exactly zero in space (T-1003).
 
-The weights are those of `deposit_flux!`'s `Fast()` path, in the particle's own frame
-(`flux_axis_frame`, the frame `flux_axis_weights` gives for the cell): one work item per particle,
+The weights are those of `deposit_flux!`, in the particle's own frame (`flux_axis_frame`): one work item per particle,
 reading `(P + 1)(P + 2)^(N-1)` nodes for a component in space and `(P + 2)^N` for one out of space,
 with nothing written but the particle's own outputs, so it needs no sort, no workspace and no
 mode, and its bits do not depend on the launch shape. It covers the dependence on the deposited

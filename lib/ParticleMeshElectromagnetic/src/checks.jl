@@ -29,8 +29,8 @@ past_peak_set(fr) = fr.past_peak !== nothing && Array(fr.past_peak)[1] != 0
 
 Read the state's precondition flags (a device sync) and throw a `PreconditionError` that names
 each species or the dopant's atoms or electrons whose kernels flagged a broken precondition of the
-engine ([`PRECONDITIONS`](@ref ParticleMeshCore.PRECONDITIONS): an unsorted segment in the
-Reference current, a move of more than one cell, a broken precondition of the sort from the last
+engine ([`PRECONDITIONS`](@ref ParticleMeshCore.PRECONDITIONS): a value that is not finite in
+the Reference current, a move of more than one cell, a broken precondition of the sort from the last
 order) and what broke (`step` adds the step it was read after). The module's own check, a dopant
 level whose rate law the fields took past its maximum while more than 1 % of the atoms were in it
 ([`rate_peak_ratio`](@ref)), is a warning instead, once per run: the step computed what its rate

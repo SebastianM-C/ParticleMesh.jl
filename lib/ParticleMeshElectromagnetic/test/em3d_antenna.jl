@@ -353,7 +353,7 @@ function antenna_divergences_3d(st, p, nk, dt)
     l = a.laser
     ρd = fill!(similar(st.ρ), zero(T))                  # on the state's backend, as the species
     for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, (Node(), Node(), Node()), grid, ws)
+        add_charge!(ρd, st, s, ws)
     end
     fold_guards!(ρd, grid)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)

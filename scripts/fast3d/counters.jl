@@ -25,7 +25,7 @@ const FAST3D = joinpath(@__DIR__, "fast3d.jl")
 
 "The cells: name => keys of `fast3d.jl profile`. 128³ at one and eight particles per cell, late in the run (step 420 on)."
 const FCELLS = [string("p", p, "-", v) => ["cells=128", "ppc=$(p == 1 ? "1x1x1" : "2x2x2")", "variant=$v", "at=400", "tsteps=20", "window=5"]
-                for p in (1, 8) for v in ("reference", "fast", "fast-sort5")]
+                for p in (1, 8) for v in ("reference-sort4", "fast", "fast-sort4")]
 
 "The traffic pass: few metrics, so few replays of a kernel that sees warm caches."
 const TRAFFIC_METRICS = ["gpu__time_duration.sum", "dram__bytes_op_read.sum", "dram__bytes_op_write.sum",

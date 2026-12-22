@@ -1,0 +1,42 @@
+args = "scripts/runs/wp119-reverse-5090 runs=300:base,300:free-pin,300:free,985:free-pin,300:pin"
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "5df0cd43abccb95e8ce9fe57df8ae53b95195416"
+cpu = "AMD EPYC 7V13 64-Core Processor"
+cudacore = "6.5.0"
+dirty = false
+generator = "scripts/enzyme/probes/reverse_memory.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+gpu_total_memory_bytes = 33670758400
+julia = "1.13.5"
+run_id = "wp119-reverse-5090"
+threads = 2
+updated = "2026-12-22T07:51:55.205Z"
+work_package = "WP-119"
+
+[changed]
+
+[inputs]
+
+[ka_reverse_rule]
+file = "scripts/enzyme/ka_reverse_rule.jl"
+installed = true
+kaconst = "plain"
+overwritten = "all"
+scalar_adjoints_dropped = []
+sha256 = "e8b23ffd0447109ae918136e28acbd519bbf62c2893531d630fca0dfdd0f465f"
+sync = "host"
+tape = "columns"
+
+    [ka_reverse_rule.kernelabstractions]
+    git-tree-sha1 = "24eb6f9c19de40fea8ccb5f151b2e10b063ffb76"
+    repo-rev = "6e7fac6cae28ef48447ea42ebd12a372d21468f1"
+    repo-url = "https://github.com/SebastianM-C/KernelAbstractions.jl"
+    version = "0.10.8"
+
+    [ka_reverse_rule.versions]
+    Enzyme = "0.13.221"
+    EnzymeCore = "0.8.30"
+    KernelAbstractions = "0.10.8"
+
+[outputs]
+"result.toml" = "sha256:b0ce8dd568bffe1fab99bc3920dadd84f08dcd6056550a268f8ddf5ab8fc9800"
