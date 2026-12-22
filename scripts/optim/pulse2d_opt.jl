@@ -1,5 +1,6 @@
 # WP-087, the 2D pilot: L-BFGS-B over the pulse's shape (pulse2d_case.jl) at a fixed plasma and a
-# fixed laser energy, from several random starts, maximizing WP-065's trapped-electron objective.
+# fixed laser energy, from several random starts, maximizing WP-065's trapped-electron objective or
+# WP-118's beam metric.
 # The five parameters are the focus, the Legendre modes P₃ and P₄ of the wavefront (waves), the
 # GDD and the TOD, in `PULSE_BOX`.
 #
@@ -10,7 +11,10 @@
 #       plain), maxiters=25, pgtol=<rel> (the stopping tolerance on the projected gradient in z,
 #       relative to the largest component of the reference point's gradient; default 2⁻⁶),
 #       starts=r1,r2,r3,r4,r5 (random starts, `random_start`, drawn in `PULSE_BOX` whatever the
-#       bound), seed=87, focus_hi=110 (the focus's upper bound, up to 140: `pulse_box`)
+#       bound), seed=87, focus_hi=110 (the focus's upper bound, up to 140: `pulse_box`),
+#       objective=trapped (J, or quality: WP-118's beam metric √Q·E/ΔE, `beam_quality`),
+#       from="f,p3,p4,gdd,tod;..." (more starts, x1, x2, ..., at given points such as another
+#       run's optima)
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse2d_opt.jl check <dir> [fdppl=32 fdny=2 power=13 backend=cpu]
 #       at the best optimum of <dir>'s starts and at the reference point: a Float64 run with duals
 #       and Float64 central differences at a step 2^-power of each parameter's scale in the five
@@ -92,12 +96,24 @@ function pulse_starts(names::AbstractString; seed::Integer = 87)
     return NamedTuple{Tuple(Symbol.(ks))}(Tuple(random_start(parse(Int, n[2:end]); seed) for n in ks))
 end
 
+"The starts at the points `from` lists (five numbers each, separated by semicolons), named x1, x2, …; none for an empty string."
+function given_starts(from::AbstractString)
+    xs = [parse.(Float64, split(p, ",")) for p in split(from, ";"; keepempty = false)]
+    all(x -> length(x) == length(PCASE.x0), xs) || error("a start of `from` is $(length(PCASE.x0)) numbers, got $from")
+    return NamedTuple{ntuple(k -> Symbol(:x, k), length(xs))}(Tuple(xs))
+end
+
+"Every start of a run's options (or manifest parameters): the random ones, then those of `from`."
+opt_starts(o) = merge(isempty(o["starts"]) ? (;) : pulse_starts(o["starts"]; seed = o["seed"]), given_starts(get(o, "from", "")))
+
 """
-    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, phase, law, ppc, ion_ppc, capacity, kw...) -> Dict
+    pulse_run_point(x; ppl, ny, float, backend, gather, grad, energy, read, objective, phase, law, ppc, ion_ppc, capacity, kw...) -> Dict
 
 One run of the case at the five parameters `x` on `backend` in `float` with `gather`: J (WP-065's
 `trapped_energy`), its gradient in the five parameters (physical units) when `grad` (duals in
-the five directions; J is the plain run's to roundoff, T-1185); with a carrier `phase` (WP-099)
+the five directions; J is the plain run's to roundoff, T-1185), or with `objective = "quality"`
+WP-118's beam metric ([`beam_quality`](@ref)) in J's place, with J kept as `J_trapped`; every record
+holds the metric, its charge, energy and width (`quality*`); with a carrier `phase` (WP-099)
 the run is at that phase and, when `grad`, a sixth dual direction gives dJ/dφ (`dphase`). Then a₀, the vacuum focus's Strehl
 ratio, the share of the profile's power the antenna launches ([`launched_fraction`](@ref)), the
 envelope's centroid and duration, the run's seconds and [`trapped_summary`](@ref). `read` holds
@@ -107,21 +123,28 @@ born electrons' slots growing with the dopant's particles; the other keywords go
 problem.
 """
 function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat} = Float64, backend = CPU(), gather = nothing,
-                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), phase = nothing,
+                         grad::Bool = true, energy = budget(PCASE.a0_energy), read = (;), objective::AbstractString = "trapped", phase = nothing,
                          law::AbstractString = PULSE_CASE.dopant.law, ppc::NTuple{2,Int} = PULSE_CASE.plasma.particles_per_cell,
                          ion_ppc::NTuple{2,Int} = PULSE_CASE.dopant.particles_per_cell,
                          capacity::Integer = trapped_capacity(ppl, ny) * prod(ion_ppc), kw...)
+    objective in ("trapped", "quality") || throw(ArgumentError("the objective is trapped or quality, got $objective"))
     F = float
     n = length(x) + (phase === nothing ? 0 : 1)
     arg(v, i) = grad ? ForwardDiff.Dual{Nothing}(F(v), ntuple(j -> F(j == i), n)) : F(v)
     xs = [arg(x[i], i) for i in eachindex(x)]
     ph = phase === nothing ? nothing : arg(phase, n)
     t = @elapsed st = pulse_state(xs; energy = F(energy), ppl, ny, float = F, backend, gather, phase = ph, law, ppc, ion_ppc, capacity, kw...)
-    J = trapped_energy(st; read...)
+    quality = beam_quality(st; read...)
+    J = objective == "quality" ? quality.S : trapped_energy(st; read...)
     shape = pulse_shape(collect(Float64, x))
     prob = pulse_problem(collect(Float64, x); energy = Float64(energy), ppl, ny)
     out = Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st; read...)))
-    out["J"] = Float64(value_of(J))
+    out["J_trapped"] = out["J"]
+    out["objective"], out["J"] = objective, Float64(value_of(J))
+    out["quality"] = Float64(value_of(quality.S))
+    for k in (:charge, :energy, :width)
+        out["quality_$k"] = Float64(value_of(quality[k]))
+    end
     out["free"] = collect(Float64, x)
     out["z"] = collect(Float64, x) ./ PULSE_BOX.scale
     out["names"], out["scale"] = string.(collect(PCASE.names)), collect(Float64, PULSE_BOX.scale)
@@ -147,20 +170,21 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
 end
 
 const PULSE_OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6,
-                            starts = "r1,r2,r3,r4,r5", seed = 87, focus_hi = 110.0)
+                            starts = "r1,r2,r3,r4,r5", seed = 87, focus_hi = 110.0, objective = "trapped", from = "")
 
 "The run's configuration from its options (or manifest parameters): what every point of a store is run with."
-pulse_config(o) = (; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), gather = opt_gather(o["gather"]))
+pulse_config(o) = (; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), gather = opt_gather(o["gather"]),
+                     objective = string(get(o, "objective", "trapped")))
 
 function pulse_manifest(dir, o)
-    starts = pulse_starts(o["starts"]; seed = o["seed"])
+    starts = opt_starts(o)
     box = pulse_box(get(o, "focus_hi", PULSE_BOX.hi[1]))
     params = merge(Dict{String,Any}(o), Dict{String,Any}("box" => Dict("lo" => box.lo, "hi" => box.hi, "scale" => box.scale),
                                                          "pulse" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(PCASE)),
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                                                          "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = o["objective"] == "quality" ? "WP-118" : "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -179,7 +203,7 @@ function main_pulse_opt(dir, o)
     gref = grad_z(coords, z_of(coords, PCASE.x0), ref["gradient"])
     pgtol = o["pgtol"] * maximum(abs, gref)
     println("reference point: J = $(ref["J"]), gradient in z $gref, pgtol $pgtol"); flush(stdout)
-    starts = pulse_starts(o["starts"]; seed = o["seed"])
+    starts = opt_starts(o)
     for name in keys(starts)
         sdir = joinpath(d, string(name))
         isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
@@ -252,7 +276,7 @@ function main_pulse_check(dir, o)
     for (id, j) in pulse_check_jobs(points, o)
         f = joinpath(cdir, id * ".json")
         isfile(f) && continue
-        r = pulse_run_point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, grad = j[:grad], c...)
+        r = pulse_run_point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, objective = cfg.objective, grad = j[:grad], c...)
         merge!(r, Dict{String,Any}(string(k) => v for (k, v) in j if k in (:direction, :sign, :h, :point)), Dict{String,Any}("id" => id, "start" => best))
         open(io -> JSON.print(io, r, 2), f, "w")
         println(id, ": J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)

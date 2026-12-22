@@ -887,6 +887,27 @@ end
     end
 end
 
+@testset "T-1523 the driver optimizes the beam metric when asked: the record's J and gradient are the metric's, J is kept beside it, and starts at given points [WP-087, WP-118]" begin
+    x = pulse_starts("r1").r1
+    small = (; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, read = (; rise = (0.5, 3.0), fade = BCASE.fade))
+    rec = pulse_run_point(x; small..., objective = "quality")
+    ref = pulse_run_point(x; small...)
+    @test ref["objective"] == "trapped" && ref["J"] == ref["J_trapped"] == rec["J_trapped"]
+    @test rec["objective"] == "quality" && rec["J"] == rec["quality"] == ref["quality"] && rec["J"] != ref["J"]
+    @test rec["quality"] ≈ sqrt(rec["quality_charge"]) * rec["quality_energy"] / rec["quality_width"] rtol = 1e-14
+    xd = [ForwardDiff.Dual{Nothing}(x[i], ntuple(j -> Float64(i == j), 5)) for i in 1:5]
+    S = beam_quality(pulse_state(xd; ppl = 8, t_end = 190.0, capacity = 60_000); small.read...).S
+    @test rec["J"] == ForwardDiff.value(S) && rec["gradient"] == collect(ForwardDiff.partials(S))
+    @test_throws ArgumentError pulse_run_point(x; small..., objective = "emittance")
+    # the options reach the configuration; a manifest from before the choice is WP-087's objective
+    o, _ = parse_options(["objective=quality", "backend=cpu", "starts=r2", "from=110,0,-0.1,8,-20;128,0,0,9,-30"], PULSE_OPT_DEFAULTS)
+    @test pulse_config(o).objective == "quality"
+    @test pulse_config(delete!(copy(o), "objective")).objective == "trapped"
+    @test opt_starts(o) == (; r2 = random_start(2), x1 = [110.0, 0.0, -0.1, 8.0, -20.0], x2 = [128.0, 0.0, 0.0, 9.0, -30.0])
+    @test opt_starts(merge(o, Dict("starts" => ""))) == (; x1 = [110.0, 0.0, -0.1, 8.0, -20.0], x2 = [128.0, 0.0, 0.0, 9.0, -30.0])
+    @test_throws ErrorException given_starts("110,0,0")
+end
+
 @testset "T-1186 the report's tables, figures and central differences from records [WP-087]" begin
     dir = mktempdir()
     fake(x) = Dict{String,Any}("J" => 1.0 + x[3], "gradient" => [0.1, 0.2, 0.3, 0.4, 0.5], "free" => x, "a0" => 1.68, "strehl" => 0.9, "launched_interior" => 0.99,
