@@ -11,15 +11,17 @@ low32(p) = reinterpret(Core.LLVMPtr{UInt32,3}, p)
 end
 @inline shared_add!(::Val{:low}, p, r::Int64) = (CUDA.atomic_add!(low32(p), r % UInt32); nothing)
 @inline shared_add!(::Val{:zero}, p, r::Int64) = (r == 0x7123456789abcdef % Int64 && CUDA.atomic_add!(low32(p), 0x00000001); nothing)
+# generated, so that nothing is left to call: a call that is not inlined copies the kernel's arguments to the stack
 function use_shared!(K, conv)
-    @eval @inline function PMC.atomic_add!(t::TileNodes{B,W}, x, I::NTuple{3,Int}) where {B,W}
-        l = (I[1] - t.o[1] - 1) + W * ((I[2] - t.o[2] - 1) + W * (I[3] - t.o[3] - 1))
-        v = PMC.scalars(x)
-        ntuple(k -> (shared_add!(Val($(QuoteNode(K))), t.p + 8 * (l + W^3 * (k - 1)), $conv(scaled(t.J, v, k))); nothing), Val(length(v)))
-        return nothing
+    @eval @generated function PMC.atomic_add!(t::TileNodes{B,W}, x, I::NTuple{3,Int}) where {B,W}
+        S = sizeof(x) ÷ sizeof(Float32)
+        kind, conv = $(QuoteNode(K)), $(QuoteNode(conv))
+        ex = [:(shared_add!(Val($(QuoteNode(kind))), p + $(8 * W^3 * (k - 1)), $conv(v[$k] * t.J.scale[$k]))) for k in 1:S]
+        return Expr(:block, Expr(:meta, :inline), :(p = t.p + 8 * ((I[1] - t.o[1] - 1) + $W * ((I[2] - t.o[2] - 1) + $W * (I[3] - t.o[3] - 1)))),
+                    :(v = PMC.scalars(x)), ex..., :(return nothing))
     end
 end
-native(y) = unsafe_trunc(Int64, round(y))
+@inline native(y) = unsafe_trunc(Int64, round(y))
 function differs(x, y)
     d = maximum(maximum(maximum(abs.(widen.(Array(p)) .- widen.(Array(q)))) for (p, q) in zip(a, b)) for (a, b) in zip(x, y))
     m = maximum(maximum(maximum(abs, Array(p)) for p in a) for a in x)
@@ -36,7 +38,7 @@ function shared_table(a, S, comps, K; Bs, threads)
         end
     end
 end
-for K in (:lohi, :low, :zero), conv in (:native, :splitint)
+for K in (:lohi, :low), conv in (:native, :splitint)
     use_shared!(K, conv)
     println("$K $conv Float32"); Base.invokelatest(shared_table, a0, 1, ((1, 2, 3),), K; Bs = (4, 6), threads = (64, 128))
     println("$K $conv Dual4"); Base.invokelatest(shared_table, a4, 5, ((1,), (2,), (3,)), K; Bs = (4, 6), threads = (64, 128))

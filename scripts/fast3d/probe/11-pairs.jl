@@ -33,22 +33,31 @@ end
             full = map(i -> PMC.particle_full(s, i, shape, st, n), is)
             bs = map((i, ax) -> map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax), is, axs)
             m = map((a, f, b) -> a & !(f[1] | f[2] | f[3]) & (b == bs[1]), alive, full, bs)
-            if m[1] & m[2]
+            pair = m[1] & m[2]
+            if pair
                 pair_component!(J[1], Val(1), s, is, axs, m, bs[1], sx, qs[1], vS, vconv)
                 pair_component!(J[2], Val(2), s, is, axs, m, bs[1], sx, qs[2], vS, vconv)
                 pair_component!(J[3], Val(3), s, is, axs, m, bs[1], sx, qs[3], vS, vconv)
-            else
-                m = map(x -> false, m)
             end
-            Base.Cartesian.@nexprs 4 p -> begin
-                if p <= G && alive[min(p, G)] && !m[min(p, G)]
-                    PMC.add_component!(J[1], Val(1), s, is[min(p, G)], axs[min(p, G)], bs[min(p, G)], sx, qs[1], full[min(p, G)])
-                    PMC.add_component!(J[2], Val(2), s, is[min(p, G)], axs[min(p, G)], bs[min(p, G)], sx, qs[2], full[min(p, G)])
-                    PMC.add_component!(J[3], Val(3), s, is[min(p, G)], axs[min(p, G)], bs[min(p, G)], sx, qs[3], full[min(p, G)])
-                end
+            # the others one by one, in one copy of the code
+            rest = 0
+            Base.Cartesian.@nexprs 4 p -> (p <= G && (rest |= (alive[min(p, G)] & !(pair & m[min(p, G)])) << (p - 1)))
+            while rest != 0
+                i = G * (w - 1) + trailing_zeros(rest) + 1
+                rest &= rest - 1
+                one_particle!(J, s, i, shape, st, n, g, sx, qs)
             end
         end
     end
+end
+@inline function one_particle!(J, s, i, shape, st, n, g, sx, qs)
+    ax = PMC.particle_axes(s, i, shape, st, n)
+    full = PMC.particle_full(s, i, shape, st, n)
+    b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
+    PMC.add_component!(J[1], Val(1), s, i, ax, b, sx, qs[1], full)
+    PMC.add_component!(J[2], Val(2), s, i, ax, b, sx, qs[2], full)
+    PMC.add_component!(J[3], Val(3), s, i, ax, b, sx, qs[3], full)
+    return nothing
 end
 function pair_order!(a, G)
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
@@ -90,8 +99,7 @@ function pairs!(a, G, S, conv)
     k = pair_kernel!(CUDABackend())
     k(a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q, Val(G), Val(S), Val(conv); ndrange = PMC.capacity(a.s) ÷ G)
 end
-half_lanes!(a, S) = nothing
-for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2, 3)
+for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
     zero!(a); flux!(a, a.nodes); ref = snapshot(a)
     println(name); pair_order!(a, G)
