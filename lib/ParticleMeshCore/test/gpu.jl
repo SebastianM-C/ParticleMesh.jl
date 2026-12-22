@@ -311,7 +311,8 @@ else
     end
 
     @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the exact sums of its particles' values to roundoff, added to the fields it is given, the same bits in any order of the slots, without overflow [A4, WP-097, WP-116]" begin
-        rerun_on(GPU, (("T-1310", body_T1310), ("T-1318", body_T1318), ("T-1494", body_T1494), ("T-1495", body_T1495)))
+        rerun_on(GPU, (("T-1310", body_T1310), ("T-1318", body_T1318), ("T-1494", body_T1494), ("T-1495", body_T1495),
+                       ("T-1499", body_T1499)))
     end
 
     @testset "T-1392 the flux kernel on CUDA leaves out only zeros and roundoff: Fast()'s flux is the sum of the other values to the roundoff of a sum in any order, N = 1, 2 and 3 [A4, WP-106]" begin
