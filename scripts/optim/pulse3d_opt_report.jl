@@ -8,6 +8,40 @@ pulse3_points(dir) = PointStore(joinpath(dir, "points"); run = _ -> error("the r
 
 p3fmt(x; d = 4) = x === nothing ? "–" : x isa AbstractString ? x : x isa Integer ? string(x) : string(round(x; sigdigits = d))
 
+"One electron mass in MeV, and one unit of 3D weight, n_c(c/ω₀)³ = ε₀m_e c³/(e²ω₀) electrons, in pC at 800 nm."
+const MC2_MEV = 0.51099895
+const WEIGHT3_PC = 8.8541878188e-12 * 9.1093837139e-31 * 299792458.0^3 / (1.602176634e-19 * 2π * 299792458.0 / 0.8e-6) * 1e12
+
+"""
+    pulse3_metric(rec) -> (; energy, width, charge, S)
+
+[`peak_metric`](@ref) of the trapped electrons' spectrum of the record `rec` in MeV and pC, S in
+√pC, the spectrum smoothed by 0.5 MeV rms.
+"""
+function pulse3_metric(rec)
+    s = rec["spectrum"]
+    n = max(length(s["born"]), length(s["plasma"]))
+    q = [get(s["born"], i, 0.0) + get(s["plasma"], i, 0.0) for i in 1:n] .* WEIGHT3_PC
+    return peak_metric(q, s["de"] * MC2_MEV; smooth = 0.5)
+end
+
+"Mean and range of `v` for a table cell, or its only value."
+
+p3range(v; d = 4) = length(v) == 1 ? p3fmt(only(v); d) : "$(p3fmt(sum(v) / length(v); d)) ($(p3fmt(minimum(v); d = 3))–$(p3fmt(maximum(v); d = 3)))"
+
+"The carrier phases a table of `n` of them averages over, in words."
+p3over(n) = n == 1 ? "at the carrier phase 0" : "means over the $n carrier phases kπ/$n, with the range of J and S"
+
+"The table rows of J and the published metric's parts for records grouped by `key`, means over the carrier phases."
+function pulse3_metric_rows(io, recs, keys_, key, cells)
+    for k in keys_
+        rs = filter(r -> key(r) == k, recs)
+        m = pulse3_metric.(rs)
+        avg(f) = p3fmt(sum(f, m) / length(m); d = 3)
+        println(io, "| ", join([cells(k); p3range([r["J"] for r in rs]); p3range([q.S for q in m]; d = 3); avg(q -> q.energy); avg(q -> q.width); avg(q -> 1000 * q.charge)], " | "), " |")
+    end
+end
+
 "The modes of `x` other than the balanced spherical mode, as their rms in waves."
 pulse3_other_rms(x) = sqrt(sum(abs2, x[1 + k] for (k, j) in enumerate(PCASE3.modes) if j != 12))
 
@@ -222,6 +256,26 @@ function pulse3_report(out, dir)
             Js(t) = [r["J"] for r in recs if r["gdd"] == g && r["tod"] == t]
             println(io, "| $(p3fmt(g)) | ", join(("$(p3fmt(sum(Js(t)) / length(Js(t)))) ($(p3fmt(minimum(Js(t)); d = 3))–$(p3fmt(maximum(Js(t)); d = 3)))" for t in tods), " | "), " |")
         end
+        println(io)
+    end
+    metric = "S = √Q·E/ΔE of the trapped electrons' spectrum (`peak_metric`, smoothed by 0.5 MeV rms), E its peak, ΔE its FWHM and Q the charge inside, at 800 nm"
+    sdir = joinpath(dir, "spectra")
+    if isdir(sdir)
+        recs = [JSON.parsefile(joinpath(sdir, f)) for f in sort(readdir(sdir)) if endswith(f, ".json")]
+        n = length(unique(r["phase"] for r in recs))
+        println(io, "Spectra (`pulse3d_opt.jl spectra`: the reference and the optima again): $(p3over(n)); $metric:\n")
+        println(io, "| point | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) |\n|---|---|---|---|---|---|")
+        pulse3_metric_rows(io, recs, sort(unique(r["start"] for r in recs)), r -> r["start"], identity)
+        println(io)
+    end
+    for (sub, what) in ("chirpmap-spectra" => "The chirp map's points again, with spectra", "chirpmap-wide" => "Chirps past the optimization's box, the pulse and the window started later")
+        wdir = joinpath(dir, sub)
+        isdir(wdir) || continue
+        recs = [JSON.parsefile(joinpath(wdir, f)) for f in sort(readdir(wdir)) if endswith(f, ".json")]
+        n = length(unique(r["phase"] for r in recs))
+        println(io, "$what (`pulse3d_opt.jl chirpmap` with `into=$sub`, at $(recs[1]["start"])'s focus and modes): $(p3over(n)):\n")
+        println(io, "| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) |\n|---|---|---|---|---|---|---|")
+        pulse3_metric_rows(io, recs, sort(unique((r["gdd"], r["tod"]) for r in recs)), r -> (r["gdd"], r["tod"]), k -> join(p3fmt.(k), " | "))
         println(io)
     end
     write(joinpath(out, "tables.md"), String(take!(io)))
