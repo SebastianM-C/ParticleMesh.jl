@@ -1,0 +1,12 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-4-compare/density_maps.json"
+bytes = 1891681
+sha256 = "7616c08c15095833567ab314d079fa3808921a41b084270ff85757908d6829c6"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-4-compare/wake_axis.json"
+bytes = 884040
+sha256 = "e8fd3b940651acb41059c78c093503979ac69b931c8810e34107c732d907482c"

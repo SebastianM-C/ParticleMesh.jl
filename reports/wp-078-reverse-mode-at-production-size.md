@@ -19,6 +19,7 @@
 | Input hashes | SHA-256 of every input in each run's `manifest.toml` under `wp-078-reverse-mode-at-production-size/<run>/` |
 | Environment | Julia 1.13.4 (1.13.3 for the gather campaign); Enzyme 0.13.221, KernelAbstractions 0.10.8 (the root manifest of `d5351531`, and `main`'s since), CUDA 6.5.0 in the cost runs; NVIDIA GeForce RTX 5090 with an AMD Ryzen 9 9950X host; the gather campaign on an NVIDIA GeForce RTX 4080 SUPER; KernelAbstractions CUDA, Float32, Reference mode |
 | Figures | `wp-078-reverse-mode-at-production-size/gathergrad.png` with its sidecar `gathergrad.json`; the gradient table's numbers in `gradient.json`, the cost table's in `trapped-cost.json` |
+| Scripts | The report's own scripts are not kept on `main`: `git show 1333cd0:scripts/enzyme/wp078_report.jl`, `git show 1333cd0:scripts/enzyme/wp078_cost.sh`, `git show 1333cd0:scripts/enzyme/wp078_cost_table.jl` |
 | Status | measured, not independently reviewed, so no number here is to leave the repository before that review. No breaker reran the GPU runs, because the sessions that wrote and checked them have no GPU |
 
 ## Setup

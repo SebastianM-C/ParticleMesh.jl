@@ -1,0 +1,12 @@
+branch = "runs/report-data-2026-12"
+commit = "25c5ef68ddc86e550c071ac4551de4f3dd039ff5"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-5/picongpu-plasma/maps.h5"
+bytes = 2387968
+sha256 = "9761713ce73b3181d42d15a2d9e1809b8ad5288a3037d925743230544c7d9a65"
+
+[[files]]
+path = "scripts/runs/lwfa-a5-5/picongpu-plasma/summary.json"
+bytes = 2421045
+sha256 = "918e4c39808778133765f64a6f21c23e1ef0e3e06e61f62d0ac8e9b65efc2231"

@@ -8,6 +8,7 @@
 | Input hashes | SHA-256 of every input file in each run's manifest: `wp-020-flux-2d/<run>.manifest.toml`; all four say `dirty = false` |
 | Environment | Julia 1.13.3, KernelAbstractions 0.10.4 CPU backend (POCL), AcceleratedKernels 0.5.11; Intel Core i9-14900K, 1 and 32 threads |
 | Figures | `wp-020-flux-2d/flux_prototypes_t{1,32}.png`, `flux_ported_t{1,32}.png`, each with its JSON sidecar; `flux_scratch.json` |
+| Scripts | Not kept on `main`: `git show 1333cd0:scripts/engine2d/flux_timing.jl`; its `prototypes` part does not run on the engine of that commit, use the runs' commits |
 | Status | measured, not independently reviewed; no number here is to leave the repository before that review. One run per thread count; every figure is the median of 7 samples with the spread (min, max) in the sidecars. |
 
 ## 1. The scheme and the sources read
