@@ -182,6 +182,7 @@ end
 
 include("case.jl")
 include("cases2d.jl")
+include("quality.jl")
 include("cases3d.jl")
 include("pulses.jl")
 include("readouts.jl")
