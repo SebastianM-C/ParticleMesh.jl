@@ -400,12 +400,10 @@ end
 # one cell less would hold its last row on the layer's inner edge (node row g + p, which the free
 # rows of T-451 and of `body_T1254` leave out, so their Gauss law would not see it). The
 # component along the open axis sits on its faces and ends one row earlier
-# (face g + p − 1); behind it the Reference deposit leaves the roundoff sum of the weight changes
-# on the stencil's last faces (T-840), at most to face g + p + 1, within the tolerance's `tail`
-# times eps of the component, and exact zeros from there on. Every element type and mode, p = 0
-# (the rule of T-451) to 2.
+# (face g + p − 1), with exact zeros behind it: the values that close the sum of the weight
+# changes on the stencil's last faces are zero by construction and are not deposited. Every
+# element type and mode, p = 0 (the rule of T-451) to 2.
 function body_T1254_reach(be)
-    tail = emC("T-1254", "tail")
     for (N, ps) in ((2, (0, 1, 2)), (3, (0, 1))), passes in ps, T in TYPES, mode in (Reference(), Fast())
         st, prob = edge_crossers(T, N; passes, mode, be)
         step!(st, params(prob), 1)
@@ -417,11 +415,8 @@ function body_T1254_reach(be)
         for c in 1:3
             if c == N                                              # along the open axis, on its faces
                 top = Float64(maximum(absmax, J[c]))
-                @test maximum(absmax, rows(J[c], reach - 1)) > 1e3 * base_eps(T) * top     # current, not a tail
-                worst = Float64(maximum(absmax, rows(J[c], reach:(reach + 1)))) / (base_eps(T) * top)
-                record!("T-1254 tail $(N)D", T, worst, be)
-                @test worst <= tail
-                @test all(iszero, rows(J[c], (reach + 2):(n - passes - 1)))
+                @test maximum(absmax, rows(J[c], reach - 1)) > 1e3 * base_eps(T) * top     # current, not roundoff
+                @test all(iszero, rows(J[c], reach:(n - passes - 1)))
             else                                                   # at the nodes of the open axis
                 @test any(!iszero, rows(J[c], reach))
                 @test all(iszero, rows(J[c], (reach + 1):(n - passes - 1)))

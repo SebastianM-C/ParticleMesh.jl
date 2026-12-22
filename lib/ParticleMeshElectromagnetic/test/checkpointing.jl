@@ -27,10 +27,12 @@ same_arrays(a, b) = length(a) == length(b) && all(map((x, y) -> bits(Array(x)) =
 
 """
 Whether a slot's arrays sit where `host` says, against the state's evolved arrays `ev`: host
-copies (`Array`s), or arrays of the state's own types (its backend's). On the CPU backend the two
-coincide; on a GPU a device slot that went to the host, or a host slot left on the device, shows.
+copies (`Array`s, page-locked when the state is on CUDA, WP-119), or arrays of the state's own
+types (its backend's). On the CPU backend the two coincide; on a GPU a device slot that went to the
+host, or a host slot left on the device, shows.
 """
-slot_where(slot, ev, host) = length(slot) == length(ev) && all(map((a, b) -> host ? a isa Array : typeof(a) === typeof(b), slot, ev))
+slot_where(slot, ev, host) = length(slot) == length(ev) && all(map((a, b) -> host ? a isa Array && locked(a, b) : typeof(a) === typeof(b), slot, ev))
+locked(a, b) = isempty(a) || !(b isa CUDACore.CuArray) || CUDACore.is_pinned(pointer(a))
 
 "A value that no evolved array holds in these runs: NaN, or the largest integer of the type."
 poison(::Type{T}) where {T<:AbstractFloat} = T(NaN)

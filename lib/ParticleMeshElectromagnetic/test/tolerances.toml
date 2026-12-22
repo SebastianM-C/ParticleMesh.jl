@@ -745,8 +745,8 @@ status = "proposed"
 quantity = "the Dual{Float32,3} wake amplitude of the WP-043 case on the CPU (primal and the partials in a₀, duration, density), Reference, against the values pinned here: largest relative difference"
 scale = "relative; a Reference run is bitwise on one backend (A4), C leaves room for another CPU's code generation"
 C = 1e-6
-pinned = [0.10209016, 0.089227274, 0.0069649387, 0.6515818]
-status = "proposed; the values with the density ramp through sin (#545, WP-086) and WP-041's open node bins on the window's x axis (n + 1 bins), each of which moved the density partial by roundoff over the run (1.1e-5, and 1.3e-5 from the periodic node bins)"
+pinned = [0.10209015, 0.089227244, 0.0069649504, 0.65158355]
+status = "proposed; the values with the current as sums of 64-bit integers (WP-116), which moved the partials by roundoff over the run (2.7e-6 at most, less than the one-ulp nudge of T-611)"
 
 ["T-611"]
 quantity = "the Dual{Float32,3} wake amplitude of the WP-043 case (primal and the partials in a₀, duration, density), Reference, on CUDA against the CPU: largest relative difference"
@@ -1482,12 +1482,10 @@ status = "proposed; measured is E in Reference mode, where J is the host filter 
 quantity = "with p filter passes beside an open axis, after every step: |(D⁻·Eⁿ − Fρⁿ) − (D⁻·E⁰ − Fρ⁰)| on the node rows off the absorbers, particles leaving; N = 2 (open y, 40 steps, p = 2, absorbers of 5 cells) and N = 3 (open y and z, 20 steps, p = 1, absorbers of 4 cells), the layer and the PML, both modes"
 scale = "(Σ_d n_d)·max|ρ|·√(k + 1) after k steps"
 C = 2
-tail = 4
 measured = { Float32 = 0.122, Float64 = 0.122, "Dual{Float32,3}" = 0.0522 }
-measured_tail = { Float32 = 0.35, Float64 = 0.863, "Dual{Float32,3}" = 0.35 }
 measured_device = { "Float32 on CUDABackend" = 0.0973, "Float64 on CUDABackend" = 0.113, "Dual{Float32,3} on CUDABackend" = 0.0629 }
 effect = "on the absorbers' rows the same ratio is 2.5e4 (Float32) to 2.8e13 (Float64), and the test asserts more than 1e4 there; 735 to 768 of 2880 particles leave at N = 2 and 3604 to 3843 of 16128 at N = 3"
-status = "proposed; the largest over N, the absorbers and the modes (Fast's moves from run to run at more than one thread). tail: of a leaving particle's current, the component along the open axis on the two faces after its last one, relative to eps(T)·max|component| (the Reference deposit's roundoff sum of the weight changes, T-840; exact zeros in Fast with atomics). measured_device is T-1259 on an RTX 4080 SUPER at 368e8db, without the tail, which runs on the CPU only"
+status = "proposed; the largest over N, the absorbers and the modes (Fast's moves from run to run at more than one thread). measured_device is T-1259 on an RTX 4080 SUPER at 368e8db"
 
 ["T-1260"]
 quantity = "a 3D witness in a uniform Ex: |u_x − (u₀ₓ + n·(q/m)·Ex·Δt)| after n pushes, the largest over the bunch (C); the gain and the weighted mean against m·(γ − γ₀) of that momentum, in the same units; weights: the largest |w − exp(−Σ z_d²/2)|/w over the lattice, in eps(T)"
