@@ -7,6 +7,6 @@ adds_dependencies = []
 +++
 # WP-118: the experiment's beam metric √Q·E/ΔE as an objective
 
-Give the trapped electrons' spectrum the merit that Backhouse et al. (Phys. Rev. Accel. Beams 28, 121301 (2025)) optimized, √Q·E/ΔE, in a form that is smooth in every electron, and maximize it over WP-087's pulse shapes, which J leaves free to widen the spectrum. It is shown to work when the form equals closed forms on known spectra, its gradient through a run matches central differences, and the published metric read from the optima's spectra ranks them as it does.
+Give the trapped electrons' spectrum the merit that Backhouse et al. (Phys. Rev. Accel. Beams 28, 121301 (2025)) optimized, √Q·E/ΔE, in a form that is smooth in every electron, and maximize it over WP-087's pulse shapes, which J leaves free to widen the spectrum. It is shown to work when the form equals closed forms on known spectra, its gradient through a run matches central differences at steps below the run's own roughness, and it ranks the spectra of WP-087's runs as the published reading of them does.
 
-Left: the 2D optimization at λ₀/32 and its comparison with WP-087's optima, then 3D.
+Left: the 2D optimization at λ₀/32 with a report that compares it with WP-087's optima, then 3D.
