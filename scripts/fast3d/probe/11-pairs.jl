@@ -16,47 +16,55 @@
     push!(ex.args, :(return nothing))
     return ex
 end
-@inline function pair_component!(J, vC::Val, s, is::NTuple{G,Int}, axs, m, b, sx, qty, vS, vconv) where {G}
-    kind = PMC.flux_kind(vC, Val(3))
-    vals = ntuple(p -> PMC.flux_values(kind, PMC.flux_parts(kind, s, is[p], axs[p], sx, qty)), Val(G))
-    parts = PMC.flux_parts(kind, s, is[1], axs[1], sx, qty)
-    pair_adds!(J, vals, m, b, Val(PMC.flux_dims(kind, parts)), vS, vconv)
+@generated function pair_component!(J, vC::Val, s, is::NTuple{G,Int}, axs, m, b, sx, qty, vS, vconv) where {G}
+    ex = [:($(Symbol(:v, p)) = @inline PMC.flux_values(kind, @inline PMC.flux_parts(kind, s, is[$p], axs[$p], sx, qty))) for p in 1:G]
+    return quote
+        $(Expr(:meta, :inline))
+        kind = PMC.flux_kind(vC, Val(3))
+        $(ex...)
+        parts = @inline PMC.flux_parts(kind, s, is[1], axs[1], sx, qty)
+        @inline pair_adds!(J, ($([Symbol(:v, p) for p in 1:G]...),), m, b, Val(PMC.flux_dims(kind, parts)), vS, vconv)
+        return nothing
+    end
 end
-@kernel function pair_kernel!(targets, s, shape, st, n, g::Int32, sx, qs, ::Val{G}, vS::Val, vconv::Val) where {G}
+@inline node_base(s, i, ax, g) = @inbounds (Int(s.cell[1][i] + ax[1][1] + g), Int(s.cell[2][i] + ax[2][1] + g), Int(s.cell[3][i] + ax[3][1] + g))
+@inline crosses(f) = f[1] | f[2] | f[3]
+# pairs only: work item w takes slots 2w - 1 and 2w
+@kernel function pair_kernel!(targets, s, shape, st, n, g::Int32, sx, qs, vS::Val, vconv::Val)
     w = @index(Global, Linear)
     @inbounds begin
-        is = ntuple(p -> G * (w - 1) + p, Val(G))
-        alive = map(i -> s.status[i] == PMC.ALIVE, is)
-        if any(alive)
+        i, j = 2w - 1, 2w
+        ai, aj = s.status[i] == PMC.ALIVE, s.status[j] == PMC.ALIVE
+        if ai | aj
             J = map(PMC.loaded, targets)
-            axs = map(i -> PMC.particle_axes(s, i, shape, st, n), is)
-            full = map(i -> PMC.particle_full(s, i, shape, st, n), is)
-            bs = map((i, ax) -> map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax), is, axs)
-            m = map((a, f, b) -> a & !(f[1] | f[2] | f[3]) & (b == bs[1]), alive, full, bs)
-            pair = m[1] & m[2]
-            if pair
-                pair_component!(J[1], Val(1), s, is, axs, m, bs[1], sx, qs[1], vS, vconv)
-                pair_component!(J[2], Val(2), s, is, axs, m, bs[1], sx, qs[2], vS, vconv)
-                pair_component!(J[3], Val(3), s, is, axs, m, bs[1], sx, qs[3], vS, vconv)
+            pair = false
+            if ai & aj
+                axi, axj = (@inline PMC.particle_axes(s, i, shape, st, n)), (@inline PMC.particle_axes(s, j, shape, st, n))
+                b = node_base(s, i, axi, g)
+                pair = b == node_base(s, j, axj, g) && !(crosses(@inline PMC.particle_full(s, i, shape, st, n)) | crosses(@inline PMC.particle_full(s, j, shape, st, n)))
+                if pair
+                    @inline pair_component!(J[1], Val(1), s, (i, j), (axi, axj), (true, true), b, sx, qs[1], vS, vconv)
+                    @inline pair_component!(J[2], Val(2), s, (i, j), (axi, axj), (true, true), b, sx, qs[2], vS, vconv)
+                    @inline pair_component!(J[3], Val(3), s, (i, j), (axi, axj), (true, true), b, sx, qs[3], vS, vconv)
+                end
             end
-            # the others one by one, in one copy of the code
-            rest = 0
-            Base.Cartesian.@nexprs 4 p -> (p <= G && (rest |= (alive[min(p, G)] & !(pair & m[min(p, G)])) << (p - 1)))
-            while rest != 0
-                i = G * (w - 1) + trailing_zeros(rest) + 1
-                rest &= rest - 1
-                one_particle!(J, s, i, shape, st, n, g, sx, qs)
+            if !pair                     # one by one, in one copy of the code
+                k = i
+                while k <= j
+                    s.status[k] == PMC.ALIVE && @inline one_particle!(J, s, k, shape, st, n, g, sx, qs)
+                    k += 1
+                end
             end
         end
     end
 end
 @inline function one_particle!(J, s, i, shape, st, n, g, sx, qs)
-    ax = PMC.particle_axes(s, i, shape, st, n)
-    full = PMC.particle_full(s, i, shape, st, n)
-    b = map((c, a) -> Int(c + a[1] + g), PMC.particle_cell(s, i, Val(3)), ax)
-    PMC.add_component!(J[1], Val(1), s, i, ax, b, sx, qs[1], full)
-    PMC.add_component!(J[2], Val(2), s, i, ax, b, sx, qs[2], full)
-    PMC.add_component!(J[3], Val(3), s, i, ax, b, sx, qs[3], full)
+    ax = @inline PMC.particle_axes(s, i, shape, st, n)
+    full = @inline PMC.particle_full(s, i, shape, st, n)
+    b = node_base(s, i, ax, g)
+    @inline PMC.add_component!(J[1], Val(1), s, i, ax, b, sx, qs[1], full)
+    @inline PMC.add_component!(J[2], Val(2), s, i, ax, b, sx, qs[2], full)
+    @inline PMC.add_component!(J[3], Val(3), s, i, ax, b, sx, qs[3], full)
     return nothing
 end
 function pair_order!(a, G)
@@ -97,7 +105,7 @@ end
 end
 function pairs!(a, G, S, conv)
     k = pair_kernel!(CUDABackend())
-    k(a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q, Val(G), Val(S), Val(conv); ndrange = PMC.capacity(a.s) ÷ G)
+    k(a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q, Val(S), Val(conv); ndrange = PMC.capacity(a.s) ÷ G)
 end
 for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
@@ -110,3 +118,5 @@ for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
     end
     flush(stdout)
 end
+mixof("pairs F32", () -> pairs!(a0, 2, 1, :native))
+mixof("pairs Dual4", () -> pairs!(a4, 2, 5, :native))
