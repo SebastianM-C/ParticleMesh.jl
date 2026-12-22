@@ -762,11 +762,12 @@ end
 
 function deposits_table(dirs)
     isempty(dirs) && return nothing
-    ds = ("reference", "fast", "fast54", "particle", "bin", "bin3", "binint", "binint3")
+    runs = [TOML.parsefile(joinpath(d, "result.toml")) for d in dirs]
+    # the columns that at least one of the runs has
+    ds = filter(k -> any(r -> haskey(r, "$(k)_ms"), runs), ["reference", "fast", "fast54", "particle", "bin", "bin3", "binint", "binint3"])
     println("| cells | type | per cell | stale steps | sort ms | ", join(ds, " ms | "), " ms | reruns bitwise |")
     println("|", repeat("---|", 6 + length(ds)))
-    for d in dirs
-        r = TOML.parsefile(joinpath(d, "result.toml"))
+    for r in runs
         ms(k) = haskey(r, k) ? string(round(r[k]; digits = 2)) : ""
         println("| $(length(r["ppc"]))D | $(run_type(r)) | $(prod(r["ppc"])) | $(r["stale"]) | $(ms("sort_ms")) | ", join(map(k -> ms("$(k)_ms"), ds), " | "), " | $(all(k -> !endswith(k, "_rerun_bitwise") || r[k], keys(r))) |")
     end
