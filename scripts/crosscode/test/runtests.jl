@@ -123,7 +123,7 @@ end
         end
         file = joinpath(top, "small.toml")
         open(io -> TOML.print(io, src), file, "w")
-        dir = PMCross.run_case(file; dir = joinpath(top, "run"))
+        dir = cd(() -> PMCross.run_case("small.toml"; dir = joinpath(top, "run")), top)           # a path, here a relative one
         @test dir == joinpath(top, "run") && read(joinpath(dir, "case.toml")) == read(file)
         m = read_manifest(dir)
         @test m["script"] == joinpath("scripts", "em1d", "crosscode.jl") && m["parameters"]["case"] == "two-stream"

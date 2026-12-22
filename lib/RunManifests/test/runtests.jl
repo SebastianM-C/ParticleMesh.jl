@@ -228,6 +228,16 @@ struct OtherBackend <: KernelAbstractions.Backend end
         write(joinpath(dir, "kept.txt"), "1")
         @test cd(() -> RunManifests.run_dir(repo, "small", script; work_package = "WP-000", dir = joinpath("out", "r1")), top) == dir
         @test isfile(joinpath(dir, "kept.txt")) && read_manifest(dir)["note"] == "x"
+        # so are a relative case and input, though the run's directory holds other files of these names
+        dir = joinpath(top, "out", "r2")
+        mkpath(joinpath(dir, "cases"))
+        write(joinpath(dir, "cases", "a.toml"), "n = 5\n")
+        write(joinpath(dir, "b.txt"), "other")
+        write(joinpath(repo, "b.txt"), "abc")
+        cd(() -> RunManifests.run_dir(repo, "small", script; work_package = "WP-000", dir, case = joinpath("cases", "a.toml"), inputs = ["b.txt"]), repo)
+        m = read_manifest(dir)
+        @test m["case"] == joinpath("cases", "a.toml")
+        @test m["inputs"] == Dict{String,Any}(joinpath("cases", "a.toml") => "sha256:" * file_hash(case), "b.txt" => abc)
         @test occursin(r"^scan-small-\d{8}T\d{6}$", basename(RunManifests.run_dir(repo, "small", script; work_package = "WP-000", prefix = "scan")))
         @test_throws UndefKeywordError RunManifests.run_dir(repo, "small", script)      # every run names its work package
     end

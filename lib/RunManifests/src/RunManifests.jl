@@ -177,7 +177,8 @@ the caller has named one (a request to another machine, a run that continues). T
 (`params`), the commit with the tracked files that differ from it, the [`hardware`](@ref) of
 `backend` (the CPU by default) and the entries of `extra`. `case` is the path of the case file the
 run reads: an input, and recorded relative to `root` as `case`. `inputs` are the other files it
-reads, hashed where the commit does not fix them. Not exported: scripts wrap it with their own root.
+reads, hashed where the commit does not fix them. A relative path is relative to the working
+directory. Not exported: scripts wrap it with their own root.
 """
 function run_dir(root, name, script; work_package, prefix = basename(dirname(script)), params = Dict{String,Any}(), case = nothing,
                  inputs = String[], backend = CPU(), extra = Dict{String,Any}(), dir = nothing)
@@ -186,7 +187,8 @@ function run_dir(root, name, script; work_package, prefix = basename(dirname(scr
     mkpath(dir)
     entries = Dict{String,Any}("run_id" => basename(dir), "work_package" => work_package, "parameters" => params, "script" => relpath(script, root))
     case === nothing || (entries["case"] = relpath(case, root))
-    write_manifest(dir; root, backend, inputs = case === nothing ? inputs : [case; inputs], extra = merge(entries, extra))
+    files = case === nothing ? inputs : [case; inputs]
+    write_manifest(dir; root, backend, inputs = map(abspath, files), extra = merge(entries, extra))      # its own relative paths start at `dir`
     return dir
 end
 
