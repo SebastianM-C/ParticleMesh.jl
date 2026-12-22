@@ -981,10 +981,15 @@ end
     Q.quality_phases(pdir, points, o; point)                               # nothing runs twice, and a label keeps its point
     @test length(seen) == 8
     @test_throws ErrorException Q.quality_phases(pdir, ["x1" => collect(PCASE.x0)], o; point)
+    main_pulse_check(dir, first(parse_options(["points=best"], PULSE_CHECK_DEFAULTS)); point)
     out = mktempdir()
     Q.quality_report(out, pdir, [dir])
     t = read(joinpath(out, "tables.md"), String)
     S0 = point(best; objective = "quality", grad = false)["quality"]
+    g = point(best; objective = "quality", grad = true)["gradient"][1] * PULSE_BOX.scale[1]      # the stand-in is a parabola: central differences are its slope
+    @test occursin("| direction | ForwardDiff | central, 2^-13 |", t)
+    fd = parse.(Float64, strip.(split(only(filter(startswith("| focus |"), split(t, '\n'))), '|')[3:4]))
+    @test all(v -> isapprox(v, g; atol = 1e-2 * abs(g) + 1e-9), fd)
     @test occursin("| x1 | 100.0, 0.0, -0.1, 8.0, -20.0 |", t) && occursin("| r2 |", t)
     @test occursin("$(round(S0; sigdigits = 3)) ($(round(S0 - 1; sigdigits = 3)) to $(round(S0 + 1; sigdigits = 3)))", t)   # cos 2φ averages out over the four phases
     side = JSON.parsefile(joinpath(out, "pulse2d_quality.json"))

@@ -64,12 +64,34 @@ function spread(rs, key)
 end
 
 """
+    gradient_table(io, dir)
+
+Of the checks in the run directory `dir` (`pulse2d_opt.jl check`) at its best optimum: dS/dz by
+ForwardDiff and by central differences, one column per step (the power of two of the parameter's scale).
+"""
+function gradient_table(io, dir)
+    cdirs = filter(d -> isfile(joinpath(d, "check.toml")), readdir(dir; join = true))
+    checks = sort([(TOML.parsefile(joinpath(d, "check.toml"))["power"], pulse_check_rows(d, "best")) for d in cdirs]; by = first)
+    filter!(c -> !isempty(c[2]), checks)
+    isempty(checks) && return nothing
+    println(io, "\ndS/dz at the best optimum of `$(basename(normpath(dir)))`, z = x ./ scale:\n")
+    println(io, "| direction | ForwardDiff | ", join(("central, 2^-$p" for (p, _) in checks), " | "), " |")
+    println(io, "|---|---|", "---|"^length(checks))
+    for (i, row) in enumerate(checks[1][2])
+        println(io, "| $(row["direction"]) | $(pfmt(row["ad_z"]; d = 3)) | ", join((pfmt(rows[i]["fd_z"]; d = 3) for (_, rows) in checks), " | "), " |")
+    end
+    return nothing
+end
+
+"""
     quality_report(out, phasedir, dirs)
 
 `tables.md` and the figure of WP-118's report. The first table has one row per start of the run
 directories `dirs`: the optimum, S, J, the metric's parts (in the case's units: energies in mₑc²)
 and the x of the vacuum beam's brightest point (`vacuum_peak`), which joins the focus and the
-wavefront. The second has the points of `phasedir` over the carrier phase.
+wavefront; its last column counts the distinct points the solver asked for. The second has the points
+of `phasedir` over the carrier phase, with the smallest effective number of macro-particles: a small
+one says that a few of the plasma's own electrons carry the charge. After them, the checks of the gradient ([`gradient_table`](@ref)).
 """
 function quality_report(out, phasedir, dirs)
     mkpath(out)
@@ -88,19 +110,22 @@ function quality_report(out, phasedir, dirs)
     phases = phase_records(phasedir)
 
     open(joinpath(out, "tables.md"), "w") do io
-        println(io, "| start | start x | optimum x | S | J | charge | E (mₑc²) | ΔE (mₑc²) | macro-electrons | brightest at x | on bounds | retcode | points run |")
+        println(io, "| start | start x | optimum x | S | J | charge | E (mₑc²) | ΔE (mₑc²) | macro-electrons | brightest at x | on bounds | solver, iterations | points |")
         println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
         for (n, r, q, _) in starts
             println(io, "| $n | ", join(pfmt.(r["start"]; d = 3), ", "), " | ", join(pfmt.(r["free"]; d = 4), ", "), " | ",
                     join(pfmt.((q["quality"], q["J_trapped"], q["quality_charge"], q["quality_energy"], q["quality_width"])), " | "),
-                    " | $(pfmt(q["quality_electrons"]; d = 3)) | $(pfmt(vacuum_peak(Float64.(r["free"])).x)) | $(pulse_on_bounds(r["free"])) | $(r["retcode"]) | $(r["points_run"]) |")
+                    " | $(pfmt(q["quality_electrons"]; d = 3)) | $(pfmt(vacuum_peak(Float64.(r["free"])).x)) | $(pulse_on_bounds(r["free"])) | $(r["retcode"]) after $(r["iterations"]) | $(length(unique(c["key"] for c in r["calls"]))) |")
         end
-        println(io, "\n| point | x | S, mean over the carrier phases (range) | J | charge | E (mₑc²) | ΔE (mₑc²) | S of the dopant's electrons |")
-        println(io, "|---|---|---|---|---|---|---|---|")
+        println(io, "\n| point | x | S, mean over the carrier phases (range) | J | charge | E (mₑc²) | ΔE (mₑc²) | S of the dopant's electrons | fewest macro-electrons |")
+        println(io, "|---|---|---|---|---|---|---|---|---|")
         for l in sort(collect(keys(phases)))
             rs = phases[l]
             println(io, "| $l | ", join(pfmt.(rs[1]["free"]), ", "), " | ",
-                    join((spread(rs, k) for k in ("quality", "J_trapped", "quality_charge", "quality_energy", "quality_width", "quality_born")), " | "), " |")
+                    join((spread(rs, k) for k in ("quality", "J_trapped", "quality_charge", "quality_energy", "quality_width", "quality_born")), " | "), " | $(pfmt(minimum(r["quality_electrons"] for r in rs); d = 3)) |")
+        end
+        for d in dirs
+            gradient_table(io, d)
         end
     end
 
