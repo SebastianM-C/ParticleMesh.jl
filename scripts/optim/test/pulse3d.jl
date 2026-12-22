@@ -355,7 +355,7 @@ end
     @test isempty(pulse3_check_rows(cdir, "reference"))
 end
 
-@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, and without its chirp or a part of it [WP-087]" begin
+@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, without its chirp or a part of it, and a rerun that keeps only its own records [WP-087]" begin
     x = [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]
     a = Dict(pulse3_ablations(x))
     @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0", "gdd0", "tod0", "todflip"] && a["optimum"] == x
@@ -370,6 +370,36 @@ end
     @test_throws ArgumentError pulse3_chirp_list(x, "14.17")
     @test ablation_phases(4) ≈ [0, π / 4, π / 2, 3π / 4] && ablation_phases(1) == [0]
     @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
+    # a rerun continues its own series and refuses records of another one, whose names can be the same, before the manifest changes
+    mktempdir() do dir
+        d = joinpath(dir, "chirpmap")
+        cfg = (; ppl = 16, nt = 1, float = Float32, backend = opt_backend("cpu"), chunk = 4)
+        n = Ref(0)
+        function stub(x; phase, ppl, nt, float, kw...)
+            n[] += 1
+            return Dict{String,Any}("J" => 1.0, "free" => x, "ppl" => ppl, "nt" => nt, "eltype" => string(float), "seconds" => 0.0)
+        end
+        series(gdds; phases = 2, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
+            [(; id = "$name-p$(k - 1)", x = y, phase, what = Dict{String,Any}("start" => "r5")) for (k, phase) in enumerate(ablation_phases(phases)) for (name, y) in pulse3_chirp_points(x, gdds, [0.0])];
+            run = stub, kw...)
+        redirect_stdout(devnull) do
+            series([4.0, 8.0])
+        end
+        @test n[] == 4
+        manifest = read(joinpath(d, "manifest.toml"))
+        @test_throws "not one of the runs" series([16.0, 20.0])            # the same names, other chirps
+        @test_throws "not one of the runs" series([4.0])                   # a record the manifest would no longer cover
+        @test_throws "not one of the runs" series([4.0, 8.0]; phases = 4)  # p1 is π/2 in the records and π/4 here
+        @test_throws "not one of the runs" series([4.0, 8.0]; wait = 42.0)
+        @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
+        @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
+        rm(joinpath(d, "g2t1-p1.json"))
+        redirect_stdout(devnull) do
+            series([4.0, 8.0])
+        end
+        @test n[] == 5 && length(filter(endswith(".json"), readdir(d))) == 4
+        @test JSON.parsefile(joinpath(d, "g2t1-p1.json"))["phase"] == π / 2
+    end
 end
 
 @testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin

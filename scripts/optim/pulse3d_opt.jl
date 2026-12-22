@@ -300,12 +300,54 @@ the field, which for a wavefront even across the polarization axis only mirrors 
 ablation_phases(n) = [π * k / n for k in 0:(n - 1)]
 
 """
+    pulse3_check_records(d, plan, cfg; wait, tail)
+
+Errors when a record in the directory `d` is not one of `plan`'s runs ([`pulse3_plain_runs`](@ref)):
+its name is not in the plan, or it was run at another point, carrier phase, resolution, precision,
+`wait` or `tail`. Kept, it would stand under a manifest that states other parameters. A record
+without `wait` or `tail` was run with 0.
+"""
+function pulse3_check_records(d, plan, cfg; wait, tail)
+    isdir(d) || return nothing
+    planned = Dict(q.id => q for q in plan)
+    for f in filter(endswith(".json"), readdir(d))
+        q = get(planned, chopsuffix(f, ".json"), nothing)
+        r = JSON.parsefile(joinpath(d, f))
+        q !== nothing && r["free"] == q.x && r["phase"] == q.phase && get(r, "wait", 0.0) == wait && get(r, "tail", 0.0) == tail &&
+            r["ppl"] == cfg.ppl && r["nt"] == cfg.nt && r["eltype"] == string(cfg.float) ||
+            error("$(joinpath(d, f)) is not one of the runs asked for (its GDD, TOD, carrier phase, wait or tail differ): take another directory, or the options that directory was run with")
+    end
+    return nothing
+end
+
+"""
+    pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point) -> String
+
+Plain runs of `plan`'s entries (id, x, phase, what), each into `d`/<id>.json with the entries of
+`what`, next to a manifest of their own that states `params`; returns the directory. A record that is
+there is kept, so an interrupted series continues. The records are checked first
+([`pulse3_check_records`](@ref)), before the manifest is written.
+"""
+function pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point)
+    pulse3_check_records(d, plan, cfg; wait, tail)
+    d = run_dir("pulse3d-$kind", @__FILE__; prefix = "optim", work_package = "WP-087", dir = d, params, backend = cfg.backend)
+    for q in plan
+        f = joinpath(d, q.id * ".json")
+        isfile(f) && continue
+        r = run(q.x; cfg..., q.phase, wait, tail, grad = false)
+        merge!(r, q.what, Dict{String,Any}("phase" => q.phase, "wait" => wait, "tail" => tail))
+        open(io -> JSON.print(io, r, 2), f, "w")
+        println("$(q.id): J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
+    end
+    return d
+end
+
+"""
     main_pulse3_ablate(dir, o)
 
 At every start's optimum of `dir` with J above the reference point's, plain runs of
 [`pulse3_ablations`](@ref) on the optimization's numerics at each of `o["phases"]` carrier phases
-([`ablation_phases`](@ref)), into <dir>/ablate/<start>-<name>-p<k>.json (a file that exists is
-kept), next to a manifest of their own. A spectral phase also moves the carrier under the
+([`ablation_phases`](@ref)), into <dir>/ablate/<start>-<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). A spectral phase also moves the carrier under the
 envelope's peak, and a pulse of one or two cycles feels that, so what a part of the chirp does is
 its effect on the mean over the phases.
 """
@@ -315,20 +357,10 @@ function main_pulse3_ablate(dir, o)
     cfg = pulse3_config(m)
     store = PointStore(joinpath(dir, "points"); run = x -> error("the ablation reads the optimization's records; the point $x has none"))
     Jref = record!(store, collect(PCASE3.x0))["J"]
-    adir = run_dir("pulse3d-ablate", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, "ablate"),
-                   params = merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), backend = cfg.backend)
     starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
-    for (k, phase) in enumerate(ablation_phases(o["phases"])), n in starts
-        for (name, xa) in pulse3_ablations(Float64.(results[n]["free"]))
-            id = "$n-$name-p$(k - 1)"
-            f = joinpath(adir, id * ".json")
-            isfile(f) && continue
-            r = pulse3_run_point(xa; cfg..., phase, grad = false)
-            merge!(r, Dict{String,Any}("start" => n, "ablation" => name, "phase" => phase, "J_optimum" => results[n]["J"]))
-            open(io -> JSON.print(io, r, 2), f, "w")
-            println("$id: J = ", r["J"], " (optimum ", results[n]["J"], ") in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
-        end
-    end
+    plan = [(; id = "$n-$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => results[n]["J"]))
+            for (k, phase) in enumerate(ablation_phases(o["phases"])) for n in starts for (name, x) in pulse3_ablations(Float64.(results[n]["free"]))]
+    adir = pulse3_plain_runs("ablate", joinpath(dir, "ablate"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
     println("ablation done: $adir")
 end
 
@@ -337,8 +369,8 @@ end
 
 Plain runs of the reference point and of every start's optimum of `dir` with J above the
 reference's, at each of `o["phases"]` carrier phases ([`ablation_phases`](@ref)), for the energy
-spectra a plain run records ([`beam_spectrum`](@ref)), into <dir>/spectra/<start>-p<k>.json (a file
-that exists is kept), next to a manifest of their own.
+spectra a plain run records ([`beam_spectrum`](@ref)), into <dir>/spectra/<start>-p<k>.json
+([`pulse3_plain_runs`](@ref)).
 """
 function main_pulse3_spectra(dir, o)
     results = load_results(dir)
@@ -348,16 +380,8 @@ function main_pulse3_spectra(dir, o)
     Jref = record!(store, collect(PCASE3.x0))["J"]
     starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
     points = [("reference", collect(Float64, PCASE3.x0)); [(n, Float64.(results[n]["free"])) for n in starts]]
-    sdir = run_dir("pulse3d-spectra", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, "spectra"),
-                   params = merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), backend = cfg.backend)
-    for (k, phase) in enumerate(ablation_phases(o["phases"])), (name, x) in points
-        f = joinpath(sdir, "$name-p$(k - 1).json")
-        isfile(f) && continue
-        r = pulse3_run_point(x; cfg..., phase, grad = false)
-        merge!(r, Dict{String,Any}("start" => name, "phase" => phase))
-        open(io -> JSON.print(io, r, 2), f, "w")
-        println("$name-p$(k - 1): J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
-    end
+    plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => name)) for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
+    sdir = pulse3_plain_runs("spectra", joinpath(dir, "spectra"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
     println("spectra done: $sdir")
 end
 
@@ -389,8 +413,7 @@ end
 Plain runs at the best start's focus and modes over the grid of the GDDs `o["gdd"]` and the TODs
 `o["tod"]` ([`pulse3_chirp_points`](@ref)), or over the list `o["points"]` when it is not empty
 ([`pulse3_chirp_list`](@ref)), and the carrier phases of `o["phases"]` ([`ablation_phases`](@ref)),
-into <dir>/<o["into"]>/<name>-p<k>.json (a file that exists is kept), next to a manifest of their
-own. `o["wait"]` starts the pulse and the window that much later and `o["tail"]` is the envelope
+into <dir>/<o["into"]>/<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). `o["wait"]` starts the pulse and the window that much later and `o["tail"]` is the envelope
 allowed outside the antenna's time ([`pulse3_problem`](@ref)), for pulses longer than the
 optimization's box allows.
 """
@@ -402,17 +425,10 @@ function main_pulse3_chirpmap(dir, o)
     x = Float64.(results[best]["free"])
     points = isempty(o["points"]) ? pulse3_chirp_points(x, parse.(Float64, split(o["gdd"], ",")), parse.(Float64, split(o["tod"], ","))) :
              pulse3_chirp_list(x, o["points"])
-    cdir = run_dir("pulse3d-chirpmap", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, o["into"]),
-                   params = merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)), "start" => best)), backend = cfg.backend)
-    for (k, phase) in enumerate(ablation_phases(o["phases"])), (name, x) in points
-        id = "$name-p$(k - 1)"
-        f = joinpath(cdir, id * ".json")
-        isfile(f) && continue
-        r = pulse3_run_point(x; cfg..., phase, wait = o["wait"], tail = o["tail"], grad = false)
-        merge!(r, Dict{String,Any}("start" => best, "wait" => o["wait"], "gdd" => x[end - 1], "tod" => x[end], "phase" => phase))
-        open(io -> JSON.print(io, r, 2), f, "w")
-        println("$id: J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
-    end
+    plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => best, "gdd" => x[end - 1], "tod" => x[end]))
+            for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
+    cdir = pulse3_plain_runs("chirpmap", joinpath(dir, o["into"]), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)), "start" => best)), cfg, plan;
+                             wait = o["wait"], tail = o["tail"])
     println("chirp map done: $cdir")
 end
 
