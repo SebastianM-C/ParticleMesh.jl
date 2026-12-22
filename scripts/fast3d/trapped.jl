@@ -10,8 +10,8 @@
 # (`EMNumerics(; mode, sort_every = K)`), runs the case to its end: `split` steps from step `at` on
 # with the device synchronized around each phase, then ms per step over the rest of the run with the
 # device synchronized at its ends only, the objective J (with its partials for `partials=4`, duals of
-# the four free parameters), the slots and the births that found none free. `at` must lie behind the
-# first shift of the window, so that every kernel has compiled before the clock starts.
+# the four free parameters), the slots and the births that found none free. A small run of each
+# variant goes first, so that nothing compiles while the clock runs.
 #
 # Keys (defaults): steps=reference-sort4,reference-sort1,fast-sort4 axes=3 partials=0 float=32 ppl=16
 # rows=128 ny=1 t_end=300 at=600 split=20. Outputs: result.toml and the manifest in the run directory.
@@ -106,7 +106,9 @@ function run_case(backend_name, dir, kv)
     gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
     res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "axes" => N, "ny" => ny, "float" => string(V), "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
     mkpath(dir)
-    for v in parse_step.(split(get(kv, "steps", "reference-sort4,reference-sort1,fast-sort4"), ','))
+    variants = parse_step.(split(get(kv, "steps", "reference-sort4,reference-sort1,fast-sort4"), ','))
+    foreach(v -> warm_up(v, θ, N, V, t_end, be), variants)
+    for v in variants
         st, p, prob = start(θ, v; N, V, ppl, rows, ny, t_end, backend = be)
         nsteps = prob.nsteps
         run!(st, p, at - 1; observer = nothing)
@@ -143,12 +145,24 @@ function run_case(backend_name, dir, kv)
     return res
 end
 
+"A whole run of the case with few particles and rows, half of its steps timed, so that no kernel or method compiles in the measured one."
+function warm_up(v, θ, N, V, t_end, be)
+    st, p, prob = start(θ, v; N, V, small_case(N)..., t_end, backend = be)
+    times = Dict(ph => 0.0 for ph in PHASES)
+    for k in 1:prob.nsteps
+        isodd(k) ? step!(st, p, k; observer = nothing) : timed_step!(st, p, k, times)
+    end
+    release(be)
+    return nothing
+end
+small_case(N) = (; ppl = 8, rows = N == 3 ? 64 : 0, ny = 1)
+
 "Whether `timed_step!` gives `step!`'s fields and particles bit for bit, in 2D and 3D, on the CPU backend on small runs."
 function check()
-    for (N, nsteps, small) in ((2, 60, (; ppl = 8, rows = 0, ny = 1)), (3, 8, (; ppl = 8, rows = 64, ny = 1))), name in ("reference-sort4", "reference-sort1")
+    for (N, nsteps) in ((2, 60), (3, 8)), name in ("reference-sort4", "reference-sort1")
         v = parse_step(name)
         θ = Float32[TCASE.x0[i] for i in TCASE.free]
-        (a, p, _), (b, _, _) = ntuple(_ -> start(θ, v; N, V = Float32, small..., t_end = 300.0, backend = CPU()), 2)
+        (a, p, _), (b, _, _) = ntuple(_ -> start(θ, v; N, V = Float32, small_case(N)..., t_end = 300.0, backend = CPU()), 2)
         times = Dict(ph => 0.0 for ph in PHASES)
         for k in 1:nsteps
             step!(a, p, k; observer = nothing)
