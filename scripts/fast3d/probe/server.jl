@@ -3,6 +3,7 @@ append!(empty!(ARGS), ["run", "cuda"])
 include("/w/pm/scripts/fast3d/trapped.jl")
 using CUDA
 const UA = PMC.UnsafeAtomics
+const Adapt = PMC.Adapt
 done = Set{String}()
 println("server up"); flush(stdout)
 while true

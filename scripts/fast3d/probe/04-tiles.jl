@@ -34,6 +34,7 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
     i = Int(@inbounds tstart[t]) + Int(lid)
     stop = Int(@inbounds tstop[t])
     while i <= stop
+        let i = i                      # the closures below capture it
         @inbounds if s.status[i] == PMC.ALIVE
             ax = PMC.particle_axes(s, i, shape, sts, n)
             full = PMC.particle_full(s, i, shape, sts, n)
@@ -44,6 +45,7 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
             else
                 ntuple(m -> (PMC.add_component!(J[CS[m]], Val(CS[m]), s, i, ax, b, sx, qs[CS[m]], full); nothing), Val(NC))
             end
+        end
         end
         i += G
     end
