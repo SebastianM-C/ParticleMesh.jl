@@ -1,4 +1,4 @@
-# WP-116, the integer sums of the Reference() flux: T-1494 to T-1498. T-1310 (flux_n.jl) compares
+# WP-116, the integer sums of the Reference() flux: T-1494 to T-1499. T-1310 (flux_n.jl) compares
 # them with the exact sum of the particles' values; here are the identities that hold bit for bit and
 # the bound that keeps the sums from overflowing. The species are those of flux_n.jl.
 
@@ -200,4 +200,29 @@ end
         @test all(j -> any(x -> any(!iszero, ForwardDiff.partials(x)), j), J)
         @test same_flux(J, first(reference_flux(s; dt = T(dt))))
     end
+end
+
+# --- T-1499: the scale of many particles -----------------------------------------------------------------
+
+# More slots than the bound pass has work items, so that each takes several.
+function body_T1499(be)
+    m = ParticleMeshCore.BOUND_ITEMS
+    np = 3m - 5
+    s = reordered(flux_species_n(Val(1), Float32, flux_grid_n(Val(1), Float32)), mod1.(1:np, 100))
+    fill!(s.w, 1)
+    free = np - 7
+    s.status[free] = ParticleMeshCore.FREE
+    s.w[free] = 2.0f0^40
+    exponent_of(t) = Array(last(reference_flux(todev(be, t); be)).flux.exponents)[1]
+    light = exponent_of(s)
+    @test light == ParticleMeshCore.biased_exponent(2.0f0)
+    for heavy in (1, 2, m + 1, 2m + 9, np - 1, np)
+        t = deepcopy(s)
+        t.w[heavy] = 2.0f0^20
+        @test exponent_of(t) == light + 20
+    end
+end
+
+@testset "T-1499 the Reference flux takes its scale from the largest particle in any slot, first or last, when a work item takes several, and not from free slots [A4, WP-116]" begin
+    body_T1499(CPU())
 end

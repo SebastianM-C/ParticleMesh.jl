@@ -150,17 +150,18 @@ end
 @inline quantity_bounds(s, i, slopes, quantities::Tuple) =
     (scalar_bounds(convert(eltype(s.w), quantities[1](s, i)), slopes)..., quantity_bounds(s, i, slopes, Base.tail(quantities))...)
 
-# The largest exponent of each bound over the species. A work item takes every `stride`th slot and
-# raises the few shared exponents once: with one atomic per particle they all queued on one cache line.
+# The largest exponent of each bound over the species. Each of the `items` work items takes every
+# `items`th slot, so that neighbours read neighbouring slots, and raises the few shared exponents
+# once: with one atomic per particle they all queued on one cache line.
 const BOUND_ITEMS = 2^16
-@kernel function flux_bounds_kernel!(exponents, s::Species{N,T}, quantities::Tuple, step_slopes, stride::Int32) where {N,T}
+@kernel function flux_bounds_kernel!(exponents, s::Species{N,T}, quantities::Tuple, step_slopes, items::Int32) where {N,T}
     i = @index(Global, Linear) % Int32
     e = ntuple(_ -> Int32(0), Val((4 - N) * scalar_count(T)))
     @inbounds while i <= capacity(s)
         if s.status[i] == ALIVE
             e = map((a, x) -> max(a, biased_exponent(x)), e, particle_bounds(s, i, quantities, step_slopes))
         end
-        i += stride
+        i += items
     end
     raise_exponents!(exponents, e)
 end
@@ -219,8 +220,8 @@ function _deposit_flux!(::Reference, J, s::Species{N,T}, shape, st, grid, ws, sx
     fill!(f.exponents, Int32(0))
     across = Base.tail(quantities)[N:2]
     step_slopes = relative_slopes(map(x -> convert(T, x), sx))    # a plain dt has no partials
-    stride = cld(capacity(s), BOUND_ITEMS)
-    launch(flux_bounds_kernel!)(f.exponents, s, across, step_slopes, Int32(stride); ndrange = cld(capacity(s), stride))
+    items = min(capacity(s), BOUND_ITEMS)
+    launch(flux_bounds_kernel!)(f.exponents, s, across, step_slopes, Int32(items); ndrange = items)
     foreach(q -> foreach(a -> fill!(a, Int64(0)), q), f.q)
     h = Base.top_set_bit(capacity(s) - 1)
     nodes = ntuple(C -> C <= N ? integer_nodes(f, T, C, 0, sx[C], h, dims) : integer_nodes(f, T, C, C - N, one(T), h, dims), Val(3))
