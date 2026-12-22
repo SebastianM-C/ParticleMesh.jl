@@ -129,19 +129,6 @@ end
     end)
 end
 
-# Raise the exponent `first + k` to that of `b[k]`, for each `k`: a largest value, the same in any
-# order. Reading first leaves few atomics, as few particles raise what the ones before them left.
-@inline function raise_exponents!(exponents, first::Int32, b::Tuple)
-    ntuple(Val(length(b))) do k
-        e = biased_exponent(b[k])
-        l = first + k
-        @inbounds e > exponents[l] &&
-                  UnsafeAtomics.modify!(pointer(exponents, l), max, e, UnsafeAtomics.monotonic, UnsafeAtomics.device)
-        nothing
-    end
-    return nothing
-end
-
 # The bounds of a component's values, one per scalar, from its scale `x` (the charge q·w per unit
 # Δx/Δt, or the module's quantity): the weights multiply it by at most 2, and a partial has the
 # partial of `x` and `x` times the weights' partials, each at most twice the sum of the |partials| of
@@ -154,20 +141,35 @@ end
 @inline slopes_of(x) = map(abs, Base.tail(scalars(x)))
 @inline sum_slopes(xs::Tuple, slopes) = foldl((a, x) -> map(+, a, slopes_of(x)), xs; init = slopes)
 
-# ... of particle `i`'s `quantities`, one after the other from `first`.
-@inline raise_quantities!(exponents, first, s, i, slopes, ::Tuple{}) = nothing
-@inline function raise_quantities!(exponents, first, s, i, slopes, quantities::Tuple)
-    raise_exponents!(exponents, first, scalar_bounds(quantities[1](s, i), slopes))
-    return raise_quantities!(exponents, first + Int32(length(slopes) + 1), s, i, slopes, Base.tail(quantities))
+# Particle `i`'s: those of its charge, then those of each of its `quantities`, in one tuple.
+@inline function particle_bounds(s::Species{N}, i, quantities::Tuple, step_slopes) where {N}
+    slopes = sum_slopes((particle_offset(s, i, Val(N))..., old_position(s, i)[2]...), step_slopes)
+    return (scalar_bounds(@inbounds(s.q * s.w[i]), slopes)..., quantity_bounds(s, i, slopes, quantities)...)
 end
+@inline quantity_bounds(s, i, slopes, ::Tuple{}) = ()
+@inline quantity_bounds(s, i, slopes, quantities::Tuple) =
+    (scalar_bounds(convert(eltype(s.w), quantities[1](s, i)), slopes)..., quantity_bounds(s, i, slopes, Base.tail(quantities))...)
 
-@kernel function flux_bounds_kernel!(exponents, s::Species{N}, quantities::Tuple, step_slopes) where {N}
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        slopes = sum_slopes((particle_offset(s, i, Val(N))..., old_position(s, i)[2]...), step_slopes)
-        raise_exponents!(exponents, Int32(0), scalar_bounds(s.q * s.w[i], slopes))
-        raise_quantities!(exponents, Int32(scalar_count(eltype(s.w))), s, i, slopes, quantities)
+# The largest exponent of each bound over the species. A work item takes every `stride`th slot and
+# raises the few shared exponents once: with one atomic per particle they all queued on one cache line.
+const BOUND_ITEMS = 2^16
+@kernel function flux_bounds_kernel!(exponents, s::Species{N,T}, quantities::Tuple, step_slopes, stride::Int32) where {N,T}
+    i = @index(Global, Linear) % Int32
+    e = ntuple(_ -> Int32(0), Val((4 - N) * scalar_count(T)))
+    @inbounds while i <= capacity(s)
+        if s.status[i] == ALIVE
+            e = map((a, x) -> max(a, biased_exponent(x)), e, particle_bounds(s, i, quantities, step_slopes))
+        end
+        i += stride
     end
+    raise_exponents!(exponents, e)
+end
+@inline function raise_exponents!(exponents, e::NTuple{K,Int32}) where {K}
+    ntuple(Val(K)) do k
+        @inbounds UnsafeAtomics.modify!(pointer(exponents, k), max, e[k], UnsafeAtomics.monotonic, UnsafeAtomics.device)
+        nothing
+    end
+    return nothing
 end
 
 # Whether particle `i` can be added. Its bound covers the weight and the quantities; an offset that is
@@ -216,8 +218,9 @@ function _deposit_flux!(::Reference, J, s::Species{N,T}, shape, st, grid, ws, sx
     launch(k) = launcher(k, get_backend(s), workgroupsize)
     fill!(f.exponents, Int32(0))
     across = Base.tail(quantities)[N:2]
-    step_slopes = relative_slopes(sx)
-    launch(flux_bounds_kernel!)(f.exponents, s, across, step_slopes; ndrange = capacity(s))
+    step_slopes = relative_slopes(map(x -> convert(T, x), sx))    # a plain dt has no partials
+    stride = cld(capacity(s), BOUND_ITEMS)
+    launch(flux_bounds_kernel!)(f.exponents, s, across, step_slopes, Int32(stride); ndrange = cld(capacity(s), stride))
     foreach(q -> foreach(a -> fill!(a, Int64(0)), q), f.q)
     h = Base.top_set_bit(capacity(s) - 1)
     nodes = ntuple(C -> C <= N ? integer_nodes(f, T, C, 0, sx[C], h, dims) : integer_nodes(f, T, C, C - N, one(T), h, dims), Val(3))

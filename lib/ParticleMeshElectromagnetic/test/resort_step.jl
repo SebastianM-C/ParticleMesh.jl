@@ -258,7 +258,7 @@ end
         capacity = least(c -> lost(; capacity = c, slots = cells, K = 1, every).births == 0, 1, 10000)
         slots = least(n -> lost(; capacity = 10000, slots = n, K = 1, every).refills == 0, 0, cells)
         @test capacity > 500 && slots > 0
-        for K in (1, 2, 3, 4, 8)
+        for K in (0, 1, 2, 3, 4, 8)
             @test lost(; capacity, slots, K, every) == (; births = 0, refills = 0)
         end
         @test lost(; capacity = capacity - 1, slots, K = 1, every).births > 0

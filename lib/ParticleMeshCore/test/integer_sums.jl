@@ -1,4 +1,4 @@
-# WP-116, the integer sums of the Reference() flux: T-1494 to T-1497. T-1310 (flux_n.jl) compares
+# WP-116, the integer sums of the Reference() flux: T-1494 to T-1498. T-1310 (flux_n.jl) compares
 # them with the exact sum of the particles' values; here are the identities that hold bit for bit and
 # the bound that keeps the sums from overflowing. The species are those of flux_n.jl.
 
@@ -18,9 +18,9 @@ function reordered(s::Species{N,T}, p; cap = length(p)) where {N,T}
     return a
 end
 
-"The Reference() flux of `s` on `flux_case_n`'s grid into zeros, on `be`: the three components and the workspace."
-function reference_flux(s::Species{N,T}; be = CPU(), ws = nothing, st = staggers(Val(N), Node()), dt = T(basetype(T)(1 // 4)), kw...) where {N,T}
-    grid = flux_grid_n(Val(N), T)
+"The Reference() flux of `s` on `grid` (by default `flux_case_n`'s) into zeros, on `be`: the three components and the workspace."
+function reference_flux(s::Species{N,T}; be = CPU(), ws = nothing, st = staggers(Val(N), Node()), dt = T(basetype(T)(1 // 4)),
+                        grid = flux_grid_n(Val(N), T), kw...) where {N,T}
     ws === nothing && (ws = Workspace(s, grid; flux = true))
     J = ntuple(_ -> field(backend, T, grid), 3)
     on(be, deposit_flux!, Reference(), J..., s, Quadratic, st, grid, ws; dt, flux_keywords(Val(N))..., kw...)
@@ -85,13 +85,17 @@ end
 hard_dt(::Type{T}) where {T<:AbstractFloat} = T(1 // 4)
 hard_dt(::Type{Dual{Tag,V,P}}) where {Tag,V,P} = Dual{Tag}(V(1 // 4), ntuple(k -> V((-1)^k * 10.0^(4 - 3k)), Val(P)))
 
+"`grid` with cells 1, 16 and 1/8 times as long along its axes."
+stretched(grid::PeriodicGrid) = PeriodicGrid(grid.n, map((h, f) -> h * f, grid.dx, map(eltype(grid.dx), (1, 16, 1 // 8))[1:length(grid.n)]), guards(grid))
+
 function body_T1495(be)
-    for N in 1:3, T in TYPES
+    # Δx/Δt about 2, and between 2^10 and 2^17, different along each axis
+    for N in 1:3, T in TYPES, (grid, dt, tries) in ((flux_grid_n(Val(N), T), hard_dt(T), 40), (stretched(flux_grid_n(Val(N), T)), hard_dt(T) / basetype(T)(2^11), 10))
         vN = Val(N)
-        s, dt = hard_species(T, vN), hard_dt(T)
+        s = hard_species(T, vN)
         h = 9                                       # 512 slots
         @test capacity(s) == 2^h
-        grid, st = flux_grid_n(vN, T), staggers(vN, Node())
+        st = staggers(vN, Node())
         flux_of(p) = begin
             d = todev(be, reordered(s, p; cap = 2^h))
             ws = Workspace(d, grid; flux = true)
@@ -99,36 +103,44 @@ function body_T1495(be)
             deposit_flux!(Reference(), J..., d, Quadratic, st, grid, ws; dt, flux_keywords(vN)...)
             return map(Array, J), map(q -> map(a -> Float64(maximum(x -> abs(Int128(x)), Array(a))), q), ws.flux.q)
         end
-        largest = zeros(3, ParticleMeshCore.scalar_count(T))
+        S = ParticleMeshCore.scalar_count(T)
+        largest = zeros(3, S)
         copies_ok, fits = true, true
-        for i in 1:40
+        for i in 1:tries
             one_of, q = flux_of([i])
             all_of, _ = flux_of(fill(i, 2^h))
-            # what one particle adds to a node, and 2^h of them: no overflow at any number of particles
-            for C in 1:3, k in axes(largest, 2)
+            # What one particle adds to a node, and 2^h of them: no overflow at any number of particles.
+            # A bound is below 2^(62 - h) in the sums' unit. A number is at most half of it, a partial
+            # at most all of it, and a rounding remainder at most 2^(61 - h).
+            for C in 1:3, k in 1:S
                 largest[C, k] = max(largest[C, k], q[C][k])
             end
-            fits &= all(q -> all(x -> x <= 2.0^(62 - h), q), q)
+            fits &= all(q -> all(((k, x),) -> x <= 2.0^((1 < k <= S ? 62 : 61) - h), enumerate(q)), q)
             copies_ok &= same_flux(all_of, map(j -> j .* basetype(T)(2^h), one_of))
         end
         @test fits
         @test copies_ok
         # nor is the scale too small: the largest adds come within a factor 2^4.3 of what fits
         # (a value is at most half its bound, a power of two above that costs one more digit)
-        @test all(x -> x >= 2.0^(62 - h - 6), largest)
+        tries == 40 && @test all(x -> x >= 2.0^(62 - h - 6), largest)
         # a power of two on every weight comes out of the sums as it went in: the scale follows the bound
-        J, _ = reference_flux(s; be, dt)
+        J, _ = reference_flux(s; be, grid, dt)
+        times(f) = (t = deepcopy(s); t.w .*= f; first(reference_flux(t; be, grid, dt)))
         for k in (-60, -7, 1, 40)
             f = basetype(T)(2.0^k)
-            t = deepcopy(s)
-            t.w .*= f
-            Jk, _ = reference_flux(t; be, dt)
-            @test same_flux(Jk, map(j -> j .* f, J))
+            @test same_flux(times(f), map(j -> j .* f, J))
+        end
+        # near the smallest normal number the scale is limited, and the current keeps fewer digits, not none
+        f = basetype(T) === Float32 ? 2.0f0^-95 : 2.0^-960
+        parts(j) = map(ParticleMeshCore.scalars, vec(j))
+        for (a, b) in zip(times(f), J), k in 1:S
+            x, y = map(v -> v[k] / f, parts(a)), map(v -> v[k], parts(b))
+            @test maximum(abs.(x .- y)) <= 1e-4 * maximum(abs, y)
         end
     end
 end
 
-@testset "T-1495 the integer sums of the Reference flux do not overflow: a full buffer of copies of one particle gives that many times its current, bit for bit, also with partials far larger than the values; a power of two on the weights comes out of it as it went in [A3, A4, A8, WP-116]" begin
+@testset "T-1495 the integer sums of the Reference flux do not overflow: a full buffer of copies of one particle gives that many times its current, bit for bit, also with partials far larger than the values and with Δx/Δt far from one and different per axis; a power of two on the weights comes out of it as it went in [A3, A4, A8, WP-116]" begin
     body_T1495(CPU())
 end
 
@@ -175,5 +187,17 @@ end
             end
         end
         @test record!("T-1497", V, worst) <= C
+    end
+end
+
+# --- T-1498: a time step without partials ---------------------------------------------------------------
+
+@testset "T-1498 a plain time step on a species of duals gives the bits of the same time step as a dual without partials, N = 1, 2 and 3 [A3, A8, WP-116]" begin
+    for N in 1:3, T in (D3, Dual{Nothing,Float64,2})
+        s = hard_species(T, Val(N))
+        dt = basetype(T)(1 // 4)
+        J, _ = reference_flux(s; dt)
+        @test all(j -> any(x -> any(!iszero, ForwardDiff.partials(x)), j), J)
+        @test same_flux(J, first(reference_flux(s; dt = T(dt))))
     end
 end

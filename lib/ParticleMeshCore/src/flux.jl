@@ -504,6 +504,10 @@ bits for every order of the adds and of the particles: across reruns, thread cou
 and sorts (T-113, T-303, T-945, T-1491). The scale comes from a bound over the species' particles,
 taken before the adds, that no sum can overflow; the integers then become floats once per node and are
 added to the field. So `Reference()` differs from `Fast()` per node by roundoff (T-113, T-302, T-944).
+The scale is one per species, component and partial: the values are resolved to `2^-60` times the slots of
+the largest particle's bound, so in `Float32` the nodes around particles more than about `10^6` times
+lighter than the species' heaviest (or with partials that much smaller) lose digits. Species with very
+unequal weights are better split by weight.
 It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight, an offset or a
 quantity that is not finite, or a partial of one, makes the species' whole current `NaN` and sets the
 workspace's `:finite` flag ([`PRECONDITIONS`](@ref)).
