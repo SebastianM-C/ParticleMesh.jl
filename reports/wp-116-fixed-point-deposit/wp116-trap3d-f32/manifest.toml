@@ -1,0 +1,16 @@
+args = "trapped cuda scripts/runs/wp116-trap3d-f32 steps=reference,particle-shift,particle-sort4,particle-sort8,fast54-sort4,bin-sort4"
+backend = "cuda"
+commit = "8466a3fae78a7b93f3916d1cc0f6803ca2c5ef40"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/fixed.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp116-trap3d-f32"
+updated = "2026-12-22T00:58:18.975Z"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:e0e0886d521e9b4838067ec4a39085af28f4ce51fb9921bc879892f6202b1e72"
