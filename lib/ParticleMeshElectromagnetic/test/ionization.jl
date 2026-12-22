@@ -545,8 +545,8 @@ end
 # gives 48 of the 128 atoms a weight (columns 5 to 10 of 16, the last of them atom slot 122). Where
 # every step sorts, or without a current the birth itself, the electrons are compact, so four births
 # need 3·48 + 122 slots. With a sort in steps 1 and 5 and births in steps 2, 4, 6 and 8, the third
-# comes after 2·48 compact slots and the fourth after 122 more: 2·48 + 2·122, of which the state adds
-# 128 itself. With exactly those none is lost, and with one fewer exactly one is.
+# comes after 2·48 compact slots and the fourth after 128 more, one per atom slot: 2·48 + 128 + 122,
+# of which the state adds the 128 itself. With exactly those none is lost, and with one fewer exactly one is.
 function body_T776(be)
     C = emC("T-771")
     for T in TYPES
@@ -569,7 +569,7 @@ function body_T776(be)
     for T in TYPES, (current, mode, sort_every) in ((NoCurrent(), Reference(), 4), (Esirkepov(), Reference(), 1), (Esirkepov(), Fast(), 1),
                                                     (Esirkepov(), Reference(), 4), (Esirkepov(), Fast(), 4))
         nrel, imax, nb = 48, 122, 4
-        need = current isa Esirkepov && sort_every == 4 ? 2nrel + 2imax - 128 : (nb - 1) * nrel + imax
+        need = current isa Esirkepov && sort_every == 4 ? 2nrel + imax : (nb - 1) * nrel + imax
         for lost in (0, 1)
             prob = ion_in_E(T; every = 2, nsteps = 2 * nb, capacity = need - lost,
                             section = DopantSection(; start = T(2), stop = T(4), ramp = one(T)))
