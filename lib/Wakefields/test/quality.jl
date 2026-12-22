@@ -80,6 +80,16 @@ end
         d = [j == i ? 1e-5 : 0.0 for j in eachindex(v)]
         @test g[i] ≈ (f(v .+ d) - f(v .- d)) / 2e-5 rtol = 1e-7
     end
+    # also in a weight that is zero, where the metric is defined on one side only
+    s(w) = spectrum_quality([9.0, 10.0, 14.0], w).S
+    @test ForwardDiff.gradient(s, [0.3, 0.5, 0.0])[3] ≈ (s([0.3, 0.5, 1e-7]) - s([0.3, 0.5, 0.0])) / 1e-7 rtol = 1e-5
+    @test ForwardDiff.gradient(s, [0.3, 0.5, 0.0]) ≈ ForwardDiff.gradient(s, [0.3, 0.5, 1e-12]) rtol = 1e-9
+    # a broken run is an error and not a spectrum without the broken electrons
+    for bad in (NaN, -0.1, Inf)
+        @test_throws ArgumentError spectrum_quality([9.0, 10.0], [0.3, bad])
+    end
+    @test_throws ArgumentError spectrum_quality([9.0, NaN], [0.3, 0.1])
+    @test spectrum_quality([9.0, NaN], [0.3, 0.0]).S == spectrum_quality([9.0], [0.3]).S
 end
 
 @testset "T-1521 the metric follows the spectrum's peak where an rms spread follows its tail [A7, WP-118]" begin
@@ -141,5 +151,8 @@ end
         @test eltype(e) == eltype(w) == T
         @test e ≈ [sqrt(1 + 2.5^2 + 1 + 9) - 1] rtol = 4 * eps(T)
         @test w ≈ [30 * 0.7 * smooth_rise(14.5, 10.0, 20.0) * smooth_rise(2.5, 1.0, 4.0)] rtol = 16 * eps(T)
+        # an alive electron with a NaN is kept, for the metric to refuse
+        nan = (; status = [ALIVE], cell = ([8], [1], [4]), offset = (T[NaN], T[0.5], T[0.75]), u = (T[NaN], T[1], T[3]), w = T[0.7])
+        @test_throws ArgumentError spectrum_quality(counted_electrons(nan, h, (10.0, 20.0), (1.0, 4.0))...)
     end
 end

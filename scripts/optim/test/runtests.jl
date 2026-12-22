@@ -941,7 +941,11 @@ end
     for (k, v) in ("objective" => "trapped", "ppl" => 16, "focus_hi" => 140.0, "from" => "101,0,-0.1,8,-20")
         @test_throws ErrorException main_pulse_opt(dir, merge(o, Dict(k => v)); point)
     end
+    # `from` is compared as points: a changed last digit is another point and a longer list is not, however it is written
+    @test_throws ErrorException main_pulse_opt(dir, merge(o, Dict("from" => o["from"] * ".5")); point)
+    @test_throws ErrorException main_pulse_opt(dir, merge(o, Dict("from" => "100,0,-0.1,8,-20")); point)
     @test read(joinpath(dir, "manifest.toml")) == before
+    @test check_resume(dir, merge(o, Dict("from" => "100.0,0,-0.10,8,-20;108,0,0,9,-30;90,0,0,0,0"))) === nothing
     @test_throws ErrorException main_pulse_opt(joinpath(mktempdir(), "out"), merge(o, Dict("from" => "128,0,0,9,-30")); point)   # outside the box
     # the check runs the directory's objective
     empty!(asked)

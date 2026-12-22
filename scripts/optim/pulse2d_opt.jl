@@ -204,7 +204,8 @@ function check_resume(dir, o)
     for k in ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective")
         old[k] == o[k] || error("$dir was run with $k = $(old[k]), not $(o[k]); take another directory")
     end
-    startswith(o["from"], old["from"]) || error("$dir was run from the points $(old["from"]), not $(o["from"]); take another directory")
+    was, now = values(given_starts(old["from"])), values(given_starts(o["from"]))
+    length(now) >= length(was) && now[eachindex(was)] == was || error("$dir was run from the points $(old["from"]), not $(o["from"]); take another directory")
     return nothing
 end
 

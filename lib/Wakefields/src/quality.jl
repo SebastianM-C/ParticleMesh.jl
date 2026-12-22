@@ -37,6 +37,9 @@ The integrals are sums over a grid of half a `resolution`, on which the products
 integrate to roundoff; each electron reaches 8 `resolution` to either side. They run on the host in
 Float64 whatever the inputs' precision, since a running sum over 10⁷ electrons in Float32 is off by
 tens of percent; the result is Float64, with the inputs' partials. Everything is zero without weight.
+An electron of zero weight counts when its weight has a derivative. A weight that is negative or not
+finite, or a counted electron whose energy is not finite, is an `ArgumentError`: such a run is broken,
+and leaving the electron out would score it as a run without trapped charge.
 """
 function spectrum_quality(energies, weights; resolution = QUALITY_RESOLUTION)
     resolution > 0 || throw(ArgumentError("the energy resolution must be positive, got $resolution"))
@@ -45,8 +48,10 @@ function spectrum_quality(energies, weights; resolution = QUALITY_RESOLUTION)
     Δ = σ / 2
     reach = 16
     node(e) = round(Int, ForwardDiff.value(e) / Δ)
-    counted = findall(w -> ForwardDiff.value(w) > 0, weights)
-    isempty(counted) && return (; S = zero(T), charge = zero(T), energy = zero(T), width = zero(T), electrons = 0.0)
+    all(w -> 0 <= ForwardDiff.value(w) < Inf, weights) || throw(ArgumentError("an electron's weight is negative or not finite"))
+    counted = findall(!iszero, weights)                 # not a zero weight with a derivative
+    all(i -> isfinite(ForwardDiff.value(energies[i])), counted) || throw(ArgumentError("a counted electron's energy is not finite"))
+    all(i -> iszero(ForwardDiff.value(weights[i])), counted) && return (; S = zero(T), charge = zero(T), energy = zero(T), width = zero(T), electrons = 0.0)
     lo, hi = extrema(i -> node(energies[i]), counted)
     q = zeros(T, hi - lo + 2reach + 1)                  # q[k] at the energy (lo − reach + k − 1)·Δ
     at(k) = (lo - reach + k - 1) * Δ
@@ -87,11 +92,16 @@ end
     return ifelse(status == ALIVE, w * smooth_rise(x, lo, hi) * smooth_rise(u1, ulo, uhi), zero(w))
 end
 
-"The kinetic energies and J's weights (times the cell's volume) of a species' counted electrons, on the host."
+"""
+    counted_electrons(s, h, fade, rise) -> (energies, weights)
+
+The kinetic energies and J's weights (times the cell's volume) of a species' counted electrons, on
+the host: every slot but those whose weight and its derivative are zero, so that a NaN stays in.
+"""
 function counted_electrons(s, h, fade, rise)
     T = eltype(s.w)
     w = Array(slot_counted.(s.status, s.cell[1], s.offset[1], s.u[1], s.w, h[1], T(fade[1]), T(fade[2]), T(rise[1]), T(rise[2])))
     e = Array((@. sqrt(1 + s.u[1]^2 + s.u[2]^2 + s.u[3]^2) - 1))
-    keep = findall(x -> ForwardDiff.value(x) > 0, w)
+    keep = findall(!iszero, w)
     return e[keep], prod(h) .* w[keep]
 end
