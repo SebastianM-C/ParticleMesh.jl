@@ -188,7 +188,7 @@ Two groups have optimized the spectral phase of a wakefield driver, both with Ba
 - S would lead this optimization out of its box towards their optimum and past it, since it still rises at GDD 20. In their gas a little more chirp than the optimum traps nothing, because the peak intensity falls below what the ionization needs. This denser plasma shows no such edge up to GDD 20.
 - On their beams the two measures disagree outright. The spectra of their Fig. 1(f, g), read off the figure above 30 MeV and good to perhaps 10 %, give 44 to 48 pC, 4.2 to 4.4 mJ and S = 2.0 to 2.7 √pC for the three broad beams, and 6 to 9 pC, 0.7 to 0.9 mJ and 11 to 13 √pC for two of the narrow ones (the paper gives 11 ± 2). J would pick the broad ones.
 - In their simulations the chirp has the strongest effect on the spectrum, and at equal a₀ a negative third order gives the better beams, an effect they call more subtle. Here too the GDD does more than the TOD, and a negative TOD is the better one at the GDD nearest theirs. At a smaller GDD the sign turns, a region their scans around one optimum do not cover.
-- Their focus moves upstream, which localizes the injection. Ours moves downstream to its bound, since J counts trapped energy and not its spread.
+- Their focus moves upstream, which localizes the injection. Ours moves downstream to its bound. That J ignores the energy spread does not explain it, at least in 2D: WP-118's optimization of S itself moves the light downstream too. The cause is open.
 - Djordjević et al. (Phys. Plasmas 33, 063101 (2026), arXiv:2512.09125) simulated a channel-guided 30 J, 92 fs pulse. With the GDD, TOD and FOD free, their optimum (−991 fs², −79 fs³, 103 473 fs⁴) raised the charge from 10.3 to 193.7 pC and lowered the mean energy from 9.36 to 7.1 GeV, with the TOD "a relatively minor contribution". Which sign of their GDD is an up-chirp was not established, so the signs are not compared.
 - Both pulses are many cycles long. The one here is about one cycle long (3.0 fs FWHM at 800 nm), so its carrier phase matters and the comparison is of trends, not of numbers.
 
@@ -200,7 +200,7 @@ The tables of every point, in the run's records and the paths sidecar. The sidec
 
 - No start converged in 20 iterations.
 - Past GDD 12 only the chirp was scanned, at r5's focus and modes. An optimization with the bound raised could move those too. At GDD 20 the best TOD is at or beyond the map's edge of −60.
-- S is measured here, not optimized. WP-118 has a differentiable form of it for the 2D case. The dark charge is not resolved: few macro-particles carry it, so only its size is to be read.
+- S is measured here, not optimized. WP-118 optimizes it in 2D. The dark charge is not resolved: few macro-particles carry it, so only its size is to be read.
 - J is optimized at the carrier phase 0 only.
 - The focus is on its bound in every start, and the wavefront moves light past it. Whether the modes do anything besides that needs a run with the focus bound raised past the dopant's section, as in 2D.
 - At r1's optimum the central differences of plain runs are 2 to 14 % below the duals' projection, with no convergence in the step from 2⁻⁵ to 2⁻⁷. One unverified reading is that J's thresholds (the trapping window) make it piecewise, and that the duals see only the smooth part. It is not checked, and the check did not run at r5's optimum.
