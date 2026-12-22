@@ -1,0 +1,167 @@
+branch = "runs/wp118-pulse2d-phases-cpu"
+commit = "c0293afd3bd7b90867f4866362825cf55c0e7d5d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/j-r1-p0.json"
+bytes = 1745
+sha256 = "ff45e67da4c71cfcb2366c340957c10173c67300f284c14e9be0abfe7e63581f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/j-r1-p1.json"
+bytes = 1755
+sha256 = "6bb215c1cbcdef49fcf544078744c82a83cf712b5812840a6281682e0a057680"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/j-r1-p2.json"
+bytes = 1756
+sha256 = "0399fbca686acf8b52e92ba08060784123321a80a2c96890e2cb42cae1010564"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/j-r1-p3.json"
+bytes = 1753
+sha256 = "b468328841aed49815f88f542a16a5bfd325ce0fa8962f756251d4b94e633729"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/manifest.toml"
+bytes = 1150
+sha256 = "c8c680bdc2c62d3b4f602d72d981018415c9b427384d2896a5591c4c9c7b16e5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/reference-p0.json"
+bytes = 1571
+sha256 = "8b639aebc81de51bc01165d65800be0b91cbc615c27412c118ade2c2bc1d0d03"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/reference-p1.json"
+bytes = 1583
+sha256 = "fc66b681819b5339979b9dfee95e9659740c9ed0b20cc67a49f92693e63c1bdd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/reference-p2.json"
+bytes = 1588
+sha256 = "1fb4de19e2640b303d962f3f59441cceb82f093042da062ffd37baf5dae3f926"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/reference-p3.json"
+bytes = 1589
+sha256 = "431500bd2fddf932635e35a3fe4dc8e9ebc941250261f5d62575876158b04953"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r1-p0.json"
+bytes = 1784
+sha256 = "6ffd20f771370335ce531207f59e0dee3df2842f089b4143989265209abe079f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r1-p1.json"
+bytes = 1802
+sha256 = "fc5b647f116498c06e2808b487168ea1c9d72be321543d936be9d22e1985af9b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r1-p2.json"
+bytes = 1802
+sha256 = "bf854fe0e3b660d74dfdbabdbfc21699830daea860b5ba22c580eb8196b9ca21"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r1-p3.json"
+bytes = 1803
+sha256 = "744f53f6a7184dfd740d79652ff4229d326d7bd9a7ee400fa61ba4d7931316c1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r2-p0.json"
+bytes = 1678
+sha256 = "50bc4bf7f5b2d8793d346c33a8feb2820b0d96bf515089a4617610eeaf461a0a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r2-p1.json"
+bytes = 1699
+sha256 = "685973eb53d430598d5cb84c55fddd0b3279ba98ae8568e3f55d7e4ef60e41f7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r2-p2.json"
+bytes = 1739
+sha256 = "f3c59dbd2ae1a1fb605368a6f533243406d5182440bd3d638d8d0d925750edad"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r2-p3.json"
+bytes = 1739
+sha256 = "c77f41f228be9e084c9d1160c945a5bb1526323687d7bfc78453200613b161ea"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r3-p0.json"
+bytes = 1728
+sha256 = "36011946a9399ed869e2ea6e1ee393dea21c62a3196209d20eb31e44dfd85aa0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r3-p1.json"
+bytes = 1749
+sha256 = "7ff3c57bb481751c44e0928d1ef8dc38f8143fcc4468b4f5e1f59e162255099a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r3-p2.json"
+bytes = 1747
+sha256 = "f47c8e39db6783fab5f62597021eb2de73645e4a788ca900e15933f52d4cbccd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r3-p3.json"
+bytes = 1745
+sha256 = "4f9c0e61939824158ca365e0537f9791fa133886c9d2bf294a44533de636e0ae"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r4-p0.json"
+bytes = 1732
+sha256 = "9a93cdc14f2201874add687acebe5a2f4a88bc54170fba84e328a7f6c0734d79"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r4-p1.json"
+bytes = 1741
+sha256 = "c9b1deacbecd69307399043cd53a196e696193128b0d0b239b4eb2837d8ed5e7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r4-p2.json"
+bytes = 1746
+sha256 = "2f6dd27da3595b7afce9300e729540de04d7479f1d8c33b54a8b978e6b2d95aa"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r4-p3.json"
+bytes = 1742
+sha256 = "c7cd421090d326d4fac8a61107a9bc00e716dbe37b663ee6efeb5198cb93a5b2"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r5-p0.json"
+bytes = 1786
+sha256 = "db4aad6f96c11fa6d20ec24748243e7bb4a3426158db450d5c2f587f46218ef4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r5-p1.json"
+bytes = 1800
+sha256 = "13b9d0ad15439e33ddc7374c016d6ff990d72cb9306825feacf74b9ae991d4eb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r5-p2.json"
+bytes = 1804
+sha256 = "f53b2e58d1e41dbcd076ada5eefe8992f10448b629258c88c12348325925461a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-r5-p3.json"
+bytes = 1802
+sha256 = "bd8c713cb6a6c0bbded21fe23d5d8b041ea75cb56deeac713f7522451f2c717c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-x1-p0.json"
+bytes = 1713
+sha256 = "709abc77ed93fd019de8b0bb0a33b9bfa5e425dc25e9e44e8228d1576e6d36fc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-x1-p1.json"
+bytes = 1724
+sha256 = "07964625ce7f00bbb54dabe5c111a395fbfc4928b6944855d3581b54146c85d9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-x1-p2.json"
+bytes = 1768
+sha256 = "2200bcaf6e14ddb01b0b0909be01852030ce773cfe4ef868e362f91703b1458c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-phases-cpu/s-x1-p3.json"
+bytes = 1765
+sha256 = "7e35b4756b8599cad85937303cd0a3aaee36b6be26891ef5088909a6202eb3e1"

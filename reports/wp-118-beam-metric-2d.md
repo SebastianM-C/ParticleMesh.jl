@@ -12,10 +12,10 @@
 | | |
 |---|---|
 | Work package | WP-118 (`trace/wp/WP-118-beam-metric-objective.md`); goals A0, A3, A7 |
-| Commits | r3 and r4 at `3015b325`, the others and the carrier phases at `7c7a27a5`, all `dirty = false`; `spectrum_quality` differs between the two only in refusing bad input |
-| Runs | branch `runs/wp118-pulse2d-quality-5090`: `optim-pulse2d-quality-{x1,r1,r2,r5}-5090`, `optim-pulse2d-quality-r3r4` (`scripts/optim/pulse2d_opt.jl opt ... backend=cuda float=64 objective=quality`, x1 with `from=` J's optimum), `optim-pulse2d-quality-phases` (`scripts/optim/pulse2d_quality.jl phases`) |
-| Input hashes | SHA-256 of every input in each run's `manifest.toml` under `wp-118-beam-metric-2d/` |
-| Environment | Julia 1.13.5; one rented NVIDIA GeForce RTX 5090, AMD EPYC 7V13 host, KernelAbstractions CUDA, Reference mode, Float64, compensated gather; the check at 2⁻¹⁰ on 4 cores of a cloud CPU |
+| Commits | r3 and r4 at `3015b325`, the other starts at `7c7a27a5`, the carrier phases at `d30f3241`, all `dirty = false`; `spectrum_quality` differs between the first and the others only in refusing bad input |
+| Runs | branch `runs/wp118-pulse2d-quality-5090`: `optim-pulse2d-quality-{x1,r1,r2,r5}-5090`, `optim-pulse2d-quality-r3r4` (`scripts/optim/pulse2d_opt.jl opt ... backend=cuda float=64 objective=quality`, x1 with `from=` J's optimum); branch `runs/wp118-pulse2d-phases-cpu`: `optim-pulse2d-quality-phases-cpu` (`scripts/optim/pulse2d_quality.jl phases`, all eight points in one call) |
+| Input hashes | the inputs are fixed by the commit in each run's `manifest.toml` under `wp-118-beam-metric-2d/` |
+| Environment | Julia 1.13.5; one rented NVIDIA GeForce RTX 5090, AMD EPYC 7V13 host, KernelAbstractions CUDA, Reference mode, Float64, compensated gather; the carrier phases and the check at 2⁻¹⁰ on 4 cores of a cloud CPU (for the phases an Intel Xeon, 2.10 GHz). The same 32 runs on the RTX 5090 (`optim-pulse2d-quality-phases` on the first branch, whose manifest names only the last of its points) give the same S to 3·10⁻¹² of its value |
 | Figure | `wp-118-beam-metric-2d/pulse2d_quality.png` with its JSON sidecar |
 | Status | measured, one run per point; not independently reviewed, so no number here is to leave the repository before that review |
 
