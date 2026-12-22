@@ -213,7 +213,7 @@ function body_T1499(be)
     free = np - 7
     s.status[free] = ParticleMeshCore.FREE
     s.w[free] = 2.0f0^40
-    exponent_of(t) = Array(last(reference_flux(todev(be, t); be)).flux.exponents)[1]
+    exponent_of(t) = last(reference_flux(t; be)).flux.exponents[1]
     light = exponent_of(s)
     @test light == ParticleMeshCore.biased_exponent(2.0f0)
     for heavy in (1, m, m + 1, 2m + 9, np - 1, np)

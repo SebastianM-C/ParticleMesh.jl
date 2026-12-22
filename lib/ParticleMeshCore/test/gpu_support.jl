@@ -62,7 +62,8 @@ copyback!(h::NamedTuple, d::NamedTuple) = (foreach(copyback!, values(h), values(
 copyback!(h::Species, d::Species) =
     (foreach(f -> copyback!(getproperty(h, f), getproperty(d, f)), (:cell, :offset, :u, :w, :status, :count, :extras)); nothing)
 copyback!(h::Workspace, d::Workspace) =
-    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop, :flags)); nothing)
+    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop, :flags, :flux)); nothing)
+copyback!(h::FluxSums, d::FluxSums) = (copyback!(h.q, d.q); copyback!(h.exponents, d.exponents))
 copyback!(h, d) = nothing
 
 @kernel function devmap_kernel!(out, f, @Const(xs))
