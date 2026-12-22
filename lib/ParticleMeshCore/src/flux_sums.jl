@@ -189,12 +189,17 @@ end
 end
 
 # One work item per node: the three components' sums as numbers, added to the fields. A bound that is
-# not finite makes them NaN and sets the flag `:finite`.
-@kernel function flux_from_sums_kernel!(J, sums, flags)
+# not finite makes them NaN.
+@kernel function flux_from_sums_kernel!(J, sums)
     l = @index(Global, Linear)
     nodes = map(loaded, sums)
-    flags === nothing || l != 1 || flag!(flags, FLAG_FINITE, any(a -> any(isnan, a.scale), nodes))
     @inbounds map((a, b) -> (a[l] += node_value(b, eltype(a), l); nothing), J, nodes)
+end
+
+# One work item: the flag `:finite` where a bound is not finite. A kernel of its own: as one more
+# line of `flux_from_sums_kernel!` it made that kernel 14 times slower (RTX 5090).
+@kernel function flux_finite_kernel!(flags, sums)
+    flag!(flags, FLAG_FINITE, any(a -> any(isnan, a.scale), map(loaded, sums)))
 end
 
 # The component's sums for its kernels: `extent` is Δx_C/Δt along a resolved axis, one for a
@@ -226,7 +231,8 @@ function _deposit_flux!(::Reference, J, s::Species{N,T}, shape, st, grid, ws, sx
     h = Base.top_set_bit(capacity(s) - 1)
     nodes = ntuple(C -> C <= N ? integer_nodes(f, T, C, 0, sx[C], h, dims) : integer_nodes(f, T, C, C - N, one(T), h, dims), Val(3))
     launch_flux!(nodes, s, shape, st, grid, ws, sx, quantities, workgroupsize)
-    launch(flux_from_sums_kernel!)(J, nodes, ws.flags; ndrange = length(J[1]))
+    launch(flux_from_sums_kernel!)(J, nodes; ndrange = length(J[1]))
+    ws.flags === nothing || launch(flux_finite_kernel!)(ws.flags, nodes; ndrange = 1)
     return J
 end
 
