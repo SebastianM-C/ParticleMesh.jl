@@ -5,8 +5,8 @@
 # and agrees with the engine's Reference deposit_flux! to roundoff (at N = 2 the 2D deposit, at
 # N = 3 the 3D one by cells and by nearest-node bins), and the variants that claim the engine's
 # bits or bits independent of the launch have them. Then the coloured tiles' passes (T-1303) and
-# summary.jl's ratios on synthetic runs (T-1304). Last, WP-115's tile deposit prototype
-# (scripts/fast3d/tiles.jl, T-1480).
+# summary.jl's ratios on synthetic runs (T-1304). Last, the two prototypes of scripts/fast3d:
+# WP-115's tile deposit (tiles.jl, T-1480) and WP-116's fixed-point deposit (fixed.jl, T-1490).
 using Test
 include(joinpath(@__DIR__, "..", "check.jl"))
 VERBOSE[] = false
@@ -91,6 +91,29 @@ end
             @test c.d < c.bound
             @test c.rerun
             @test c.as_per_node
+        end
+    end
+end
+
+module FixedDeposit
+include(joinpath(@__DIR__, "..", "..", "fast3d", "fixed.jl"))
+end
+
+@testset "T-1490 fixed-point deposit prototype: within roundoff of Reference, its integer sums the same bits in any order [WP-116, A2, A4, A8]" begin
+    cases = FixedDeposit.check_cases()
+    @test length(cases) == 6
+    @test any(c -> c.fullest > 32, cases)     # `bin_kernel!`'s second chunk of 32
+    for c in cases
+        @testset "$(c.name)" begin
+            @test c.fast54 < 100 * eps(c.V)
+            @test c.fixed < FixedDeposit.tolerance(c.V, c.L)
+            @test c.bound
+            @test c.as_bin
+            @test c.rerun
+            @test c.split
+            @test c.stale
+            @test c.dead
+            @test c.permuted
         end
     end
 end
