@@ -19,7 +19,9 @@
 /README.md                  @SebastianM-C
 /LICENSE                    @SebastianM-C
 
-# The engine's dependencies (F2). Workspace members, scripts/ and the manifests are not listed:
-# any PR may add a dependency there and merge on the automated review.
-/Project.toml               @SebastianM-C
-/lib/*/Project.toml         @SebastianM-C
+# The solver's dependencies (F2). The other lib/ packages, the test, docs and benchmark environments,
+# scripts/ and the manifests are not listed: a PR may add a dependency there and merge on the
+# automated review.
+/Project.toml                                  @SebastianM-C
+/lib/ParticleMeshCore/Project.toml             @SebastianM-C
+/lib/ParticleMeshElectromagnetic/Project.toml  @SebastianM-C

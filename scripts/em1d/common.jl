@@ -1,6 +1,6 @@
 # Shared plumbing of the 1D electromagnetic runs (WP-014): case loading, run directories with a
 # manifest (F3), PNG + JSON sidecar output, host-side checks. Used by case.jl, timing.jl,
-# crosscode.jl and flux_timing.jl.
+# gradient.jl and crosscode.jl, and by the 2D and 3D cross-code scripts.
 
 using ParticleMesh
 using ParticleMeshElectromagnetic

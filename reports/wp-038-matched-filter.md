@@ -4,7 +4,7 @@
 |---|---|
 | Work package | WP-038 (goals A2, A5, A7) |
 | Commits | generators, check and cases `3586030`; the check's per-precision bound `4ae0613`; tests `ff37b18`; the analyses of the Smilei and PIConGPU runs at `1ad62f4` (clean) |
-| Runs | ParticleMesh `em2d-pm-landau-oblique-2d-filter1-20261105T181425`, `em2d-pm-landau-oblique-2d-filter2-20261105T181539` (commit `3586030`, clean); Smilei `smilei-landau-oblique-2d-filter1-32ca4bf5`, `smilei-landau-oblique-2d-filter2-7da4b2d2` (prepared at `3586030`, run on the CPU box, branch `runs/wp038-smilei-filter-1`); PIConGPU `picongpu-landau-oblique-2d-filter1-fp64-32ca4bf5` (prepared at `3586030`, run on an RTX 4080 SUPER, branch `runs/wp038-picongpu-filter1`) |
+| Runs | ParticleMesh `em2d-pm-landau-oblique-2d-filter1-20261105T181425`, `em2d-pm-landau-oblique-2d-filter2-20261105T181539` (commit `3586030`, clean); Smilei `smilei-landau-oblique-2d-filter1-32ca4bf5`, `smilei-landau-oblique-2d-filter2-7da4b2d2` (prepared at `3586030`, run on the CPU box, branch `runs/wp038-smilei-filter-1`; each run's `scalars.txt` is on the branch its `published.toml` names); PIConGPU `picongpu-landau-oblique-2d-filter1-fp64-32ca4bf5` (prepared at `3586030`, run on an RTX 4080 SUPER, branch `runs/wp038-picongpu-filter1`) |
 | Input hashes | SHA-256 of every input in each run's `manifest.toml` under `wp-038-matched-filter/<run>/` |
 | Environment | ParticleMesh: Julia 1.13.3, KernelAbstractions CPU backend, 2 threads, Reference mode, Float64. Smilei v5.1 (`438d43d`), CPU image, AMD EPYC 9655, 16 patches. PIConGPU 0.8.0 (`6bb3470e`), CUDA, NVIDIA GeForce RTX 4080 SUPER, FP64 |
 | Figures | `wp-038-matched-filter/<run>/plots/filtered-gauss.png` with its JSON sidecar, per run |

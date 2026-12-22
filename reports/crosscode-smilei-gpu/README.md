@@ -11,7 +11,7 @@
 | Hardware | GPU runs: NVIDIA GeForce RTX 4080 SUPER, driver 595.112.07 (CUDA 13.2), one MPI rank, one patch unless named; the card also drives the machine's display: before the first seed of each job, nvidia-smi inside the container saw 1 to 10 % utilization and 2.46 to 4.12 GB in use by processes outside the container (`container.txt`). CPU runs: Intel Core i9-14900K, 16 OpenMP threads |
 | Review | none yet: the numbers below have not had the independent review CLAUDE.md asks for before they leave the repository |
 
-This report records measurements and sets no tolerance (A7). Each run directory keeps its `manifest.toml` (inputs, outputs and their SHA-256), `namelist.py`, `run.sh`, `container.txt`, `smilei.log`, `versions.toml` (GPU), `observables.json` and the standard plots with their JSON sidecars; seeded runs the same per seed under `seed-<seed>/` and `seed-coefficients.json` at the top. Dumps and `scalars.txt` are not committed.
+This report records measurements and sets no tolerance (A7). Each run directory keeps its `manifest.toml` (inputs, outputs and their SHA-256), `namelist.py`, `run.sh`, `container.txt`, `smilei.log`, `versions.toml` (GPU), `observables.json` and the standard plots with their JSON sidecars; seeded runs the same per seed under `seed-<seed>/` and `seed-coefficients.json` at the top (the 32-seed run's is on the branch its `published.toml` names). Dumps and `scalars.txt` are not committed.
 
 ## Setup
 

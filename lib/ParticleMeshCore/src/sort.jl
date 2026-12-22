@@ -240,7 +240,8 @@ end
 # spare (no copy). A species over arrays it does not own keeps them: on the CPU one launch gathers
 # into the spare set and one copies back; on a GPU the arrays go one by one through the shared
 # buffers, which can stay in its L2 cache between the gather and the copy back (WP-041,
-# scripts/sort/gather_bench.jl: on an RTX 5090 the two-launch form took 1.2 to 2 times as long at
+# `git show 1333cd0:scripts/sort/gather_bench.jl`: on an RTX 5090 the two-launch form took 1.2 to 2
+# times as long at
 # 3.8 million particles and in Float64 and duals at 0.9 million, and less below; on a 4-thread CPU
 # a third as long). Without the spare set, or for a species of other array types than the
 # workspace's (a workspace lent to another species), array by array as well. The choice reads types,

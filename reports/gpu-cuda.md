@@ -8,6 +8,7 @@
 | Input hashes | SHA-256 of every input file in each timing run's manifest: `gpu-cuda/<run>.manifest.toml`. The manifests say `commit = "unknown"`: the runner's sandbox mounts the worktree but not the repository's `.git`, so git cannot run inside a job (#179); the commit of each run is the `HEAD` in its log header, given above. |
 | Environment | NVIDIA GeForce RTX 4080 SUPER (16 GB, 15.6 GiB reported), Intel Core i9-14900K host; Julia 1.13.3; KernelAbstractions 0.10, CUDACore 6.5.0, AcceleratedKernels 0.5; jobs one at a time on the machine's GPU runner, no network |
 | Figures | `gpu-cuda/timing-cuda.png` (module step, 1D), `gpu-cuda/proxy_cuda.png` (engine-only 2D proxy step), each with its JSON sidecar |
+| Scripts | The 2D proxy step's `scripts/engine2d/timing.jl` is not kept on `main`: `git show 1333cd0:scripts/engine2d/timing.jl` |
 | Status | measured, not independently reviewed; no number here is to leave the repository before that review (`CLAUDE.md`). The throughput and memory figures are first measurements for A7, proposed and not asserted. |
 
 ## 1. Setup
