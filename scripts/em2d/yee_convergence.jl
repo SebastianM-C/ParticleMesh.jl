@@ -5,7 +5,7 @@
 # |k| = |m|). Float64, polarization 2 (Ez, Bx, By). Each measured ω is also compared with the
 # exact discrete relation sin(ωΔt/2)/Δt = √(Σ_d sin²(k_dΔ_d/2)/Δ_d²).
 #   julia +1.13 --project=scripts scripts/em2d/yee_convergence.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
 
 const SCALES = (1 // 2, 1, 2, 4, 8, 16)            # 8 to 256 cells per wavelength along x
@@ -58,7 +58,7 @@ function measure(N, s, m)
 end
 
 function yee_convergence()
-    dir = run_dir("yee-convergence", @__FILE__; work_package = "WP-022", prefix = "em2d",
+    dir = run_dir("yee-convergence", @__FILE__; work_package = "WP-022",
                   params = Dict{String,Any}("scales" => [Float64(s) for s in SCALES], "cfl" => Float64(CFL),
                                             "cases" => [c[1] for c in CASES], "type" => "Float64"))
     results = Dict{String,Any}()

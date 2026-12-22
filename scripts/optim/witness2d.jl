@@ -12,7 +12,7 @@
 # The run asserts its checks (`check`): a failed one stops it with an error after writing
 # results.json.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "witness2d_case.jl"))
 include(joinpath(@__DIR__, "problem.jl"))
 
@@ -67,7 +67,7 @@ end
 
 function main()
     cfg = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(WCASE))
-    dir = run_dir("witness2d", @__FILE__; prefix = "optim", work_package = "WP-052",
+    dir = run_dir("witness2d", @__FILE__; work_package = "WP-052",
                   params = cfg)
     out = Dict{String,Any}("case" => cfg, "scale" => collect(SCALE), "box" => [collect(b) for b in BOX])
     checks = Dict{String,Any}[]

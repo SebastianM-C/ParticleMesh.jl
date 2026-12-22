@@ -5,7 +5,7 @@
 using ParticleMesh, KernelAbstractions
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: witness_frame
-using ForwardDiff: ForwardDiff
+using ForwardDiff: ForwardDiff, value as value_of
 
 """
 WP-052's box: the pulse duration τ ∈ [4, 9] (1/ω₀), the density n₀ ∈ [0.04, 0.10] (n_c) and the
@@ -13,9 +13,6 @@ witness centre x_c ∈ [30, 50] (c/ω₀, 3 bunch lengths inside the lattice, wh
 and the scale of each: the optimizers work in z = (τ/6, n₀/0.07, x_c/40).
 """
 const WITNESS_BOX = (lo = [4.0, 0.04, 30.0], hi = [9.0, 0.10, 50.0], scale = [6.0, 0.07, 40.0])
-
-value_of(x::Real) = x
-value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
 
 """
 Fixed parameters of the case (A1 units).

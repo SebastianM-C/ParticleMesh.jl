@@ -9,7 +9,8 @@
 #       transform-limited pulse at focus 80), or `<name>:<gdd>:<tod>`, that point with its GDD and
 #       TOD replaced; keys: ppl=16 float=32 backend=cuda phase=0, frames=24 evenly over t from
 #       `from`=100 to the end, volumes=4 of them with the density in 3D, sample=2500 (points per
-#       kind and frame); writes <out dir>/manifest.toml and <out dir>/<label>.json
+#       kind and frame); writes <out dir>/manifest.toml and <out dir>/<label>.json, and
+#       refuses an <out dir> that holds runs already
 
 const PULSE3_FRAME_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
@@ -80,7 +81,8 @@ function pulse3_frames(dir, label, free, o)
     mid = (L[2] / 2, L[3] / 2)
     dt = Float64(value_of(prob.dt))
     marks = unique(round.(Int, range(o["from"] / dt, prob.nsteps; length = o["frames"])))
-    withvolume = Set(marks[unique(round.(Int, range(length(marks) ÷ 3, length(marks); length = o["volumes"])))])
+    nv, m = o["volumes"], length(marks)
+    withvolume = Set(marks[nv == 1 ? [m] : unique(round.(Int, range(max(1, m ÷ 3), m; length = nv)))])
     d = (2h[1], h[2], h[3])                                                    # density bins: two cells along x, one across
     frames = Any[]
     done = 0
@@ -127,9 +129,10 @@ if length(PULSE3_FRAME_ARGS) >= 3
     labels = [String.(split(a, "="; limit = 2)) for a in filter(!isoption, PULSE3_FRAME_ARGS[3:end])]
     all(l -> length(l) == 2, labels) || error("a label is <label>=<point>")
     points = Dict(l => pulse3_point(at, rundir) for (l, at) in labels)
-    dir = run_dir("pulse3d-frames", @__FILE__; prefix = "optim", work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
+    refuse_records(out)
+    dir = run_dir("pulse3d-frames", @__FILE__; work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
                   params = merge(Dict{String,Any}(o), Dict{String,Any}("run" => basename(normpath(rundir)), "points" => points)),
-                  extra_inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "pulse3d_opt.jl", "pulse3d_case.jl", "trapped3d_case.jl", "beam_spectrum.jl")])
+                  inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "pulse3d_opt.jl", "pulse3d_case.jl", "trapped3d_case.jl", "beam_spectrum.jl", "phases.jl")])
     for (l, _) in labels
         pulse3_frames(dir, l, points[l], o)
     end

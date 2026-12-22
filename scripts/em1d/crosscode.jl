@@ -8,16 +8,17 @@
 # A case with a `seeds` list (WP-012) runs once per seed, each seed the Philox key of the
 # velocity draws (`problem_from_case`'s `seed`), into seed-<seed>/ subdirectories; the ensemble
 # observable goes into the top one.
-include(joinpath(@__DIR__, "common.jl"))
-using CrossCode: SmileiRead, SmileiDeck
-using LinearModes: Ensemble
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode: CROSSCODE, SmileiRead, SmileiDeck
+using CrossCode.SmileiDeck: load_case
+using LinearModes: Ensemble, Observables
 include(joinpath(REPO, "scripts", "crosscode", "ensemble_report.jl"))
-using .Observables: local_maxima, checked_fit
+using .Observables: checked_fit, damping_from_peaks, growth_from_window, local_maxima
 using .SmileiRead
 using .Ensemble
 using .EnsembleReport
 
-const CROSSCODE = joinpath(REPO, "scripts", "crosscode")
 "The time of the loaded momenta (`initialize!`'s `momenta_at`): −Δt/2, the reference codes' convention, recorded in the manifest."
 const MOMENTA_AT = :t_minus_half
 "Where the density profile is sampled (`initialize!`'s `density_at`): at cell centres, as Smilei and PIConGPU sample it, recorded in the manifest."
@@ -105,7 +106,6 @@ relative change of the total energy (fields plus kinetic, at integer times).
 """
 function standard_plots(dir, case, sim, r, result)
     out = joinpath(dir, "plots")
-    mkpath(out)
     name = case["name"]
     fig = Figure(size = (800, 500))
     ax = Axis(fig[1, 1]; yscale = log10, xlabel = "t [1/ω₀]", ylabel = "field energy ∫Ex²/2 dx", title = "$name, ParticleMesh, seed $(sim.seed)")
@@ -152,15 +152,16 @@ function run_one(dir, case; seed)
     return sim, r, result
 end
 
-function run_case(name)
-    case = load_case(name)
-    path = joinpath(CASES, "$name.toml")
+"Run the case `name_or_path` (`load_case`'s argument), once per seed, into a run directory (`run_dir`'s, or `dir`); returns its path."
+function run_case(name_or_path; dir = nothing)
+    case = load_case(name_or_path)
+    name = case["name"]
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-012", params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
+    dir = run_dir("pm-$name", @__FILE__; dir, case = case["_path"], work_package = "WP-012", params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "momenta_at" => string(MOMENTA_AT),
                                   "density_at" => string(DENSITY_AT)))
-    cp(path, joinpath(dir, "case.toml"))
+    cp(case["_path"], joinpath(dir, "case.toml"))
     if !seeded
         sim, r, result = run_one(dir, case; seed = only(seeds))
         println("pm-$name: γ = $(r.gamma) ± $(r.gamma_stderr) (theory $(result["theory"])); $(round(sim.wall, digits = 1)) s; outputs in $dir")

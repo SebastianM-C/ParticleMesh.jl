@@ -8,7 +8,11 @@
 # instead of at t = 0 with the half-step kick back (`initialize!`), and `density_at=cell_centre`
 # samples the density profile at cell centres as they do instead of at each particle; the
 # manifest records both.
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode.SmileiDeck: load_case
+using LinearModes.Observables: damping_from_peaks, growth_from_window
+using LinearModes.Theory: landau_root, two_stream_cold_growth, weibel_cold_growth
 
 function parse_overrides(args)
     kw = Dict{Symbol,Any}()
@@ -46,6 +50,35 @@ function observable(name, case, ts, h)
     end
 end
 
+"Discrete Gauss residual max|D⁻Ex − (ρ − mean ρ)| and its scale n·max|ρ| (host check, between steps)."
+function gauss_check(st)
+    (; grid, numerics) = st
+    T = eltype(st.ρ)
+    ρ = field(CPU(), T, grid)
+    for (s, ws) in zip(st.species, st.ws)
+        deposit!(numerics.mode, ρ, s, numerics.shape, RHO_STAGGER, grid, ws)
+    end
+    fold_guards!(ρ, grid)
+    g, n, dx = guards(grid), ncells(grid), cellsize(grid)
+    r = ρ[(g + 1):(g + n)]
+    E = Array(st.fields.Ex)
+    ρ̄ = sum(r) / n
+    res = maximum(abs((E[g + j] - E[g + j - 1]) / dx - (r[j] - ρ̄)) for j in 1:n)
+    return res, n * maximum(abs, r)
+end
+
+"Phase-space samples (x, u_component) of every alive particle of the state, every `stride`-th."
+function phase_space(st, comp; stride = 1)
+    xs, us = Float64[], Float64[]
+    dx = cellsize(st.grid)
+    for s in st.species
+        alive = findall(==(0x01), Array(s.status))[1:stride:end]
+        append!(xs, (Array(s.cell[1])[alive] .- 1 .+ Array(s.offset[1])[alive]) .* dx)
+        append!(us, Array(s.u[comp])[alive])
+    end
+    return xs, us
+end
+
 function main(args)
     name = args[1]
     kw = parse_overrides(args[2:end])
@@ -59,7 +92,7 @@ function main(args)
                               "momenta_at" => string(momenta_at), "density_at" => string(density_at),
                               "steps" => prob.nsteps, "dt" => prob.dt, "cells" => prob.cells,
                               "ppc" => [s.ppc for s in prob.species], "amplitude" => [s.amplitude for s in prob.species])
-    dir = run_dir(name, @__FILE__, name; params)
+    dir = run_dir(name, @__FILE__; case = case["_path"], work_package = "WP-014", params)
     st = EMState(prob, num)
     initialize!(st, prob; momenta_at, density_at)
     p = ParticleMeshElectromagnetic.params(prob)

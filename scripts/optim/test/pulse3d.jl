@@ -5,6 +5,7 @@
 using Test
 using ForwardDiff: ForwardDiff
 include(joinpath(@__DIR__, "..", "pulse3d_opt.jl"))
+include(joinpath(@__DIR__, "..", "pulse3d_opt_report.jl"))
 using ParticleMeshElectromagnetic: ParticleMeshElectromagnetic, PulseShapes, EMState, PlaneTable, antenna_planes
 using Wakefields: BoundedEnvelope
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
@@ -399,7 +400,19 @@ end
         end
         @test n[] == 5 && length(filter(endswith(".json"), readdir(d))) == 4
         @test JSON.parsefile(joinpath(d, "g2t1-p1.json"))["phase"] == π / 2
+        @test_throws "holds runs already" refuse_records(d)
+        @test refuse_records(joinpath(dir, "new")) === nothing === refuse_records(d; but = readdir(d))
     end
+    # a mean is over one finished series of phases, and the map's table takes pairs that fill no grid
+    rec(g, t, phase, J) = Dict{String,Any}("start" => "r5", "gdd" => g, "tod" => t, "phase" => phase, "J" => J)
+    recs = [rec(g, t, phase, J) for (g, t, J) in ((12.0, 0.0, 0.25), (16.0, 5.0, 0.5)) for phase in ablation_phases(2)]
+    pair(r) = (r["gdd"], r["tod"])
+    @test phase_count(recs, pair) == 2 && phase_count(recs[1:1], pair) == 1
+    @test_throws "finish the series" phase_count(recs[1:3], pair)
+    @test_throws "one series only" phase_count([rec(12.0, 0.0, p, 1.0) for p in (0.0, π / 2, π / 2, 3π / 4)], pair)   # two phases over the first of four
+    @test_throws "no runs" phase_count([], pair)
+    t = sprint(pulse3_chirpmap_table, recs)
+    @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("over the 2 carrier phases", t)
 end
 
 @testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin

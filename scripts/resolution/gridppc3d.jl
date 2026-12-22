@@ -389,7 +389,7 @@ function run_campaign3(name, dir)
     jobs = campaign3_jobs(name)
     mkpath(dir)
     if !isfile(joinpath(dir, "manifest.toml"))
-        run_dir("gridppc3d-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir, backend = BE,
+        run_dir("gridppc3d-$name", @__FILE__; work_package = "WP-094", dir, backend = BE,
                 params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB3_DEFAULTS))
         open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     end

@@ -26,7 +26,7 @@
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl chirpmap <dir> [phases=4 gdd=4,8,12 tod=-30,-15,0,15,30]
 #       plain runs over a grid of the GDD and the TOD at the best optimum's focus and modes, at the
 #       same carrier phases, into <dir>/chirpmap/; with points=gdd:tod,gdd:tod,... at those pairs
-#       instead of the grid, into=<name> another directory, and wait= and tail= for pulses longer than
+#       instead of the grid, into=chirpmap-<name> another directory, and wait= and tail= for pulses longer than
 #       the optimization's box allows (`main_pulse3_chirpmap`)
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report <out dir> <run dir>
 #       the figures (pulse3d_paths.png, pulse3d_shapes.png), each with its JSON sidecar, and
@@ -40,6 +40,7 @@ isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt
 isdefined(@__MODULE__, :splitmix64) || include(joinpath(@__DIR__, "pulse2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE3) || include(joinpath(@__DIR__, "pulse3d_case.jl"))
 isdefined(@__MODULE__, :beam_spectrum) || include(joinpath(@__DIR__, "beam_spectrum.jl"))
+isdefined(@__MODULE__, :phase_count) || include(joinpath(@__DIR__, "phases.jl"))
 
 """
     Pulse3Coords()
@@ -180,7 +181,7 @@ function pulse3_manifest(dir, o)
                                                          "pulse" => nt_dict(PCASE3), "na" => pulse3_na(), "energy" => budget3(PCASE3.a0_energy),
                                                          "gather" => "CompensatedGather(k = 1)", "solver" => "Yee", "mode" => "Reference",
                                                          "trapped" => nt_dict(TCASE), "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse3d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse3d-opt", @__FILE__; work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -292,14 +293,6 @@ function pulse3_ablations(x)
 end
 
 """
-    ablation_phases(n) -> Vector
-
-`n` carrier phases evenly over half a cycle, the optimization's 0 first. The next half cycle flips
-the field, which for a wavefront even across the polarization axis only mirrors the run.
-"""
-ablation_phases(n) = [π * k / n for k in 0:(n - 1)]
-
-"""
     pulse3_check_records(d, plan, cfg; wait, tail)
 
 Errors when a record in the directory `d` is not one of `plan`'s runs ([`pulse3_plain_runs`](@ref)):
@@ -330,7 +323,7 @@ there is kept, so an interrupted series continues. The records are checked first
 """
 function pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point)
     pulse3_check_records(d, plan, cfg; wait, tail)
-    d = run_dir("pulse3d-$kind", @__FILE__; prefix = "optim", work_package = "WP-087", dir = d, params, backend = cfg.backend)
+    d = run_dir("pulse3d-$kind", @__FILE__; work_package = "WP-087", dir = d, params, backend = cfg.backend)
     for q in plan
         f = joinpath(d, q.id * ".json")
         isfile(f) && continue
@@ -418,6 +411,7 @@ allowed outside the antenna's time ([`pulse3_problem`](@ref)), for pulses longer
 optimization's box allows.
 """
 function main_pulse3_chirpmap(dir, o)
+    startswith(o["into"], r"chirpmap(-|$)") || error("into= is chirpmap or chirpmap-<name>, the directories the report reads, got $(o["into"])")
     results = load_results(dir)
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse3_config(m)

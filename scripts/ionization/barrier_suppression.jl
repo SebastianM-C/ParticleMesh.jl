@@ -281,7 +281,7 @@ function bsi_table(dir)
 end
 
 function bsi_report()
-    dir = run_dir("barrier-suppression", @__FILE__; work_package = "WP-063", prefix = "ionization",
+    dir = run_dir("barrier-suppression", @__FILE__; work_package = "WP-063",
                   params = Dict{String,Any}("wavelength_m" => WAVELENGTH, "type" => "Float64", "mode" => "Reference",
                                             "atomic_data" => atomic_record(ion["element"] for ion in Wakefields.TONG_LIN["mctdhf"]["ions"]),
                                             "vacuum" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(VAC)),

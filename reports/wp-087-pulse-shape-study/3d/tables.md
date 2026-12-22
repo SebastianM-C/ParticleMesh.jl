@@ -76,7 +76,7 @@ Spectra (`pulse3d_opt.jl spectra`: the reference and the optima again): means ov
 | r5 | 0.597 (0.577–0.616) | 0.217 (0.209–0.225) | 6.92 | 5.31 | 27.6 | 900.0 |
 | reference | 0.01359 (0.00962–0.0175) | 0.0381 (0.0289–0.0461) | 2.63 | 2.32 | 1.13 | 0.0 |
 
-The chirp map's points again, with spectra (`pulse3d_opt.jl chirpmap` with `into=chirpmap-spectra`, at r5's focus and modes): at the carrier phase 0:
+Chirps with spectra (`pulse3d_opt.jl chirpmap` with `into=chirpmap-spectra`, at r5's focus and modes): at the carrier phase 0:
 
 | GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |
 |---|---|---|---|---|---|---|---|
@@ -96,7 +96,7 @@ The chirp map's points again, with spectra (`pulse3d_opt.jl chirpmap` with `into
 | 12.0 | 15.0 | 0.5498 | 0.244 | 6.8 | 4.16 | 22.3 | 1500.0 |
 | 12.0 | 30.0 | 0.5313 | 0.246 | 6.8 | 4.06 | 21.6 | 909.0 |
 
-Chirps past the optimization's box, the pulse and the window started later (`pulse3d_opt.jl chirpmap` with `into=chirpmap-wide`, at r5's focus and modes): means over the 2 carrier phases kπ/2, with the range of J and S:
+Chirps with spectra (`pulse3d_opt.jl chirpmap` with `into=chirpmap-wide`, at r5's focus and modes, the pulse and the window started 42.0/ω₀ later): means over the 2 carrier phases kπ/2, with the range of J and S:
 
 | GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |
 |---|---|---|---|---|---|---|---|

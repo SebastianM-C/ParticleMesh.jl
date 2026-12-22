@@ -9,7 +9,8 @@
 #       parts over time, and the trapped electrons' spectrum at the end (beam_spectrum.jl); keys as
 #       trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu gather=compensated frames=50
 #       sample=2500), and with phases=<n> every label at the carrier phases kπ/n (as <label>-p<k>,
-#       k from 0); writes <out dir>/manifest.toml and <out dir>/<label>.json
+#       k from 0); writes <out dir>/manifest.toml and <out dir>/<label>.json, and refuses an
+#       <out dir> that holds runs already
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl vacuum <out dir> <run dir> <label>=<point> ...
 #       the vacuum beams (`PulseShapes.profile`) without running the case: for every point of
 #       <run dir>'s store, where the peak intensity along the beam lies and how high it is; for
@@ -23,6 +24,7 @@ empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "trapped2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse2d_opt.jl"))
 include(joinpath(@__DIR__, "beam_spectrum.jl"))
+include(joinpath(@__DIR__, "phases.jl"))
 
 const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phases = 1)
 
@@ -143,11 +145,11 @@ function pulse_phase_table(out, dir)
     recs = [JSON.parsefile(joinpath(dir, f)) for f in sort(readdir(dir)) if occursin(r"-p\d+\.json$", f)]
     isempty(recs) && error("$dir holds no run at a numbered carrier phase (frames ... phases=<n>)")
     name(r) = replace(r["label"], r"-p\d+$" => "")
+    n = phase_count(recs, name)
     f4(x) = string(round(x; sigdigits = 4))
     spread(v) = "$(f4(sum(v) / length(v))) ($(round(minimum(v); sigdigits = 3))–$(round(maximum(v); sigdigits = 3)))"
     mkpath(dirname(out))
     open(out, "w") do io
-        n = length(unique(r["phase"] for r in recs))
         println(io, "| point | focus | GDD | TOD | J at phase 0 | J, mean over $n phases (range) | dopant's electrons | plasma's electrons |")
         println(io, "|---|---|---|---|---|---|---|---|")
         for l in unique(name.(recs))
@@ -179,12 +181,13 @@ if length(PULSE_FRAME_ARGS) >= 3
         o, _ = parse_options(keys_, PULSE_FRAME_DEFAULTS)
         labels = pulse_labels(setdiff(PULSE_FRAME_ARGS[4:end], keys_))
         points = Dict(l => pulse_point(at, rundir) for (l, at) in labels)
-        dir = run_dir("pulse2d-frames", @__FILE__; prefix = "optim", work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
+        refuse_records(out; but = ("vacuum.json",))
+        dir = run_dir("pulse2d-frames", @__FILE__; work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
                       params = merge(Dict{String,Any}(o), Dict{String,Any}("run" => basename(normpath(rundir)),
                                                                            "points" => Dict(l => points[l] for (l, _) in labels))),
-                      extra_inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "problem.jl", "pulse2d_opt.jl",
-                                                                       "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl", "beam_spectrum.jl")] ∪
-                                     [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
+                      inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "problem.jl", "pulse2d_opt.jl",
+                                                                 "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl", "beam_spectrum.jl", "phases.jl")] ∪
+                               [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
         n = o["phases"]
         for (l, _) in labels, k in 0:(n - 1)
             pulse_frames(dir, n == 1 ? l : "$l-p$k", points[l], o, π * k / n)

@@ -9,6 +9,7 @@ using JSON
 using Statistics: mean, median, std
 using ..Observables: damping_from_peaks
 using ..Ensemble
+include(joinpath(@__DIR__, "..", "plots.jl"))
 
 export ensemble_observable, ensemble_result, write_ensemble, compare_ensembles
 
@@ -115,11 +116,6 @@ function signal_label(case)
     _, o = ensemble_observable(case)
     v = o["signal"] == "mode_projection" ? (o["component"] == "parallel" ? "E·k̂" : "E·(ẑ×k̂)") : o["signal"]
     return ("Ê", "($v) of mode $(case["wavevector"]["mode"])")
-end
-
-function save_plot(dir, name, fig, sidecar)
-    save(joinpath(dir, name * ".png"), fig; px_per_unit = 2)
-    open(io -> JSON.print(io, sidecar, 2), joinpath(dir, name * ".json"), "w")
 end
 
 """

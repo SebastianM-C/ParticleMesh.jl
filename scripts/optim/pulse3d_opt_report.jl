@@ -26,11 +26,22 @@ function pulse3_metric(rec)
 end
 
 "Mean and range of `v` for a table cell, or its only value."
-
 p3range(v; d = 4) = length(v) == 1 ? p3fmt(only(v); d) : "$(p3fmt(sum(v) / length(v); d)) ($(p3fmt(minimum(v); d = 3))–$(p3fmt(maximum(v); d = 3)))"
 
 "The carrier phases a table of `n` of them averages over, in words."
 p3over(n) = n == 1 ? "at the carrier phase 0" : "means over the $n carrier phases kπ/$n, with the range of J and S"
+
+"The chirp map's table: J's mean and range over the carrier phases, the GDDs down and the TODs across, with a dash for a pair without runs (`points=` need not fill the grid)."
+function pulse3_chirpmap_table(io, recs)
+    gdds, tods, n = sort(unique(r["gdd"] for r in recs)), sort(unique(r["tod"] for r in recs)), phase_count(recs, r -> (r["gdd"], r["tod"]))
+    println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): J's mean over the $n carrier phases kπ/$n with its range:\n")
+    println(io, "| GDD | ", join(("TOD $(p3fmt(t))" for t in tods), " | "), " |")
+    println(io, "|---|", repeat("---|", length(tods)))
+    for g in gdds
+        Js(t) = [r["J"] for r in recs if r["gdd"] == g && r["tod"] == t]
+        println(io, "| $(p3fmt(g)) | ", join((isempty(Js(t)) ? "–" : "$(p3fmt(sum(Js(t)) / length(Js(t)))) ($(p3fmt(minimum(Js(t)); d = 3))–$(p3fmt(maximum(Js(t)); d = 3)))" for t in tods), " | "), " |")
+    end
+end
 
 "The table rows of J and the published metric's parts for records grouped by `key`, means over the carrier phases."
 function pulse3_metric_rows(io, recs, keys_, key, cells)
@@ -232,48 +243,41 @@ function pulse3_report(out, dir)
     adir = joinpath(dir, "ablate")
     if isdir(adir)
         recs = [JSON.parsefile(joinpath(adir, f)) for f in sort(readdir(adir)) if endswith(f, ".json")]
-        phases = sort(unique(r["phase"] for r in recs))
-        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the $(length(phases)) carrier phases kπ/$(length(phases)) with its range:\n")
+        n = phase_count(recs, r -> (r["start"], r["ablation"]))
+        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the $n carrier phases kπ/$n with its range:\n")
         println(io, "| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
         println(io, "|---|---|---|---|---|---|---|---|---|")
         names = first.(pulse3_ablations(zeros(pulse3_nparams())))
-        for n in unique(r["start"] for r in recs)
-            Js(a) = [r["J"] for r in recs if r["start"] == n && r["ablation"] == a]
-            J0(a) = only(r["J"] for r in recs if r["start"] == n && r["ablation"] == a && r["phase"] == 0)
-            println(io, "| $n | 0 | ", join((p3fmt(J0(a)) for a in names), " | "), " |")
-            println(io, "| $n | mean | ", join(("$(p3fmt(sum(Js(a)) / length(Js(a)))) ($(p3fmt(minimum(Js(a)); d = 3))–$(p3fmt(maximum(Js(a)); d = 3)))" for a in names), " | "), " |")
+        for s in unique(r["start"] for r in recs)
+            Js(a) = [r["J"] for r in recs if r["start"] == s && r["ablation"] == a]
+            J0(a) = only(r["J"] for r in recs if r["start"] == s && r["ablation"] == a && r["phase"] == 0)
+            println(io, "| $s | 0 | ", join((p3fmt(J0(a)) for a in names), " | "), " |")
+            println(io, "| $s | mean | ", join(("$(p3fmt(sum(Js(a)) / length(Js(a)))) ($(p3fmt(minimum(Js(a)); d = 3))–$(p3fmt(maximum(Js(a)); d = 3)))" for a in names), " | "), " |")
         end
         println(io)
     end
     mdir = joinpath(dir, "chirpmap")
     if isdir(mdir)
         recs = [JSON.parsefile(joinpath(mdir, f)) for f in sort(readdir(mdir)) if endswith(f, ".json")]
-        gdds, tods, n = sort(unique(r["gdd"] for r in recs)), sort(unique(r["tod"] for r in recs)), length(unique(r["phase"] for r in recs))
-        println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): J's mean over the $n carrier phases kπ/$n with its range:\n")
-        println(io, "| GDD | ", join(("TOD $(p3fmt(t))" for t in tods), " | "), " |")
-        println(io, "|---|", repeat("---|", length(tods)))
-        for g in gdds
-            Js(t) = [r["J"] for r in recs if r["gdd"] == g && r["tod"] == t]
-            println(io, "| $(p3fmt(g)) | ", join(("$(p3fmt(sum(Js(t)) / length(Js(t)))) ($(p3fmt(minimum(Js(t)); d = 3))–$(p3fmt(maximum(Js(t)); d = 3)))" for t in tods), " | "), " |")
-        end
+        pulse3_chirpmap_table(io, recs)
         println(io)
     end
     metric = "S = √Q·E/ΔE of the trapped electrons' spectrum (`peak_metric`, smoothed by 0.5 MeV rms), E its peak, ΔE its FWHM and Q the charge inside, at 800 nm; dark is the charge with u_x > 5 behind the first bucket, which neither J nor S counts"
     sdir = joinpath(dir, "spectra")
     if isdir(sdir)
         recs = [JSON.parsefile(joinpath(sdir, f)) for f in sort(readdir(sdir)) if endswith(f, ".json")]
-        n = length(unique(r["phase"] for r in recs))
+        n = phase_count(recs, r -> r["start"])
         println(io, "Spectra (`pulse3d_opt.jl spectra`: the reference and the optima again): $(p3over(n)); $metric:\n")
         println(io, "| point | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |\n|---|---|---|---|---|---|---|")
         pulse3_metric_rows(io, recs, sort(unique(r["start"] for r in recs)), r -> r["start"], identity)
         println(io)
     end
-    for (sub, what) in ("chirpmap-spectra" => "The chirp map's points again, with spectra", "chirpmap-wide" => "Chirps past the optimization's box, the pulse and the window started later")
+    for sub in filter(startswith("chirpmap-"), sort(readdir(dir)))      # what `into=` names
         wdir = joinpath(dir, sub)
-        isdir(wdir) || continue
         recs = [JSON.parsefile(joinpath(wdir, f)) for f in sort(readdir(wdir)) if endswith(f, ".json")]
-        n = length(unique(r["phase"] for r in recs))
-        println(io, "$what (`pulse3d_opt.jl chirpmap` with `into=$sub`, at $(recs[1]["start"])'s focus and modes): $(p3over(n)):\n")
+        n = phase_count(recs, r -> (r["gdd"], r["tod"]))
+        late = only(unique(get(r, "wait", 0.0) for r in recs))
+        println(io, "Chirps with spectra (`pulse3d_opt.jl chirpmap` with `into=$sub`, at $(recs[1]["start"])'s focus and modes$(late == 0 ? "" : ", the pulse and the window started $(p3fmt(late))/ω₀ later")): $(p3over(n)):\n")
         println(io, "| GDD | TOD | J | S (√pC) | E (MeV) | ΔE (MeV) | Q (fC) | dark (fC) |\n|---|---|---|---|---|---|---|---|")
         pulse3_metric_rows(io, recs, sort(unique((r["gdd"], r["tod"]) for r in recs)), r -> (r["gdd"], r["tod"]), k -> join(p3fmt.(k), " | "))
         println(io)
