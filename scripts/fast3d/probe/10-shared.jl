@@ -38,7 +38,7 @@ function shared_table(a, S, comps, K; Bs, threads)
         end
     end
 end
-for K in (:lohi, :low), conv in (:native, :splitint)
+TABLES && for K in (:lohi, :low), conv in (:native, :splitint)
     use_shared!(K, conv)
     println("$K $conv Float32"); Base.invokelatest(shared_table, a0, 1, ((1, 2, 3),), K; Bs = (4, 6), threads = (64, 128))
     println("$K $conv Dual4"); Base.invokelatest(shared_table, a4, 5, ((1,), (2,), (3,)), K; Bs = (4, 6), threads = (64, 128))

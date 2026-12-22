@@ -41,7 +41,7 @@ end
             end) for (mm, C) in enumerate(CS) for kk in 1:S]
     return Expr(:block, Expr(:meta, :inline), ex..., :(return nothing))
 end
-function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, nt::NTuple{3,Int32}, ::Val{B}, ::Val{S}, ::Val{CS}) where {B,S,CS}
+function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, nt::NTuple{3,Int32}, shift::Int32, ::Val{B}, ::Val{S}, ::Val{CS}) where {B,S,CS}
     W = B + 4
     NC = length(CS)
     M = W^3 * S * NC
@@ -58,6 +58,7 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
     t0 = t - Int32(1)
     tc = (t0 % nt[1], (t0 ÷ nt[1]) % nt[2], t0 ÷ (nt[1] * nt[2]))
     o = map(a -> a * Int32(B) + g - Int32(PAD), tc)          # box nodes o+1 .. o+W
+    o = (o[1] - shift, o[2], o[3])                           # the window moved by shift cells since the sort
     J = map(PMC.loaded, nodes)
     i = Int(@inbounds tstart[t]) + Int(lid)
     stop = Int(@inbounds tstop[t])
@@ -105,11 +106,11 @@ function tile_order!(a, B)
     end
     return CuArray(tstart), CuArray(tstop), Int32.(nt)
 end
-function tiles!(a, tl, B, S, comps; threads)
+function tiles!(a, tl, B, S, comps; threads, shift = 0)
     tstart, tstop, nt = tl
     for CS in comps
         @cuda threads = threads blocks = length(tstart) tile_kernel!(a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q,
-                                                                      tstart, tstop, nt, Val(B), Val(S), Val(CS))
+                                                                      tstart, tstop, nt, Int32(shift), Val(B), Val(S), Val(CS))
     end
 end
 same(x, y) = all(map((p, q) -> all(map(isequal, p, q)), x, y))
@@ -130,4 +131,4 @@ function tile_table(a, S, comps; Bs = (4,), threads = (64, 128, 256))
         end
     end
 end
-tile_table(a0, 1, ((1, 2, 3),); Bs = (4, 3, 6))
+TABLES && tile_table(a0, 1, ((1, 2, 3),); Bs = (4, 3, 6))

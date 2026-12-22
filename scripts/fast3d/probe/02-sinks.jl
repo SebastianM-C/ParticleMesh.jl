@@ -74,4 +74,4 @@ function sinks(a, S)
     end
     println("adds only        ", tm(() -> adds_only!(a, S)))
 end
-sinks(a0, 1)
+TABLES && sinks(a0, 1)

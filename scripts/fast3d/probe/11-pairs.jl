@@ -107,7 +107,7 @@ function pairs!(a, G, S, conv)
     k = pair_kernel!(CUDABackend())
     k(a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q, Val(S), Val(conv); ndrange = PMC.capacity(a.s) ÷ G)
 end
-for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
+TABLES && for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
     zero!(a); flux!(a, a.nodes); ref = snapshot(a)
     println(name); pair_order!(a, G)
@@ -118,5 +118,5 @@ for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5)), G in (2,)
     end
     flush(stdout)
 end
-mixof("pairs F32", () -> pairs!(a0, 2, 1, :native))
-mixof("pairs Dual4", () -> pairs!(a4, 2, 5, :native))
+TABLES && mixof("pairs F32", () -> pairs!(a0, 2, 1, :native))
+TABLES && mixof("pairs Dual4", () -> pairs!(a4, 2, 5, :native))

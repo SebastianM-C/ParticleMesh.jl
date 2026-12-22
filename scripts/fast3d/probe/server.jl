@@ -2,6 +2,7 @@
 append!(empty!(ARGS), ["run", "cuda"])
 include("/w/pm/scripts/fast3d/trapped.jl")
 using CUDA
+const TABLES = haskey(ENV, "TABLES")        # also run the tables of the first round (02 to 12)
 const UA = PMC.UnsafeAtomics
 const Adapt = PMC.Adapt
 done = Set{String}()

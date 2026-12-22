@@ -50,5 +50,7 @@ function converts(a, S)
     println("adds only        ", tm(() -> adds_only!(a, S)))
     flush(stdout)
 end
-println("Float32"); converts(a0, 1)
-println("Dual4"); converts(a4, 5)
+if TABLES
+    println("Float32"); converts(a0, 1)
+    println("Dual4"); converts(a4, 5)
+end

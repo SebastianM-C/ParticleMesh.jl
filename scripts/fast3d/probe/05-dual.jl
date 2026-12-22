@@ -4,6 +4,6 @@ PMC._deposit_flux!(Reference(), (st4.fields.Jx, st4.fields.Jy, st4.fields.Jz), a
 println("Dual4: whole current! ", tm(() -> PME.current!(st4.numerics.current, st4)))
 PMC._deposit_flux!(Reference(), (st4.fields.Jx, st4.fields.Jy, st4.fields.Jz), a4.s, a4.shape, a4.sts, a4.grid, a4.ws, a4.sx, a4.q, nothing)
 println("zero sums        ", tm(() -> zero!(a4)))
-sinks(a4, 5)
+TABLES && sinks(a4, 5)
 flush(stdout)
-tile_table(a4, 5, ((1,), (2,), (3,)); Bs = (4,), threads = (64, 128, 256))
+TABLES && tile_table(a4, 5, ((1,), (2,), (3,)); Bs = (4,), threads = (64, 128, 256))

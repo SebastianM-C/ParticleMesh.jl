@@ -39,7 +39,7 @@ end
 common(a) = (a.nodes, a.s, a.shape, a.sts, Int32.(a.grid.n), Int32(PMC.guards(a.grid)), a.sx, a.q)
 components!(a) = foreach(C -> component_kernel!(CUDABackend())(common(a)..., Val(C); ndrange = PMC.capacity(a.s)), 1:3)
 component_pairs!(a, S, conv) = foreach(C -> pair_component_kernel!(CUDABackend())(common(a)..., Val(C), Val(S), Val(conv); ndrange = PMC.capacity(a.s) ÷ 2), 1:3)
-for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5))
+TABLES && for (name, a, S) in (("Float32", a0, 1), ("Dual4", a4, 5))
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
     zero!(a); flux!(a, a.nodes); ref = snapshot(a)
     println(name, " engine, sorted ", tm(() -> flux!(a, a.nodes)))

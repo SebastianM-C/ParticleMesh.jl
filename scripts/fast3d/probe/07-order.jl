@@ -37,5 +37,7 @@ function orders(a, st)
     end
     PMC.sort_by_cell!(a.s, a.grid, a.ws)
 end
-println("Float32"); orders(a0, st0)
-println("Dual4"); orders(a4, st4)
+if TABLES
+    println("Float32"); orders(a0, st0)
+    println("Dual4"); orders(a4, st4)
+end
