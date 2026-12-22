@@ -1,5 +1,5 @@
 # The engine's sort and 2D flux deposition against the prototypes of proto.jl, on states of the
-# WP-045 case (scripts/optim/wake2d_case.jl):
+# WP-045 case (`wake_problem` of Wakefields):
 #
 #   julia +1.13 -t 4 --project=scripts scripts/deposition/bench2d.jl [cpu|cuda] [S,M,L] [f32,f64,d32,d64,d32x3]
 #
@@ -15,7 +15,8 @@
 # scripts/runs/deposition-bench2d-<backend>-<time>/. `PM_BENCH_ONLY` (substrings of the row names,
 # separated by commas) limits a run to the rows that match.
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "..", "optim", "wake2d_case.jl"))
+using ParticleMeshElectromagnetic
+using Wakefields: wake_problem
 include(joinpath(@__DIR__, "common.jl"))
 
 const PME = ParticleMeshElectromagnetic

@@ -1,5 +1,5 @@
 # A case as an Optimization.jl problem, on analytic objectives.
-using CaseOptimization: path, run_kind, runs
+using CaseOptimization: is_interior_max, path, run_kind, runs
 
 @testset "T-760 a case problem is maximized by L-BFGS-B in scaled coordinates, inside the box and on its bounds [WP-058]" begin
     # A concave quadratic in physical units with its maximum at (7.7, 113), inside WP-045's box.
@@ -112,4 +112,17 @@ end
     @test sol.retcode == ReturnCode.Success
     @test sol.u .* box.scale ≈ [7.7, 113.0] atol = 1e-5
     @test sol.objective ≈ 3 atol = 1e-9
+end
+
+@testset "T-682 the interior-maximum test of the run's slices refuses one-sided and flat slices [WP-052]" begin
+    xs = [0.9, 0.95, 1.0, 1.05, 1.1]
+    @test is_interior_max(xs, [1.0, 2.0, 3.0, 2.5, 1.0], 1.0, 3.0)
+    @test !is_interior_max(xs, [1.0, 2.0, 3.0, 3.5, 1.0], 1.0, 3.0)                 # higher on one side
+    @test !is_interior_max(xs, [1.0, 2.0, 3.0, 3.0, 1.0], 1.0, 3.0)                 # a tie
+    @test !is_interior_max([1.0, 1.05, 1.1], [3.0, 2.0, 1.0], 1.0, 3.0)             # one side only (cut by a bound)
+    @test !is_interior_max([0.9, 1.1], [1.0, 1.0], 1.0, 3.0)                        # the optimum not in the slice
+    @test !is_interior_max(xs, [1.0, 2.0, 2.9, 2.5, 1.0], 1.0, 3.0)                 # the slice's centre is not the optimum's value
+    @test !is_interior_max([0.9, 0.95, 1.0], [1.0, 2.0, 3.0], 1.0, 3.0)             # one side only, the other one
+    @test !is_interior_max([0.9, 1.0, 1.0, 1.1], [1.0, 3.0, 3.0, 1.0], 1.0, 3.0)    # the optimum twice
+    @test !is_interior_max(xs, [1.0, 2.0, 3.0, 3.0 * (1 - 1e-10), 1.0], 1.0, 3.0)   # a tie to roundoff
 end

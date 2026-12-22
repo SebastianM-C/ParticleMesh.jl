@@ -1,4 +1,4 @@
-# Where a run of the WP-045 case (wake2d_case.jl) spends its time: seconds per phase of the
+# Where a run of the WP-045 case (`wake_problem` of Wakefields) spends its time: seconds per phase of the
 # step, per element type, and the 2D Reference flux deposition's two kernels on the run's last
 # state (WP-061, #442).
 #
@@ -21,7 +21,7 @@
 #
 # which reads the runs' sidecars and writes one table and one figure of them, in the order given.
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using Wakefields: WAKE_CASE, wake_problem
 using ParticleMeshElectromagnetic
 using ForwardDiff: Dual
 
@@ -297,8 +297,8 @@ function main()
     resort = "resort" in ARGS
     gpu = get(hardware(BE), "gpu", nothing)
     dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; work_package = "WP-061", backend = BE,
-                  params = Dict{String,Any}("case" => "wake_problem(7, 100)", "cells" => collect(CASE.cells), "ppc" => collect(CASE.ppc),
-                                            "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort))
+                  params = Dict{String,Any}("case" => "wake_problem(7, 100)", "cells" => [224, 64], "ppc" => collect(WAKE_CASE.plasma.particles_per_cell),
+                                            "nsteps" => WAKE_CASE.time.steps, "fast" => fast, "resort" => resort))
     rows = Dict{String,Any}[]
     for (label, x) in element_cases()
         push!(rows, measure(label, x, Reference(); resort))
@@ -306,10 +306,10 @@ function main()
         println(phase_table(rows[end:end]))
     end
     where_ = gpu === nothing ? "$(Threads.nthreads()) threads, $(cpu_model())" : gpu
-    fig = phase_figure(rows, "WP-045 case, $(CASE.nsteps) steps, $where_")
+    fig = phase_figure(rows, "WP-045 case, $(WAKE_CASE.time.steps) steps, $where_")
     save_plot(dir, "step_timing", fig, Dict("rows" => rows, "threads" => Threads.nthreads(), "cpu" => cpu_model(), "gpu" => gpu,
                                             "backend" => BACKEND_NAME, "phases" => collect(string.(PHASES))))
-    tables = "Seconds per run of $(CASE.nsteps) steps ($where_):\n\n" * phase_table(rows) *
+    tables = "Seconds per run of $(WAKE_CASE.time.steps) steps ($where_):\n\n" * phase_table(rows) *
              "\nMilliseconds per call on the last state:\n\n" * kernel_table(rows) *
              "\nMilliseconds per call of the patch kernel per work-group:\n\n" * workgroup_table(rows)
     any(r -> haskey(r, "kernels") && haskey(r["kernels"], "by_layout"), rows) &&
