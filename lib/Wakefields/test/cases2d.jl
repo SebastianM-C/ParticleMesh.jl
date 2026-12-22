@@ -25,6 +25,16 @@ function born_test_state(xs, us, ws)
     return st
 end
 
+"Put an electron of momentum `u` and weight `w` at window x = `x`, mid-height, into slot `n` of the plasma's species: the profile's vacuum holds none."
+function place_plasma!(st, n, x, u, w)
+    s, h = st.species[1], cellsize(st.grid)[1]
+    s.cell[1][n] = floor(Int, x / h) + 1; s.offset[1][n] = x / h - floor(x / h)
+    s.cell[2][n] = 60; s.offset[2][n] = 0.5
+    s.u[1][n], s.u[2][n], s.u[3][n] = u
+    s.w[n] = w; s.status[n] = ALIVE
+    return n
+end
+
 @testset "T-830 the position weight is a C² step: 0 and 1 outside, antisymmetric about the middle, flat to second order at both ends [A2, WP-064]" begin
     lo, hi = 12.0, 24.0
     @test smooth_rise(lo, lo, hi) == 0 && smooth_rise(-3.0, lo, hi) == 0 && smooth_rise(hi, lo, hi) == 1 && smooth_rise(99.0, lo, hi) == 1
@@ -91,17 +101,12 @@ end
     h = cellsize(st.grid)
     @test plasma_peak_energy(st) == 0 && plasma_fast_weight(st) == 0            # a cold plasma; the born electron at γ ≈ 40 is not read
     s = st.species[1]
-    # at the start the plasma is ahead of the window, whose vacuum holds no electrons: place three
-    @test all(!=(ALIVE), s.status)
-    i, j, k = 1, 2, 3
-    for (n, x, w) in ((i, 40.0, 2.0e-3), (j, 2.0, 4.0e-3), (k, 50.0, 0.0))      # ahead of the fade, behind it, and weightless
-        s.cell[1][n] = floor(Int, x / h[1]) + 1; s.offset[1][n] = x / h[1] - floor(x / h[1])
-        s.cell[2][n] = 60; s.offset[2][n] = 0.5
-        foreach(u -> u[n] = 0.0, s.u)
-        s.w[n] = w; s.status[n] = ALIVE
-    end
-    s.u[1][k] = 30.0                                                            # a fast particle of weight zero
-    s.u[1][j] = 20.0                                                            # a fast one behind the fade
+    alive = findall(==(ALIVE), s.status)
+    @test !isempty(alive) && all(>(0), s.w[alive]) && minimum(s.cell[1][alive]) * h[1] > BCASE.vacuum      # the vacuum holds no electrons
+    fill!(s.status, 0x00)                                                       # three electrons in place of the plasma
+    i = place_plasma!(st, 1, 40.0, (0.0, 0.0, 0.0), 2.0e-3)                     # ahead of the fade
+    j = place_plasma!(st, 2, 2.0, (20.0, 0.0, 0.0), 4.0e-3)                     # a fast one behind it
+    place_plasma!(st, 3, 50.0, (30.0, 0.0, 0.0), 0.0)                           # a fast one of weight zero
     @test plasma_peak_energy(st) == 0 && plasma_fast_weight(st) == 0
     s.u[1][i] = 3.0; s.u[2][i] = 4.0; s.u[3][i] = 1.0                           # γ − 1 = √27 − 1
     @test plasma_peak_energy(st) ≈ sqrt(27) - 1 rtol = 4eps()
@@ -215,8 +220,9 @@ end
     @test (s.plasma_peak_window, s.plasma_fast_window, s.plasma_fast_energy_window) == (s.plasma_peak, s.plasma_fast, s.plasma_fast_energy)
     @test born_summary(st; u_fast = 8.0).plasma_fast == 0
     # a second fast one between the back band and the fade is in the window's numbers only
-    k = findfirst(j -> p.status[j] == ALIVE && back_band_end(st) + 1 <= (p.cell[1][j] - 1 + p.offset[1][j]) * h[1] < 11.0, eachindex(p.w))
-    p.w[k] = 5.0e-3; p.u[2][k] = 12.0
+    k = findfirst(!=(ALIVE), p.status)                                          # a free slot: the vacuum there holds no electrons
+    place_plasma!(st, k, 10.0, (0.0, 12.0, 0.0), 5.0e-3)
+    @test back_band_end(st) < 10
     s2 = born_summary(st)
     @test (s2.plasma_peak, s2.plasma_fast, s2.plasma_fast_energy) == (s.plasma_peak, s.plasma_fast, s.plasma_fast_energy)
     @test s2.plasma_peak_window ≈ sqrt(145) - 1 rtol = 4eps()
@@ -324,8 +330,7 @@ end
     @test s.fast_born_window ≈ h[1] * h[2] * (ws[2] + ws[5]) rtol = 8eps()   # u_x > 5 ahead of the back band (x = 5 is inside it at λ₀/8)
     @test s.ux_max_born == 10.0 && s.particles == 6 + count(==(ALIVE), p.status)
     # a fast plasma electron between the back band's end (7.1) and the weight (12) is dark current, not J
-    k = findfirst(j -> p.status[j] == ALIVE && back_band_end(st) + 0.5 <= (p.cell[1][j] - 1 + p.offset[1][j]) * h[1] < 11.5, eachindex(p.w))
-    p.w[k] = 5.0e-3; p.u[1][k] = 6.0
+    place_plasma!(st, findfirst(!=(ALIVE), p.status), 9.0, (6.0, 0.0, 0.0), 5.0e-3)
     sd = trapped_summary(st; fade = BCASE.fade)
     @test sd.dark_weight ≈ h[1] * h[2] * 5.0e-3 rtol = 8eps()
     @test sd.dark_energy ≈ h[1] * h[2] * 5.0e-3 * (sqrt(37.0) - 1) rtol = 8eps()

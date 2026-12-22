@@ -156,12 +156,30 @@ end
 const PULSE3_OPT_DEFAULTS = (ppl = 16, nt = 1, float = 32, backend = "cuda", chunk = 4, maxiters = 20, pgtol = 2.0^-6, starts = "r1,r2,r3,r4",
                              seed = 873, spread = 0.05)
 
-"The run's configuration from its options (or manifest parameters): what every point of a store is run with."
-pulse3_config(o) = (; ppl = o["ppl"], nt = o["nt"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), chunk = o["chunk"])
+"""
+    check_pulse3_times(m)
+
+Refuses the manifest parameters `m` of a run whose delay, window and end are not the case's of today:
+its points and new ones would be of two cases. A manifest that states only the delay is of the
+untrimmed case (WP-121), and is continued at the commit it names.
+"""
+function check_pulse3_times(m)
+    haskey(m, "pulse") || return nothing
+    for k in (:delay, :window_start, :t_end, :length_wavelengths)
+        get(m["pulse"], string(k), nothing) == PCASE3[k] ||
+            error("the run's manifest has $k = $(get(m["pulse"], string(k), "none")) and the case $(PCASE3[k]): continue it at the commit its manifest names, or start another directory")
+    end
+    return nothing
+end
+
+"The run's configuration from its options (or manifest parameters, [`check_pulse3_times`](@ref)): what every point of a store is run with."
+pulse3_config(o) = (check_pulse3_times(o); (; ppl = o["ppl"], nt = o["nt"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), chunk = o["chunk"]))
 
 nt_dict(t) = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(t))
 
 function pulse3_manifest(dir, o)
+    old = dir === nothing ? "" : joinpath(dir, "manifest.toml")
+    isfile(old) && check_pulse3_times(TOML.parsefile(old)["parameters"])
     starts = pulse3_starts(o["starts"]; seed = o["seed"], spread = o["spread"])
     params = merge(Dict{String,Any}(o), Dict{String,Any}("box" => Dict("lo" => PULSE3_BOX.lo, "hi" => PULSE3_BOX.hi, "scale" => PULSE3_BOX.scale),
                                                          "pulse" => nt_dict(PCASE3), "na" => pulse3_na(), "energy" => budget3(PCASE3.a0_energy),
@@ -271,7 +289,7 @@ end
 Errors when a record in the directory `d` is not one of `plan`'s runs ([`pulse3_plain_runs`](@ref)):
 its name is not in the plan, or it was run at another point, carrier phase, resolution, precision,
 `wait` or `tail`. Kept, it would stand under a manifest that states other parameters. A record
-without `wait` or `tail` was run with 0.
+without `wait` was run with 0, and one without `tail` on the untrimmed case (WP-121).
 """
 function pulse3_check_records(d, plan, cfg; wait, tail)
     isdir(d) || return nothing
@@ -279,7 +297,7 @@ function pulse3_check_records(d, plan, cfg; wait, tail)
     for f in filter(endswith(".json"), readdir(d))
         q = get(planned, chopsuffix(f, ".json"), nothing)
         r = JSON.parsefile(joinpath(d, f))
-        q !== nothing && r["free"] == q.x && r["phase"] == q.phase && get(r, "wait", 0.0) == wait && get(r, "tail", 0.0) == tail &&
+        q !== nothing && r["free"] == q.x && r["phase"] == q.phase && get(r, "wait", 0.0) == wait && get(r, "tail", nothing) == tail &&
             r["ppl"] == cfg.ppl && r["nt"] == cfg.nt && r["eltype"] == string(cfg.float) ||
             error("$(joinpath(d, f)) is not one of the runs asked for (its GDD, TOD, carrier phase, wait or tail differ): take another directory, or the options that directory was run with")
     end
@@ -287,14 +305,14 @@ function pulse3_check_records(d, plan, cfg; wait, tail)
 end
 
 """
-    pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point) -> String
+    pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = PULSE3_TAIL, run = pulse3_run_point) -> String
 
 Plain runs of `plan`'s entries (id, x, phase, what), each into `d`/<id>.json with the entries of
 `what`, next to a manifest of their own that states `params`; returns the directory. A record that is
 there is kept, so an interrupted series continues. The records are checked first
 ([`pulse3_check_records`](@ref)), before the manifest is written.
 """
-function pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point)
+function pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = PULSE3_TAIL, run = pulse3_run_point)
     pulse3_check_records(d, plan, cfg; wait, tail)
     d = run_dir("pulse3d-$kind", @__FILE__; work_package = "WP-087", dir = d, params, backend = cfg.backend)
     for q in plan
@@ -380,7 +398,7 @@ Plain runs at the best start's focus and modes over the grid of the GDDs `o["gdd
 `o["tod"]` ([`pulse3_chirp_points`](@ref)), or over the list `o["points"]` when it is not empty
 ([`pulse3_chirp_list`](@ref)), and the carrier phases of `o["phases"]` ([`ablation_phases`](@ref)),
 into <dir>/<o["into"]>/<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). `o["wait"]` starts the pulse and the window that much later and `o["tail"]` is the envelope
-allowed outside the antenna's time ([`pulse3_problem`](@ref)), for pulses longer than the
+allowed where the run cuts the pulse ([`pulse3_problem`](@ref)), for pulses longer than the
 optimization's box allows.
 """
 function main_pulse3_chirpmap(dir, o)
@@ -423,7 +441,7 @@ end
 
 const PULSE3_CHECK_DEFAULTS = (steps = "5,7", directions = 3)
 const PULSE3_ABLATE_DEFAULTS = (phases = 4,)
-const PULSE3_CHIRPMAP_DEFAULTS = (phases = 4, gdd = "4,8,12", tod = "-30,-15,0,15,30", points = "", wait = 0.0, tail = 0.0, into = "chirpmap")
+const PULSE3_CHIRPMAP_DEFAULTS = (phases = 4, gdd = "4,8,12", tod = "-30,-15,0,15,30", points = "", wait = 0.0, tail = PULSE3_TAIL, into = "chirpmap")
 
 const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | spectra <dir> [phases=4] | chirpmap <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
