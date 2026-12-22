@@ -31,8 +31,8 @@ function tile_kernel!(nodes, s, shape, sts, n, g::Int32, sx, qs, tstart, tstop, 
     o = map(a -> a * Int32(B) + g - Int32(PAD), tc)          # box nodes o+1 .. o+W
     J = map(PMC.loaded, nodes)
     TN(m) = TileNodes{B,W,typeof(J[1]),typeof(pointer(sh))}(J[CS[m]], pointer(sh) + 8 * W^3 * S * (m - 1), o)
-    i = @inbounds tstart[t] + lid
-    stop = @inbounds tstop[t]
+    i = Int(@inbounds tstart[t]) + Int(lid)
+    stop = Int(@inbounds tstop[t])
     while i <= stop
         @inbounds if s.status[i] == PMC.ALIVE
             ax = PMC.particle_axes(s, i, shape, sts, n)

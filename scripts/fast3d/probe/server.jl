@@ -1,7 +1,7 @@
 # runs /w/in/NN-*.jl files as they appear, in one process
 append!(empty!(ARGS), ["run", "cuda"])
 include("/w/pm/scripts/fast3d/trapped.jl")
-using CUDA, Adapt
+using CUDA
 const UA = PMC.UnsafeAtomics
 done = Set{String}()
 println("server up"); flush(stdout)

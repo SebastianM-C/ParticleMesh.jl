@@ -1,8 +1,5 @@
 # Is the conversion of a Float32 to a 64-bit integer a limit? The same integer from two 32-bit conversions
 # (:split), and no conversion at all (:bits, which cannot give the sums)
-as(::Type{T}, p) where {T} = reinterpret(Core.LLVMPtr{T,1}, p)
-@inline one_add!(::Val{:i32}, p, r) = (UA.modify!(as(Int32, p), +, r % Int32, UA.monotonic, UA.device); nothing)
-@inline one_add!(::Val{:f32}, p, r) = (UA.modify!(as(Float32, p), +, Float32(r), UA.monotonic, UA.device); nothing)
 @inline function splitint(y::Float32)
     hi = trunc(y * 2.0f0^-31)
     lo = round(muladd(-(2.0f0^31), hi, y))

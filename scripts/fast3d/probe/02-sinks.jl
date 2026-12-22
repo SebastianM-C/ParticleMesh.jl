@@ -5,7 +5,7 @@ Sink{K}(J::X) where {K,X} = Sink{K,X}(J)
 Adapt.adapt_structure(to, s::Sink{K}) where {K} = Sink{K}(Adapt.adapt(to, s.J))
 @inline PMC.loaded(s::Sink{K}) where {K} = Sink{K}(PMC.loaded(s.J))
 @inline PMC.takes(s::Sink, sp, i) = PMC.takes(s.J, sp, i)
-as(::Type{T}, p) where {T} = reinterpret(CUDA.LLVMPtr{T,1}, p)
+as(::Type{T}, p) where {T} = reinterpret(Core.LLVMPtr{T,1}, p)
 @inline toint(J, v, k) = unsafe_trunc(Int64, round(v[k] * J.scale[k]))
 @inline one_add!(::Val{:store}, p, r) = unsafe_store!(p, r)
 @inline one_add!(::Val{:i32}, p, r) = (UA.modify!(as(Int32, p), +, r % Int32, UA.monotonic, UA.device); nothing)
@@ -19,10 +19,11 @@ as(::Type{T}, p) where {T} = reinterpret(CUDA.LLVMPtr{T,1}, p)
     return nothing
 end
 # :none forms every integer and adds none: they are combined and stored only if they equal a number that does not occur
+@inline mix(J, v) = foldl(xor, ntuple(j -> toint(J, v, j), Val(length(v))))
 @generated function PMC.atomic_add_block!(s::Sink{:none}, v::NTuple{K,Any}, b::NTuple{3,Int}, ::Val{D}, full::NTuple{3,Bool}) where {K,D}
     ci = CartesianIndices(D)
     ex = map(1:K) do k
-        up = :(acc = xor(acc, foldl(xor, ntuple(j -> toint(s.J, PMC.scalars(v[$k]), j), Val(length(s.J.scale))))))
+        up = :(acc = xor(acc, mix(s.J, PMC.scalars(v[$k]))))
         c = [:(full[$d]) for d in 1:3 if ci[k][d] == D[d]]
         isempty(c) ? up : :(if $(foldl((a, c) -> :($a && $c), c)); $up; end)
     end
@@ -50,6 +51,7 @@ end
     end
 end
 # the adds alone: the 54 nodes of a particle that stays in its cell, one added to each scalar, no weights
+@inline bump!(q, l, ::Val{S}) where {S} = ntuple(k -> (UA.modify!(pointer(q[k], l), +, Int64(1), UA.monotonic, UA.device); nothing), Val(S))
 @kernel function adds_only_kernel!(q, s, dims, g::Int32, ::Val{S}) where {S}
     i = @index(Global, Linear)
     @inbounds if s.status[i] == PMC.ALIVE
@@ -58,9 +60,9 @@ end
             lx = (c[1] + a - 1) + dims[1] * ((c[2] + b - 2) + dims[2] * (c[3] + d - 2))
             ly = (c[1] + b - 1) + dims[1] * ((c[2] + a - 2) + dims[2] * (c[3] + d - 2))
             lz = (c[1] + b - 1) + dims[1] * ((c[2] + d - 2) + dims[2] * (c[3] + a - 2))
-            ntuple(k -> (UA.modify!(pointer(q[1][k], lx), +, Int64(1), UA.monotonic, UA.device); nothing), Val(S))
-            ntuple(k -> (UA.modify!(pointer(q[2][k], ly), +, Int64(1), UA.monotonic, UA.device); nothing), Val(S))
-            ntuple(k -> (UA.modify!(pointer(q[3][k], lz), +, Int64(1), UA.monotonic, UA.device); nothing), Val(S))
+            bump!(q[1], lx, Val(S))
+            bump!(q[2], ly, Val(S))
+            bump!(q[3], lz, Val(S))
         end
     end
 end
