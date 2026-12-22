@@ -1,0 +1,82 @@
+branch = "runs/wp087-pulse3d-spectra"
+commit = "97e50e4e9b76b040ea825797daa25987ed9a4c10"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g1t1-p0.json"
+bytes = 4532
+sha256 = "6020cef438a3556f90e3646ab31d4ab512106d0aea5e3204f82ab9f962da0003"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g1t2-p0.json"
+bytes = 4541
+sha256 = "c6f46809f5cd8f2336d88a6528eeaebcc8f2902052babcf7de8ad4d2b6642542"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g1t3-p0.json"
+bytes = 4498
+sha256 = "cd531b218dbd68ccf19da2160bfd0d0710dd65b7c0af26ffbd7d590a7888c0a7"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g1t4-p0.json"
+bytes = 4504
+sha256 = "12e00583f27f0bffbcdeb6af830e52b64ac4bcc6a1f659f8b052deb969284d42"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g1t5-p0.json"
+bytes = 4036
+sha256 = "af2aec4ddcd3ecd95f1823f72b11e03ac34475b7930de9ca432e3a1436a76408"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g2t1-p0.json"
+bytes = 4538
+sha256 = "da3683e652a63ca8dac3f2dec14df81e69dd38f21a7fec60a4cd88e2f9c8e45d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g2t2-p0.json"
+bytes = 4525
+sha256 = "9aa6599a01f642cd0a22df5e259f69111ecc5aef701c6e5a52a6b80643b3a748"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g2t3-p0.json"
+bytes = 4499
+sha256 = "4d41d9cef8bf855a00d3c4874ecb7bfdc293ac26f376993ac75453160be1ca86"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g2t4-p0.json"
+bytes = 4457
+sha256 = "5e7064545fb711069f579b6c76f3b8c10ba12c16ebc174c95837d69fc637f67f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g2t5-p0.json"
+bytes = 4473
+sha256 = "954335a2f461e5954ea2ecf153e4f7e97690c114a5cbc674e91fa70c0afcb276"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g3t1-p0.json"
+bytes = 4417
+sha256 = "17a9fb1ccef974e586d79df4296aa5f0f908d7de2c4a32c379e9da51394d0e21"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g3t2-p0.json"
+bytes = 4461
+sha256 = "1f2e21a29789c8c6757383ccb50dd679775f6b4c4e7ba7c5a91ff6a98d3b2d0c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g3t3-p0.json"
+bytes = 4431
+sha256 = "5831a13d341b44b3294e4029a35501f5d6dc28ee8fa7ca41d70e3dc5ce92cb4a"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g3t4-p0.json"
+bytes = 4448
+sha256 = "a7342e0353baecd0cb97c6547e6c482c9001e3c087ec0e4d87cd39d7bc8cd877"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/g3t5-p0.json"
+bytes = 4394
+sha256 = "46a442c1ed31a8166621053a7c8544aac67af8d3bd8dca6e8a8058946cff1611"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/chirpmap-spectra/manifest.toml"
+bytes = 3673
+sha256 = "fd9fff2b9f74f9332515fbe99578c5252af3e01669e86e1d2adbc8f164151ec8"

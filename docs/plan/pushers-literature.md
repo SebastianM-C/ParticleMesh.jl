@@ -12,7 +12,7 @@ The PIC push is one explicit update per particle at a global, CFL-set Δt, with 
 | Vay (Phys. Plasmas 15, 056701 (2008)) | no | correct | exact | same as Boris (Vay App. B) | one more square root |
 | Higuera–Cary (Phys. Plasmas 24, 052104 (2017)) | yes | correct | exact | error ≤ Boris's; lags for γ < √3, leads above (their Eq. 27) | one more square root |
 | Boris with exact rotation, "Boris-C" (Zenitani and Umeda, Phys. Plasmas 25, 112110 (2018)) | yes (their App. A) | wrong at O((ΩΔt)²), even nonrelativistically | exact | exact | sin and cos; needs a form smooth through B = 0 for duals |
-| Quadratic-unitary (Gordon and Hafizi, arXiv:2006.10146, 2020; venue not verified) | not discussed | not discussed | exact | – | steps in proper time; a lab-Δt step needs their conversion (Eq. 22) |
+| Quadratic-unitary (Gordon and Hafizi, Comput. Phys. Commun. 258, 107628 (2021), arXiv:2006.10146) | not discussed | not discussed | exact | – | steps in proper time; a lab-Δt step needs their conversion (Eq. 22) |
 
 The table entries come from these papers:
 

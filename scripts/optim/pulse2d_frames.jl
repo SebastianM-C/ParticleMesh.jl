@@ -6,18 +6,27 @@
 #       `reference` (the unaberrated, transform-limited pulse at focus 80) or the five parameters
 #       f,p3,p4,gdd,tod; frames of the electron density, the laser's envelope, the born and the
 #       plasma's fast electrons and E_x on the axis, as trapped2d_frames.jl writes them, and J's two
-#       parts over time; keys as trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu
-#       gather=compensated frames=50 sample=2500); writes <out dir>/manifest.toml and
-#       <out dir>/<label>.json
+#       parts over time, and the trapped electrons' spectrum at the end (beam_spectrum.jl); keys as
+#       trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu gather=compensated frames=50
+#       sample=2500), and with phases=<n> every label at the carrier phases kπ/n (as <label>-p<k>,
+#       k from 0); writes <out dir>/manifest.toml and <out dir>/<label>.json, and refuses an
+#       <out dir> that holds runs already
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl vacuum <out dir> <run dir> <label>=<point> ...
 #       the vacuum beams (`PulseShapes.profile`) without running the case: for every point of
 #       <run dir>'s store, where the peak intensity along the beam lies and how high it is; for
 #       each label, the map of |U|² over the lab frame's x and y; writes <out dir>/vacuum.json
+#   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl table <out dir> <frames dir>
+#       of a `frames` directory with phases=<n>: per label, J and its two parts at the carrier phase 0
+#       and their mean and range over the phases, into <out dir>/tables.md
 
 const PULSE_FRAME_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "trapped2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse2d_opt.jl"))
+include(joinpath(@__DIR__, "beam_spectrum.jl"))
+include(joinpath(@__DIR__, "phases.jl"))
+
+const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phases = 1)
 
 "The five parameters a point names: `best`, a start's name, `reference`, or five numbers."
 function pulse_point(at, rundir)
@@ -42,12 +51,12 @@ function axis_ex(st, nb)
     return [q3(sum(@view a[((i - 1) * s + 1):(i * s)]) / s) for i in 1:nb]
 end
 
-function pulse_frames(dir, label, free, o)
+function pulse_frames(dir, label, free, o, phase = 0.0)
     F = element_type(o["float"])
     backend = opt_backend(o["backend"])
     gather = opt_gather(o["gather"])
     energy = budget(PCASE.a0_energy)
-    prob = pulse_problem(F.(free); energy = F(energy), ppl = o["ppl"], ny = o["ny"], float = F)
+    prob = pulse_problem(F.(free); energy = F(energy), phase = F(phase), ppl = o["ppl"], ny = o["ny"], float = F)
     st, p, _ = start_of(prob; ppl = o["ppl"], ny = o["ny"], backend, gather)
     h = Float64.(value_of.(cellsize(st.grid)))
     n = ncells(st.grid)
@@ -80,12 +89,12 @@ function pulse_frames(dir, label, free, o)
     ionization_lost(st) == 0 || error("$(ionization_lost(st)) births found no free slot")
     shape = pulse_shape(free)
     lf = launched_fraction(pulse_problem(free; energy, ppl = o["ppl"], ny = o["ny"]))
-    res = Dict{String,Any}("label" => label, "free" => free, "a0" => pulse_a0(shape; energy), "J" => Float64(value_of(trapped_energy(st))),
+    res = Dict{String,Any}("label" => label, "free" => free, "phase" => phase, "a0" => pulse_a0(shape; energy), "J" => Float64(value_of(trapped_energy(st))),
                            "strehl" => strehl(shape), "launched_interior" => lf.interior, "launched_box" => lf.box,
                            "envelope_duration" => PulseShapes.envelope_extent(shape.envelope)[2],
                            "L" => collect(L), "nb" => collect(nb), "dx" => h, "dt" => dt, "nsteps" => prob.nsteps, "fade" => collect(TCASE.fade),
                            "rise" => collect(TCASE.rise), "window_start" => BCASE.start, "vacuum" => BCASE.vacuum, "ramp" => BCASE.ramp,
-                           "section" => Dict(string(k) => v for (k, v) in pairs(BCASE.section)), "seconds" => time() - t0, "frames" => frames,
+                           "section" => Dict(string(k) => v for (k, v) in pairs(BCASE.section)), "seconds" => time() - t0, "frames" => frames, "spectrum" => beam_spectrum(st),
                            "summary" => Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st))))
     open(io -> JSON.print(io, res), joinpath(dir, "$label.json"), "w")
     println("wrote $(joinpath(dir, "$label.json")): J = $(res["J"]) in $(round(time() - t0; digits = 1)) s"); flush(stdout)
@@ -131,6 +140,30 @@ function pulse_vacuum(out, rundir, labels)
     println("wrote $(joinpath(out, "vacuum.json")): $(length(pts)) points, $(length(maps)) maps")
 end
 
+"The table of a `frames` directory run at several carrier phases, printed into `out`: J, and its parts from the dopant's and the plasma's electrons."
+function pulse_phase_table(out, dir)
+    recs = [JSON.parsefile(joinpath(dir, f)) for f in sort(readdir(dir)) if occursin(r"-p\d+\.json$", f)]
+    isempty(recs) && error("$dir holds no run at a numbered carrier phase (frames ... phases=<n>)")
+    name(r) = replace(r["label"], r"-p\d+$" => "")
+    n = phase_count(recs, name)
+    f4(x) = string(round(x; sigdigits = 4))
+    spread(v) = "$(f4(sum(v) / length(v))) ($(round(minimum(v); sigdigits = 3))–$(round(maximum(v); sigdigits = 3)))"
+    mkpath(dirname(out))
+    open(out, "w") do io
+        println(io, "| point | focus | GDD | TOD | J at phase 0 | J, mean over $n phases (range) | dopant's electrons | plasma's electrons |")
+        println(io, "|---|---|---|---|---|---|---|---|")
+        for l in unique(name.(recs))
+            rs = filter(r -> name(r) == l, recs)
+            x = rs[1]["free"]
+            J0 = only(r["J"] for r in rs if r["phase"] == 0)
+            println(io, "| $l | ", join(f4.((x[1], x[4], x[5], J0)), " | "), " | ",
+                    join((spread([part(r) for r in rs]) for part in (r -> r["J"], r -> r["summary"]["J_born"], r -> r["summary"]["J_plasma"])), " | "), " |")
+        end
+    end
+    println("wrote $out")
+    return nothing
+end
+
 function pulse_labels(args)
     labels = Pair{String,String}[]
     for a in args
@@ -141,25 +174,29 @@ function pulse_labels(args)
     return labels
 end
 
-if length(PULSE_FRAME_ARGS) >= 4
+if length(PULSE_FRAME_ARGS) >= 3
     cmd, out, rundir = PULSE_FRAME_ARGS[1:3]
     if cmd == "frames"
-        keys_ = filter(a -> any(k -> startswith(a, string(k) * "="), keys(FRAME_DEFAULTS)), PULSE_FRAME_ARGS[4:end])
-        o, _ = parse_options(keys_, FRAME_DEFAULTS)
+        keys_ = filter(a -> any(k -> startswith(a, string(k) * "="), keys(PULSE_FRAME_DEFAULTS)), PULSE_FRAME_ARGS[4:end])
+        o, _ = parse_options(keys_, PULSE_FRAME_DEFAULTS)
         labels = pulse_labels(setdiff(PULSE_FRAME_ARGS[4:end], keys_))
         points = Dict(l => pulse_point(at, rundir) for (l, at) in labels)
-        dir = run_dir("pulse2d-frames", @__FILE__; work_package = "WP-087", dir = out,
+        refuse_records(out; but = ("vacuum.json",))
+        dir = run_dir("pulse2d-frames", @__FILE__; work_package = "WP-087", dir = out, backend = opt_backend(o["backend"]),
                       params = merge(Dict{String,Any}(o), Dict{String,Any}("run" => basename(normpath(rundir)),
                                                                            "points" => Dict(l => points[l] for (l, _) in labels))),
                       inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "pulse2d_opt.jl",
-                                                                 "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
+                                                                 "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl", "beam_spectrum.jl", "phases.jl")] ∪
                                [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
-        for (l, _) in labels
-            pulse_frames(dir, l, points[l], o)
+        n = o["phases"]
+        for (l, _) in labels, k in 0:(n - 1)
+            pulse_frames(dir, n == 1 ? l : "$l-p$k", points[l], o, π * k / n)
         end
+    elseif cmd == "table"
+        pulse_phase_table(joinpath(out, "tables.md"), rundir)
     elseif cmd == "vacuum"
         pulse_vacuum(out, rundir, pulse_labels(PULSE_FRAME_ARGS[4:end]))
     else
-        error("usage: pulse2d_frames.jl frames|vacuum <out dir> <run dir> <label>=<point> ...")
+        error("usage: pulse2d_frames.jl frames|vacuum <out dir> <run dir> <label>=<point> ... | table <out dir> <frames dir>")
     end
 end
