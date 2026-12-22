@@ -2,7 +2,7 @@
 # gain (WP-047) of a small 2D LWFA run (witness2d_case.jl) over the pulse duration τ, the plasma
 # density n₀ and the witness centre x_c, with a₀ coupled to τ so that the laser energy stays fixed;
 # ForwardDiff gradients (Float64, Reference) and the bound-constrained L-BFGS-B, through
-# Optimization.jl (problem.jl, WP-058). Checks: the launched energy against τ, AD against finite differences, two
+# Optimization.jl (CaseOptimization, WP-058). Checks: the launched energy against τ, AD against finite differences, two
 # starts, a brute-force grid scan, slices through the optimum, the optimum inside the box, and the
 # same problem at fixed a₀ and at a lower energy, where the duration runs to a bound.
 #
@@ -14,7 +14,9 @@
 
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "witness2d_case.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
+using CaseOptimization: case_problem, value_gradient, Record, path
+using Optimization: solve
+using OptimizationLBFGSB: LBFGSB
 
 # The parameters, scaled to O(1) (A1): z = (τ/6, n₀/0.07, x_c/40) in WP-052's box (`WITNESS_BOX`):
 # τ ∈ [4, 9], n₀ ∈ [0.04, 0.10], x_c ∈ [30, 50] (3 lengths inside the lattice, which starts at x = 24).

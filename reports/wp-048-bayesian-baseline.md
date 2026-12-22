@@ -14,13 +14,13 @@
 
 - **The problem** is WP-045's, unchanged (`scripts/optim/wake2d_case.jl`; `reports/wp-045-wake-optimization.md` §1): maximize the RMS on-axis wake amplitude J of the small 2D LWFA case over the pulse duration τ ∈ [4, 9] and the focus x_f ∈ [60, 130], at a₀ = 1 and n₀ = 0.1, in the scaled coordinates z = (τ/6, x_f/90). Every call is a full 512-step run.
 - **BFGS** is WP-045's projected BFGS (`maximize.jl`), with ForwardDiff gradients through the run and WP-045's stop (projected gradient below 10⁻⁴). Each call is one run with a dual and returns the value and the gradient.
-- **Bayesian optimization** (`scripts/optim/bayes.jl`) is a textbook GP-EI loop, written out here so it adds no dependency:
+- **Bayesian optimization** (`lib/CaseOptimization/src/bayes.jl`) is a textbook GP-EI loop, written out here so it adds no dependency:
   - A Gaussian process on the unit box with a Matérn-5/2 kernel, one length scale per parameter, a signal variance and a noise variance, on values standardized after every call.
   - Hyperparameters by maximum marginal likelihood (the WP-045 maximizer with ForwardDiff on the log-hyperparameters, from three fixed starts and the previous fit). Bounds: length scales 0.02 to 5 box widths, signal variance 0.01 to 100, noise variance 10⁻⁸ to 10⁻¹.
   - Expected improvement with margin ξ (standardized units), maximized over 2048 counter-based candidates and refined from the best five with gradients. ξ = 0 is the default; ξ = 0.01, a common default elsewhere, is run alongside (§2).
   - A 5-point Latin hypercube first, then one point per call. Each call is a plain run and returns the value only. There is no stopping rule; every run spends its budget of 30 calls.
   - The randomness is counter-based (splitmix64 of seed and counter), so a seed repeats bit for bit; the ξ = 0.01 runs here repeat the earlier run's values exactly.
-- **Tests** (`scripts/optim/test/bayes.jl`, included from `runtests.jl`):
+- **Tests** (`lib/CaseOptimization/test/bayes.jl`):
   - T-620: the Latin hypercube's stratification, distinct orders per coordinate, reproducibility.
   - T-621: the GP interpolates its data and fits a length scale in range; the fit improves on each of its fixed starts and keeps a good warm start; expected improvement's limits; its ForwardDiff gradient against central differences.
   - T-622: BO reaches the Branin minimum 5/(4π) within 2 × 10⁻⁴ in 40 calls from seeds 1 to 6 (measured 7 × 10⁻⁶ to 3.4 × 10⁻⁵; Branin spans about 300 on its box) and repeats bit for bit.

@@ -1,121 +1,8 @@
-# Tests of the optimization layer (WP-058) and the cases (WP-051, WP-052):
+# Tests of the optimization cases and drivers (the layer they use is lib/CaseOptimization):
 #   julia +1.13 --project=scripts scripts/optim/test/runtests.jl
 using Test
 using ForwardDiff: ForwardDiff
-using OptimizationMadNLP: MadNLPOptimizer
-using MadNLP: MadNLP
-include(joinpath(@__DIR__, "..", "problem.jl"))
-
-@testset "T-760 a case problem is maximized by L-BFGS-B in scaled coordinates, inside the box and on its bounds [WP-058]" begin
-    # A concave quadratic in physical units with its maximum at (7.7, 113), inside WP-045's box.
-    box = (lo = [4.0, 60.0], hi = [9.0, 130.0], scale = [6.0, 90.0])
-    Jq(τ, f) = -(τ - 7.7)^2 - ((f - 113) / 10)^2 - (τ - 7.7) * (f - 113) / 20
-    prob = case_problem(Jq, box, (4.5, 70.0))
-    @test prob.u0 == [4.5 / 6.0, 70.0 / 90.0] && prob.lb == box.lo ./ box.scale && prob.ub == box.hi ./ box.scale
-    @test prob.sense === MaxSense
-    @test prob.f(prob.u0, prob.p) == Jq(4.5, 70.0)                       # the problem's objective is J, not −J
-    rec = Record(prob, LBFGSB())
-    sol = solve(prob, LBFGSB(); callback = rec, maxiters = 50, reltol = 1e-9)
-    @test sol.retcode == ReturnCode.Success
-    @test sol.u .* box.scale ≈ [7.7, 113.0] atol = 1e-6
-    @test sol.objective ≈ 0 atol = 1e-12
-    @test sol.objective == maximum(rec.objective) == Jq((sol.u .* box.scale)...)
-    # The record holds every point L-BFGS-B evaluated, the start first, with J there (not the −J the
-    # solver minimizes), and times that do not decrease.
-    @test rec.u[1] == prob.u0 && rec.u[end] == sol.u
-    @test rec.objective == [Jq((u .* box.scale)...) for u in rec.u]
-    @test issorted(rec.seconds) && length(rec.seconds) == length(rec.u) == sol.stats.fevals
-    @test path(rec, box.scale)[end] == Dict("z" => sol.u, "phys" => sol.u .* box.scale, "J" => sol.objective)
-    # A point costs L-BFGS-B a plain run for the value and a run with duals for the gradient. The 1
-    # is prob.f above.
-    @test runs(prob.p.timer, "plain run").n == length(rec.u) + 1
-    @test runs(prob.p.timer, "run with duals").n == length(rec.u)
-    @test runs(TimerOutput(), "plain run") == (; n = 0, seconds = nothing)
-    # `runs` gives the mean seconds of a section, and the record's seconds count from its making.
-    slept = TimerOutput()
-    total = @elapsed for _ in 1:4
-        @timeit slept "plain run" sleep(0.05)
-    end
-    @test runs(slept, "plain run").n == 4 && 0.045 <= runs(slept, "plain run").seconds <= total / 4
-    t0 = time()
-    timed = Record(prob, LBFGSB())
-    solve(prob, LBFGSB(); callback = timed, maxiters = 50, reltol = 1e-9)
-    @test 0 <= timed.seconds[1] <= timed.seconds[end] <= time() - t0
-    # A verbose record prints each call, a quiet one nothing.
-    printed = mktemp() do file, io
-        redirect_stdout(io) do
-            Record(prob, LBFGSB(); verbose = true)((; u = [1.0, 2.0], objective = -3.0))
-            Record(prob, LBFGSB())((; u = [7.0, 8.0], objective = -9.0))
-        end
-        close(io)
-        read(file, String)
-    end
-    @test occursin("point 1: u = [1.0, 2.0]  objective = 3.0", printed) && !occursin("7.0", printed)
-    # The tolerance reaches the solver: a loose one stops earlier.
-    loose = Record(prob, LBFGSB())
-    solve(prob, LBFGSB(); callback = loose, maxiters = 50, reltol = 1e-1)
-    @test length(loose.u) < length(rec.u)
-    @test solve(prob, LBFGSB(); maxiters = 1, reltol = 1e-12).retcode == ReturnCode.MaxIters
-    # The maximum outside the box: the solution sits on the bound τ = 6 (then 9 from the other side
-    # for a maximum beyond it), with the other parameter at its constrained optimum
-    # f = 113 − 2.5(τ − 7.7) and the gradient pointing out of the box.
-    for (b, τb, sgn) in (((lo = [4.0, 60.0], hi = [6.0, 130.0], scale = box.scale), 6.0, 1), ((lo = [8.5, 60.0], hi = [9.0, 130.0], scale = box.scale), 8.5, -1))
-        pb = case_problem(Jq, b, (b.lo[1] + 0.1, 70.0))
-        sb = solve(pb, LBFGSB(); maxiters = 100, reltol = 1e-9)
-        @test sb.u[1] * 6.0 == τb
-        @test sb.u[2] * 90.0 ≈ 113 - 2.5 * (τb - 7.7) atol = 1e-6
-        @test sign(value_gradient(pb, sb.u)[2][1]) == sgn
-    end
-    # A start outside the box is projected into it first, and no point leaves the box.
-    out = case_problem(Jq, box, (12.0, 20.0))
-    rec = Record(out, LBFGSB())
-    sol = solve(out, LBFGSB(); callback = rec, maxiters = 100, reltol = 1e-9)
-    @test rec.u[1] == [9.0 / 6.0, 60.0 / 90.0]
-    @test all(u -> all(out.lb .<= u .<= out.ub), rec.u)
-    @test sol.u .* box.scale ≈ [7.7, 113.0] atol = 1e-6
-end
-
-@testset "T-761 the gradient of a case problem is the chain rule in z, from one run with duals [WP-058]" begin
-    box = (lo = [4.0, 60.0], hi = [9.0, 130.0], scale = [6.0, 90.0])
-    Jx(τ, f) = τ^2 * sin(f / 30) + τ * f / 100
-    prob = case_problem(Jx, box, (6.5, 95.0))
-    z = prob.u0
-    v, g = value_gradient(prob, z)
-    τ, f = z .* box.scale
-    @test v == Jx(τ, f)
-    @test g ≈ [(2τ * sin(f / 30) + f / 100) * 6.0, (τ^2 * cos(f / 30) / 30 + τ / 100) * 90.0] rtol = 1e-13
-    @test g ≈ ForwardDiff.gradient(w -> Jx((w .* box.scale)...), z) rtol = 1e-14
-    @test runs(prob.p.timer, "run with duals").n == 1 && runs(prob.p.timer, "plain run").n == 0
-    @test run_kind(z) == "plain run" && run_kind(ForwardDiff.Dual.(z, 1.0)) == "run with duals"
-    # The scale is the problem's parameter: the objective reads it from `p`.
-    @test prob.f(z, (; scale = 2 .* box.scale, timer = TimerOutput())) == Jx(13.0, 190.0)
-    # A timer passed in is the one the runs go to.
-    timer = TimerOutput()
-    shared = case_problem(Jx, box, (6.5, 95.0); timer)
-    shared.f(z, shared.p)
-    @test runs(timer, "plain run").n == 1
-end
-
-@testset "T-762 the record turns the −J that L-BFGS-B reports back into J, and MadNLP solves the same problem [WP-058]" begin
-    box = (lo = [4.0, 60.0], hi = [9.0, 130.0], scale = [6.0, 90.0])
-    Jq(τ, f) = 3 - (τ - 7.7)^2 - ((f - 113) / 10)^2
-    prob = case_problem(Jq, box, (4.5, 70.0))
-    # L-BFGS-B has no sense of its own: Optimization.jl gives it −J, and its callback too (#441).
-    raw = Float64[]
-    solve(prob, LBFGSB(); callback = (state, args...) -> (push!(raw, state.objective); false), maxiters = 50)
-    @test !OptimizationBase.supports_sense(LBFGSB()) && Record(prob, LBFGSB()).negated
-    @test raw[1] == -Jq(4.5, 70.0)
-    # A record of a minimization is left as it is.
-    pmin = OptimizationProblem(OptimizationFunction((z, p) -> sum(abs2, z .- 0.3), AutoForwardDiff()), [0.9, 0.1]; lb = [0.0, 0.0], ub = [1.0, 1.0])
-    rmin = Record(pmin, LBFGSB())
-    smin = solve(pmin, LBFGSB(); callback = rmin, maxiters = 50)
-    @test !rmin.negated && rmin.objective[1] == sum(abs2, [0.9, 0.1] .- 0.3) && rmin.objective[end] == smin.objective
-    # MadNLP with a limited-memory Hessian (an interior-point method) reaches the same maximum.
-    sol = solve(prob, MadNLPOptimizer(; hessian_approximation = MadNLP.CompactLBFGS); maxiters = 100, verbose = false)
-    @test sol.retcode == ReturnCode.Success
-    @test sol.u .* box.scale ≈ [7.7, 113.0] atol = 1e-5
-    @test sol.objective ≈ 3 atol = 1e-9
-end
+using CaseOptimization
 
 include(joinpath(@__DIR__, "..", "wake2d_case.jl"))
 include(joinpath(@__DIR__, "..", "slab.jl"))
@@ -316,7 +203,6 @@ end
     @test !is_interior_max([0.9, 1.1], [1.0, 1.0], 1.0, 3.0)                        # the optimum not in the slice
     @test !is_interior_max(xs, [1.0, 2.0, 2.9, 2.5, 1.0], 1.0, 3.0)                 # the slice's centre is not the optimum's value
 end
-include(joinpath(@__DIR__, "bayes.jl"))
 
 # The WP-064 and WP-065 cases and their tests (T-830 to T-835, T-910 to T-914) are in Wakefields;
 # the tests below use them through these two files.
@@ -336,13 +222,13 @@ include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
         write(data, "abc")
         dir = run_dir("t1444", joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"); prefix = "optim", work_package = "WP-111",
                       dir = joinpath(d, "run"), params = Dict{String,Any}("n" => 3), backend = opt_backend("cpu"),
-                      inputs = [data, joinpath(REPO, "scripts", "optim", "problem.jl")])
+                      inputs = [data, joinpath(REPO, "scripts", "common.jl")])
         m = RunManifests.read_manifest(dir)
         @test m["commit"] == RunManifests.git_commit(REPO).commit && haskey(m, "changed")
         @test m["backend"] == "KernelAbstractions CPU" && m["cpu"] == Sys.cpu_info()[1].model && m["julia"] == string(VERSION)
         @test m["script"] == joinpath("scripts", "optim", "trapped2d_opt.jl") && m["run_id"] == "run"
         @test m["work_package"] == "WP-111" && m["parameters"] == Dict{String,Any}("n" => 3)
-        clean = !haskey(m["changed"], joinpath("scripts", "optim", "problem.jl"))
+        clean = !haskey(m["changed"], joinpath("scripts", "common.jl"))
         @test m["inputs"][data] == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         @test length(m["inputs"]) == (clean ? 1 : 2)                # a tracked input only when it differs from the commit
     end
@@ -395,65 +281,7 @@ end
                     grad = false, read = (; fade = BCASE.fade, rise = (0.5, 3.0)))["J"] === Float64(Jc)
 end
 
-@testset "T-972 the store gives the value and the gradient of a point from one run, and a stopped optimization continues from its records on the same path [WP-068]" begin
-    # a smooth objective in place of the case, with its exact gradient, counting its runs
-    scale = TRAPPED_BOX.scale
-    c = [7.3, 11.0, 120.0, 0.065]                                  # the focus's maximum outside the box
-    Jq(x) = 2.0 - sum(((x .- c) ./ scale) .^ 2)
-    gq(x) = -2 .* (x .- c) ./ scale .^ 2
-    ran = Ref(0)
-    fake(free) = (ran[] += 1; Dict{String,Any}("J" => Jq(free), "gradient" => gq(free), "a0" => a0_for_energy(free[1], free[2])))
-    dir = mktempdir()
-    store = PointStore(joinpath(dir, "points"); run = fake)
-    calls = Dict{String,Any}[]
-    prob = case_problem(stored_objective(store, calls), TRAPPED_BOX, Tuple(STARTS.base))
-    J, g = value_gradient(prob, prob.u0)
-    @test J == Jq(STARTS.base) && g == gq(STARTS.base) .* scale    # the chain rule in z through the record's gradient
-    @test prob.f(prob.u0, prob.p) == J
-    @test ran[] == 1 && store.made == 1                              # one run for the value and the gradient
-    @test [c["asked"] for c in calls] == ["gradient", "value"] && [c["stored"] for c in calls] == [false, true]
-    @test isfile(joinpath(dir, "points", point_key(STARTS.base) * ".json"))
-    @test point_key([1.0, 2.0]) == "3ff0000000000000-4000000000000000"
-    @test point_key([0.072, 80.0]) != point_key([nextfloat(0.072), 80.0]) != point_key([0.072, prevfloat(80.0)])
-    # an optimization from a start, then again from the records only: the same path, no run
-    r1 = optimize_start(store, STARTS.long, joinpath(dir, "long"); maxiters = 30, pgtol = 1e-8)
-    @test r1["free"][3] == TRAPPED_BOX.hi[3]                          # the focus on its bound
-    @test r1["free"][[1, 2, 4]] ≈ c[[1, 2, 4]] rtol = 1e-6
-    @test r1["projected_gradient"] <= 1e-8
-    n = ran[]
-    again = PointStore(joinpath(dir, "points"); run = fake)
-    @test length(again.records) == length(store.records)
-    r2 = optimize_start(again, STARTS.long, joinpath(dir, "long2"); maxiters = 30, pgtol = 1e-8)
-    @test ran[] == n && again.made == 0
-    @test r2["path"] == [merge(p, Dict("seconds" => q["seconds"])) for (p, q) in zip(r1["path"], r2["path"])]
-    @test r2["free"] == r1["free"] && r2["J"] == r1["J"]
-    @test JSON.parsefile(joinpath(dir, "long", "result.json"))["free"] == r1["free"]
-    @test all(p -> haskey(store.records, p["key"]), r1["path"])            # every point of the path has its record
-    # stopped after one iteration, then continued from the records: the uninterrupted path, and
-    # only the points past the stop are run
-    sdir = mktempdir()
-    stopped = PointStore(sdir; run = fake)
-    rs = optimize_start(stopped, STARTS.long, joinpath(sdir, "a"); maxiters = 1, pgtol = 1e-8)
-    @test rs["retcode"] == "MaxIters" && rs["iterations"] == 1 < r1["iterations"]
-    n = ran[]
-    resumed = PointStore(sdir; run = fake)
-    rr = optimize_start(resumed, STARTS.long, joinpath(sdir, "b"); maxiters = 30, pgtol = 1e-8)
-    @test [p["z"] for p in rr["path"]] == [p["z"] for p in r1["path"]] && rr["free"] == r1["free"]
-    @test ran[] - n == resumed.made == r1["points_run"] - rs["points_run"] > 0
-    # the stopped result's projected gradient is in z, the record's physical gradient times the scale
-    gs = stopped.records[rs["key"]]["gradient"] .* scale
-    @test rs["projected_gradient"] == projected_gradient(gs, Float64.(rs["u"]), prob.lb, prob.ub) > 1e-6
-    # pgtol reaches the solver: a loose one stops before a tight one
-    loose = optimize_start(PointStore(mktempdir(); run = fake), STARTS.long, joinpath(dir, "loose"); maxiters = 30, pgtol = 0.6)
-    @test loose["iterations"] < r1["iterations"] && loose["retcode"] == "Success" && loose["projected_gradient"] <= 0.6
-    # each distinct point ran once, and every point stayed in the box
-    @test length(unique(c["key"] for c in r1["calls"])) == r1["points_run"]
-    @test all(c -> all(TRAPPED_BOX.lo .<= c["free"] .<= TRAPPED_BOX.hi), r1["calls"])
-    # the projected gradient drops the components that push out of the box at their bounds
-    lb, ub = prob.lb, prob.ub
-    @test projected_gradient([1.0, -2.0, 0.5, 0.1], ub, lb, ub) == 2.0
-    @test projected_gradient([1.0, -2.0, 0.5, 0.1], [ub[1], lb[2], ub[3], 1.0], lb, ub) == 0.1
-    @test projected_gradient([-1.0, 2.0, 0.0, 0.0], [ub[1], lb[2], 1.0, 1.0], lb, ub) == 2.0
+@testset "T-1513 the check's jobs step each free parameter by its relative 2^-power, and a command line's options take their defaults' types [WP-068]" begin
     # the check's central differences step one free parameter each, by its relative 2^-power
     jobs = check_jobs(STARTS.base, Dict{String,Any}("float" => 32, "ppl" => 48, "ny" => 3, "fdppl" => 32, "fdny" => 2, "power" => 13))
     @test [j[1] for j in jobs[1:3]] == ["fine-plain", "fine-grad", "f64-grad"] && length(jobs) == 3 + 8
@@ -467,8 +295,8 @@ end
         @test j[:free] == STARTS.base .+ [k == i ? j[:sign] * STARTS.base[i] * 2.0^-13 : 0.0 for k in 1:4]
         @test id == "fd-$(TCASE.names[TCASE.free[i]])-$(j[:sign] > 0 ? "p" : "m")"
     end
-    @test parse_options(["ppl=48", "gather=plain", "pgtol=0.5", "out"], OPT_DEFAULTS) ==
-          (merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(OPT_DEFAULTS)), Dict{String,Any}("ppl" => 48, "gather" => "plain", "pgtol" => 0.5)), ["out"])
+    @test parse_options(["ppl=48", "gather=plain", "pgtol=0.1", "from=runs/a=b", "out"], OPT_DEFAULTS) ==
+          (merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(OPT_DEFAULTS)), Dict{String,Any}("ppl" => 48, "gather" => "plain", "pgtol" => 0.1, "from" => "runs/a=b")), ["out"])
     @test_throws ErrorException parse_options(["speed=2"], OPT_DEFAULTS)
 end
 
@@ -476,7 +304,7 @@ end
     read = (; fade = BCASE.fade, rise = (0.5, 3.0))
     dir = mktempdir()
     store = PointStore(dir; run = free -> run_point(free; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, energy = budget(2.2), read))
-    r = optimize_start(store, STARTS.base, joinpath(dir, "base"); maxiters = 1, pgtol = 0.0)
+    r = optimize_start(store, STARTS.base, joinpath(dir, "base"); coords = Coords(), maxiters = 1, pgtol = 0.0)
     start = store.records[point_key(STARTS.base)]
     @test start["J"] ≈ trapped_small(TCASE.x0...) rtol = 64eps()       # the run with duals gives the plain run's J, to roundoff (T-833)
     @test r["J"] > start["J"]
@@ -522,7 +350,7 @@ end
                   Dict{String,Any}("J" => J, "gradient" => g, "a0" => 1.9))
     dir = mktempdir()
     store = PointStore(joinpath(dir, "points"); run = fake)
-    rs = Dict(nm => optimize_start(store, STARTS[nm], joinpath(dir, string(nm)); maxiters = 50, pgtol = 1e-10) for nm in (:long, :short))
+    rs = Dict(nm => optimize_start(store, STARTS[nm], joinpath(dir, string(nm)); coords = Coords(), maxiters = 50, pgtol = 1e-10) for nm in (:long, :short))
     @test rs[:short]["J"] > rs[:long]["J"]
     @test rs[:short]["free"] ≈ c2 rtol = 1e-4
     jobs = scan_jobs(dir, Dict{String,Any}("n" => 5); coords = Coords())
@@ -848,7 +676,7 @@ end
     @test length(unique(values(starts))) == 5
     @test round.(starts.r1; digits = 4) == [77.701, -0.0366, -0.0597, 2.8066, 8.8473]   # the same starts on every machine
     @test_throws ErrorException pulse_starts("r1,base")
-    c = PulseCoords()
+    c = BoxCoords(PULSE_BOX)
     @test c.lo == PULSE_BOX.lo ./ PULSE_BOX.scale
     @test free_of(c, z_of(c, starts.r2)) ≈ starts.r2 rtol = 1e-15
     @test grad_z(c, z_of(c, starts.r2), [1.0, 2.0, 3.0, 4.0, 5.0]) ≈ [1.0, 2.0, 3.0, 4.0, 5.0] .* PULSE_BOX.scale rtol = 1e-15
@@ -960,7 +788,7 @@ end
     store = PointStore(joinpath(dir, "points"); run = fake)
     record!(store, collect(PCASE.x0))
     for (k, n) in enumerate(("r1", "r2"))
-        r = optimize_start(store, random_start(k), joinpath(dir, n); maxiters = 3, pgtol = 1e-12, coords = PulseCoords())
+        r = optimize_start(store, random_start(k), joinpath(dir, n); maxiters = 3, pgtol = 1e-12, coords = BoxCoords(PULSE_BOX))
         @test r["free"][3] == PULSE_BOX.hi[3]                              # J rises along P₄ alone, to its bound
     end
     open(io -> TOML.print(io, Dict("commit" => "abc", "parameters" => Dict("ppl" => 8, "ny" => 1, "float" => 64, "backend" => "cpu", "gather" => "plain",
@@ -1007,9 +835,9 @@ end
     @test box.hi == [140.0; PULSE_BOX.hi[2:end]] && box.lo == PULSE_BOX.lo && box.scale == PULSE_BOX.scale
     @test_throws ArgumentError pulse_box(100)
     @test_throws ArgumentError pulse_box(150)
-    c = PulseCoords(box)
-    @test c.hi[1] == 140 / PULSE_BOX.scale[1] && c.lo == PulseCoords().lo && c.hi[2:end] == PulseCoords().hi[2:end]
-    @test z_of(c, random_start(2)) == z_of(PulseCoords(), random_start(2))   # the starts and the coordinates do not move with the bound
+    c = BoxCoords(box)
+    @test c.hi[1] == 140 / PULSE_BOX.scale[1] && c.lo == BoxCoords(PULSE_BOX).lo && c.hi[2:end] == BoxCoords(PULSE_BOX).hi[2:end]
+    @test z_of(c, random_start(2)) == z_of(BoxCoords(PULSE_BOX), random_start(2))   # the starts and the coordinates do not move with the bound
     @test PULSE_OPT_DEFAULTS.focus_hi == PULSE_BOX.hi[1]
     @test pulse_on_bounds([110.0, 0, 0, 0, 0], box) == "none" && pulse_on_bounds([140.0, 0, 0, 0, 0], box) == "focus=hi"
     # at the new bound the interior rows launch at least 93 % of the budget at every corner (96 % at 110, T-1181)

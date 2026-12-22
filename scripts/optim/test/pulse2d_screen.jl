@@ -201,7 +201,7 @@ end
     store = PointStore(joinpath(opt, "points"); run = fake)
     record!(store, collect(PCASE.x0))
     for (k, n) in enumerate(("r1", "r2"))
-        optimize_start(store, random_start(k), joinpath(opt, n); maxiters = 3, pgtol = 1e-12, coords = PulseCoords())
+        optimize_start(store, random_start(k), joinpath(opt, n); maxiters = 3, pgtol = 1e-12, coords = BoxCoords(PULSE_BOX))
     end
     sob = mktempdir()
     open(io -> TOML.print(io, Dict("commit" => "abc", "parameters" => Dict("n" => 16, "ppl" => 8, "ny" => 1, "float" => 64, "backend" => "cpu", "gather" => "plain"))),

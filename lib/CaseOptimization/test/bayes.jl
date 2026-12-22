@@ -1,8 +1,5 @@
-# Tests of the WP-048 Bayesian optimizer on analytic objectives:
-#   julia +1.13 --project=scripts scripts/optim/test/bayes.jl
-using Test
-include(joinpath(@__DIR__, "..", "problem.jl"))
-include(joinpath(@__DIR__, "..", "bayes.jl"))
+# The Bayesian optimizer on analytic objectives.
+using CaseOptimization: bayesopt, latin_hypercube, reach, runs, uniform01, fit_gp, gp_nll, gram, posterior, propose, expected_improvement, θbounds
 
 @testset "T-620 the Latin hypercube puts one point in each stratum and repeats bit for bit [WP-048]" begin
     for (n, d, seed) in ((5, 2, 1), (17, 3, 42))
@@ -14,6 +11,8 @@ include(joinpath(@__DIR__, "..", "bayes.jl"))
         @test latin_hypercube(n, d, seed) == P
         d > 1 && @test length(unique([sortperm([p[j] for p in P]) for j in 1:d])) == d   # each coordinate has its own order
         @test latin_hypercube(n, d, seed + 1) != P
+        # inside its stratum a point sits at a uniform of its own coordinate's stream
+        @test all(mod(P[i][j] * n, 1) ≈ uniform01(seed, d + j, i) for i in 1:n, j in 1:d)
     end
 end
 
@@ -53,6 +52,9 @@ end
     @test expected_improvement(-3.0, 1e-3, 0.0, 0.0) ≈ 0 atol = 1e-12
     @test expected_improvement(0.5, 1e-9, 0.0, 0.0) ≈ 0.5
     @test expected_improvement(0.0, 1.0, 0.0, 0.0) ≈ 1 / sqrt(2π)
+    @test expected_improvement(0.5, 1e-9, 0.0, 0.1) ≈ 0.4                         # the margin ξ lowers it
+    # Far from the data the posterior is the prior: mean 0 and the signal's standard deviation, without the noise.
+    @test all(posterior([1e3], X, [log(0.1), log(4.0), log(0.1)], C, α) .≈ (0.0, 2.0))
     # Its ForwardDiff gradient matches central differences.
     f(u) = expected_improvement(posterior(u, X, fit.θ, C, α)..., maximum(y) - 0.3, 0.01)
     g = ForwardDiff.gradient(f, [0.37])
@@ -73,6 +75,18 @@ const BRANIN_MIN = 5 / (4π)   # = 0.3978873577…
         @test -r.best_y - BRANIN_MIN < 2e-4          # measured 1.2e-6 to 5e-5; Branin spans about 300 on the box. With ξ = 0.01, seeds 1 to 10 gave 0.006 to 0.13
         seed == 1 && @test bayesopt(x -> -branin(x), [-5.0, 0.0], [10.0, 15.0]; budget = 12, seed).y == r.y[1:12]
     end
+    # each proposal's fit: the values so far, standardized, from the fixed starts and the previous fit
+    r = bayesopt(x -> -branin(x), [-5.0, 0.0], [10.0, 15.0]; budget = 12, seed = 1)
+    U = [(x .- [-5.0, 0.0]) ./ 15.0 for x in r.x]
+    for k in 1:7
+        y = r.y[1:4 + k]
+        m = sum(y) / length(y)
+        ys = (y .- m) ./ sqrt(sum(abs2, y .- m) / (length(y) - 1))
+        @test r.θ[k] ≈ fit_gp(U[1:4 + k], ys; starts = k == 1 ? Vector{Float64}[] : [r.θ[k - 1]]).θ rtol = 1e-6
+    end
+    # a constant objective has no spread to standardize by; the initial design has 2n + 1 points by default
+    flat = bayesopt(x -> 1.0, [0.0], [1.0]; budget = 5)
+    @test length(flat.x) == 5 && all(x -> 0 <= x[1] <= 1, flat.x) && flat.x[1:3] == latin_hypercube(3, 1, 1) && length(flat.θ) == 2
     println("Branin gaps after 40 evaluations, seeds 1 to 6: ", gaps)
     # As a solver of Optimization.jl (WP-058): on a case problem it searches the box in scaled
     # coordinates with one plain run per evaluation, and its callback sees every point with J there.
@@ -84,7 +98,7 @@ const BRANIN_MIN = 5 / (4π)   # = 0.3978873577…
     @test !rec.negated && rec.objective == direct.y == sol.original.y
     @test rec.u == direct.x && all(u -> all(prob.lb .<= u .<= prob.ub), rec.u)
     @test sol.u == direct.best_x && sol.objective == direct.best_y == maximum(rec.objective)
-    @test sol.retcode == ReturnCode.MaxIters && sol.stats.fevals == 12
+    @test sol.retcode == ReturnCode.MaxIters && sol.stats.fevals == 12 && sol.stats.time > 0
     @test runs(prob.p.timer, "plain run").n == 12 && runs(prob.p.timer, "run with duals").n == 0
     # A minimization gives the same points, with the problem's own objective in the record.
     pmin = OptimizationProblem(OptimizationFunction((z, p) -> branin(z .* box.scale)), copy(prob.lb); lb = prob.lb, ub = prob.ub)
@@ -135,6 +149,8 @@ end
     u0, v0 = propose(X, y, θ, 2, 4; ncand = 1, nrefine = 0)
     u1, v1 = propose(X, y, θ, 2, 4; ncand = 1, nrefine = 1)
     @test u0 == [uniform01(2, 1004, 1)]
+    C = cholesky(Symmetric(gram(X, θ)))
+    @test v0 ≈ expected_improvement(posterior(u0, X, θ, C, C \ y)..., maximum(y), 0.0)      # over the best value, which is not the last
     @test v1 > v0 && u1 != u0
     @test propose(X, y, θ, 2, 4; ncand = 3, nrefine = 5)[2] >= v1
     # With ξ ≪ 0 expected improvement follows the posterior mean, whose maximum is the best data
@@ -148,5 +164,6 @@ end
     @test reach([0.5, 0.9, 0.99, 1.0], [1.0, 2.0, 3.0, 4.0], 1.0, 0.05) == (; calls = 3, seconds = 3.0)
     @test reach([0.5, 0.9, 0.99, 1.0], [1.0, 2.0, 3.0, 4.0], 1.0, 0.0) == (; calls = 4, seconds = 4.0)
     @test reach([0.5, 0.9], [1.0, 2.0], 1.0, 0.05) === nothing
+    @test reach([8.0, 9.6], [1.0, 2.0], 10.0, 0.05) == (; calls = 2, seconds = 2.0)      # ε is relative to |J*|
     @test reach([-2.0, -1.04], [1.0, 2.0], -1.0, 0.05) == (; calls = 2, seconds = 2.0)
 end

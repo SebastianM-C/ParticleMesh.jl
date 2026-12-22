@@ -1,4 +1,4 @@
-# WP-058: the WP-045 problem (wake2d_case.jl through problem.jl) given to two solvers of
+# WP-058: the WP-045 problem (wake2d_case.jl through CaseOptimization) given to two solvers of
 # Optimization.jl from WP-045's two starts: the bound-constrained L-BFGS-B, and MadNLP's
 # interior-point method with a limited-memory Hessian. What each costs is the number of runs of the
 # case, counted by the problem's timer: plain runs for values, runs with duals for gradients.
@@ -10,7 +10,9 @@
 
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
+using CaseOptimization: case_problem, runs
+using Optimization: solve
+using OptimizationLBFGSB: LBFGSB
 using OptimizationMadNLP: MadNLPOptimizer
 using MadNLP: MadNLP
 

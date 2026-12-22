@@ -37,9 +37,10 @@
 # continues where it stopped; a start with a result.json is done.
 
 isdefined(@__MODULE__, :run_dir) || include(joinpath(@__DIR__, "..", "common.jl"))
-isdefined(@__MODULE__, :case_problem) || include(joinpath(@__DIR__, "problem.jl"))
 isdefined(@__MODULE__, :TCASE) || include(joinpath(@__DIR__, "trapped2d_case.jl"))
 using ParticleMeshElectromagnetic: CompensatedGather
+using CaseOptimization
+import CaseOptimization: free_of, z_of        # Coords adds its methods
 
 """
 The starts: the base point and three others inside `TRAPPED_BOX`, as (duration, waist, focus,
@@ -104,7 +105,7 @@ function Coords(cap = nothing; duration_hi = 12.0)
 end
 
 "The free parameters (duration, waist, focus, density) at the solver's coordinates `z`."
-free_of(c::Coords{Nothing}, z) = collect(z) .* TRAPPED_BOX.scale
+free_of(::Coords{Nothing}, z) = collect(z) .* TRAPPED_BOX.scale
 function free_of(c::Coords{PowerCap}, z)
     s = TRAPPED_BOX.scale
     n = z[4] * s[4]
@@ -129,9 +130,6 @@ fmt_hi(x) = isinteger(x) ? string(Int(x)) : string(x)
 
 "The longest duration of the coordinates' region."
 duration_max(c::Coords) = c.cap === nothing ? TRAPPED_BOX.hi[1] : c.duration_hi
-
-"The gradient in the solver's coordinates at `z` from `g`, the gradient in the free parameters (the chain rule through [`free_of`](@ref))."
-grad_z(c, z, g) = ForwardDiff.jacobian(u -> free_of(c, u), collect(Float64, z))' * collect(Float64, g)
 
 "The coordinates of a run's options (or manifest parameters): `cap = none`, `cetal25` or `cetal35` (CETAL's 25 fs limit or its measured 35 fs), with `duration_hi`."
 function coords_of(o)
@@ -215,101 +213,6 @@ function run_point(free; ppl::Integer, ny::Integer, float::Type{<:AbstractFloat}
     return out
 end
 
-"A point's name: the bits of its free parameters in hexadecimal."
-point_key(free) = join((string(reinterpret(UInt64, Float64(v)); base = 16, pad = 16) for v in free), "-")
-
-"""
-    PointStore(dir; run)
-
-The records of the points in `dir`, read from its JSON files, and `run(free) -> Dict` that makes a
-new one ([`run_point`](@ref) with duals); `made` counts the points this store ran.
-"""
-mutable struct PointStore
-    dir::String
-    run::Function
-    records::Dict{String,Dict{String,Any}}
-    made::Int
-end
-function PointStore(dir; run)
-    mkpath(dir)
-    records = Dict{String,Dict{String,Any}}()
-    for f in readdir(dir)
-        endswith(f, ".json") || continue
-        r = JSON.parsefile(joinpath(dir, f))
-        records[r["key"]] = r
-    end
-    return PointStore(dir, run, records, 0)
-end
-
-"The record of the point `free` in `store`, made (and written) if it has none."
-function record!(store::PointStore, free)
-    k = point_key(free)
-    haskey(store.records, k) && return store.records[k]
-    r = store.run(collect(Float64, free))
-    r["key"] = k
-    tmp = joinpath(store.dir, k * ".json.tmp")
-    open(io -> JSON.print(io, r, 2), tmp, "w")
-    mv(tmp, joinpath(store.dir, k * ".json"); force = true)
-    store.records[k] = r
-    store.made += 1
-    return r
-end
-
-"""
-    stored_objective(store, calls) -> J(free...)
-
-The objective for [`case_problem`](@ref) from the store's records: J at the point, and for duals
-J + Σ ∂J/∂x_i·(x_i − value(x_i)), the record's gradient carried by whatever duals the solver's
-AD hands in. Each call appends to `calls` the point's key, its parameters, what was asked
-(`value` or `gradient`) and whether the store had the record.
-"""
-function stored_objective(store::PointStore, calls::Vector)
-    return function (x...)
-        v = Float64[value_of(xi) for xi in x]
-        had = haskey(store.records, point_key(v))
-        r = record!(store, v)
-        push!(calls, Dict{String,Any}("key" => r["key"], "free" => v, "asked" => eltype(x) <: ForwardDiff.Dual ? "gradient" : "value", "stored" => had))
-        J, g = Float64(r["J"]), Float64.(r["gradient"])
-        return eltype(x) <: ForwardDiff.Dual ? J + sum(g[i] * (x[i] - v[i]) for i in eachindex(g)) : J
-    end
-end
-
-"The largest component of the projected gradient in z at `z` (a component pushing out of the box at its bound counts zero): what L-BFGS-B's `pgtol` bounds, for a maximum."
-function projected_gradient(gz, z, lb, ub)
-    p = map(eachindex(gz)) do i
-        (z[i] <= lb[i] && gz[i] < 0) || (z[i] >= ub[i] && gz[i] > 0) ? 0.0 : gz[i]
-    end
-    return maximum(abs, p)
-end
-
-"""
-    optimize_start(store, start, dir; maxiters, pgtol, coords = Coords()) -> Dict
-
-L-BFGS-B over the bounds of `coords` (`TRAPPED_BOX` without a cap) in its coordinates z, from
-`start` (the free parameters), with the store's objective; writes
-`dir/result.json` (the solution, the record of every point the solver reported, the calls) and
-returns it.
-"""
-function optimize_start(store::PointStore, start, dir; maxiters::Integer, pgtol::Real, coords = Coords())
-    mkpath(dir)
-    calls = Dict{String,Any}[]
-    J = stored_objective(store, calls)
-    prob = case_problem((z...) -> J(free_of(coords, collect(z))...), (lo = coords.lo, hi = coords.hi, scale = ones(length(coords.lo))), Tuple(z_of(coords, start)))
-    rec = Record(prob, LBFGSB(); verbose = true)
-    made = store.made
-    t = @elapsed sol = solve(prob, LBFGSB(); callback = rec, maxiters, reltol = pgtol)
-    Jopt = Float64(sol.objective)
-    r = record!(store, free_of(coords, sol.u))
-    out = Dict{String,Any}("start" => collect(Float64, start), "u" => collect(sol.u), "free" => free_of(coords, sol.u), "J" => Jopt,
-                           "retcode" => string(sol.retcode), "iterations" => sol.stats.iterations, "fevals" => sol.stats.fevals,
-                           "maxiters" => maxiters, "pgtol" => pgtol, "seconds" => t, "points_run" => store.made - made,
-                           "key" => r["key"], "a0" => r["a0"], "projected_gradient" => projected_gradient(grad_z(coords, sol.u, r["gradient"]), sol.u, prob.lb, prob.ub),
-                           "path" => [Dict{String,Any}("z" => u, "J" => j, "seconds" => s, "key" => point_key(free_of(coords, u))) for (u, j, s) in zip(rec.u, rec.objective, rec.seconds)],
-                           "calls" => calls)
-    open(io -> JSON.print(io, out, 2), joinpath(dir, "result.json"), "w")
-    return out
-end
-
 """
     objective_value(parts, objective, kappa) -> J
 
@@ -328,21 +231,6 @@ function objective_value(parts, objective::AbstractString, kappa::Real)
         return parts.born + k * tanh(parts.plasma / k)
     end
     throw(ArgumentError("the objective is any, born or plasmacap, got $objective"))
-end
-
-"`key=value` options from `args` over `defaults`, each parsed to its default's type; an unknown key is an error."
-function parse_options(args, defaults)
-    opts = Dict{String,Any}(string(k) => v for (k, v) in pairs(defaults))
-    rest = String[]
-    for a in args
-        m = match(r"^(\w+)=(.*)$", a)
-        m === nothing && (push!(rest, a); continue)
-        k, v = m[1], m[2]
-        haskey(opts, k) || error("unknown option $k; the options are $(join(sort(collect(keys(opts))), ", "))")
-        d = opts[k]
-        opts[k] = d isa Integer ? parse(Int, v) : d isa AbstractFloat ? parse(Float64, v) : v
-    end
-    return opts, rest
 end
 
 const OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6, a0E = 1.9, starts = join(keys(STARTS), ","),
@@ -399,21 +287,9 @@ function main_opt(dir, o)
     coords = coords_of(o)
     starts = start_points(o)
     names = isempty(o["from"]) ? split(o["starts"], ",") : ["from"]
-    zb = z_of(coords, starts[Symbol(first(names))])
-    base = record!(store, free_of(coords, zb))
-    gb = grad_z(coords, zb, base["gradient"])
-    pgtol = o["pgtol"] * maximum(abs, gb)
-    println("base point: J = $(base["J"]) at $(base["free"]), gradient in z $gb, pgtol $pgtol"); flush(stdout)
-    for name in names
-        sdir = joinpath(d, name)
-        isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
-        println("start $name from $(starts[Symbol(name)])"); flush(stdout)
-        r = optimize_start(store, starts[Symbol(name)], sdir; maxiters = o["maxiters"], pgtol, coords)
-        println("start $name: J = $(r["J"]) at $(r["free"]) (a₀ $(r["a0"])), $(r["retcode"]) after $(r["iterations"]) iterations, ",
-                "$(r["points_run"]) points run in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
-    end
-    println("optimization done: $d")
-    return d
+    chosen = NamedTuple(Symbol(n) => starts[Symbol(n)] for n in names)
+    base = free_of(coords, z_of(coords, first(chosen)))        # the first point the solver asks for
+    return optimize_starts(store, coords, base, chosen, d; maxiters = o["maxiters"], pgtol = o["pgtol"])
 end
 
 "The results of a run directory's starts, by name."

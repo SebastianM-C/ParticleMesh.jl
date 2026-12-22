@@ -31,9 +31,10 @@
 # JSON file named by the point's bits (WP-068's `PointStore`): a stopped optimization replays its
 # path from the records and continues.
 
-isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
+isdefined(@__MODULE__, :run_point) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE) || include(joinpath(@__DIR__, "pulse2d_case.jl"))
 using Wakefields: PULSE_CASE
+using CaseOptimization: splitmix64
 
 """
     pulse_box(focus_hi = 110) -> (; lo, hi, scale)
@@ -47,29 +48,6 @@ at 150 the worst corner would lose 8.4 %.
 function pulse_box(focus_hi::Real = PULSE_BOX.hi[1])
     PULSE_BOX.hi[1] <= focus_hi <= 140 || throw(ArgumentError("the focus's upper bound is 110 to 140, got $focus_hi"))
     return (; lo = copy(PULSE_BOX.lo), hi = [Float64(focus_hi); PULSE_BOX.hi[2:end]], scale = PULSE_BOX.scale)
-end
-
-"""
-    PulseCoords(box = PULSE_BOX)
-
-The solver's coordinates over the five parameters: z = x ./ `PULSE_BOX.scale`, with the bounds of
-`box` ([`pulse_box`](@ref)). [`free_of`](@ref) and [`z_of`](@ref) map between them, as WP-068's
-`Coords` do, so that its `optimize_start` runs on this case unchanged.
-"""
-struct PulseCoords
-    lo::Vector{Float64}
-    hi::Vector{Float64}
-end
-PulseCoords(box = PULSE_BOX) = PulseCoords(box.lo ./ PULSE_BOX.scale, box.hi ./ PULSE_BOX.scale)
-free_of(::PulseCoords, z) = collect(z) .* PULSE_BOX.scale
-z_of(::PulseCoords, free) = collect(Float64, free) ./ PULSE_BOX.scale
-
-"SplitMix64's output function: a counter-based hash of a 64-bit word, the same on every machine and Julia version."
-function splitmix64(x::UInt64)
-    z = x + 0x9e3779b97f4a7c15
-    z = (z ⊻ (z >> 30)) * 0xbf58476d1ce4e5b9
-    z = (z ⊻ (z >> 27)) * 0x94d049bb133111eb
-    return z ⊻ (z >> 31)
 end
 
 "A number in [0, 1) from the counter (`seed`, `k`, `i`): the top 53 bits of [`splitmix64`](@ref)."
@@ -226,21 +204,7 @@ function main_pulse_opt(dir, o; point = pulse_run_point)
     dir === nothing || check_resume(dir, o)
     d = pulse_manifest(dir, o)
     store = PointStore(joinpath(d, "points"); run = x -> point(x; cfg..., grad = true))
-    coords = PulseCoords(box)
-    ref = record!(store, collect(PCASE.x0))
-    gref = grad_z(coords, z_of(coords, PCASE.x0), ref["gradient"])
-    pgtol = o["pgtol"] * maximum(abs, gref)
-    println("reference point: J = $(ref["J"]), gradient in z $gref, pgtol $pgtol"); flush(stdout)
-    for name in keys(starts)
-        sdir = joinpath(d, string(name))
-        isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
-        println("start $name from $(starts[name])"); flush(stdout)
-        r = optimize_start(store, starts[name], sdir; maxiters = o["maxiters"], pgtol, coords)
-        println("start $name: J = $(r["J"]) at $(r["free"]), $(r["retcode"]) after $(r["iterations"]) iterations, ",
-                "$(r["points_run"]) points run in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
-    end
-    println("optimization done: $d")
-    return d
+    return optimize_starts(store, BoxCoords(box), PCASE.x0, starts, d; maxiters = o["maxiters"], pgtol = o["pgtol"])
 end
 
 """

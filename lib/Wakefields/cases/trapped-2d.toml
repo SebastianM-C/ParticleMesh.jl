@@ -85,7 +85,7 @@ back_pml_min_cells = 4
 
 [optimization]
 # Added here. The case's five parameters, the base point being the values above, with the scale of
-# z = x ./ scale in problem.jl.
+# z = x ./ scale in the optimizer's problem.
 parameters = ["duration", "waist", "focus", "delay", "density"]
 scale = [6.0, 10.0, 80.0, 54.0, 0.072]
 # The parameters an optimizer moves: all but the delay, which stays at the base point's.

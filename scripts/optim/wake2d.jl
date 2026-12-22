@@ -1,7 +1,7 @@
 # WP-045: the first 2D optimization. Maximize the wake amplitude of a small 2D LWFA run
 # (wake2d_case.jl) over the pulse duration τ and the focus, at fixed a₀ and density, with
 # ForwardDiff gradients (Float64, Reference) and the bound-constrained L-BFGS-B, through
-# Optimization.jl (problem.jl, WP-058); check the optimum against a brute-force grid scan, a finite-difference check of
+# Optimization.jl (CaseOptimization, WP-058); check the optimum against a brute-force grid scan, a finite-difference check of
 # the gradient, slices through the optimum, and the 1D linear-theory duration 2/ω_p.
 #
 #   julia +1.13 --project=scripts -t 4 scripts/optim/wake2d.jl
@@ -12,7 +12,9 @@
 
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
+using CaseOptimization: case_problem, value_gradient, Record, path
+using Optimization: solve
+using OptimizationLBFGSB: LBFGSB
 
 # The parameters, scaled to O(1) (A1): z = (τ/6, focus/90) in WP-045's box (`WAKE_BOX`).
 const SCALE = WAKE_BOX.scale

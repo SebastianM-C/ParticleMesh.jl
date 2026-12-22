@@ -27,23 +27,9 @@
 # partials of `chunk` parameters each), recorded as one JSON file named by the point's bits
 # (WP-068's `PointStore`): a stopped optimization replays its path from the records and continues.
 
-isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
-isdefined(@__MODULE__, :splitmix64) || include(joinpath(@__DIR__, "pulse2d_opt.jl"))
+isdefined(@__MODULE__, :run_point) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
+isdefined(@__MODULE__, :PULSE_OPT_DEFAULTS) || include(joinpath(@__DIR__, "pulse2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE3) || include(joinpath(@__DIR__, "pulse3d_case.jl"))
-
-"""
-    Pulse3Coords()
-
-The solver's coordinates over the fourteen parameters: z = x ./ `PULSE3_BOX.scale`, with the box's
-bounds, so that WP-068's `optimize_start` runs on this case unchanged.
-"""
-struct Pulse3Coords
-    lo::Vector{Float64}
-    hi::Vector{Float64}
-end
-Pulse3Coords() = Pulse3Coords(PULSE3_BOX.lo ./ PULSE3_BOX.scale, PULSE3_BOX.hi ./ PULSE3_BOX.scale)
-free_of(::Pulse3Coords, z) = collect(z) .* PULSE3_BOX.scale
-z_of(::Pulse3Coords, free) = collect(Float64, free) ./ PULSE3_BOX.scale
 
 """
     random_start3(k; seed = 873, spread = 0.05, margin = 0.1) -> x
@@ -181,22 +167,9 @@ function main_pulse3_opt(dir, o)
     cfg = pulse3_config(o)
     d = pulse3_manifest(dir, o)
     store = PointStore(joinpath(d, "points"); run = x -> pulse3_run_point(x; cfg..., grad = true))
-    coords = Pulse3Coords()
-    ref = record!(store, collect(PCASE3.x0))
-    gref = grad_z(coords, z_of(coords, PCASE3.x0), ref["gradient"])
-    pgtol = o["pgtol"] * maximum(abs, gref)
-    println("reference point: J = $(ref["J"]), gradient in z $gref, pgtol $pgtol"); flush(stdout)
+    coords = BoxCoords(PULSE3_BOX)
     starts = pulse3_starts(o["starts"]; seed = o["seed"], spread = o["spread"])
-    for name in keys(starts)
-        sdir = joinpath(d, string(name))
-        isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
-        println("start $name from $(starts[name])"); flush(stdout)
-        r = optimize_start(store, starts[name], sdir; maxiters = o["maxiters"], pgtol, coords)
-        println("start $name: J = $(r["J"]) at $(r["free"]), $(r["retcode"]) after $(r["iterations"]) iterations, ",
-                "$(r["points_run"]) points run in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
-    end
-    println("optimization done: $d")
-    return d
+    return optimize_starts(store, coords, PCASE3.x0, starts, d; maxiters = o["maxiters"], pgtol = o["pgtol"])
 end
 
 "A unit vector in the fourteen z directions from the counter (`seed`, `k`): normalized uniform numbers in [−1, 1)."
@@ -214,7 +187,7 @@ every s of `o["steps"]` along the unit direction d of the gradient in z and alon
 gradient's projection dJ/dz·d to compare with the central difference.
 """
 function pulse3_check_jobs(points, o)
-    coords = Pulse3Coords()
+    coords = BoxCoords(PULSE3_BOX)
     steps = parse.(Int, split(o["steps"], ","))
     jobs = Tuple{String,Dict{Symbol,Any}}[]
     for (name, (x, g)) in points

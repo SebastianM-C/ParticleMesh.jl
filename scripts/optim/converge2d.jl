@@ -9,7 +9,7 @@
 #       WP-045's box objective at several read-out times; `fd` adds a central-difference check of
 #       the main window's gradient at the first resolution
 #   ... converge2d.jl optimize <ppl>x<dy_cells> <τ0> <focus0>
-#       maximize J over the WP-045 box from (τ0, focus0) with L-BFGS-B (problem.jl)
+#       maximize J over the WP-045 box from (τ0, focus0) with L-BFGS-B
 #   ... converge2d.jl tauscan <ppl>x<dy_cells> <a0> <waist> <focus> <τ>[,<τ>...] [rows]
 #       J of every window against τ at one focus (a plane wave: a large waist and a few rows)
 #   ... converge2d.jl plots <run dir> [<run dir> ...]
@@ -21,7 +21,9 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "slab.jl"))
-include(joinpath(@__DIR__, "problem.jl"))
+using CaseOptimization: case_problem, value_gradient, Record, path
+using Optimization: solve
+using OptimizationLBFGSB: LBFGSB
 using ForwardDiff: Dual, value, partials
 
 const SCALE = WAKE_BOX.scale                   # z = (τ/6, focus/90), as in WP-045

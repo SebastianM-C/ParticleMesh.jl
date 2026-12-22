@@ -1,0 +1,32 @@
+name = "CaseOptimization"
+uuid = "58b83b5a-ea4e-4b54-942c-a23ebc614a0f"
+version = "0.1.0-DEV"
+authors = ["Sebastian Micluța-Câmpeanu <sebastian.mc95@proton.me>"]
+
+[workspace]
+projects = ["test"]
+
+[deps]
+DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Optimization = "7f7a1694-90dd-40f0-9382-eb1efda571ba"
+OptimizationBase = "bca83a33-5cc9-4baa-983d-23429ab6bcbb"
+OptimizationLBFGSB = "22f7324a-a79d-40f2-bebe-3af60c77bd15"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+TimerOutputs = "a759f4b9-e2f1-59dc-863e-4aeb61b1ea8f"
+
+[compat]
+DifferentiationInterface = "0.7"
+ForwardDiff = "1"
+JSON = "1"
+LinearAlgebra = "1.11"
+Optimization = "5"
+OptimizationBase = "5"
+OptimizationLBFGSB = "1.5"
+SciMLBase = "3"
+SpecialFunctions = "2"
+TimerOutputs = "1"
+julia = "1.13"

@@ -25,3 +25,18 @@ include(joinpath(@__DIR__, "plots.jl"))
 run_dir(name, script; kw...) = RunManifests.run_dir(REPO, name, script; kw...)
 
 cpu_model() = Sys.cpu_info()[1].model
+
+"`key=value` options from `args` over `defaults`, each parsed to its default's type; an unknown key is an error."
+function parse_options(args, defaults)
+    opts = Dict{String,Any}(string(k) => v for (k, v) in pairs(defaults))
+    rest = String[]
+    for a in args
+        m = match(r"^(\w+)=(.*)$", a)
+        m === nothing && (push!(rest, a); continue)
+        k, v = m[1], m[2]
+        haskey(opts, k) || error("unknown option $k; the options are $(join(sort(collect(keys(opts))), ", "))")
+        d = opts[k]
+        opts[k] = d isa Integer ? parse(Int, v) : d isa AbstractFloat ? parse(Float64, v) : v
+    end
+    return opts, rest
+end

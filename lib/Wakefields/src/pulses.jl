@@ -29,7 +29,7 @@ Fixed parameters of the WP-087 case beyond [`TCASE`](@ref) and [`BCASE`](@ref) (
   tilt steers the beam off the axis and defocus moves the focus, which `focus` already does.
   P₃ is odd in y, P₄ even.
 - `x0` is the unaberrated, transform-limited pulse focused at the base point's 80; `names` and
-  `scale` name each parameter and give the scale of z = x ./ scale in problem.jl.
+  `scale` name each parameter and give the scale of z = x ./ scale in the optimizer's problem.
 """
 const PCASE = let c = PULSE_CASE, u = c.pulse, o = c.optimization
     (a0_energy = first(o.budgets), density = c.plasma.density, delay = c.laser.delay, duration = c.laser.duration, na = u.na, radius = u.radius,
@@ -220,7 +220,7 @@ Fixed parameters of the 3D case beyond [`TCASE`](@ref), [`BCASE`](@ref) and the 
   odd under the mirror z → −z, which keeps the polarization, so their gradient vanishes at an
   unaberrated pulse (T-1233); a mode odd under y → −y is paired with the opposite carrier phase.
 - `x0` is the unaberrated, transform-limited pulse focused at the base point's 80; `names` and
-  `scale` name each parameter and give the scale of z = x ./ scale in problem.jl.
+  `scale` name each parameter and give the scale of z = x ./ scale in the optimizer's problem.
 """
 const PCASE3 = let c = PULSE_3D_CASE, u = c.pulse, o = c.optimization
     (a0_energy = first(o.budgets), density = c.plasma.density, delay = c.laser.delay, duration = c.laser.duration, na = u.na, radius = u.radius,

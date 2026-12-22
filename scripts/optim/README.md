@@ -2,9 +2,9 @@
 
 User-layer optimization (F3) of the small 2D LWFA run. Each driver reproduces one report; its run directory goes to `scripts/runs/optim-<name>-<stamp>/` with a manifest. Run them as `julia +1.13 --project=scripts -t 4 scripts/optim/<driver>.jl`; the header of each driver lists its arguments.
 
-## The layer (WP-058)
+## The layer (WP-058, WP-068)
 
-`problem.jl` makes a case a plain `OptimizationProblem`, and the drivers call `solve` on it themselves.
+The package `lib/CaseOptimization` makes a case a plain `OptimizationProblem`, and the drivers call `solve` on it themselves.
 
 ```julia
 prob = case_problem(wake_amplitude, WAKE_BOX, (4.5, 70.0))    # J, the box, the start in physical units
@@ -17,7 +17,8 @@ sol.u .* WAKE_BOX.scale                                       # the optimum; sol
 - `Record` is a callback that keeps every point the solver reports, the objective there and the wall time.
 - The problem's parameters hold a `TimerOutput` (`prob.p.timer`) that counts and times the runs of the case: "plain run" and "run with duals". `runs(timer, kind)` reads it.
 - Any solver of Optimization.jl that takes bounds solves the same problem. OptimizationLBFGSB asks for the value and the gradient separately and does not take `fg` (#440), so a point costs it a plain run and a run with duals. Its `reltol` is L-BFGS-B's `pgtol`, an absolute tolerance on the largest component of the projected gradient in z.
-- `bayes.jl` is the Bayesian optimizer of WP-048, a Gaussian process with expected improvement, written out because Julia has no maintained one to take instead. It is one more solver, `solve(prob, BayesianEI(); maxiters = 30, callback = rec)`, with one plain run per point.
+- `optimize_starts` runs L-BFGS-B from several starts on a `PointStore`, which keeps every point (one run with duals: the value and the gradient) as a JSON file, so that a stopped optimization continues from its records. The trapped-electron and pulse-shape drivers use it; `BoxCoords` holds a box's scaled coordinates, and `trapped2d_opt.jl`'s `Coords` adds a power cap.
+- `BayesianEI` is the Bayesian optimizer of WP-048, a Gaussian process with expected improvement, written out because Julia has no maintained one to take instead. It is one more solver, `solve(prob, BayesianEI(); maxiters = 30, callback = rec)`, with one plain run per point.
 
 ## The cases
 

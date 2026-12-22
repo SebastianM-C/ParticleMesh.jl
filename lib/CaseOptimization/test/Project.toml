@@ -1,0 +1,30 @@
+[deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+CaseOptimization = "58b83b5a-ea4e-4b54-942c-a23ebc614a0f"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+MadNLP = "2621e9c9-9eb4-46b1-8089-e8c72242dfb6"
+Optimization = "7f7a1694-90dd-40f0-9382-eb1efda571ba"
+OptimizationBase = "bca83a33-5cc9-4baa-983d-23429ab6bcbb"
+OptimizationLBFGSB = "22f7324a-a79d-40f2-bebe-3af60c77bd15"
+OptimizationMadNLP = "5d9c809f-c847-4062-9fba-1793bbfef577"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+TimerOutputs = "a759f4b9-e2f1-59dc-863e-4aeb61b1ea8f"
+
+[sources]
+CaseOptimization = {path = ".."}
+
+[compat]
+Aqua = "0.8"
+CaseOptimization = "0.1"
+ForwardDiff = "1"
+JSON = "1"
+LinearAlgebra = "1.11"
+MadNLP = "0.11"
+Optimization = "5"
+OptimizationBase = "5"
+OptimizationLBFGSB = "1.5"
+OptimizationMadNLP = "2.3"
+Test = "1"
+TimerOutputs = "1"
