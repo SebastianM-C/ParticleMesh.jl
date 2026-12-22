@@ -5,7 +5,8 @@
 #       <dir>/<label>-p<k>.json (`pulse_run_point`, J and the metric with its parts); a point is
 #       `reference` (the unaberrated, transform-limited pulse), five numbers f,p3,p4,gdd,tod, or
 #       <run dir>:<start> (the optimum of a start of a pulse2d_opt.jl run); keys phases=4 ppl=32
-#       ny=2 float=64 backend=cpu (or cuda) gather=compensated; a run already recorded is kept
+#       ny=2 float=64 backend=cpu (or cuda) gather=compensated; a run already recorded is kept, and
+#       a directory takes more labels but no other settings
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_quality.jl report <out dir> <phases dir> <run dir> ...
 #       the figure (pulse2d_quality.png with its JSON sidecar) and tables.md, from the starts of
 #       the run directories and the runs at several carrier phases
@@ -27,20 +28,29 @@ function quality_point(at)
     return x
 end
 
-"Runs every `label => x` of `points` at the carrier phases kπ/n into `dir`; `point` runs one."
+"""
+    quality_phases(dir, points, o; point = pulse_run_point)
+
+Runs every `label => x` of `points` at the carrier phases kπ/n into `dir`; `point` runs one. A `dir`
+that holds runs keeps its settings ([`check_settings`](@ref)) and its labels' points, the manifest
+lists the points of every call, and each record names the commit that ran it.
+"""
 function quality_phases(dir, points, o; point = pulse_run_point)
+    old = dir === nothing ? nothing : check_settings(dir, o, QUALITY_PHASE_DEFAULTS, string.(keys(QUALITY_PHASE_DEFAULTS)))
+    all_points = Dict{String,Any}(old === nothing ? () : old["points"])
+    for (label, x) in points
+        get!(all_points, label, x) == x || error("$dir has $label at $(all_points[label]), not $x; take another label or directory")
+    end
     d = run_dir("pulse2d-quality-phases", @__FILE__; prefix = "optim", work_package = "WP-118", dir, backend = opt_backend(o["backend"]),
-                params = merge(Dict{String,Any}(o), Dict{String,Any}("points" => Dict(points))),
+                params = merge(Dict{String,Any}(o), Dict{String,Any}("points" => all_points)),
                 extra_inputs = [joinpath(@__DIR__, f) for f in ("pulse2d_opt.jl", "pulse2d_case.jl")])
+    code = RunManifests.git_commit(@__DIR__)
     for (label, x) in points, k in 0:(o["phases"] - 1)
         f = joinpath(d, "$label-p$k.json")
-        if isfile(f)
-            JSON.parsefile(f)["free"] == x || error("$f is a run at another point; take another label or directory")
-            continue
-        end
+        isfile(f) && continue
         r = point(x; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]),
                   gather = opt_gather(o["gather"]), objective = "quality", grad = false, phase = π * k / o["phases"])
-        r["label"] = label
+        r["label"], r["commit"], r["dirty"] = label, code.commit, code.dirty
         open(io -> JSON.print(io, r, 2), f, "w")
         println("$label-p$k: S = $(r["quality"]), J = $(r["J_trapped"]) in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
     end

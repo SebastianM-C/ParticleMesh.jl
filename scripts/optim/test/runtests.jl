@@ -980,7 +980,14 @@ end
     @test [s.phase for s in seen] == repeat([0, π / 4, π / 2, 3π / 4], 2) && all(s -> s.objective == "quality" && !s.grad, seen)
     Q.quality_phases(pdir, points, o; point)                               # nothing runs twice, and a label keeps its point
     @test length(seen) == 8
-    @test_throws ErrorException Q.quality_phases(pdir, ["x1" => collect(PCASE.x0)], o; point)
+    @test_throws "take another label" Q.quality_phases(pdir, ["x1" => collect(PCASE.x0)], o; point)
+    for (k, v) in ("phases" => 8, "ppl" => 48, "ny" => 4, "float" => 32, "gather" => "plain", "backend" => "cuda")
+        @test_throws "was run with $k" Q.quality_phases(pdir, points, merge(o, Dict(k => v)); point)
+    end
+    @test length(seen) == 8
+    Q.quality_phases(pdir, ["other" => [90.0, 0.0, 0.0, 1.0, 1.0]], o; point)      # another call adds its points to the manifest's
+    @test TOML.parsefile(joinpath(pdir, "manifest.toml"))["parameters"]["points"] == Dict("reference" => collect(PCASE.x0), "x1" => best, "other" => [90.0, 0.0, 0.0, 1.0, 1.0])
+    @test all(rs -> length(rs) == 4 && all(r -> r["commit"] == RunManifests.git_commit(@__DIR__).commit, rs), values(Q.phase_records(pdir)))
     main_pulse_check(dir, first(parse_options(["points=best"], PULSE_CHECK_DEFAULTS)); point)
     out = mktempdir()
     Q.quality_report(out, pdir, [dir])
