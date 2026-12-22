@@ -1,0 +1,16 @@
+args = "time cuda scripts/runs/wp116-d4-p1 ppc=1x1x1 partials=4 deposits=reference,particle,bin3"
+backend = "cuda"
+commit = "8466a3fae78a7b93f3916d1cc0f6803ca2c5ef40"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/fixed.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp116-d4-p1"
+updated = "2026-12-22T01:17:03.707Z"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:6361d688505e81647bb004dd60c0fa898a042020ef630d0b3c6275555e9cb9ab"

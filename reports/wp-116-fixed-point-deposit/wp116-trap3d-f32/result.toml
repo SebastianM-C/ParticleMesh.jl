@@ -1,0 +1,111 @@
+partials = 0
+ny = 1
+ppl = 16
+axes = 3
+float = "Float32"
+at = 600
+gpu = "NVIDIA GeForce RTX 5090"
+split = 20
+rows = 128
+
+[particle-sort4]
+alive = [7279582, 25978]
+J = [0.0036936819087713957]
+ms_per_step = 4.785906728690229
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 0
+scratch_MB = 99.11712
+
+    [particle-sort4.split_ms]
+    push = 1.0225605999999998
+    sort = 0.7403088999999999
+    window = 0.37356325
+    deposit = 2.4252372000000006
+    fields = 0.6530079499999999
+
+[particle-sort8]
+alive = [7279582, 23384]
+J = [0.003840554039925337]
+ms_per_step = 4.477286988565489
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 17913
+scratch_MB = 99.11712
+
+    [particle-sort8.split_ms]
+    push = 1.0349201000000003
+    sort = 0.44471254999999993
+    window = 0.36076404999999995
+    deposit = 2.46814825
+    fields = 0.6505745000000001
+
+[particle-shift]
+alive = [7246832, 25844]
+J = [0.003693681675940752]
+ms_per_step = 5.511430468814969
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 0
+scratch_MB = 99.11712
+
+    [particle-shift.split_ms]
+    push = 1.0168231499999998
+    sort = 0.0
+    window = 2.6713780499999995
+    deposit = 2.29506
+    fields = 0.6541229000000001
+
+[bin-sort4]
+alive = [7279582, 25978]
+J = [0.0036936854012310505]
+ms_per_step = 5.125836344074844
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 0
+scratch_MB = 99.11712
+
+    [bin-sort4.split_ms]
+    push = 1.0527332500000002
+    sort = 0.75469645
+    window = 0.45187600000000006
+    deposit = 3.4000814499999996
+    fields = 0.7389649
+
+[fast54-sort4]
+alive = [7279582, 25978]
+J = [0.003693698439747095]
+ms_per_step = 3.9341135925155926
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 0
+scratch_MB = 0.0
+
+    [fast54-sort4.split_ms]
+    push = 1.0500597999999997
+    sort = 0.7524625
+    window = 0.3567690500000001
+    deposit = 1.5576116500000003
+    fields = 0.6435848999999999
+
+[reference]
+alive = [7246832, 25844]
+J = [0.0036936826072633266]
+ms_per_step = 26.466671102910606
+steps = 985
+capacity = [9175040, 2032128]
+patch_MB = 2949.12
+births_delayed = 0
+scratch_MB = 0.0
+
+    [reference.split_ms]
+    push = 1.0481767000000002
+    sort = 3.0851057499999994
+    window = 2.8955907499999998
+    deposit = 16.7713142
+    fields = 0.8113517
