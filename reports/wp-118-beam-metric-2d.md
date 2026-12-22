@@ -57,7 +57,7 @@ From `wp-118-beam-metric-2d/tables.md` (printed by `pulse2d_quality.jl report`);
 
 ## Gradient
 
-dS/dz at the best optimum of `optim-pulse2d-quality-x1-5090`, z = x ./ scale:
+dS/dz at the best optimum of `optim-pulse2d-quality-x1-5090`, (110.0, -0.03918, -0.2037, 12.0, -30.0), z = x ./ scale; ppl 32, ny 2, adk, 2×2 plasma and 1×1 dopant particles per cell:
 
 | direction | ForwardDiff | central, 2^-10 | central, 2^-13 | central, 2^-16 |
 |---|---|---|---|---|

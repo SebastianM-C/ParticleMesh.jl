@@ -5,6 +5,9 @@ using CairoMakie
 "The point records of a run directory, by key."
 pulse_points(dir) = PointStore(joinpath(dir, "points"); run = _ -> error("the report runs nothing")).records
 
+"The box of the run directory `dir`, whose focus bound its manifest has when it is not the default."
+run_box(dir) = pulse_box(get(TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"], "focus_hi", PULSE_BOX.hi[1]))
+
 "Every point a start's solver reported, in order, with the point's record."
 pulse_path(res, points) = [points[p["key"]] for p in res["path"]]
 
@@ -68,7 +71,7 @@ function pulse_report(out, dir)
     names = sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
     paths = Dict(n => pulse_path(results[n], points) for n in names)
     ref = points[point_key(collect(PCASE.x0))]
-    box = pulse_box(get(TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"], "focus_hi", PULSE_BOX.hi[1]))
+    box = run_box(dir)
     colors = Makie.wong_colors()
 
     # the paths: J, Strehl ratio, launched share and the five parameters along each start's solver

@@ -18,7 +18,7 @@
 | s-r5 | 84.67, 0.1338, -0.2719, 9.333, 10.24 | 0.308 (0.266 to 0.345) | 0.153 (0.144 to 0.163) | 0.00799 (0.00744 to 0.00858) | 20.1 (19.6 to 20.7) | 5.87 (5.4 to 6.53) | 0.308 (0.266 to 0.345) | 10100.0 |
 | s-x1 | 110.0, -0.03918, -0.2037, 12.0, -30.0 | 0.668 (0.425 to 1.08) | 0.778 (0.188 to 1.58) | 0.0457 (0.00956 to 0.0878) | 18.8 (16.2 to 20.7) | 5.09 (4.54 to 6.11) | 0.388 (0.336 to 0.435) | 62.0 |
 
-dS/dz at the best optimum of `optim-pulse2d-quality-x1-5090`, z = x ./ scale:
+dS/dz at the best optimum of `optim-pulse2d-quality-x1-5090`, (110.0, -0.03918, -0.2037, 12.0, -30.0), z = x ./ scale; ppl 32, ny 2, adk, 2×2 plasma and 1×1 dopant particles per cell:
 
 | direction | ForwardDiff | central, 2^-10 | central, 2^-13 | central, 2^-16 |
 |---|---|---|---|---|

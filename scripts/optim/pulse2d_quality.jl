@@ -57,12 +57,22 @@ function quality_phases(dir, points, o; point = pulse_run_point)
     return d
 end
 
-"The records of [`quality_phases`](@ref) in `dir`, per label in the order of their phases."
+"""
+    phase_records(dir)
+
+The records of [`quality_phases`](@ref) in `dir`, per label in the order of their phases; refuses a
+directory where a label of the manifest lacks a phase, whose mean would be over the wrong ones.
+"""
 function phase_records(dir)
     recs = [JSON.parsefile(f) for f in readdir(dir; join = true) if occursin(r"-p\d+\.json$", f)]
     out = Dict{String,Vector{Any}}()
     for r in sort(recs; by = r -> r["phase"])
         push!(get!(out, r["label"], Any[]), r)
+    end
+    o = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    for l in keys(o["points"])
+        n = length(get(out, l, ()))
+        n == o["phases"] || error("$dir has $n of the $(o["phases"]) carrier phases of $l; run `phases` again to finish it")
     end
     return out
 end
@@ -77,18 +87,29 @@ end
     gradient_table(io, dir)
 
 Of the checks in the run directory `dir` (`pulse2d_opt.jl check`) at its best optimum: dS/dz by
-ForwardDiff and by central differences, one column per step (the power of two of the parameter's scale).
+ForwardDiff and by central differences, one column per step (the power of two of the parameter's
+scale). Checks at another point, resolution, rate law or particle count have a table of their own.
 """
 function gradient_table(io, dir)
-    cdirs = filter(d -> isfile(joinpath(d, "check.toml")), readdir(dir; join = true))
-    checks = sort([(TOML.parsefile(joinpath(d, "check.toml"))["power"], pulse_check_rows(d, "best")) for d in cdirs]; by = first)
-    filter!(c -> !isempty(c[2]), checks)
-    isempty(checks) && return nothing
-    println(io, "\ndS/dz at the best optimum of `$(basename(normpath(dir)))`, z = x ./ scale:\n")
-    println(io, "| direction | ForwardDiff | ", join(("central, 2^-$p" for (p, _) in checks), " | "), " |")
-    println(io, "|---|---|", "---|"^length(checks))
-    for (i, row) in enumerate(checks[1][2])
-        println(io, "| $(row["direction"]) | $(pfmt(row["ad_z"]; d = 3)) | ", join((pfmt(rows[i]["fd_z"]; d = 3) for (_, rows) in checks), " | "), " |")
+    groups = Dict{Any,Vector{Any}}()
+    for d in filter(d -> isfile(joinpath(d, "check.toml")), readdir(dir; join = true))
+        rows = Dict(r["direction"] => r for r in pulse_check_rows(d, "best"))
+        isempty(rows) && continue
+        ck = TOML.parsefile(joinpath(d, "check.toml"))
+        at = (ck["best"], ck["fdppl"], ck["fdny"], get(ck, "law", "adk"), get(ck, "ppc", [2, 2]), get(ck, "ion_ppc", [1, 1]))
+        push!(get!(groups, at, Any[]), (ck["power"], rows))
+    end
+    for at in sort(collect(keys(groups)); by = string)
+        checks = sort(groups[at]; by = first)
+        x, ppl, ny, law, ppc, ion = at
+        println(io, "\ndS/dz at the best optimum of `$(basename(normpath(dir)))`, ($(join(pfmt.(x), ", "))), z = x ./ scale; ppl $ppl, ny $ny, $law, $(join(ppc, "×")) plasma and $(join(ion, "×")) dopant particles per cell:\n")
+        println(io, "| direction | ForwardDiff | ", join(("central, 2^-$p" for (p, _) in checks), " | "), " |")
+        println(io, "|---|---|", "---|"^length(checks))
+        for n in PCASE.names
+            ad = [rows[n]["ad_z"] for (_, rows) in checks if haskey(rows, n)]
+            isempty(ad) && continue
+            println(io, "| $n | $(pfmt(ad[1]; d = 3)) | ", join((haskey(rows, n) ? pfmt(rows[n]["fd_z"]; d = 3) : "–" for (_, rows) in checks), " | "), " |")
+        end
     end
     return nothing
 end
@@ -101,18 +122,21 @@ directories `dirs`: the optimum, S, J, the metric's parts (in the case's units: 
 and the x of the vacuum beam's brightest point (`vacuum_peak`), which joins the focus and the
 wavefront; its last column counts the distinct points the solver asked for. The second has the points
 of `phasedir` over the carrier phase, with the smallest effective number of macro-particles: a small
-one says that a few of the plasma's own electrons carry the charge. After them, the checks of the gradient ([`gradient_table`](@ref)).
+one says that a few of the plasma's own electrons carry the charge. All directories have to share the
+resolution, the precision and the gather. After them, the checks of the gradient ([`gradient_table`](@ref)).
 """
 function quality_report(out, phasedir, dirs)
     mkpath(out)
-    starts = Tuple{String,Dict,Any,Vector}[]
+    starts = Tuple{String,Dict,Any,Vector,Any}[]
+    settings(d) = (o = TOML.parsefile(joinpath(d, "manifest.toml"))["parameters"]; [o[k] for k in ("ppl", "ny", "float", "gather")])
+    allequal(settings.([phasedir; dirs])) || error("the directories were run with different ppl, ny, float or gather")
     all_points = Dict{String,Any}()
     for d in dirs
         points = pulse_points(d)
         merge!(all_points, points)
         for (n, r) in load_results(d)
             all(p -> p["objective"] == "quality", values(points)) || error("$d holds runs of another objective")
-            push!(starts, (n, r, points[r["key"]], pulse_path(r, points)))
+            push!(starts, (n, r, points[r["key"]], pulse_path(r, points), run_box(d)))
         end
     end
     allunique(first.(starts)) || error("two run directories hold the same start: $(first.(starts))")
@@ -122,10 +146,10 @@ function quality_report(out, phasedir, dirs)
     open(joinpath(out, "tables.md"), "w") do io
         println(io, "| start | start x | optimum x | S | J | charge | E (mₑc²) | ΔE (mₑc²) | macro-electrons | brightest at x | on bounds | solver, iterations | points |")
         println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-        for (n, r, q, _) in starts
+        for (n, r, q, _, box) in starts
             println(io, "| $n | ", join(pfmt.(r["start"]; d = 3), ", "), " | ", join(pfmt.(r["free"]; d = 4), ", "), " | ",
                     join(pfmt.((q["quality"], q["J_trapped"], q["quality_charge"], q["quality_energy"], q["quality_width"])), " | "),
-                    " | $(pfmt(q["quality_electrons"]; d = 3)) | $(pfmt(vacuum_peak(Float64.(r["free"])).x)) | $(pulse_on_bounds(r["free"])) | $(r["retcode"]) after $(r["iterations"]) | $(length(unique(c["key"] for c in r["calls"]))) |")
+                    " | $(pfmt(q["quality_electrons"]; d = 3)) | $(pfmt(vacuum_peak(Float64.(r["free"])).x)) | $(pulse_on_bounds(r["free"], box)) | $(r["retcode"]) after $(r["iterations"]) | $(length(unique(c["key"] for c in r["calls"]))) |")
         end
         println(io, "\n| point | x | S, mean over the carrier phases (range) | J | charge | E (mₑc²) | ΔE (mₑc²) | S of the dopant's electrons | fewest macro-electrons |")
         println(io, "|---|---|---|---|---|---|---|---|---|")
@@ -146,7 +170,7 @@ function quality_report(out, phasedir, dirs)
     a3 = Axis(fig[1, 3]; xlabel = "x of the vacuum beam's brightest point (c/ω₀)", ylabel = "S", title = "every point run: where the light is focused (gray: the dopant)")
     sidecar = Dict{String,Any}("runs" => basename.(normpath.(dirs)), "starts" => Dict{String,Any}())
     vspan!(a3, BCASE.section.start, BCASE.section.stop; color = (:gray, 0.2))
-    for (k, (n, r, _, path)) in enumerate(starts)
+    for (k, (n, r, _, path, _)) in enumerate(starts)
         c = colors[mod1(k, length(colors))]
         S, J = [p["quality"] for p in path], [p["J_trapped"] for p in path]
         x = [vacuum_peak(Float64.(p["free"])).x for p in path]

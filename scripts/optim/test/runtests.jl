@@ -970,7 +970,7 @@ end
                                 "free" => collect(Float64, x), "phase" => phase, "objective" => objective, "a0" => 1.9, "seconds" => 0.0)
     end
     dir = joinpath(mktempdir(), "run")
-    main_pulse_opt(dir, first(parse_options(["backend=cpu", "maxiters=3", "objective=quality", "starts=r2", "from=100,0,-0.1,8,-20"], PULSE_OPT_DEFAULTS)); point)
+    main_pulse_opt(dir, first(parse_options(["backend=cpu", "float=64", "maxiters=3", "objective=quality", "starts=r2", "from=100,0,-0.1,8,-20"], PULSE_OPT_DEFAULTS)); point)
     best = Q.quality_point("$dir:x1")
     @test best == load_results(dir)["x1"]["free"]
     empty!(seen)
@@ -989,18 +989,32 @@ end
     @test TOML.parsefile(joinpath(pdir, "manifest.toml"))["parameters"]["points"] == Dict("reference" => collect(PCASE.x0), "x1" => best, "other" => [90.0, 0.0, 0.0, 1.0, 1.0])
     @test all(rs -> length(rs) == 4 && all(r -> r["commit"] == RunManifests.git_commit(@__DIR__).commit, rs), values(Q.phase_records(pdir)))
     main_pulse_check(dir, first(parse_options(["points=best"], PULSE_CHECK_DEFAULTS)); point)
+    main_pulse_check(dir, first(parse_options(["points=best", "law=tong-lin"], PULSE_CHECK_DEFAULTS)); point)
     out = mktempdir()
     Q.quality_report(out, pdir, [dir])
     t = read(joinpath(out, "tables.md"), String)
     S0 = point(best; objective = "quality", grad = false)["quality"]
     g = point(best; objective = "quality", grad = true)["gradient"][1] * PULSE_BOX.scale[1]      # the stand-in is a parabola: central differences are its slope
-    @test occursin("| direction | ForwardDiff | central, 2^-13 |", t)
-    fd = parse.(Float64, strip.(split(only(filter(startswith("| focus |"), split(t, '\n'))), '|')[3:4]))
+    @test count("| direction | ForwardDiff | central, 2^-13 |\n", t) == 2 && occursin("adk, 2×2 plasma", t) && occursin("tong-lin, 2×2 plasma", t)      # another law has its own table
+    fd = parse.(Float64, strip.(split(first(filter(startswith("| focus |"), split(t, '\n'))), '|')[3:4]))
     @test all(v -> isapprox(v, g; atol = 1e-2 * abs(g) + 1e-9), fd)
     @test occursin("| x1 | 100.0, 0.0, -0.1, 8.0, -20.0 |", t) && occursin("| r2 |", t)
     @test occursin("$(round(S0; sigdigits = 3)) ($(round(S0 - 1; sigdigits = 3)) to $(round(S0 + 1; sigdigits = 3)))", t)   # cos 2φ averages out over the four phases
     side = JSON.parsefile(joinpath(out, "pulse2d_quality.json"))
     @test isfile(joinpath(out, "pulse2d_quality.png")) && maximum(side["starts"]["x1"]["S"]) ≈ S0
+    # a wider box is the run's own: an optimum at focus 125 is inside it
+    far(x; kw...) = merge(point(x .- [35.0, 0, 0, 0, 0]; kw...), Dict{String,Any}("free" => collect(Float64, x)))
+    wide = joinpath(mktempdir(), "wide")
+    main_pulse_opt(wide, first(parse_options(["backend=cpu", "float=64", "maxiters=20", "objective=quality", "starts=", "from=120,0,-0.1,3,-5", "focus_hi=140"], PULSE_OPT_DEFAULTS)); point = far)
+    @test 110 < load_results(wide)["x1"]["free"][1] < 140
+    Q.quality_report(out, pdir, [wide])
+    @test !occursin("focus=hi", read(joinpath(out, "tables.md"), String))
+    # runs at another resolution, or a label without all its phases, are not averaged or set side by side
+    coarse = joinpath(mktempdir(), "coarse")
+    Q.quality_phases(coarse, points, merge(o, Dict("ppl" => 16)); point)
+    @test_throws "different ppl" Q.quality_report(out, coarse, [dir])
+    rm(joinpath(pdir, "x1-p2.json"))
+    @test_throws "3 of the 4 carrier phases of x1" Q.quality_report(out, pdir, [dir])
 end
 
 @testset "T-1186 the report's tables, figures and central differences from records [WP-087]" begin
