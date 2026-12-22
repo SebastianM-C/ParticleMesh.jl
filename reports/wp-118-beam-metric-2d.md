@@ -23,7 +23,7 @@
 
 The case, the box and the random starts are WP-087's (`reports/wp-087-pulse-shape-study.md`, "Setup"), with the focus's bound at 110: at 140 the plasma injects a few heavy macro-particles that the optimizer would climb on. The optimization runs at carrier phase 0. S is in normalized units, with the charge in n_c·(c/ω₀)². The spectrum has a resolution of 0.5 MeV rms.
 
-r1, r5 and x1 were stopped by hand once S had gained less than 5·10⁻⁴ of its value over 15 points. Their results are the solver's replay of the recorded points with fewer iterations (`maxiters` 12, 15 and 10 in the manifests).
+r1, r5 and x1 were stopped before the solver ended: r1 and r5 once S had gained less than 5·10⁻⁴ of its value over 15 points, x1 by hand, on a flat S. Their results are the solver's replay of the recorded points with fewer iterations (`maxiters` 12, 15 and 10 in the manifests).
 
 ## Results
 
@@ -57,7 +57,7 @@ From `wp-118-beam-metric-2d/tables.md` (printed by `pulse2d_quality.jl report`);
 
 ## Gradient
 
-dS/dz atthe best optimum of `optim-pulse2d-quality-x1-5090`, z = x ./ scale:
+dS/dz at the best optimum of `optim-pulse2d-quality-x1-5090`, z = x ./ scale:
 
 | direction | ForwardDiff | central, 2^-10 | central, 2^-13 | central, 2^-16 |
 |---|---|---|---|---|
