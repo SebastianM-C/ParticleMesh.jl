@@ -232,6 +232,9 @@ end
     @test_throws ArgumentError EMProblem(both)
     @test_throws ArgumentError EMProblem(Wakefields.with_part(WITNESS_CASE, :codes, (;)))
     @test_throws ArgumentError EMProblem(Wakefields.with_part(Wakefields.TRAPPED_3D_CASE, :witness, WITNESS_CASE.witness))
+    # wavelengths added behind the window would leave the bunch that much further behind the pulse
+    @test_throws "extend_wavelengths = 0" EMProblem(case_with(WITNESS_CASE; extend = 1))
+    @test EMProblem(case_with(WAKE_CASE; extend = 1)).cells == (240, 64)
 end
 
 @testset "T-1503 the wake's read-outs from a run: the numbers WP-051 recorded, the box read-out between two steps, and the slab's refusal and gradient [A3, WP-045, WP-051, WP-092]" begin

@@ -38,7 +38,8 @@ file's tables (arrays become tuples, inline tables named tuples):
 - `witness`, or `nothing`: a bunch of test particles on the axis ([`WitnessBunch`](@ref), 2D
   only): the time `inject`, the lattice's `region` along x and its `half_rows` around the axis (at
   the run's own Δy) with `particles_per_cell`, the `momentum` along x, and the averaging
-  weights' `center` and rms `length` along x.
+  weights' `center` and rms `length` along x. Both places are from the window's back edge, so the
+  case has `extend_wavelengths = 0`.
 - `numerics`: `mode` (`"reference"`), the PMLs it names: `pml_cells` at the y edges (times
   `y_refine`), and at the window's back `back_pml_wavelengths`, at least `back_pml_min_cells`;
   and the particles' `gather` ([`case_gather`](@ref): `"compensated"`, the default, or
@@ -364,6 +365,8 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     ppl % ycpl == 0 || throw(ArgumentError("ppl must be a multiple of $ycpl to keep Δy = λ₀/$ycpl, got $ppl"))
     ny >= 1 || throw(ArgumentError("ny must be at least 1, got $ny"))
     extend >= 0 || throw(ArgumentError("extend must be at least 0, got $extend"))
+    # the witness's places are measured from the back edge, which `extend` moves away from the pulse
+    W === nothing || extend == 0 || throw(ArgumentError("the case $(case.name): a case with a witness bunch has extend_wavelengths = 0"))
     a0 = case_a0(L)
     dopant = D === nothing ? nothing : case_dopant_density(D, P)
     base(x) = x isa AbstractFloat ? float : typeof(x)
