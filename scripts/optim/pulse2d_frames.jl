@@ -6,10 +6,10 @@
 #       `reference` (the unaberrated, transform-limited pulse at focus 80) or the five parameters
 #       f,p3,p4,gdd,tod; frames of the electron density, the laser's envelope, the born and the
 #       plasma's fast electrons and E_x on the axis, as trapped2d_frames.jl writes them, and J's two
-#       parts over time; keys as trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu
-#       gather=compensated frames=50 sample=2500), and with phases=<n> every
-#       label at the carrier phases kπ/n (as <label>-p<k>, k from 0); writes <out dir>/manifest.toml and
-#       <out dir>/<label>.json
+#       parts over time, and the trapped electrons' spectrum at the end (beam_spectrum.jl); keys as
+#       trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu gather=compensated frames=50
+#       sample=2500), and with phases=<n> every label at the carrier phases kπ/n (as <label>-p<k>,
+#       k from 0); writes <out dir>/manifest.toml and <out dir>/<label>.json
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl vacuum <out dir> <run dir> <label>=<point> ...
 #       the vacuum beams (`PulseShapes.profile`) without running the case: for every point of
 #       <run dir>'s store, where the peak intensity along the beam lies and how high it is; for
@@ -22,6 +22,7 @@ const PULSE_FRAME_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "trapped2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse2d_opt.jl"))
+include(joinpath(@__DIR__, "beam_spectrum.jl"))
 
 const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phases = 1)
 
@@ -91,7 +92,7 @@ function pulse_frames(dir, label, free, o, phase = 0.0)
                            "envelope_duration" => PulseShapes.envelope_extent(shape.envelope)[2],
                            "L" => collect(L), "nb" => collect(nb), "dx" => h, "dt" => dt, "nsteps" => prob.nsteps, "fade" => collect(TCASE.fade),
                            "rise" => collect(TCASE.rise), "window_start" => BCASE.start, "vacuum" => BCASE.vacuum, "ramp" => BCASE.ramp,
-                           "section" => Dict(string(k) => v for (k, v) in pairs(BCASE.section)), "seconds" => time() - t0, "frames" => frames,
+                           "section" => Dict(string(k) => v for (k, v) in pairs(BCASE.section)), "seconds" => time() - t0, "frames" => frames, "spectrum" => beam_spectrum(st),
                            "summary" => Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary(st))))
     open(io -> JSON.print(io, res), joinpath(dir, "$label.json"), "w")
     println("wrote $(joinpath(dir, "$label.json")): J = $(res["J"]) in $(round(time() - t0; digits = 1)) s"); flush(stdout)
@@ -182,7 +183,7 @@ if length(PULSE_FRAME_ARGS) >= 3
                       params = merge(Dict{String,Any}(o), Dict{String,Any}("run" => basename(normpath(rundir)),
                                                                            "points" => Dict(l => points[l] for (l, _) in labels))),
                       extra_inputs = [joinpath(@__DIR__, f) for f in ("trapped2d_frames.jl", "trapped2d_opt.jl", "problem.jl", "pulse2d_opt.jl",
-                                                                       "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl")] ∪
+                                                                       "pulse2d_case.jl", "trapped2d_case.jl", "born2d_case.jl", "beam_spectrum.jl")] ∪
                                      [joinpath(REPO, "lib", "Wakefields", f) for f in ("src/atomic.jl", "src/cases2d.jl", "src/case.jl", "cases/born-2d.toml", "cases/trapped-2d.toml")])
         n = o["phases"]
         for (l, _) in labels, k in 0:(n - 1)

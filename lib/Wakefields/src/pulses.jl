@@ -337,32 +337,41 @@ function pulse3_a0(shape; energy = budget3(PCASE3.a0_energy))
 end
 
 """
-    check_pulse3_time(shape; delay, start)
+    check_pulse3_time(shape; delay, start, tail = 0)
 
 Refuses a pulse that has not started at t = 0 or has not ended when the window passes the antenna
 plane: [`check_pulse_time`](@ref)'s condition, centroid ± six durations within [−delay, start − delay].
+A TOD stretches the pulse on one side only, which the duration counts on both; with a `tail` above
+0 a pulse passes too when its envelope outside that interval (sampled at 256 times over as much
+again on either side) stays below `tail` of the transform-limited peak.
 """
-function check_pulse3_time(shape; delay = PCASE3.delay, start = BCASE.start)
+function check_pulse3_time(shape; delay = PCASE3.delay, start = BCASE.start, tail = 0)
     c, h = map(v -> Float64(ForwardDiff.value(v)), PulseShapes.envelope_extent(shape.envelope))
-    c - 6h >= -delay && c + 6h <= start - delay ||
+    outside(s) = abs(ForwardDiff.value(real(PulseShapes.envelope(shape.envelope, s)))) + abs(ForwardDiff.value(imag(PulseShapes.envelope(shape.envelope, s))))
+    before, after = range(-2delay, -delay; length = 256), range(start - delay, 2 * (start - delay); length = 256)
+    c - 6h >= -delay && c + 6h <= start - delay || (tail > 0 && all(s -> outside(s) < tail, before) && all(s -> outside(s) < tail, after)) ||
         throw(ArgumentError("the pulse (centroid $c, duration $h) does not start after t = 0 and end before the window passes the antenna at delay $delay"))
     return nothing
 end
 
 """
-    pulse3_problem(x; energy, phase, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
+    pulse3_problem(x; energy, phase, wait, tail, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
 
 The 3D case at the fourteen parameters `x`: [`trapped3d_problem`](@ref) at the base density and
 delay with the [`ShapedLaser`](@ref) of [`pulse3_shape`](@ref) at [`pulse3_a0`](@ref) and the
 carrier `phase` in place of the Gaussian, its pupil sum on `quadrature` samples; the other
-keywords as `trapped3d_problem`'s (Float32 by default, as there).
+keywords as `trapped3d_problem`'s (Float32 by default, as there). `wait` delays the pulse, the
+window's start and the end by the same time: the same run that much later, which leaves room before
+the peak for a pulse with a long front. `tail` goes to [`check_pulse3_time`](@ref).
 """
-function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, quadrature = (PCASE3.radial, PCASE3.angular), ppl::Integer = 16,
-                        nt::Integer = 1, rows::Integer = BCASE.rows, float::Type{<:AbstractFloat} = Float32, kw...)
+function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, wait = 0.0, tail = 0, quadrature = (PCASE3.radial, PCASE3.angular), ppl::Integer = 16,
+                        nt::Integer = 1, rows::Integer = BCASE.rows, float::Type{<:AbstractFloat} = Float32,
+                        t_end = TRAPPED_3D_CASE.time.t_end + wait, kw...)
     shape = pulse3_shape(x; quadrature)
-    check_pulse3_time(shape)
+    delay, window_start = PCASE3.delay + wait, BCASE.start + wait
+    check_pulse3_time(shape; delay, start = window_start, tail)
     a0 = pulse3_a0(shape; energy)
-    return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], PCASE3.delay, PCASE3.density; float, ppl, nt, rows,
+    return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], delay, PCASE3.density; float, ppl, nt, rows, t_end, window_start,
                              shape = (; shape..., phase), a0, kw...)
 end
 

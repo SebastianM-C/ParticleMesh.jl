@@ -1,4 +1,4 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1238), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1239), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
 # times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
@@ -123,6 +123,15 @@ end
         @test check_pulse3_time(pulse3_shape([80.0; zeros(11); gdd; tod])) === nothing
     end
     @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 30.0; 0.0]; ppl = 8)
+    # with a wait the pulse, the window and the end move by the same time, and a pulse with a long front fits
+    front = [80.0; zeros(11); 12.0; -75.0]                                    # a slow front of ≈ 90 and a tail that ends before 54
+    p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, wait = 42.0, tail = 1.0e-5)
+    @test pw.lasers[1].delay == p0.lasers[1].delay + 42 && pw.window.start == p0.window.start + 42
+    @test pw.nsteps > p0.nsteps
+    for kw in ((; wait = 42.0), (; tail = 1.0e-5), (; wait = 42.0, tail = 1.0e-9))
+        @test_throws ArgumentError pulse3_problem(front; ppl = 8, kw...)
+    end
+    @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 12.0; 75.0]; ppl = 8, wait = 42.0, tail = 1.0e-5)   # the wait leaves no more room behind
     s0 = pulse3_shape(collect(PCASE3.x0))                                     # the transform-limited pulse spans ±36
     @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === nothing
     @test_throws ArgumentError check_pulse3_time(s0; delay = 35.5, start = 108.0)   # not started at t = 0
@@ -349,6 +358,38 @@ end
     @test a["gdd0"] == [x[1:12]; 0.0; 24.0] && a["tod0"] == [x[1:12]; 6.5; 0.0] && a["todflip"] == [x[1:12]; 6.5; -24.0]
     m = pulse3_chirp_points(x, [4.0, 8.0], [-15.0, 0.0])
     @test first.(m) == ["g1t1", "g1t2", "g2t1", "g2t2"] && last.(m) == [[x[1:12]; g; t] for g in (4.0, 8.0) for t in (-15.0, 0.0)]
+    @test pulse3_chirp_list(x, "14.17:-15.8,20:0") == [("g14.17t-15.8", [x[1:12]; 14.17; -15.8]), ("g20.0t0.0", [x[1:12]; 20.0; 0.0])]
+    @test_throws ArgumentError pulse3_chirp_list(x, "14.17")
     @test ablation_phases(4) ≈ [0, π / 4, π / 2, 3π / 4] && ablation_phases(1) == [0]
     @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
+end
+
+@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin
+    # a Gaussian spectrum of rms σ about E0: ΔE = 2√(2 ln 2)·σ, and erf(√(ln 2)) = 0.7610 of the charge between the half-height points
+    de, E0, σ = 0.1, 40.0, 2.0
+    q = [exp(-(((i - 0.5) * de - E0) / σ)^2 / 2) for i in 1:800]
+    m = peak_metric(3 .* q ./ sum(q), de)
+    @test m.energy ≈ E0 atol = de
+    @test m.width ≈ 2 * sqrt(2 * log(2)) * σ rtol = 2e-3
+    @test m.charge ≈ 3 * 0.7610 rtol = 2e-2
+    @test m.S ≈ sqrt(m.charge) * m.energy / m.width
+    # smoothing adds its width in quadrature
+    @test peak_metric(q, de; smooth = 1.5).width ≈ 2 * sqrt(2 * log(2)) * hypot(σ, 1.5) rtol = 2e-3
+    # a spectrum that does not fall to half below its peak takes twice the upper half width; one that ends at its peak still has a width
+    @test peak_metric([1.0, 0.9, 0.8, 0.1], 1.0).width ≈ 2 * (2.5 + (0.8 - 0.5) / 0.7 - 0.5)
+    @test peak_metric([0.0, 0.0, 1.0], 1.0).width ≈ 1
+    @test peak_metric(Float64[], 1.0).S == 0 == peak_metric([0.0, 0.0], 1.0).S
+    @test energy_histogram([0.05, 0.15, 0.17, 0.95], [1.0, 2.0, 3.0, 0.0], 0.1) == [1.0, 5.0]
+    # the counted electrons of a small 2D run: their weights times their energies are J, and their number the summary's
+    read = (; rise = (0.2, 1.0), fade = BCASE.fade)
+    st = pulse_state([80.0, 0.05, -0.05, 2.0, 5.0]; ppl = 8, ny = 1, t_end = 190.0, float = Float64)
+    s = beam_spectrum(st; read..., de = 0.01)
+    t = trapped_summary(st; read...)
+    @test t.J > 0
+    total(k) = sum(s[k]; init = 0.0)
+    energy(k) = sum((i - 0.5) * s["de"] * w for (i, w) in enumerate(s[k]); init = 0.0)
+    @test total("born") ≈ t.weight_born rtol = 1e-4
+    @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
+    @test energy("born") + energy("plasma") ≈ t.J atol = 0.5 * s["de"] * (total("born") + total("plasma"))
+    @test total("dark") ≈ t.dark_weight rtol = 1e-4
 end
