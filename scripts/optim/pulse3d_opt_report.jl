@@ -49,7 +49,7 @@ function pulse3_metric_rows(io, recs, keys_, key, cells)
         rs = filter(r -> key(r) == k, recs)
         m = pulse3_metric.(rs)
         avg(f) = p3fmt(sum(f, m) / length(m); d = 3)
-        println(io, "| ", join([cells(k); p3range([r["J"] for r in rs]); p3range([q.S for q in m]; d = 3); avg(q -> q.energy); avg(q -> q.width); avg(q -> 1000 * q.charge); p3fmt(1000 * WEIGHT3_PC * sum(r["dark_weight"] for r in rs) / length(rs); d = 3)], " | "), " |")
+        println(io, "| ", join([cells(k); p3range([get(r, "J_trapped", r["J"]) for r in rs]); p3range([q.S for q in m]; d = 3); avg(q -> q.energy); avg(q -> q.width); avg(q -> 1000 * q.charge); p3fmt(1000 * WEIGHT3_PC * sum(r["dark_weight"] for r in rs) / length(rs); d = 3)], " | "), " |")
     end
 end
 
@@ -84,12 +84,13 @@ function pulse3_start_points(results, names, points)
     return own
 end
 
-"Which parameters of `x` sit on a bound of `PULSE3_BOX`, as `name=lo` or `name=hi`."
-function pulse3_on_bounds(x)
+"Which parameters of `x` sit on a bound of `box`, as `name=lo` or `name=hi`; one that the box holds at a value does not count."
+function pulse3_on_bounds(x, box = PULSE3_BOX)
     out = String[]
     for i in eachindex(x)
-        x[i] <= PULSE3_BOX.lo[i] && push!(out, "$(PCASE3.names[i])=lo")
-        x[i] >= PULSE3_BOX.hi[i] && push!(out, "$(PCASE3.names[i])=hi")
+        box.lo[i] == box.hi[i] && continue
+        x[i] <= box.lo[i] && push!(out, "$(PCASE3.names[i])=lo")
+        x[i] >= box.hi[i] && push!(out, "$(PCASE3.names[i])=hi")
     end
     return isempty(out) ? "none" : join(out, ", ")
 end
@@ -132,8 +133,11 @@ function pulse3_report(out, dir)
     mkpath(out)
     points = pulse3_points(dir)
     results = load_results(dir)
-    names = sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
+    names = sort(collect(keys(results)); by = n -> (n[1], parse(Int, n[2:end])))
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))
+    box = pulse3_box(m["parameters"])
+    quality = pulse3_config(m["parameters"]).objective == "quality"
+    what = quality ? "S" : "J"                  # what the optimization maximized
     paths = Dict(n => [points[p["key"]] for p in results[n]["path"]] for n in names)
     own = pulse3_start_points(results, names, points)
     ref = points[point_key(collect(PCASE3.x0))]
@@ -142,18 +146,18 @@ function pulse3_report(out, dir)
 
     # the paths: J, Strehl ratio, launched share, duration and the parameters along each start's solver
     fig = Figure(; size = (1500, 760))
-    axJ = Axis(fig[1, 1]; xlabel = "point of the solver", ylabel = "J", title = "objective (dotted: the unaberrated pulse)")
+    axJ = Axis(fig[1, 1]; xlabel = "point of the solver", ylabel = what, title = "objective (dotted: the unaberrated pulse)")
     axS = Axis(fig[1, 2]; xlabel = "point of the solver", ylabel = "Strehl ratio", title = "vacuum Strehl ratio of the focus")
     axL = Axis(fig[1, 3]; xlabel = "point of the solver", ylabel = "1 − launched share", yscale = log10, title = "energy outside the absorbers' interior")
     axW = Axis(fig[1, 4]; xlabel = "point of the solver", ylabel = "envelope duration h", title = "stretched duration (6 at the transform limit)")
     pnames = ["focus", "z12 (balanced)", "gdd", "tod", "rms of the other ten modes"]
     pval = [x -> x[1], pulse3_z12, x -> x[end - 1], x -> x[end], pulse3_other_rms]
-    plo = [PULSE3_BOX.lo[1], -PULSE3_MODE_BOUND, PULSE3_BOX.lo[end - 1], PULSE3_BOX.lo[end], nothing]
-    phi = [PULSE3_BOX.hi[1], PULSE3_MODE_BOUND, PULSE3_BOX.hi[end - 1], PULSE3_BOX.hi[end], nothing]
+    plo = [box.lo[1], -PULSE3_MODE_BOUND, box.lo[end - 1], box.lo[end], nothing]
+    phi = [box.hi[1], PULSE3_MODE_BOUND, box.hi[end - 1], box.hi[end], nothing]
     paxs = [Axis(fig[2, i]; xlabel = "point of the solver", ylabel = pnames[i], title = plo[i] === nothing ? pnames[i] : "$(pnames[i]) (dashed: the box)") for i in 1:5]
     hlines!(axJ, [ref["J"]]; color = :black, linestyle = :dot)
     sidecar = Dict{String,Any}("run" => basename(dir), "reference" => Dict("J" => ref["J"], "gradient" => ref["gradient"]),
-                               "box" => Dict("lo" => PULSE3_BOX.lo, "hi" => PULSE3_BOX.hi, "names" => collect(PCASE3.names)), "starts" => Dict{String,Any}())
+                               "objective" => what, "box" => Dict("lo" => box.lo, "hi" => box.hi, "names" => collect(PCASE3.names)), "starts" => Dict{String,Any}())
     for (k, n) in enumerate(names)
         P = paths[n]
         it = collect(1:length(P))
@@ -206,16 +210,23 @@ function pulse3_report(out, dir)
     p = m["parameters"]
     println(io, "Run `$(basename(dir))` at commit `$(get(m, "commit", "?"))`: ppl $(p["ppl"]), nt $(p["nt"]), Float$(p["float"]), $(p["backend"]), $(p["gather"]), ",
             "chunk $(p["chunk"]), maxiters $(p["maxiters"]), pgtol $(p["pgtol"]) of the reference gradient, seed $(p["seed"]), spread $(p["spread"]), na $(p3fmt(p["na"]; d = 6)).\n")
-    println(io, "Reference (unaberrated, transform-limited, focus 80): J = $(p3fmt(ref["J"])), a₀ = $(p3fmt(ref["a0"])), $(p3fmt(ref["seconds"]; d = 3)) s.\n")
+    println(io, "Reference (unaberrated, transform-limited, focus 80): $what = $(p3fmt(ref["J"])), a₀ = $(p3fmt(ref["a0"])), $(p3fmt(ref["seconds"]; d = 3)) s.\n")
     println(io, "x is given as focus, z12 (balanced), gdd, tod, rms of the other ten modes (waves).\n")
-    println(io, "| start | card | start x | optimum x | J | J/J_ref | Strehl | h | on bounds | retcode | iterations | points | max proj. grad. (z) |")
+    println(io, "| start | card | start x | optimum x | $what | $what/$(what)_ref | Strehl | h | on bounds | retcode | iterations | points | max proj. grad. (z) |")
     println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for n in names
         r = results[n]
         q = points[r["key"]]
         println(io, "| $n | $(pulse3_card(dir, n, m)) | $(pulse3_brief(r["start"]; d = 3)) | $(pulse3_brief(r["free"])) | $(p3fmt(r["J"])) | $(p3fmt(r["J"] / ref["J"]; d = 3)) | ",
-                "$(p3fmt(q["strehl"]; d = 3)) | $(p3fmt(q["envelope_duration"]; d = 3)) | $(pulse3_on_bounds(r["free"])) | $(r["retcode"]) | $(r["iterations"]) | $(length(own[n])) | ",
+                "$(p3fmt(q["strehl"]; d = 3)) | $(p3fmt(q["envelope_duration"]; d = 3)) | $(pulse3_on_bounds(r["free"], box)) | $(r["retcode"]) | $(r["iterations"]) | $(length(own[n])) | ",
                 "$(p3fmt(r["projected_gradient"]; d = 3)) |")
+    end
+    if quality
+        println(io, "\nThe metric S = √Q·E/ΔE (`beam_quality`) at the reference and the optima: Q in n_c(c/ω₀)³, E and ΔE in mₑc², the effective number of macro-electrons that carry Q, S of the dopant's electrons alone, and WP-087's J:\n")
+        println(io, "| point | S | Q | E | ΔE | macro-electrons | S, dopant only | J |\n|---|---|---|---|---|---|---|---|")
+        for (n, q) in [("reference", ref); [(n, points[results[n]["key"]]) for n in names]]
+            println(io, "| $n | ", join((p3fmt(q[k]) for k in ("quality", "quality_charge", "quality_energy", "quality_width", "quality_electrons", "quality_born", "J_trapped")), " | "), " |")
+        end
     end
     println(io, "\nOptima, every parameter:\n")
     println(io, "| start | ", join(PCASE3.names, " | "), " |")
@@ -244,7 +255,7 @@ function pulse3_report(out, dir)
     if isdir(adir)
         recs = [JSON.parsefile(joinpath(adir, f)) for f in sort(readdir(adir)) if endswith(f, ".json")]
         n = phase_count(recs, r -> (r["start"], r["ablation"]))
-        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): J at the optimization's carrier phase 0, and its mean over the $n carrier phases kπ/$n with its range:\n")
+        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): $what at the optimization's carrier phase 0, and its mean over the $n carrier phases kπ/$n with its range:\n")
         println(io, "| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
         println(io, "|---|---|---|---|---|---|---|---|---|")
         names = first.(pulse3_ablations(zeros(pulse3_nparams())))

@@ -1,4 +1,4 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1239), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1239) and of WP-118's metric on it (T-1527, T-1528), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
 # times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
@@ -13,7 +13,7 @@ using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil
 """
     long_tests(env = get(ENV, "PM_TEST_LONG", "")) -> Bool
 
-Whether the testsets that run the 3D box (T-1231, T-1233, T-1234, T-1236 and the summary in T-1235,
+Whether the testsets that run the 3D box (T-1231, T-1233, T-1234, T-1236, T-1528 and the summary in T-1235,
 about 3 hours on one thread) run. Unset, empty or `1`: they do, so a plain run of this file is the
 whole suite. `0`: they are skipped with one line each, as CI does on a pull request that does not
 touch this file or the 3D driver; CI's weekly run sets 1. Any other value throws.
@@ -328,6 +328,94 @@ else
     skip_long("T-1236")
 end
 
+@testset "T-1527 the 3D driver with some parameters held and other bounds: the box, the starts, what a point is asked for, and a directory that keeps its options [WP-087, WP-118]" begin
+    options(a...) = first(parse_options(["backend=cpu", "maxiters=30", a...], PULSE3_OPT_DEFAULTS))
+    # the defaults are WP-087's, also for options from before these keys
+    old = filter(kv -> kv[1] in ("ppl", "nt", "float", "backend", "chunk", "maxiters", "pgtol", "starts", "seed", "spread"), options())
+    for o in (options(), old)
+        @test pulse3_box(o) == (; lo = PULSE3_BOX.lo, hi = PULSE3_BOX.hi, scale = PULSE3_BOX.scale)
+        @test opt_starts3(o) == pulse3_starts(PULSE3_OPT_DEFAULTS.starts)
+        c = pulse3_config(o)
+        @test (c.objective, c.wait, c.tail) == ("trapped", 0.0, 0.0) && pulse3_package(o) == "WP-087"
+    end
+    x1 = [100.0; zeros(9); 0.02; 0.0; 20.0; -50.0]
+    x1[10], x1[11] = 0.02, 0.0                                             # z12 is the tenth
+    free = [1, 10, 13, 14]
+    @test string.(collect(PCASE3.names))[free] == ["focus", "z12", "gdd", "tod"]
+    o = options("objective=quality", "free=focus,z12,gdd,tod", "gdd=-12:30", "tod=-90:30", "wait=42", "tail=2e-5", "starts=r2", "from=" * join(x1, ","))
+    b = pulse3_box(o)
+    held = setdiff(1:14, free)
+    @test b.lo[held] == b.hi[held] == collect(PCASE3.x0)[held] && (b.lo[free], b.hi[free]) == ([64.0, -0.1, -12.0, -90.0], [110.0, 0.1, 30.0, 30.0])
+    @test pulse3_free("tod,focus") == [1, 14] && pulse3_free("all") == 1:14
+    @test_throws "some of" pulse3_free("focus,z4")
+    @test_throws "lo:hi" pulse3_box(merge(o, Dict("gdd" => "30:-12")))
+    s = opt_starts3(o)
+    @test keys(s) == (:r2, :x1) && s.x1 == x1 && s.r2[held] == collect(PCASE3.x0)[held] && 0 < abs(s.r2[10]) <= 0.05
+    @test all(b.lo[free] .< s.r2[free] .< b.hi[free])
+    @test_throws "outside the box" opt_starts3(merge(o, Dict("tod" => "-30:30")))
+    # every corner of the wider chirp fits the case's time with this wait and tail, and not without them
+    corner(g, t) = (x = collect(Float64, PCASE3.x0); x[13] = g; x[14] = t; pulse3_shape(x))
+    w = (; delay = PCASE3.delay + 42, start = BCASE.start + 42, tail = 2e-5)
+    @test all(check_pulse3_time(corner(g, t); w...) isa PulseShapes.TemporalEnvelope for g in (-12, 0, 30), t in (-90, 0, 30))
+    @test_throws ArgumentError check_pulse3_time(corner(30, -90))
+    # the driver on a quadratic whose maximum lies in the wider box: the held parameters stay, and the point is asked for the free ones' partials
+    m = collect(Float64, PCASE3.x0); m[free] = [92.0, -0.04, 21.0, -55.0]
+    asked = Any[]
+    function point(x; objective, directions, grad, wait, tail, kw...)
+        push!(asked, (; objective, directions, grad, wait, tail))
+        g = zeros(14); g[directions] = (-2 .* (x .- m) ./ PULSE3_BOX.scale .^ 2)[directions]
+        S = 3.0 - sum(abs2, (x .- m) ./ PULSE3_BOX.scale)
+        return Dict{String,Any}("J" => S, "free" => x, "gradient" => g, "a0" => 1.94, "seconds" => 0.0, "quality" => S, "quality_born" => S, "quality_charge" => 0.25, "quality_energy" => 14.0,
+                                "quality_width" => 7.0, "quality_electrons" => 80.0, "J_trapped" => 0.5, "J_born" => 0.5, "J_plasma" => 0.0, "strehl" => 0.95,
+                                "launched_interior" => 0.98, "envelope_duration" => 7.0, "dark_weight" => 0.0, "dark_energy" => 0.0)
+    end
+    dir = joinpath(mktempdir(), "run")
+    main_pulse3_opt(dir, o; point)
+    @test all(==((; objective = "quality", directions = free, grad = true, wait = 42.0, tail = 2e-5)), asked)
+    res = load_results(dir)
+    @test sort(collect(keys(res))) == ["r2", "x1"] && all(r -> isapprox(r["free"], m; rtol = 1e-3) && r["free"][held] == m[held], values(res))
+    mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
+    @test mf["work_package"] == "WP-118" && mf["parameters"]["box"]["hi"] == b.hi && mf["parameters"]["start_points"]["x1"] == x1
+    # the report: the metric's name and parts, and no bound for the held parameters or inside the wider box
+    out = mktempdir()
+    pulse3_report(out, dir)
+    t = read(joinpath(out, "tables.md"), String)
+    row = only(filter(startswith("| x1 | "), split(split(t, "\nThe metric S")[1], '\n')))
+    @test occursin("| S | S/S_ref |", t) && split(row, " | ")[9] == "none"
+    @test occursin("| x1 | 3.0 | 0.25 | 14.0 | 7.0 | 80.0 | 3.0 | 0.5 |", t) && isfile(joinpath(out, "pulse3d_paths.png"))
+    @test pulse3_on_bounds([110.0; zeros(11); 12.0; -90.0], b) == "focus=hi, tod=lo"
+    n = length(asked)
+    main_pulse3_opt(dir, o; point)
+    @test length(asked) == n                                                # done starts are not run again
+    for (k, v) in ("objective" => "trapped", "free" => "all", "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "ppl" => 32)
+        @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
+    end
+    @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
+    # the check's random directions stay in the parameters whose partials the records have
+    d = random_direction(1; free)
+    @test all(iszero, d[held]) && all(!iszero, d[free]) && sum(abs2, d) ≈ 1
+    jobs = pulse3_check_jobs(["best" => (m, ones(14))], Dict{String,Any}("steps" => "5", "directions" => 2); free)
+    @test Dict(jobs)["best-d2-s5-p"][:d] == d
+end
+
+if LONG3
+    @testset "T-1528 a 3D point's record under objective = quality: J and the gradient are the metric's, with the cell's volume in its charge, and WP-087's J beside it [WP-087, WP-118]" begin
+        x = random_start3(2)
+        kw = (; SMALL3..., t_end = 150.0, read = SMALL3_READ)
+        rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], objective = "quality")
+        st = pulse3_state(duals3(x, (1, 13)); SMALL3..., t_end = 150.0)
+        q = beam_quality(st; SMALL3_READ...)
+        @test rec["J"] == rec["quality"] == ForwardDiff.value(q.S) > 0 && rec["objective"] == "quality"
+        @test rec["gradient"][[1, 13]] ≈ collect(ForwardDiff.partials(q.S)) rtol = 64eps()
+        @test all(!iszero, rec["gradient"][[1, 13]]) && all(iszero, rec["gradient"][setdiff(1:14, [1, 13])])
+        @test rec["J_trapped"] ≈ value_of(trapped_energy3(st; SMALL3_READ...)) rtol = 64eps()
+        @test rec["quality_charge"] ≈ rec["weight_born"] + rec["weight_plasma"] rtol = 1e-12     # both in n_c(c/ω₀)³
+        @test_throws ArgumentError pulse3_run_point(x; kw..., objective = "emittance")
+    end
+else
+    skip_long("T-1528")
+end
+
 @testset "T-1237 the 3D check's directions and central differences from records [WP-087]" begin
     o = Dict{String,Any}("steps" => "5,7", "directions" => 3)
     x = random_start3(4)
@@ -374,13 +462,13 @@ end
     # a rerun continues its own series and refuses records of another one, whose names can be the same, before the manifest changes
     mktempdir() do dir
         d = joinpath(dir, "chirpmap")
-        cfg = (; ppl = 16, nt = 1, float = Float32, backend = opt_backend("cpu"), chunk = 4)
+        base = pulse3_config(first(parse_options(["backend=cpu"], PULSE3_OPT_DEFAULTS)))
         n = Ref(0)
         function stub(x; phase, ppl, nt, float, kw...)
             n[] += 1
             return Dict{String,Any}("J" => 1.0, "free" => x, "ppl" => ppl, "nt" => nt, "eltype" => string(float), "seconds" => 0.0)
         end
-        series(gdds; phases = 2, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
+        series(gdds; phases = 2, cfg = base, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
             [(; id = "$name-p$(k - 1)", x = y, phase, what = Dict{String,Any}("start" => "r5")) for (k, phase) in enumerate(ablation_phases(phases)) for (name, y) in pulse3_chirp_points(x, gdds, [0.0])];
             run = stub, kw...)
         redirect_stdout(devnull) do
@@ -393,6 +481,7 @@ end
         @test_throws "not one of the runs" series([4.0, 8.0]; phases = 4)  # p1 is π/2 in the records and π/4 here
         @test_throws "not one of the runs" series([4.0, 8.0]; wait = 42.0)
         @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
+        @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; objective = "quality")))
         @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
         rm(joinpath(d, "g2t1-p1.json"))
         redirect_stdout(devnull) do

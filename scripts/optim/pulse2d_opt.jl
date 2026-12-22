@@ -74,10 +74,10 @@ function pulse_starts(names::AbstractString; seed::Integer = 87)
     return NamedTuple{Tuple(Symbol.(ks))}(Tuple(random_start(parse(Int, n[2:end]); seed) for n in ks))
 end
 
-"The starts at the points `from` lists (five numbers each, separated by semicolons), named x1, x2, …; none for an empty string."
-function given_starts(from::AbstractString)
+"The starts at the points `from` lists (`n` numbers each, the 2D case's five by default, separated by semicolons), named x1, x2, …; none for an empty string."
+function given_starts(from::AbstractString, n::Integer = length(PCASE.x0))
     xs = [parse.(Float64, split(p, ",")) for p in split(from, ";"; keepempty = false)]
-    all(x -> length(x) == length(PCASE.x0), xs) || error("a start of `from` is $(length(PCASE.x0)) numbers, got $from")
+    all(x -> length(x) == n, xs) || error("a start of `from` is $n numbers, got $from")
     return NamedTuple{ntuple(k -> Symbol(:x, k), length(xs))}(Tuple(xs))
 end
 
@@ -193,9 +193,14 @@ the old one's. More `starts`, and more points at the end of `from`, are allowed.
 """
 function check_resume(dir, o)
     old = check_settings(dir, o, PULSE_OPT_DEFAULTS, ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective"))
-    old === nothing && return nothing
-    was, now = values(given_starts(old["from"])), values(given_starts(o["from"]))
-    length(now) >= length(was) && now[eachindex(was)] == was || error("$dir was run from the points $(old["from"]), not $(o["from"]); take another directory")
+    old === nothing || check_points(dir, old["from"], o["from"])
+    return nothing
+end
+
+"Refuses to continue `dir`, run from the points `was`, from the points `now` ([`given_starts`](@ref)) unless they are the same with more at the end."
+function check_points(dir, was, now, n::Integer = length(PCASE.x0))
+    a, b = values(given_starts(was, n)), values(given_starts(now, n))
+    length(b) >= length(a) && b[eachindex(a)] == a || error("$dir was run from the points $was, not $now; take another directory")
     return nothing
 end
 
