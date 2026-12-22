@@ -19,22 +19,37 @@ function case_state(name, ::Type{T}; mode = Reference(), workgroupsize = nothing
     return st, params(prob), prob, case
 end
 
+"The integer sums of the Reference current that a workspace holds, as a tuple of arrays to overwrite (`()` without them)."
+flux_scratch(ws) = ws.flux === nothing ? () : (ws.flux.q, ws.flux.exponents)
+
+"""
+    add_charge!(ρ, state, s, ws) -> ρ
+
+Add the charge of the state's species `s` with its workspace `ws` to the primal nodes of `ρ`, in the
+state's mode: for `Reference()` the species is sorted and put back, since a step sorts only every
+few steps and retired particles stay in their segments.
+"""
+function add_charge!(ρ, st::EMState{N}, s, ws) where {N}
+    (; mode, shape) = st.numerics
+    dep(s) = deposit!(mode, ρ, s, shape, ntuple(_ -> Node(), Val(N)), st.grid, ws)
+    return mode isa Reference ? with_sorted_by_cell(dep, s, st.grid, ws) : dep(s)
+end
+
 """
     gauss_residual(state) -> (; res, scale, species_scale)
 
 The discrete Gauss law of the layout: `res = max_j |(Ex[j] − Ex[j−1])/Δx − (ρ[j] − mean ρ)|`
-with ρ deposited now in the state's mode (the species are sorted by their current cells after
-a step, as `deposit!`'s Reference mode needs), `scale = max|ρ|` and `species_scale` the sum over
+with ρ deposited now (`add_charge!`), `scale = max|ρ|` and `species_scale` the sum over
 the species of max|ρₛ| (the scale where the species' charges cancel, as in the Weibel case).
 """
 function gauss_residual(st::EMState)
-    (; grid, numerics) = st
+    (; grid) = st
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
     species_scale = 0.0
     for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, RHO_STAGGER, grid, ws)
-        ρs = fold_guards!(deposit!(numerics.mode, field(get_backend(st.ρ), T, grid), s, numerics.shape, RHO_STAGGER, grid, ws), grid)
+        add_charge!(ρd, st, s, ws)
+        ρs = fold_guards!(add_charge!(field(get_backend(st.ρ), T, grid), st, s, ws), grid)
         species_scale += Float64(maximum(absmax, interior_view(Array(ρs), grid)))
     end
     fold_guards!(ρd, grid)
@@ -63,6 +78,34 @@ order_digest(st::EMState, ws) = fnv_digest(digest_arrays(st)..., (a for w in ws 
 "`fnv_digest` of the state's evolved arrays alone, for a state whose observers (`K`, the histories) differ by construction."
 evolved_digest(st::EMState) = fnv_digest(evolved(st)...)
 
+"The particles of the species `s`, a row of its arrays' values each (`components`), in sorted order: equal for the same particles in any slots."
+function particle_set(s)
+    alive = findall(==(ParticleMeshCore.ALIVE), Array(s.status))
+    cols = map(a -> Array(a)[alive], (s.cell..., s.offset..., s.u..., s.w))
+    return sort!([map(c -> components(c[i]), cols) for i in eachindex(alive)])
+end
+
+"The species that deposit in a state, with their workspaces: the problem's, then the dopant's electrons."
+depositing(st) = (ParticleMeshElectromagnetic.deposited_species(st), ParticleMeshElectromagnetic.deposited_workspaces(st))
+
+"Whether two states hold the same particles, in any slots, and the same fields bit for bit."
+same_state(a, b) = all(map((s, t) -> particle_set(s) == particle_set(t), depositing(a)[1], depositing(b)[1])) &&
+                   all(map((x, y) -> same_bits(Array(x), Array(y)), values(a.fields), values(b.fields)))
+
+"""
+    sorted_state(s, ws, n, m = the count) -> Bool
+
+Whether the slots `1:m` of `s` hold alive particles, each inside the segment of its bin.
+"""
+function sorted_state(s, ws, n, m = Int(Array(s.count)[1]))
+    nb = ParticleMeshCore.nbins(ws.bins, Int32.(n))   # one more than the cells on an open axis
+    h, lo, hi = tohost(s), Array(ws.seg_start), Array(ws.seg_stop)
+    return all(1:m) do i
+        L = ParticleMeshCore.linear_cell(ParticleMeshCore.particle_bin(ws.bins, h, i, nb), nb)
+        h.status[i] == ParticleMeshCore.ALIVE && lo[L] <= i <= hi[L]
+    end
+end
+
 "Times of the history entries: entry k at t = (k − 1)Δt."
 history_times(prob) = (0:(prob.nsteps - 1)) .* Float64(value_of(prob.dt))
 
@@ -73,14 +116,13 @@ all_plus_zero(a) = all(x -> bits([x]) == bits([zero(x)]), Array(a))
 physics_key(name, be) = be isa CPU ? name : "$name on $(backend_label(be))"
 
 """
-    step_bytes!(st, p) -> (bytes, sorts)
+    step_bytes!(st, p) -> bytes
 
-The bytes of step 3 of the state `st` after two warm-up steps, and the number of species the
-state sorts: the measurement of the allocation checks T-220, T-445, T-548 and T-956.
+The bytes of step 3 of the state `st` after two warm-up steps, a step without a sort at the default
+`sort_every`: the measurement of the allocation checks per step (the sort's own is the engine's).
 """
 function step_bytes!(st::EMState, p)
     step!(st, p, 1)
     step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)
+    return @allocated step!(st, p, 3)
 end

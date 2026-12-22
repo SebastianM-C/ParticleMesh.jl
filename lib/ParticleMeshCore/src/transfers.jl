@@ -1,6 +1,13 @@
 # Particle ↔ mesh transfers: gather and scalar deposition in two modes.
 
-"Deterministic deposition: sort by cell, then each node reduces the segments of the cells in its stencil, in a fixed order (A4)."
+"""
+    Reference()
+
+Deterministic deposition, the same bits in every run (A4). The flux deposition adds the particles'
+values as integers, which is exact in any order ([`FluxSums`](@ref)); the deposition of a quantity
+(`deposit!`) needs the particles sorted by cell, and each node adds the segments of the cells in its
+stencil in a fixed order.
+"""
 struct Reference end
 "Deposition by atomic adds; order-dependent in floating point."
 struct Fast end
@@ -15,9 +22,9 @@ accumulation(::Type) = Sorted()
     effective_mode(mode, T)
 
 The mode deposition actually runs in: `Fast()` for element types without atomics (`Dual`,
-compensated types) falls back to `Reference()`, and sorts by cell itself before it, since
-`Fast()` has no sort precondition (#196). A step that sorts only when needed asks this, and
-passes the result to the deposition so that the fallback does not sort a second time.
+compensated types) falls back to `Reference()`. Its `deposit!` needs a sort by cell, which `Fast()`
+does itself before it falls back (#196); a caller that sorts anyway passes the mode it gets here,
+so that the species is not sorted twice. `deposit_flux!` needs none.
 """
 effective_mode(::Reference, ::Type) = Reference()
 effective_mode(::Fast, ::Type{T}) where {T} = _effective(accumulation(T))
@@ -63,7 +70,8 @@ Add `quantity(species, i)` (by default `q·w`) of every alive particle into the 
 guards) with the given shape and stagger. Guards receive the contributions that cross the
 periodic seam; `fold_guards!` moves them into the interior ("deposit into guards, then fold").
 `Reference()` needs `sort_by_cell!(species, grid, ws)` since the last particle move (without
-it, it reads the segment bounds of the last sort) and is bitwise deterministic: one work item
+it, it reads the segment bounds of the last sort and sets the workspace's flag `:sorted`,
+[`PRECONDITIONS`](@ref)) and is bitwise deterministic: one work item
 per node adds, in increasing bin order and within a bin in slot order, the contributions of
 the bins whose stencil reaches it (`deposit_reach`). The bins are the workspace's (`ws.bins`):
 the cells for `CellBins()`, the default, or `NodeBins`, whose shape and stagger may differ from
@@ -184,15 +192,17 @@ end
 # fastest), within a bin its particles in sorted (slot) order. No scratch.
 @kernel function deposit_sorted_kernel!(ρ, s, quantity, @Const(seg_start), @Const(seg_stop), shape,
                                            stagger::NTuple{N,Stagger}, bins, nb::NTuple{N,Int32}, g::Int32,
-                                           lo::NTuple{N,Int32}, hi::NTuple{N,Int32}) where {N}
+                                           lo::NTuple{N,Int32}, hi::NTuple{N,Int32}, flags) where {N}
     I = @index(Global, Cartesian)
     T = eltype(ρ)
     j = ntuple(d -> Int32(I[d]) - g, Val(N))                   # node index per axis, 1-g:n+g
     acc = zero(T)
+    stale = false
     @inbounds for C in CartesianIndices(ntuple(d -> max(Int32(1), j[d] - hi[d]):min(nb[d], j[d] - lo[d]), Val(N)))
         b = ntuple(d -> Int32(C[d]), Val(N))
         L = linear_cell(b, nb)
         for i in seg_start[L]:seg_stop[L]
+            flags === nothing || (stale |= particle_bin(bins, s, i, nb) !== b)
             δ = particle_offset(s, i, Val(N))
             fw = shape_weights(shape, stagger, δ)
             c = ntuple(d -> b[d] - bin_shift(bins, d, δ[d]), Val(N))    # the particle's cell, unwrapped from its bin
@@ -200,6 +210,7 @@ end
         end
     end
     @inbounds ρ[I] += acc
+    flag!(flags, FLAG_SORTED, stale)
 end
 
 function deposit!(mode, ρ::AbstractArray{T,N}, s::Species{N}, shape::Shape, stagger::NTuple{N,Stagger},
@@ -221,7 +232,7 @@ function _deposit!(::Reference, ρ, s, quantity, shape, stagger, grid::PeriodicG
     hi = ntuple(d -> r[d][2], Val(N))
     ws.bins isa CellBins || check_deposit_guards(grid, guard_reach(ws.bins, r))
     launcher(deposit_sorted_kernel!, get_backend(s), workgroupsize)(ρ, s, quantity, ws.seg_start, ws.seg_stop, shape, stagger, ws.bins,
-                                                                      Int32.(nbins(ws.bins, grid.n)), Int32(guards(grid)), lo, hi;
+                                                                      Int32.(nbins(ws.bins, grid.n)), Int32(guards(grid)), lo, hi, ws.flags;
                                                                       ndrange = size(ρ))
     return ρ
 end

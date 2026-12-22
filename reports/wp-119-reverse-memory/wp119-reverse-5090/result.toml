@@ -1,0 +1,123 @@
+checkpoints = 12
+steps_of_the_case = 985
+checkpoint_bytes = 699701432
+plain_ms = 6.810641579661017
+
+[[runs]]
+gc_full = 15
+steps = 300
+peak_bytes = 26399303652
+gc_seconds = 19.340157762
+J = 0.0
+load_seconds = 26.251428015000023
+gradient = [0.0, 0.0, 0.0, 0.0]
+seconds = 720.831142921
+variant = "base"
+save_seconds = 15.602427435000003
+base_bytes = 2592348592
+[[runs]]
+gc_full = 3
+steps = 300
+peak_bytes = 23902292152
+gc_seconds = 5.723588851
+J = 0.0
+load_seconds = 9.689341654000001
+gradient = [0.0, 0.0, 0.0, 0.0]
+seconds = 62.847868055
+variant = "free-pin"
+save_seconds = 6.286564335000005
+base_bytes = 2592348592
+[[runs]]
+gc_full = 3
+steps = 300
+peak_bytes = 22452688836
+gc_seconds = 5.466211948
+J = 0.0
+load_seconds = 23.65065066300001
+gradient = [0.0, 0.0, 0.0, 0.0]
+seconds = 84.09878869
+variant = "free"
+save_seconds = 14.460883971000005
+base_bytes = 2592348592
+[[runs]]
+gc_full = 3
+steps = 985
+peak_bytes = 22829650148
+gc_seconds = 14.772672302
+J = 0.003693679310000364
+load_seconds = 30.504301144000024
+gradient = [-0.00042867893684356365, -0.0009268638477698459, 0.0008580460849851035, 0.6364353646078409]
+seconds = 188.317735132
+variant = "free-pin"
+save_seconds = 15.417788792999993
+base_bytes = 2592348592
+[[runs]]
+gc_full = 38
+steps = 300
+peak_bytes = 27458648780
+gc_seconds = 21.775093534
+J = 0.0
+load_seconds = 9.415292048000005
+gradient = [0.0, 0.0, 0.0, 0.0]
+seconds = 76.104230786
+variant = "pin"
+save_seconds = 6.060061803000003
+base_bytes = 2592348592
+
+[warm]
+dual1 = []
+gradient_reverse = [-0.00015443894129037994, -0.0004253140997502848, 5.6910549020355514e-5, 0.05035554116714254]
+gradient_reverse_start = [0.0, 0.0, 0.0, 0.0031415348183735214]
+J = 0.00037373945815488696
+checkpoint_memory = "host"
+J_reverse_forward = 0.00037373944580289253
+shadow = "shared scratch"
+gradient_reverse_params = [-0.00015443894129037994, -0.0004253140997502848, 5.6910549020355514e-5, 0.047214006348769016]
+seconds_start_tangents = 46.092678815
+checkpoints = 4
+
+    [warm.case]
+    nt = 1
+    theta = [6.0, 10.0, 80.0, 0.072]
+    plasma_slots = 1179648
+    capacity_factor = 1.0
+    mode = "Reference"
+    cells = [112, 64, 64]
+    nsteps = 697
+    ion_ppc = [1, 1, 1]
+    dt = 0.43077734112739563
+    ppl = 8
+    ppc = [2, 1, 1]
+    eltype = "Float32"
+    gather = "CompensatedGather(k = 1)"
+    a0E = 1.9
+    t_end = 300.0
+    solver = "Yee"
+    rows = 64
+    born_slots = 1004400
+
+    [warm.primal]
+    seconds = 10.981354073
+    base_bytes = 455053424
+    peak_bytes = 464182168
+
+    [warm.nonfinite_adjoints]
+
+    [warm.reverse]
+    seconds = 1057.193474033
+    shadow_new_bytes = 157673680
+    base_bytes = 455053424
+    peak_bytes = 15718054288
+
+    [warm.dual4]
+    seconds = 20.98433053
+    J = 0.00037373972008936107
+    base_bytes = 1525647808
+    gradient = [-0.00015444084419868886, -0.00042531240615062416, 5.6911216233856976e-5, 0.05035487562417984]
+    relative_difference = [1.232127627118031e-5, 3.982013306313526e-6, 1.1723761072346234e-5, 1.3217051069031108e-5]
+    peak_bytes = 1569720768
+
+    [warm.bytes]
+    state_float = 253771792
+    state_all = 455053424
+    checkpoint = 127063992

@@ -36,8 +36,9 @@
 #   order at every step (columns fastest, then the transverse cells, the in-cell index fastest within a cell; a
 #   window's shift writes the fresh column into the slots of the one that left and sorts), so an
 #   atom's slot is its place on the lattice. The electrons' buffer has the capacity the
-#   description gives; a birth step offers every atom slot i the electron slot count + i behind
-#   the electrons' alive count, and the next sort compacts the ones not taken.
+#   description gives, and the slots for the births between two sorts beyond the first; a birth
+#   step offers every atom slot i the electron slot count + i behind the electrons' slots in use,
+#   and the next sort compacts the ones not taken.
 
 """
     IonizationLevel{T}
@@ -256,7 +257,8 @@ step each level's bound population loses the fraction `1 − exp(−W·Δt)` of 
 field at the atom, and every `every`-th step (the birth steps) an atom releases what it has lost
 since its last birth as one electron of that weight, at rest at the atom's place, into the
 electron species of the ionization ([`ionization_electrons`](@ref): charge −1, mass 1, pushed and
-deposited as the plasma is, `capacity` slots). What an atom loses in the `every` steps between two
+deposited as the plasma is, `capacity` slots, and in a state that sorts every few steps one per atom slot more
+for each birth step between two sorts beyond the first, `EMNumerics(; sort_every)`). What an atom loses in the `every` steps between two
 births is born together, at rest at the later birth step, so the momentum the laser leaves an
 electron with is that of the birth step's phase: keep `every·Δt` well below the laser period
 (`every = 1` costs one particle per releasing atom and step). At a birth step atom slot i writes
@@ -435,14 +437,18 @@ function ionization_placement(d::FieldIonization, grid::PeriodicGrid{N}, window)
     return ((Int32(1), map(r -> Int32(r[1]), across)...), (Int32(ncols), map(r -> Int32(r[2]), across)...), Int32.(d.ppc))
 end
 
-function IonizationFrame(problem::EMProblem{N,T}, grid, backend, numerics, window) where {N,T}
+# The electrons' slots of a dopant of `natoms` atom slots: its capacity, and a birth's slots for each
+# birth step between two sorts beyond the first.
+electron_slots(d::FieldIonization, numerics::EMNumerics, natoms::Integer) =
+    d.capacity + (appends(numerics) ? (cld(sort_period(numerics), d.every) - 1) * natoms : 0)
+
+function IonizationFrame(problem::EMProblem{N,T}, grid, backend, numerics, window, flux) where {N,T}
     d = problem.ionization
     L = length(d.levels)
     c0, nc, ppc = ionization_placement(d, grid, window)
     natoms = prod(Int.(nc)) * prod(d.ppc)
     atoms = Species(backend, T, natoms; q = one(T), m = one(T), N, extras = atom_extras(T, L))
-    electrons = Species(backend, T, d.capacity; q = -one(T), m = one(T), N, extras = flux_extras(T, N))
-    flux = numerics.current isa Esirkepov ? (numerics.shape, rho_stagger(Val(N))) : nothing
+    electrons = Species(backend, T, electron_slots(d, numerics, natoms); q = -one(T), m = one(T), N, extras = flux_extras(T, N))
     # a birth step adds one electron slot per atom slot behind the electrons' count; the atoms keep
     # cells, since the shift refills a column's atoms in the slots of the back column's
     on = checks_on(numerics)
@@ -628,16 +634,16 @@ end
 @inline past_peak_at(::Nothing, l, E2, b) = false
 @inline past_peak_at(r, l, E2, b) = (r > zero(r)) & (E2 * r * r > l.field * l.field) & (100 * b > one(b))
 
-"Whether `step!` sorts the species `s` in every step (the charge-conserving current in a mode that sorts), so that its count is the alive count at the start of a step."
-sorted_every_step(st::EMState, s) = st.numerics.current isa Esirkepov && sorts(st, s)
-
-# The sort after a window shift moved every particle by one cell: from the order of the step's
-# sort where the step sorts the species (`resort_by_cell!`, whose precondition that is), anew where
-# it does not, since the particles may then have moved any distance since their last sort.
+# The sort after a window shift moved every particle by one cell, for the refill or the births behind
+# the slots in use: none where they do not need it (`appends`); from the order of the step's sort
+# where every step sorts (`resort_by_cell!`, whose precondition that is), anew where none does, since
+# the particles may then have moved any distance since their last sort.
 function sort_after_shift!(st::EMState, s, ws)
-    wgs = st.numerics.workgroupsize
-    sorted_every_step(st, s) ? resort_by_cell!(s, st.grid, ws; workgroupsize = wgs, check = resort_check(st)) :
-                               sort_by_cell!(s, st.grid, ws; workgroupsize = wgs)
+    (; numerics, grid) = st
+    appends(numerics) && return nothing
+    wgs = numerics.workgroupsize
+    sort_period(numerics) == 1 ? resort_by_cell!(s, grid, ws; workgroupsize = wgs, check = resort_check(st)) :
+                                 sort_by_cell!(s, grid, ws; workgroupsize = wgs)
     return nothing
 end
 
@@ -646,8 +652,8 @@ end
 
 The ionization of step `k`, before the push: every atom's populations by the rates in Eⁿ at its
 place, and, when `k` is a birth step (a multiple of the frame's `every`), the births into the
-electrons' slots behind their alive count (the electrons are sorted first where the step does not
-sort them, so that the count is the alive count), the count advanced by one slot per atom slot,
+electrons' slots behind those in use (the electrons are sorted first where no step does, so that
+the free slots are behind the count), the count advanced by one slot per atom slot,
 and the births that found no slot added to `lost`. `nothing` without a frame.
 """
 ionize!(::Nothing, st, p, k) = nothing
@@ -658,7 +664,7 @@ function ionize!(fr::IonizationFrame, st::EMState, p::EMParams, k::Integer)
     a, e = fr.atoms, fr.electrons
     be = get_backend(a)
     birth = k % fr.every == 0
-    birth && !sorted_every_step(st, e) && sort_by_cell!(e, grid, fr.electrons_ws; workgroupsize = wgs)
+    birth && sort_period(numerics) == 0 && sort_by_cell!(e, grid, fr.electrons_ws; workgroupsize = wgs)
     launcher(ionize_kernel!, be, wgs)(a, e, fr.flags, e.count, fields, p.ionization.levels, numerics.pusher, read_shape(numerics),
                                       Int32(guards(grid)), dt, -e.q / e.m * dt / 4, birth, Int32(capacity(e)), fr.past_peak; ndrange = capacity(a))
     if birth
@@ -669,7 +675,7 @@ function ionize!(fr::IonizationFrame, st::EMState, p::EMParams, k::Integer)
 end
 
 # A moving window's shift by one cell, to its position after `s_new` shifts: the electrons one cell
-# back with the back column's retired and the slots compacted; the atoms one cell back, the
+# back with the back column's retired (and the slots compacted, `sort_after_shift!`); the atoms one cell back, the
 # injection column's atoms written fresh, at their global column, into the slots of the back
 # column's (each row's first, the buffer being in sorted order), and the sort that puts the buffer
 # back in sorted order, the populations with their atoms.

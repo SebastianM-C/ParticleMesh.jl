@@ -1,0 +1,16 @@
+args = "trapped cuda scripts/runs/wp116b-3d-p4-old partials=4 steps=reference"
+backend = "cuda"
+commit = "2662c4786e9066638ef49df87a1aaa265e3e2a1a"
+dirty = false
+float = "Dual{Float32,4}"
+generator = "scripts/fast3d/fixed.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp116b-3d-p4-old"
+updated = "2026-12-22T07:19:00.939Z"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:d5eea35a669d5934926c89861827b652f10bfbabcd1f1d89768a82e562589262"

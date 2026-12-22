@@ -13,6 +13,7 @@ module ParticleMeshElectromagneticCheckpointingExt
 
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: StepBody, evolved, restore!, copy_arrays!, working_state
+using KernelAbstractions: get_backend, pagelock!
 import Checkpointing
 using Checkpointing: AbstractStorage
 
@@ -43,7 +44,12 @@ Base.length(s::EvolvedStorage) = length(s.slots)
 ParticleMeshElectromagnetic.checkpoint_storage(; host::Bool = false) = EvolvedStorage{FT,host} where {FT}
 
 save_copy(a, ::Val{false}) = copy(a)
-save_copy(a, ::Val{true}) = Array(a)
+# page-locked, so that a GPU copies into and out of a host slot directly
+function save_copy(a, ::Val{true})
+    h = Array{eltype(a)}(undef, size(a))
+    isempty(h) || pagelock!(get_backend(a), h)
+    return copyto!(h, a)
+end
 
 function Checkpointing.save!(s::EvolvedStorage{FT,H}, body::FT, i::Integer) where {FT<:StepBody,H}
     checkbounds(s.slots, i)

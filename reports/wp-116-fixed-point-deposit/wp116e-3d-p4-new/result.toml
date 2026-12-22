@@ -1,0 +1,25 @@
+ppl = 16
+gpu = "NVIDIA GeForce RTX 5090"
+split = 20
+partials = 4
+axes = 3
+ny = 1
+rows = 128
+float = "Float32"
+at = 600
+
+[reference-sort4]
+alive = [7246832, 25844]
+J = [0.003693684935569763, -0.0004286816983949393, -0.0009268689900636673, 0.0008580431458540261, 0.6364325881004333]
+ms_per_step = 26.983183666666665
+steps = 985
+capacity = [9306112, 2891376]
+births_delayed = 0
+scratch_MB = 495.58562
+
+    [reference-sort4.split_ms]
+    push = 4.463181100000001
+    sort = 1.5428581500000003
+    window = 1.5257291
+    deposit = 13.608359199999999
+    fields = 2.81142235

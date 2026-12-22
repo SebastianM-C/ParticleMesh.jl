@@ -9,7 +9,7 @@
 The discrete Gauss law of the 3D layout, `res = max |Σ_d D⁻_d E_d − (ρ − mean ρ)|` over the
 interior nodes, ρ the sum of each species' charge deposited now in the state's mode at the
 primal nodes (written out here rather than the module's `rho_stagger`, so that a wrong stagger
-there cannot cancel; the step sorts the species by their current cells where the mode needs it),
+there cannot cancel, `add_charge!`),
 and `scale = (n₁ + n₂ + n₃)·Σ_s max|ρ_s|`, the species' charges taken apart so that the scale
 does not shrink where they cancel (as `gauss_residual`'s `species_scale` at N = 1); and
 `divB = max |Σ_d D⁺_d B_d|` at the cell centres with `bscale = (Σ_d 2/Δ_d)·max_d |B_d|`.
@@ -25,7 +25,7 @@ function gauss_residual_3d_step(st)
     species_scale = 0.0
     for (s, ws) in zip(st.species, st.ws)
         ρs = field(get_backend(st.ρ), T, grid)
-        deposit!(numerics.mode, ρs, s, numerics.shape, (Node(), Node(), Node()), grid, ws)
+        add_charge!(ρs, st, s, ws)
         fold_guards!(ρs, grid)
         a = Array(ρs)
         species_scale += Float64(maximum(absmax, a[I]))
@@ -387,14 +387,12 @@ end
 
 @testset "T-956 allocation per 3D step with current does not grow with particle count or grid size [A7, WP-042]" begin
     for mode in (Reference(), Fast())
-        small, sorts = step_bytes_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6))
-        more_particles, _ = step_bytes_3d(mode; ppc = (3, 3, 2), cells = (8, 7, 6))
-        larger_grid, _ = step_bytes_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
-        @info "T-956 bytes per 3D step with current" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-367)
-        bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound skip = sort_allocates(mode)
-        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        small = step_bytes_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6))
+        more_particles = step_bytes_3d(mode; ppc = (3, 3, 2), cells = (8, 7, 6))
+        larger_grid = step_bytes_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
+        @info "T-956 bytes per 3D step with current" mode small more_particles larger_grid threads = Threads.nthreads()
+        @test_alloc more_particles <= small
+        @test_alloc larger_grid <= small
     end
 end
 
@@ -422,7 +420,7 @@ end
     end
     # the state: the numerics a 3D state does not take, and a step above the Courant limit (the
     # filter and the sort from the last order it takes: T-1250 to T-1257)
-    @test EMState(prob, EMNumerics(; filter = BinomialFilter(1), resort = true)) isa EMState{3,T}
+    @test EMState(prob, EMNumerics(; filter = BinomialFilter(1), resort = true, sort_every = 1)) isa EMState{3,T}
     @test EMState(prob, EMNumerics(; gather = CompensatedGather())).sharpened isa NamedTuple   # WP-076 (T-1056 checks it)
     @test_throws "needs an open transverse axis" EMState(prob, EMNumerics(; absorber = PML(; cells = 4)))
     # on a box long enough for the PML itself, so that the refusal is the missing window's

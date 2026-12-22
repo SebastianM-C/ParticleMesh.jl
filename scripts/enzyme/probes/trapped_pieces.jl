@@ -93,6 +93,8 @@ function piece!(st, p, k, ::Val{P}) where {P}
         end
     elseif P === :retire_x
         PEM.retire_x!(window, st)
+    elseif P === :sort
+        PEM.sort_species!(st, k)
     elseif P === :current
         PEM.current!(numerics.current, st)
     elseif P === :retire_open
@@ -103,15 +105,11 @@ function piece!(st, p, k, ::Val{P}) where {P}
         PEM.advance_window!(window, st, p, k)
     elseif P === :step
         step!(st, p, k; observer = ())
-    elseif P in (:resort_e, :resort_b, :dep_e, :dep_b)
-        i = P in (:resort_e, :dep_e) ? 1 : 2
+    elseif P in (:dep_e, :dep_b)
+        i = P === :dep_e ? 1 : 2
         s, ws = PEM.deposited_species(st)[i], PEM.deposited_workspaces(st)[i]
-        if P in (:resort_e, :resort_b)
-            PEM.resort_by_cell!(s, grid, ws; workgroupsize = wgs)
-        else
-            PEM.deposit_flux!(PEM.deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, PEM.rho_stagger(Val(2)), grid, ws;
-                              dt = st.dt, PEM.transverse_currents(Val(2))..., workgroupsize = wgs)
-        end
+        PEM.deposit_flux!(PEM.deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, PEM.rho_stagger(Val(2)), grid, ws;
+                          dt = st.dt, PEM.transverse_currents(Val(2))..., workgroupsize = wgs)
     elseif P === :edges
         for J in (fields.Jx, fields.Jy, fields.Jz)
             PEM.zero_x_edges!(window, J; workgroupsize = wgs)
@@ -153,19 +151,16 @@ function piece!(st, p, k, ::Val{P}) where {P}
     return nothing
 end
 # PM_CHECK_CTX=1 (WP-088): the piece where the step runs it, after the pieces of step kmid + 1 that
-# precede it (the deposit after the push, which rewrites the old positions, and after the sort, which
-# writes the segments; at the step's start the window's last shift has moved the cells and not the
+# precede it (the deposit after the push, which rewrites the old positions; at the step's start the window's last shift has moved the cells and not the
 # old cells, and the refill's particles hold stale old positions, which no step deposits)
-const STEP_ORDER = (:sharpen, :ionize, :push, :retire_x, :current, :retire_open, :solve, :window)
+const STEP_ORDER = (:sharpen, :ionize, :push, :retire_x, :sort, :current, :retire_open, :solve, :window)
 parent_piece(P) = P in STEP_ORDER ? P : P in (:ionize_k, :ionize_nobirth, :ionize_v1, :ionize_v2) ? :ionize :
-                  P in (:resort_e, :resort_b, :dep_e, :dep_b, :edges, :filter) ? :current :
+                  P in (:dep_e, :dep_b, :edges, :filter) ? :current :
                   P in (:w_fields, :w_absorbers, :w_species, :w_load, :w_ionization) ? :window : nothing
 function context_pieces(P)
     q = parent_piece(P)
     (q === nothing || P === :step) && return Symbol[]
-    pre = collect(STEP_ORDER[1:(findfirst(==(q), STEP_ORDER) - 1)])
-    P in (:dep_e, :dep_b) && push!(pre, P === :dep_e ? :resort_e : :resort_b)
-    return pre
+    return collect(STEP_ORDER[1:(findfirst(==(q), STEP_ORDER) - 1)])
 end
 if get(ENV, "PM_CHECK_CTX", "0") == "1"
     for q in context_pieces(Symbol(piece))
@@ -219,7 +214,7 @@ else
     end
     # the workspaces' arrays and the step's scratch fields: written before they are read in a step,
     # so neither a tangent on them nor an adjoint of them is part of the step's derivative
-    scratch(k) = env_scratch && (occursin(".ws.", k) || occursin("_ws.", k) || occursin("flux_patch", k) || occursin(".scratch", k) || k == "st.ρ")
+    scratch(k) = env_scratch && (occursin(".ws.", k) || occursin("_ws.", k) || occursin(".scratch", k) || k == "st.ρ")
     A, Ad = allarr!(Dict{String,Any}(), "st", st), allarr!(Dict{String,Any}(), "st", std)
     rng = Xoshiro(11)
     L = leaves(st)

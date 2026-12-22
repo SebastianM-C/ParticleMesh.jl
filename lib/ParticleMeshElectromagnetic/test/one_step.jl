@@ -169,7 +169,7 @@ end
 
 """
 One step of a periodic state written out from the pieces, in the order of the 1D step before
-WP-057 (`N = 1`) or of the periodic 2D step: push, sort, current, kinetic energy, the three Yee
+WP-057 (`N = 1`) or of the periodic 2D step: push, sort (one step in `sort_every`), current, kinetic energy, the three Yee
 sub-steps. What the one `step!` has more is `nothing` for these states.
 """
 function step_written_out!(st::EMState{N}, k) where {N}
@@ -182,7 +182,7 @@ function step_written_out!(st::EMState{N}, k) where {N}
                                                         Int32.(grid.n); ndrange = capacity(s))
     end
     for (s, ws) in zip(st.species, st.ws)
-        ParticleMeshElectromagnetic.sorts(st, s) && sort_by_cell!(s, grid, ws)
+        (k - 1) % numerics.sort_every == 0 && sort_by_cell!(s, grid, ws)
     end
     foreach(J -> fill!(J, zero(T)), (fields.Jx, fields.Jy, fields.Jz))
     for (s, ws) in zip(st.species, st.ws)
@@ -223,7 +223,7 @@ function body_T757(be)
             st, params(prob)
         end
         (a, p), (b, _) = mk(), mk()
-        for k in 1:4
+        for k in 1:5                            # the first and the last sort
             step!(a, p, k)
             step_written_out!(b, k)
         end

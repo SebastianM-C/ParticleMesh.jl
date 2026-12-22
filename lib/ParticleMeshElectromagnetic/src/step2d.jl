@@ -40,14 +40,15 @@ axis 2 before axis 3, the absorbing layer's [`LayerFactors`](@ref) or the PML's
 problem's lasers, where each plane lies on the grid, not the laser; the window's
 [`WindowEdges`](@ref)), and in `aux`: the spectral workspace and the potential `φ` of the initial
 solve, the moving window's [`WindowFrame`](@ref) (`window`, `nothing` without one; its species
-buffers then hold `(1 + numerics.headroom)` times the window's particles), the
+buffers then hold `(1 + numerics.headroom)` times the window's particles, and with
+`numerics.sort_every ≥ 2` that many columns more for the refills between two sorts), the
 [`WitnessFrame`](@ref) of a witness bunch (`witness`, or `nothing`) and the
 [`IonizationFrame`](@ref) of a dopant (`ionization`, or `nothing`; its electrons are part of `K`,
 after the species).
 
-With the current [`Esirkepov`](@ref)`()` each workspace also holds the per-cell patches of the
-`Reference()` flux deposition (`Workspace(species, grid; flux = (shape, ρ's stagger))`, one
-component at a time at N = 3, also used by `Fast()` on an element type without atomics). Throws an
+With the current [`Esirkepov`](@ref)`()` the workspaces share one set of the integer sums that the
+`Reference()` flux deposition adds into (`FluxSums`; also with `Fast()` on an element type without
+atomics). Throws an
 `ArgumentError` unless the current is `Esirkepov()` or [`NoCurrent`](@ref)`()`, unless
 `problem.dt` is below the Courant limit of the numerics' solver ([`check_courant`](@ref)), unless
 the numerics' `absorber` is an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) exactly when a
@@ -85,13 +86,13 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     foreach((a, l) -> check_laser_fit(a, l; periodic), planes, problem.lasers)
     window === nothing || check_window_antennas(window, back, map(Antenna, params(problem).lasers, planes))
     witness = problem.witness === nothing ? nothing : WitnessFrame(problem, grid, backend)
-    ionization = problem.ionization === nothing ? nothing : IonizationFrame(problem, grid, backend, numerics, window)
+    flux = flux_sums(numerics, backend, T, grid)
+    ionization = problem.ionization === nothing ? nothing : IonizationFrame(problem, grid, backend, numerics, window, flux)
     species = map(problem.species) do d
         cap = prod(n) * prod(d.ppc)
-        window === nothing || (cap = ceil(Int, (1 + numerics.headroom) * cap))
+        window === nothing || (cap = ceil(Int, (1 + numerics.headroom) * cap) + refill_slots(numerics, column_cells(grid) * prod(d.ppc)))
         Species(backend, T, cap; q = d.charge, m = d.mass, N, extras = flux_extras(T, N))
     end
-    flux = numerics.current isa Esirkepov ? (numerics.shape, rho_stagger(Val(N))) : nothing
     # a window refills one column (the cells across it) of a species behind its count after each shift's sort
     ws = map((s, d) -> Workspace(s, grid; flux, append = sort_append(numerics, window === nothing ? 0 : column_cells(grid) * prod(d.ppc)),
                                  bins = sort_bins(numerics, Val(N); window = window !== nothing), checks = checks_on(numerics)), species, problem.species)

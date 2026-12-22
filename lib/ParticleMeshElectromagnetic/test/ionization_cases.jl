@@ -63,8 +63,8 @@ function ion_window(::Type{T}; nsteps = 110, a0 = 1, density = T(1) / 200, prefa
 end
 
 "The initialized state of an ionization problem with the charge-conserving current (`current = NoCurrent()` for prescribed fields; `absorber` for an open edge; `gather` the particles' gather)."
-function ion_state(prob; mode = Reference(), workgroupsize = nothing, current = Esirkepov(), absorber = nothing, be = CPU(), gather = nothing)
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, current, absorber, gather); backend = be)
+function ion_state(prob; mode = Reference(), workgroupsize = nothing, current = Esirkepov(), absorber = nothing, be = CPU(), gather = nothing, sort_every = 4)
+    st = EMState(prob, EMNumerics(; mode, workgroupsize, current, absorber, gather, sort_every); backend = be)
     initialize!(st, prob)
     return st
 end
