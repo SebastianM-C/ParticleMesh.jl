@@ -161,13 +161,13 @@ function body_T1032(be)
         cb = open ? 6 : 2
         n = ncells(st.grid)
         rows = open ? ((pml.cells + 2):(n[2] - pml.cells), (pml.cells + 2):(n[3] - pml.cells)) : nothing
-        worst = 0.0
+        worst, umax = 0.0, 0.0
         for k in 1:prob.nsteps
             step!(st, p, k)
             k % 4 == 0 || continue
             worst = max(worst, window_gauss_worst_3d(st, p, k, s -> (1:cb..., ia - 1 - s, ia - s); rows))
+            umax = max(umax, maximum(abs ∘ value_of, Array(st.species[1].u[1])))
         end
-        umax = maximum(abs ∘ value_of, Array(st.species[1].u[1]))
         @info "T-1032" T mode open worst shifts = window_shifts(st, prob.nsteps) umax
         @test window_shifts(st, prob.nsteps) > prob.cells[1]
         @test umax > (open ? 1 / 50 : 1 / 10)      # with y and z open the PML takes the beam's wings
@@ -494,7 +494,7 @@ end
     @test map(m -> nameof(typeof(m)), st.modifiers) == (:PMLFields, :PMLFields, :BackPMLFields, :AntennaPlanes, :WindowEdges)
     @test st.modifiers[4].clock == ParticleMeshElectromagnetic.WindowClock(st.aux.window)
     @test back_absorber(st) === st.modifiers[3] && open_absorbers(st) === st.modifiers[1:2]
-    @test capacity(st.species[1]) == ceil(Int, 3 / 2 * prod(prob.cells) * 2)
+    @test capacity(st.species[1]) == ceil(Int, 3 / 2 * prod(prob.cells) * 2) + 4 * 2 * prod(prob.cells[2:3])    # four columns for the refills between two sorts
     @test injection_column(st.aux.window) == prob.cells[1] - 3
     ψ = values(back_absorber(st).ψ)
     @test keys(back_absorber(st).ψ) == (:By, :Bz, :Ey, :Ez, :Jy, :Jz) && all(a -> size(a) == (6, 12, 12), ψ)

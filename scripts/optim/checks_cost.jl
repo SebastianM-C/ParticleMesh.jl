@@ -5,8 +5,8 @@
 #   julia +1.13 -t 4 --project=scripts scripts/optim/checks_cost.jl [cpu|cuda] [small]
 #
 # The cases: the 1D Landau case of the cross-code set (tiled along x), the WP-045 wake case in 2D
-# (`wake2d_case.jl`, with the full sort of every step and with the sort from the last order,
-# `resort = true`, whose own checks the flags add to) and the WP-084 trapped-beam case in 3D
+# (`wake2d_case.jl`, with the full sort of every fourth step and with a sort in every step from the last
+# order, `resort = true`, whose own checks the flags add to) and the WP-084 trapped-beam case in 3D
 # (`trapped3d_case.jl`, with its field ionization, whose past-peak flag is one of the checks).
 # Every setting of a case has its own state from the same start; the states advance together, in
 # blocks of `STEPS` steps taken in turn (the order rotated each round), so that each setting is
