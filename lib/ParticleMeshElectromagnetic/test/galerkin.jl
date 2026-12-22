@@ -76,7 +76,7 @@ function body_T991()
                 old_cells(s)[k][1] = c[k]
                 old_offsets(s)[k][1] = old[k]
             end
-            ws = Workspace(s, grid; flux = (shape, stρ))
+            ws = Workspace(s, grid)
             J = ntuple(_ -> field(CPU(), T, grid), 3)
             kw = N == 1 ? (; quantity_y = NoTransverse(), quantity_z = NoTransverse()) : N == 2 ? (; quantity_z = NoTransverse()) : (;)
             deposit_flux!(Fast(), J..., s, shape, stρ, grid, ws; dt = T(1) / 4, kw...)

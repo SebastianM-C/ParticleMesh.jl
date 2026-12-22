@@ -541,11 +541,12 @@ end
 # the counter. With the charge-conserving current and a plasma (T-773's run with 400 slots) Gauss's
 # law holds to roundoff through the overflow.
 #
-# What a birth step needs is the electrons alive and the highest atom slot that releases, in a
-# step that sorts the electrons and in one that does not (the birth sorts them first): a section
-# gives 48 of the 128 atoms a weight (columns 5 to 10 of 16, the last of them atom slot 122), so
-# four births need 3·48 + 122 slots; with exactly those none is lost, and with one fewer exactly
-# one is.
+# What a birth step needs is the slots in use and the highest atom slot that releases: a section
+# gives 48 of the 128 atoms a weight (columns 5 to 10 of 16, the last of them atom slot 122). Where
+# every step sorts, or without a current the birth itself, the electrons are compact, so four births
+# need 3·48 + 122 slots. With a sort in steps 1 and 5 and births in steps 2, 4, 6 and 8, the third
+# comes after 2·48 compact slots and the fourth after 122 more: 2·48 + 2·122, of which the state adds
+# 128 itself. With exactly those none is lost, and with one fewer exactly one is.
 function body_T776(be)
     C = emC("T-771")
     for T in TYPES
@@ -565,12 +566,14 @@ function body_T776(be)
         initialize!(st, prob)
         @test ionization_lost(st) == 0 && born(st).n == 0
     end
-    for T in TYPES, (current, mode) in ((NoCurrent(), Reference()), (Esirkepov(), Reference()), (Esirkepov(), Fast()))
+    for T in TYPES, (current, mode, sort_every) in ((NoCurrent(), Reference(), 4), (Esirkepov(), Reference(), 1), (Esirkepov(), Fast(), 1),
+                                                    (Esirkepov(), Reference(), 4), (Esirkepov(), Fast(), 4))
         nrel, imax, nb = 48, 122, 4
+        need = current isa Esirkepov && sort_every == 4 ? 2nrel + 2imax - 128 : (nb - 1) * nrel + imax
         for lost in (0, 1)
-            prob = ion_in_E(T; every = 2, nsteps = 2 * nb, capacity = (nb - 1) * nrel + imax - lost,
+            prob = ion_in_E(T; every = 2, nsteps = 2 * nb, capacity = need - lost,
                             section = DopantSection(; start = T(2), stop = T(4), ramp = one(T)))
-            st = ion_state(prob; current, mode, be)
+            st = ion_state(prob; current, mode, sort_every, be)
             @test count(w -> value_of(w) > 0, ionization_state(st).w) == nrel
             run!(st, params(prob), prob.nsteps)
             @test ionization_lost(st) == lost && born(st).n == nb * nrel - lost
@@ -589,7 +592,7 @@ function body_T776(be)
         end
         record!("T-776 $(nameof(typeof(mode)))", T, worst, be)
         @test worst <= emC("T-773")
-        @test ionization_lost(st) > 128 && born(st).n == 400
+        @test ionization_lost(st) > 128 && born(st).n == 400 + 128        # the state's slots for a second birth between two sorts
         @test maximum(value_of, ionization_state(st).pending) > 1 / 10
     end
 end
