@@ -887,25 +887,66 @@ end
     end
 end
 
-@testset "T-1523 the driver optimizes the beam metric when asked: the record's J and gradient are the metric's, J is kept beside it, and starts at given points [WP-087, WP-118]" begin
+@testset "T-1523 a point's record under objective = quality: J and the gradient are the metric's, and WP-087's J is kept beside it [WP-087, WP-118]" begin
     x = pulse_starts("r1").r1
-    small = (; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, read = (; rise = (0.5, 3.0), fade = BCASE.fade))
+    small = (; ppl = 8, ny = 1, t_end = 190.0, capacity = 60_000, read = (; rise = (0.5, 3.0), fade = (30.0, 52.0)))
     rec = pulse_run_point(x; small..., objective = "quality")
     ref = pulse_run_point(x; small...)
     @test ref["objective"] == "trapped" && ref["J"] == ref["J_trapped"] == rec["J_trapped"]
     @test rec["objective"] == "quality" && rec["J"] == rec["quality"] == ref["quality"] && rec["J"] != ref["J"]
     @test rec["quality"] ≈ sqrt(rec["quality_charge"]) * rec["quality_energy"] / rec["quality_width"] rtol = 1e-14
     xd = [ForwardDiff.Dual{Nothing}(x[i], ntuple(j -> Float64(i == j), 5)) for i in 1:5]
-    S = beam_quality(pulse_state(xd; ppl = 8, t_end = 190.0, capacity = 60_000); small.read...).S
+    st = pulse_state(xd; ppl = 8, t_end = 190.0, capacity = 60_000)
+    q = beam_quality(st; small.read...)
+    S = q.S
+    @test [rec["quality_$k"] for k in (:charge, :energy, :width, :electrons)] == Float64[value_of(q[k]) for k in (:charge, :energy, :width, :electrons)]
+    @test rec["quality_born"] == value_of(beam_quality(st; small.read..., plasma = false).S) != rec["quality"]
     @test rec["J"] == ForwardDiff.value(S) && rec["gradient"] == collect(ForwardDiff.partials(S))
     @test_throws ArgumentError pulse_run_point(x; small..., objective = "emittance")
-    # the options reach the configuration; a manifest from before the choice is WP-087's objective
-    o, _ = parse_options(["objective=quality", "backend=cpu", "starts=r2", "from=110,0,-0.1,8,-20;128,0,0,9,-30"], PULSE_OPT_DEFAULTS)
-    @test pulse_config(o).objective == "quality"
-    @test pulse_config(delete!(copy(o), "objective")).objective == "trapped"
-    @test opt_starts(o) == (; r2 = random_start(2), x1 = [110.0, 0.0, -0.1, 8.0, -20.0], x2 = [128.0, 0.0, 0.0, 9.0, -30.0])
-    @test opt_starts(merge(o, Dict("starts" => ""))) == (; x1 = [110.0, 0.0, -0.1, 8.0, -20.0], x2 = [128.0, 0.0, 0.0, 9.0, -30.0])
+end
+
+@testset "T-1525 the driver under objective = quality: every point is run for it, from the random starts and the given ones, and a directory is not continued with other options [WP-087, WP-118]" begin
+    options(a...) = first(parse_options(["backend=cpu", "maxiters=3", a...], PULSE_OPT_DEFAULTS))
+    @test options()["objective"] == "trapped"
+    o = options("objective=quality", "starts=r2", "seed=88", "from=100,0,-0.1,8,-20;108,0,0,9,-30")
+    x1, x2 = [100.0, 0.0, -0.1, 8.0, -20.0], [108.0, 0.0, 0.0, 9.0, -30.0]
+    @test opt_starts(o) == (; r2 = random_start(2; seed = 88), x1, x2)
+    @test opt_starts(merge(o, Dict("starts" => ""))) == (; x1, x2)
     @test_throws ErrorException given_starts("110,0,0")
+    # options from before the choice of objective and of points are WP-087's
+    old = delete!(delete!(copy(o), "objective"), "from")
+    @test pulse_config(old).objective == "trapped" && keys(opt_starts(old)) == (:r2,)
+    # the driver on a quadratic in place of the case, which notes the objective it was asked for
+    m = [90.0, 0.05, -0.1, 3.0, -5.0]
+    asked, at = String[], Vector{Float64}[]
+    function point(x; objective, grad, kw...)
+        push!(asked, objective); push!(at, x)
+        J = 3.0 - sum(abs2, (x .- m) ./ PULSE_BOX.scale)
+        return Dict{String,Any}("J" => J, "gradient" => grad ? -2 .* (x .- m) ./ PULSE_BOX.scale .^ 2 : nothing, "a0" => 1.9, "objective" => objective, "seconds" => 0.0)
+    end
+    dir = joinpath(mktempdir(), "run")
+    main_pulse_opt(dir, o; point)
+    @test all(==("quality"), asked) && at[1] == collect(PCASE.x0) && all(x -> x in at, (random_start(2; seed = 88), x1, x2))
+    rs = load_results(dir)
+    @test sort(collect(keys(rs))) == ["r2", "x1", "x2"] && rs["x2"]["start"] == x2 && all(r -> r["J"] > 2.9, values(rs))
+    man = TOML.parsefile(joinpath(dir, "manifest.toml"))
+    @test man["work_package"] == "WP-118" && man["parameters"]["objective"] == "quality" && man["parameters"]["start_points"]["x1"] == x1
+    # continuing: the same options run nothing new, more starts only theirs, other options are refused before anything is written
+    n = length(at)
+    main_pulse_opt(dir, o; point)
+    @test length(at) == n
+    main_pulse_opt(dir, merge(o, Dict("starts" => "r2,r3")); point)
+    @test length(at) > n && haskey(load_results(dir), "r3")
+    before = read(joinpath(dir, "manifest.toml"))
+    for (k, v) in ("objective" => "trapped", "ppl" => 16, "focus_hi" => 140.0, "from" => "101,0,-0.1,8,-20")
+        @test_throws ErrorException main_pulse_opt(dir, merge(o, Dict(k => v)); point)
+    end
+    @test read(joinpath(dir, "manifest.toml")) == before
+    @test_throws ErrorException main_pulse_opt(joinpath(mktempdir(), "out"), merge(o, Dict("from" => "128,0,0,9,-30")); point)   # outside the box
+    # the check runs the directory's objective
+    empty!(asked)
+    main_pulse_check(dir, first(parse_options(["points=reference"], PULSE_CHECK_DEFAULTS)); point)
+    @test length(asked) == 11 && all(==("quality"), asked)
 end
 
 @testset "T-1186 the report's tables, figures and central differences from records [WP-087]" begin

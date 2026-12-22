@@ -113,7 +113,8 @@ One run of the case at the five parameters `x` on `backend` in `float` with `gat
 `trapped_energy`), its gradient in the five parameters (physical units) when `grad` (duals in
 the five directions; J is the plain run's to roundoff, T-1185), or with `objective = "quality"`
 WP-118's beam metric ([`beam_quality`](@ref)) in J's place, with J kept as `J_trapped`; every record
-holds the metric, its charge, energy and width (`quality*`); with a carrier `phase` (WP-099)
+holds the metric, its charge, energy, width and effective number of macro-particles (`quality_*`),
+and the metric of the dopant's electrons alone (`quality_born`); with a carrier `phase` (WP-099)
 the run is at that phase and, when `grad`, a sixth dual direction gives dJ/dφ (`dphase`). Then a₀, the vacuum focus's Strehl
 ratio, the share of the profile's power the antenna launches ([`launched_fraction`](@ref)), the
 envelope's centroid and duration, the run's seconds and [`trapped_summary`](@ref). `read` holds
@@ -142,9 +143,10 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
     out["J_trapped"] = out["J"]
     out["objective"], out["J"] = objective, Float64(value_of(J))
     out["quality"] = Float64(value_of(quality.S))
-    for k in (:charge, :energy, :width)
+    for k in (:charge, :energy, :width, :electrons)
         out["quality_$k"] = Float64(value_of(quality[k]))
     end
+    out["quality_born"] = Float64(value_of(beam_quality(st; read..., plasma = false).S))
     out["free"] = collect(Float64, x)
     out["z"] = collect(Float64, x) ./ PULSE_BOX.scale
     out["names"], out["scale"] = string.(collect(PCASE.names)), collect(Float64, PULSE_BOX.scale)
@@ -188,22 +190,46 @@ function pulse_manifest(dir, o)
 end
 
 """
-    main_pulse_opt(dir, o)
+    check_resume(dir, o)
+
+Refuses to continue the run directory `dir` with options that change what its records hold: the
+store names a point by its parameters alone, so another objective or resolution would silently take
+the old one's. An option the directory's manifest predates has its default. More `starts`, and more
+points at the end of `from`, are allowed.
+"""
+function check_resume(dir, o)
+    f = joinpath(dir, "manifest.toml")
+    isfile(f) || return nothing
+    old = merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(PULSE_OPT_DEFAULTS)), TOML.parsefile(f)["parameters"])
+    for k in ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective")
+        old[k] == o[k] || error("$dir was run with $k = $(old[k]), not $(o[k]); take another directory")
+    end
+    startswith(o["from"], old["from"]) || error("$dir was run from the points $(old["from"]), not $(o["from"]); take another directory")
+    return nothing
+end
+
+"""
+    main_pulse_opt(dir, o; point = pulse_run_point)
 
 The reference point first (the unaberrated, transform-limited pulse), whose gradient sets the
 stopping tolerance, `o["pgtol"]` times its largest component in z; then every start of
-`o["starts"]` in turn, with one store for all of them.
+[`opt_starts`](@ref) in turn, with one store for all of them. `point` runs a point.
 """
-function main_pulse_opt(dir, o)
+function main_pulse_opt(dir, o; point = pulse_run_point)
     cfg = pulse_config(o)
+    box = pulse_box(o["focus_hi"])
+    starts = opt_starts(o)
+    for (name, x) in pairs(starts)
+        all(box.lo .<= x .<= box.hi) || error("the start $name = $x lies outside the box $(box.lo) to $(box.hi)")
+    end
+    dir === nothing || check_resume(dir, o)
     d = pulse_manifest(dir, o)
-    store = PointStore(joinpath(d, "points"); run = x -> pulse_run_point(x; cfg..., grad = true))
-    coords = PulseCoords(pulse_box(o["focus_hi"]))
+    store = PointStore(joinpath(d, "points"); run = x -> point(x; cfg..., grad = true))
+    coords = PulseCoords(box)
     ref = record!(store, collect(PCASE.x0))
     gref = grad_z(coords, z_of(coords, PCASE.x0), ref["gradient"])
     pgtol = o["pgtol"] * maximum(abs, gref)
     println("reference point: J = $(ref["J"]), gradient in z $gref, pgtol $pgtol"); flush(stdout)
-    starts = opt_starts(o)
     for name in keys(starts)
         sdir = joinpath(d, string(name))
         isfile(joinpath(sdir, "result.json")) && (println("start $name: done"); continue)
@@ -260,7 +286,7 @@ end
 check_case(o) = (law = string(o isa NamedTuple ? o.law : o["law"]), ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ppc : o["ppc"]), 2),
                  ion_ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ion_ppc : o["ion_ppc"]), 2))
 
-function main_pulse_check(dir, o)
+function main_pulse_check(dir, o; point = pulse_run_point)
     results = load_results(dir)
     isempty(results) && error("no start in $dir has a result")
     best = argmax(n -> results[n]["J"], collect(keys(results)))
@@ -276,7 +302,7 @@ function main_pulse_check(dir, o)
     for (id, j) in pulse_check_jobs(points, o)
         f = joinpath(cdir, id * ".json")
         isfile(f) && continue
-        r = pulse_run_point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, objective = cfg.objective, grad = j[:grad], c...)
+        r = point(j[:x]; ppl = o["fdppl"], ny = o["fdny"], float = Float64, backend = cfg.backend, gather = cfg.gather, objective = cfg.objective, grad = j[:grad], c...)
         merge!(r, Dict{String,Any}(string(k) => v for (k, v) in j if k in (:direction, :sign, :h, :point)), Dict{String,Any}("id" => id, "start" => best))
         open(io -> JSON.print(io, r, 2), f, "w")
         println(id, ": J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
