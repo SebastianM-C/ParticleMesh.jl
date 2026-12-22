@@ -957,6 +957,30 @@ module QualityReport  # its own module: pulse2d_quality.jl brings the frames' sc
 include(joinpath(@__DIR__, "..", "pulse2d_quality.jl"))
 end
 
+@testset "T-1189 the 2D table over the carrier phase takes one finished series of runs [WP-087]" begin
+    mktempdir() do dir
+        function record(label, k, n, J, plasma)
+            r = Dict("label" => "$label-p$k", "phase" => π * k / n, "J" => J, "free" => [110.0, 0.0, -0.1, 10.0, -30.0], "summary" => Dict("J_born" => J - plasma, "J_plasma" => plasma))
+            open(io -> JSON.print(io, r), joinpath(dir, "$label-p$k.json"), "w")
+        end
+        for k in 0:3
+            record("a", k, 4, 1.0 + k, 0.5)
+        end
+        out = joinpath(dir, "out", "tables.md")
+        table() = redirect_stdout(() -> QualityReport.pulse_phase_table(out, dir), devnull)
+        table()
+        @test occursin("mean over 4 phases", read(out, String)) && occursin("| a | 110.0 | 10.0 | -30.0 | 1.0 | 2.5 (1.0–4.0) | 2.0 (0.5–3.5) | 0.5 (0.5–0.5) |", read(out, String))
+        # two phases written over the first two of the four
+        record("a", 0, 2, 1.0, 0.5); record("a", 1, 2, 3.0, 0.5)
+        @test_throws "one series only" table()
+        rm(joinpath(dir, "a-p2.json")); rm(joinpath(dir, "a-p3.json"))
+        table()
+        @test occursin("mean over 2 phases", read(out, String))
+        record("b", 0, 2, 1.0, 0.5)                                       # b lacks its second phase
+        @test_throws "finish the series" table()
+    end
+end
+
 @testset "T-1526 the beam metric's runs over the carrier phase and its report, on a stand-in for the case [WP-118]" begin
     Q = QualityReport
     @test Q.quality_point("reference") == collect(PCASE.x0) && Q.quality_point("110,0,-0.1,8,-20") == [110.0, 0.0, -0.1, 8.0, -20.0]

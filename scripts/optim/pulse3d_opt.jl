@@ -16,9 +16,18 @@
 #       plain runs on the optimization's numerics along the gradient's direction in z and along
 #       `directions − 1` random unit directions, at the steps 2^-s in z for s in `steps`, into
 #       <dir>/check/, against the recorded gradient's projection
-#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl ablate <dir>
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl ablate <dir> [phases=4]
 #       at every start's optimum above the reference: plain runs without the modes, with the
-#       balanced spherical mode alone, and without the chirp, into <dir>/ablate/
+#       balanced spherical mode alone, without the GDD, the TOD or both, and with the TOD's sign
+#       changed, each at `phases` carrier phases evenly over half a cycle from 0, into <dir>/ablate/
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl spectra <dir> [phases=4]
+#       plain runs of the reference and of every start's optimum at the same carrier phases, for the
+#       trapped electrons' energy spectra, into <dir>/spectra/
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl chirpmap <dir> [phases=4 gdd=4,8,12 tod=-30,-15,0,15,30]
+#       plain runs over a grid of the GDD and the TOD at the best optimum's focus and modes, at the
+#       same carrier phases, into <dir>/chirpmap/; with points=gdd:tod,gdd:tod,... at those pairs
+#       instead of the grid, into=chirpmap-<name> another directory, and wait= and tail= for pulses longer than
+#       the optimization's box allows (`main_pulse3_chirpmap`)
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_opt.jl report <out dir> <run dir>
 #       the figures (pulse3d_paths.png, pulse3d_shapes.png), each with its JSON sidecar, and
 #       tables.md, into <out dir> (pulse3d_opt_report.jl)
@@ -30,6 +39,8 @@
 isdefined(@__MODULE__, :PointStore) || include(joinpath(@__DIR__, "trapped2d_opt.jl"))
 isdefined(@__MODULE__, :splitmix64) || include(joinpath(@__DIR__, "pulse2d_opt.jl"))
 isdefined(@__MODULE__, :PCASE3) || include(joinpath(@__DIR__, "pulse3d_case.jl"))
+isdefined(@__MODULE__, :beam_spectrum) || include(joinpath(@__DIR__, "beam_spectrum.jl"))
+isdefined(@__MODULE__, :phase_count) || include(joinpath(@__DIR__, "phases.jl"))
 
 """
     Pulse3Coords()
@@ -86,7 +97,8 @@ one run with duals per chunk of `chunk` of the `directions` ([`gradient_chunks`]
 partials of the others are left zero, which only the tests use; J is the first run's
 value, and `J_chunks` every run's, which agree to roundoff), or one plain run; a₀, the vacuum
 focus's Strehl ratio, the share of the energy the antenna launches ([`launched_share3`](@ref)),
-the envelope's centroid and duration, the seconds and [`trapped_summary`](@ref). `read` holds
+the envelope's centroid and duration, the seconds, [`trapped_summary`](@ref) and, of a plain run,
+[`beam_spectrum`](@ref). `read` holds
 `fade` and `rise`; the other keywords go to [`pulse3_problem`](@ref).
 """
 function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:AbstractFloat} = Float32, backend = CPU(),
@@ -98,7 +110,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
     dirs = collect(directions)
     runs = grad ? [dirs[c] for c in gradient_chunks(length(dirs), chunk)] : [Int[]]
     Js, gradient, seconds = Float64[], zeros(n), Float64[]
-    summary, launched, cells, state_eltype = nothing, nothing, nothing, ""
+    summary, launched, cells, state_eltype, spectrum = nothing, nothing, nothing, "", nothing
     for c in runs
         arg(i) = grad ? ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(c[j] == i), length(c))) : F(x[i])
         xs = [arg(i) for i in 1:n]
@@ -112,6 +124,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
         grad && (gradient[c] .= Float64.(ForwardDiff.partials(J)))
         push!(seconds, t)
         summary === nothing && (summary = trapped_summary3(st; read...); state_eltype = string(eltype(st.ρ)))
+        grad || (spectrum = beam_spectrum(st; read...))
         cells = collect(ncells(st.grid))
         st = nothing
         GC.gc()
@@ -122,6 +135,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
     out["J_chunks"] = Js
     out["free"] = collect(Float64, x)
     out["z"] = collect(Float64, x) ./ PULSE3_BOX.scale
+    grad || (out["spectrum"] = spectrum)
     out["a0"] = Float64(pulse3_a0(shape; energy = Float64(energy)))
     out["strehl"] = strehl3(shape)
     out["launched_box"], out["launched_interior"] = launched.box, launched.interior
@@ -262,7 +276,9 @@ What the wavefront and the chirp add at an optimum `x`: `optimum` is `x` itself,
 ablation's commit so the others compare with it like for like; `modes0` keeps the focus, the GDD and the
 TOD and sets every mode to zero (the unaberrated pulse at the optimum's focus and chirp), `z12`
 keeps only the balanced spherical mode of the modes, and `chirp0` keeps the focus and the modes
-with GDD = TOD = 0.
+with GDD = TOD = 0. The chirp's two parts one at a time: `gdd0` and `tod0` set only the GDD or only
+the TOD to zero, and `todflip` changes the TOD's sign, which mirrors the intensity envelope in time
+and leaves its peak, its duration and the sign of the chirp as they are.
 """
 function pulse3_ablations(x)
     k = length(PCASE3.modes)
@@ -270,37 +286,144 @@ function pulse3_ablations(x)
     modes0 = copy(x); modes0[2:(1 + k)] .= 0
     z12 = copy(modes0); z12[i12] = x[i12]
     chirp0 = copy(x); chirp0[(2 + k):end] .= 0
-    return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0)]
+    gdd0 = copy(x); gdd0[2 + k] = 0
+    tod0 = copy(x); tod0[3 + k] = 0
+    todflip = copy(x); todflip[3 + k] = -x[3 + k]
+    return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0), ("gdd0", gdd0), ("tod0", tod0), ("todflip", todflip)]
 end
 
 """
-    main_pulse3_ablate(dir)
+    pulse3_check_records(d, plan, cfg; wait, tail)
+
+Errors when a record in the directory `d` is not one of `plan`'s runs ([`pulse3_plain_runs`](@ref)):
+its name is not in the plan, or it was run at another point, carrier phase, resolution, precision,
+`wait` or `tail`. Kept, it would stand under a manifest that states other parameters. A record
+without `wait` or `tail` was run with 0.
+"""
+function pulse3_check_records(d, plan, cfg; wait, tail)
+    isdir(d) || return nothing
+    planned = Dict(q.id => q for q in plan)
+    for f in filter(endswith(".json"), readdir(d))
+        q = get(planned, chopsuffix(f, ".json"), nothing)
+        r = JSON.parsefile(joinpath(d, f))
+        q !== nothing && r["free"] == q.x && r["phase"] == q.phase && get(r, "wait", 0.0) == wait && get(r, "tail", 0.0) == tail &&
+            r["ppl"] == cfg.ppl && r["nt"] == cfg.nt && r["eltype"] == string(cfg.float) ||
+            error("$(joinpath(d, f)) is not one of the runs asked for (its GDD, TOD, carrier phase, wait or tail differ): take another directory, or the options that directory was run with")
+    end
+    return nothing
+end
+
+"""
+    pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point) -> String
+
+Plain runs of `plan`'s entries (id, x, phase, what), each into `d`/<id>.json with the entries of
+`what`, next to a manifest of their own that states `params`; returns the directory. A record that is
+there is kept, so an interrupted series continues. The records are checked first
+([`pulse3_check_records`](@ref)), before the manifest is written.
+"""
+function pulse3_plain_runs(kind, d, params, cfg, plan; wait = 0.0, tail = 0.0, run = pulse3_run_point)
+    pulse3_check_records(d, plan, cfg; wait, tail)
+    d = run_dir("pulse3d-$kind", @__FILE__; work_package = "WP-087", dir = d, params, backend = cfg.backend)
+    for q in plan
+        f = joinpath(d, q.id * ".json")
+        isfile(f) && continue
+        r = run(q.x; cfg..., q.phase, wait, tail, grad = false)
+        merge!(r, q.what, Dict{String,Any}("phase" => q.phase, "wait" => wait, "tail" => tail))
+        open(io -> JSON.print(io, r, 2), f, "w")
+        println("$(q.id): J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
+    end
+    return d
+end
+
+"""
+    main_pulse3_ablate(dir, o)
 
 At every start's optimum of `dir` with J above the reference point's, plain runs of
-[`pulse3_ablations`](@ref) on the optimization's numerics, into <dir>/ablate/<start>-<name>.json
-(a file that exists is kept).
+[`pulse3_ablations`](@ref) on the optimization's numerics at each of `o["phases"]` carrier phases
+([`ablation_phases`](@ref)), into <dir>/ablate/<start>-<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). A spectral phase also moves the carrier under the
+envelope's peak, and a pulse of one or two cycles feels that, so what a part of the chirp does is
+its effect on the mean over the phases.
 """
-function main_pulse3_ablate(dir)
+function main_pulse3_ablate(dir, o)
     results = load_results(dir)
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse3_config(m)
     store = PointStore(joinpath(dir, "points"); run = x -> error("the ablation reads the optimization's records; the point $x has none"))
     Jref = record!(store, collect(PCASE3.x0))["J"]
-    adir = joinpath(dir, "ablate")
-    mkpath(adir)
-    for n in sort(collect(keys(results)); by = n -> parse(Int, n[2:end]))
-        results[n]["J"] > Jref || continue
-        x = Float64.(results[n]["free"])
-        for (name, xa) in pulse3_ablations(x)
-            f = joinpath(adir, "$n-$name.json")
-            isfile(f) && continue
-            r = pulse3_run_point(xa; cfg..., grad = false)
-            merge!(r, Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => results[n]["J"]))
-            open(io -> JSON.print(io, r, 2), f, "w")
-            println("$n-$name: J = ", r["J"], " (optimum ", results[n]["J"], ") in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
-        end
-    end
+    starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
+    plan = [(; id = "$n-$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => results[n]["J"]))
+            for (k, phase) in enumerate(ablation_phases(o["phases"])) for n in starts for (name, x) in pulse3_ablations(Float64.(results[n]["free"]))]
+    adir = pulse3_plain_runs("ablate", joinpath(dir, "ablate"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
     println("ablation done: $adir")
+end
+
+"""
+    main_pulse3_spectra(dir, o)
+
+Plain runs of the reference point and of every start's optimum of `dir` with J above the
+reference's, at each of `o["phases"]` carrier phases ([`ablation_phases`](@ref)), for the energy
+spectra a plain run records ([`beam_spectrum`](@ref)), into <dir>/spectra/<start>-p<k>.json
+([`pulse3_plain_runs`](@ref)).
+"""
+function main_pulse3_spectra(dir, o)
+    results = load_results(dir)
+    m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    cfg = pulse3_config(m)
+    store = PointStore(joinpath(dir, "points"); run = x -> error("the spectra read the optimization's records; the point $x has none"))
+    Jref = record!(store, collect(PCASE3.x0))["J"]
+    starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
+    points = [("reference", collect(Float64, PCASE3.x0)); [(n, Float64.(results[n]["free"])) for n in starts]]
+    plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => name)) for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
+    sdir = pulse3_plain_runs("spectra", joinpath(dir, "spectra"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
+    println("spectra done: $sdir")
+end
+
+"""
+    pulse3_chirp_points(x, gdds, tods) -> Vector of (name, x′)
+
+The optimum `x` with its GDD and TOD replaced by every pair of `gdds` and `tods`, named g<i>t<j>.
+"""
+function pulse3_chirp_points(x, gdds, tods)
+    k = length(PCASE3.modes)
+    return [("g$(i)t$(j)", [x[1:(1 + k)]; g; t]) for (i, g) in enumerate(gdds) for (j, t) in enumerate(tods)]
+end
+
+"""
+    pulse3_chirp_list(x, points) -> Vector of (name, x′)
+
+As [`pulse3_chirp_points`](@ref) for the pairs of a list "gdd:tod,gdd:tod,…", named g<gdd>t<tod>.
+"""
+function pulse3_chirp_list(x, points)
+    k = length(PCASE3.modes)
+    pairs = [parse.(Float64, split(p, ":")) for p in split(points, ",")]
+    all(p -> length(p) == 2, pairs) || throw(ArgumentError("the points are gdd:tod pairs, got $points"))
+    return [("g$(g)t$(t)", [x[1:(1 + k)]; g; t]) for (g, t) in pairs]
+end
+
+"""
+    main_pulse3_chirpmap(dir, o)
+
+Plain runs at the best start's focus and modes over the grid of the GDDs `o["gdd"]` and the TODs
+`o["tod"]` ([`pulse3_chirp_points`](@ref)), or over the list `o["points"]` when it is not empty
+([`pulse3_chirp_list`](@ref)), and the carrier phases of `o["phases"]` ([`ablation_phases`](@ref)),
+into <dir>/<o["into"]>/<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). `o["wait"]` starts the pulse and the window that much later and `o["tail"]` is the envelope
+allowed outside the antenna's time ([`pulse3_problem`](@ref)), for pulses longer than the
+optimization's box allows.
+"""
+function main_pulse3_chirpmap(dir, o)
+    startswith(o["into"], r"chirpmap(-|$)") || error("into= is chirpmap or chirpmap-<name>, the directories the report reads, got $(o["into"])")
+    results = load_results(dir)
+    m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    cfg = pulse3_config(m)
+    best = argmax(n -> results[n]["J"], collect(keys(results)))
+    x = Float64.(results[best]["free"])
+    points = isempty(o["points"]) ? pulse3_chirp_points(x, parse.(Float64, split(o["gdd"], ",")), parse.(Float64, split(o["tod"], ","))) :
+             pulse3_chirp_list(x, o["points"])
+    plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => best, "gdd" => x[end - 1], "tod" => x[end]))
+            for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
+    cdir = pulse3_plain_runs("chirpmap", joinpath(dir, o["into"]), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)), "start" => best)), cfg, plan;
+                             wait = o["wait"], tail = o["tail"])
+    println("chirp map done: $cdir")
 end
 
 """
@@ -326,8 +449,10 @@ function pulse3_check_rows(cdir, point)
 end
 
 const PULSE3_CHECK_DEFAULTS = (steps = "5,7", directions = 3)
+const PULSE3_ABLATE_DEFAULTS = (phases = 4,)
+const PULSE3_CHIRPMAP_DEFAULTS = (phases = 4, gdd = "4,8,12", tod = "-30,-15,0,15,30", points = "", wait = 0.0, tail = 0.0, into = "chirpmap")
 
-const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> | report <out dir> <run dir>"
+const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | spectra <dir> [phases=4] | chirpmap <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
@@ -338,7 +463,14 @@ if abspath(PROGRAM_FILE) == (@__FILE__)
         o, _ = parse_options(ARGS[3:end], PULSE3_CHECK_DEFAULTS)
         main_pulse3_check(ARGS[2], o)
     elseif ARGS[1] == "ablate"
-        main_pulse3_ablate(ARGS[2])
+        o, _ = parse_options(ARGS[3:end], PULSE3_ABLATE_DEFAULTS)
+        main_pulse3_ablate(ARGS[2], o)
+    elseif ARGS[1] == "spectra"
+        o, _ = parse_options(ARGS[3:end], PULSE3_ABLATE_DEFAULTS)
+        main_pulse3_spectra(ARGS[2], o)
+    elseif ARGS[1] == "chirpmap"
+        o, _ = parse_options(ARGS[3:end], PULSE3_CHIRPMAP_DEFAULTS)
+        main_pulse3_chirpmap(ARGS[2], o)
     elseif ARGS[1] == "report"
         include(joinpath(@__DIR__, "pulse3d_opt_report.jl"))
         pulse3_report(ARGS[2], ARGS[3])

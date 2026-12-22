@@ -1,0 +1,567 @@
+branch = "runs/wp087-pulse3d-chirp-phases"
+commit = "2eeef1af8c361564b857f2a9c70791eee81e2152"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/manifest.toml"
+bytes = 3449
+sha256 = "114e16d5ae648bb98beea633b80524e0777f0c87d0f20e542bb55ae5eb074332"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-chirp0-p0.json"
+bytes = 1720
+sha256 = "4e79f26f6f0cb81a085a6b0d81e194f3f8564e4cbe76cc044b40c22b626de447"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-chirp0-p1.json"
+bytes = 1733
+sha256 = "121332922ba41a7af3b58680b4b0b7c1a3e54514b924ba9f45ce3ad449399b34"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-chirp0-p2.json"
+bytes = 1732
+sha256 = "8d78ec68d09de5556a0c1dfd9195492485a2d57eeb98c185620ea8de2db0a49e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-chirp0-p3.json"
+bytes = 1730
+sha256 = "a66180e1643c163781f9f3da2da98290c2b53ff997dd8f7ccc904415a56ee765"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-gdd0-p0.json"
+bytes = 1730
+sha256 = "985d4343205a9f34cb1c708b8717a73ea13f5f2843660841e4c072332a6c738a"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-gdd0-p1.json"
+bytes = 1789
+sha256 = "94eaf6364405aa390a95ee4f67b139673f9823fbc673e2a81b7eb46fc171b2a4"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-gdd0-p2.json"
+bytes = 1794
+sha256 = "192591a1481d53217b34c545a6496e7d3074238ff5f4038ee19f3528870cec07"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-gdd0-p3.json"
+bytes = 1791
+sha256 = "486188e6b7e05bd804d6f3b5b655d8580d6e9f9bb8fdce7bac2e257ea6a195cc"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-modes0-p0.json"
+bytes = 1406
+sha256 = "3b4561af215ed40f693939d96ba256dc91bba14cf1f91e0cad310c5650b4ce25"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-modes0-p1.json"
+bytes = 1424
+sha256 = "9d562dd69a5c5a6420ec7c63e088508487370fb8ea57cb012354e0a69140e159"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-modes0-p2.json"
+bytes = 1422
+sha256 = "75e4ad20093dba8f265f45cc9c9b52be3796430d1ce3c4c5a097bedb47a2a0e3"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-modes0-p3.json"
+bytes = 1416
+sha256 = "fb1ffd23dd832dd71b65d3a38f98854ad6b236cbd75f3741c97e5a814ad8cd63"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-optimum-p0.json"
+bytes = 1810
+sha256 = "8e6e37ba8968d1dda77d62cabfe4d6a838b60f6d8c8412f4607faf1b5bbc60e1"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-optimum-p1.json"
+bytes = 1819
+sha256 = "b685f4e5a84523f5735e9db2ea95891835548051befd01b00600a0fb0c5ba7b6"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-optimum-p2.json"
+bytes = 1820
+sha256 = "0ccefd474bd2e0680187e5772ca701caea8c8e49f6a4dbaf90f7ecc3805bd9d2"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-optimum-p3.json"
+bytes = 1818
+sha256 = "344891f0bdcf0e898277b73a33c4cc39a309da1598b024b0d818097f8e795957"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-tod0-p0.json"
+bytes = 1758
+sha256 = "6d89a63afb6552ab9f65fe9f3e63e9c86628915463289b4dd486520ae89698c2"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-tod0-p1.json"
+bytes = 1768
+sha256 = "d4e4855acec1d31259dbf0bf8d693f3495c3c85f7bbeb39878c77174539ac37b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-tod0-p2.json"
+bytes = 1770
+sha256 = "10362c2bc994fcd0bcc4348fd4143f410b4072233fa5935d9a7bf991401fa3da"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-tod0-p3.json"
+bytes = 1774
+sha256 = "e69558c76b707f0cf59b233828734f4216d8c93b3dc6777c77c6c0a2b4a7a46d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-todflip-p0.json"
+bytes = 1808
+sha256 = "372639a6d1d03b418108fc566818f3d78a6874d85bae9b73014504e6f915eedd"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-todflip-p1.json"
+bytes = 1827
+sha256 = "f5286b856c7197b1d1b002b35146198c059e0156531cbd1cce86a9c3bf0886ac"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-todflip-p2.json"
+bytes = 1825
+sha256 = "1121067500672edbe2eee837f9d0dc0b76379a3ff8ae09659273a0a9bf90814c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-todflip-p3.json"
+bytes = 1821
+sha256 = "30b51f7beefac4f85907b698b9baa3fbe1186a4796c21490a3907250704c8804"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-z12-p0.json"
+bytes = 1449
+sha256 = "dbed81f2f1c5fb419b4ff5079d3afd58b923e55e086a735af5e26ba8cbb10a70"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-z12-p1.json"
+bytes = 1463
+sha256 = "ec8cd98ca4142710445fd948bccd644e391c307f845cab338cf9686385f29127"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-z12-p2.json"
+bytes = 1461
+sha256 = "71680f26b778cfb11bf63b4e40c308d84e7ca9893a5668541594041fead475e6"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r1-z12-p3.json"
+bytes = 1462
+sha256 = "2550cc88cb99c332ffaa01084c406debb0750ee0331046bb65feea2ee2ebf752"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-chirp0-p0.json"
+bytes = 1710
+sha256 = "0ab2841e7ac1e78df8a22d30dbdc34b0ba74405e54557b8344db2ac290018ec1"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-chirp0-p1.json"
+bytes = 1726
+sha256 = "ed06b1ffb9a90ed4ee18e3ee8a0b5dfe6c9256866e553ae22a603ac1f9e39608"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-chirp0-p2.json"
+bytes = 1724
+sha256 = "4bf6317eaeba8dbcf45b541a2ad0c1d64f91bc7a3079b81f0fd647572b49f7c4"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-chirp0-p3.json"
+bytes = 1725
+sha256 = "18948a7e1175fe801356f50cc9f579ca291ab071861b582981b2535808a2b831"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-gdd0-p0.json"
+bytes = 1767
+sha256 = "f7ca3ba487a9b8b08130bbe945aaf376907ae814ab8b46b43c30cf6850605e18"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-gdd0-p1.json"
+bytes = 1786
+sha256 = "c7eaacac39e284308d7fbcb8788d1572ea86a218232fd46a679b702c37e3dbe4"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-gdd0-p2.json"
+bytes = 1787
+sha256 = "24312bf17c1310a5ab3339567abd6c662ff9e34339f50f49abe5371db4812c9b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-gdd0-p3.json"
+bytes = 1784
+sha256 = "6b6c8e5d71b17b193d2beefc906ef4ff27927ac389858288fd50e08029bdee17"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-modes0-p0.json"
+bytes = 1381
+sha256 = "3f11fafc35a4f2e709b8eb3766bd9fcd1aa20b7bd645241166c3594b333298db"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-modes0-p1.json"
+bytes = 1398
+sha256 = "c8a95fee54c66e3e877fab8141b3fa5d1229539cc24121ea6d3bb2aa6f40bdeb"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-modes0-p2.json"
+bytes = 1400
+sha256 = "baef8cf73af72138795c3d1ec05d5cba92324ccbbd95ce8d6d2c37632039e2de"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-modes0-p3.json"
+bytes = 1397
+sha256 = "6773a16ada8c1bf6cf3ad376562421fb9d1b8d478bd8e643ab642a8100d07520"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-optimum-p0.json"
+bytes = 1770
+sha256 = "6d1e625b0ca6e3d05da66b18b65c4d459e3bf78661080d97370320e0988baae1"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-optimum-p1.json"
+bytes = 1788
+sha256 = "6090b725698d669b98661b1e2b196443f7c8ffce42c3bdb5b451f22cac00908e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-optimum-p2.json"
+bytes = 1787
+sha256 = "d58c34dbe2963dcc5b7d932c468eb910421ed91aeb68f5e59a949f41e3f4104a"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-optimum-p3.json"
+bytes = 1787
+sha256 = "da272b3f2f5546739ce998c471a8b5fcbef8e2ad85e408e7c7096b7ee424eb7e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-tod0-p0.json"
+bytes = 1725
+sha256 = "081b6e351798d277c7f1088cdb07e7ea674c4d5ff5a82d40eb021c58b38bbcf4"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-tod0-p1.json"
+bytes = 1739
+sha256 = "ec13e3e76e3bbc8f83d00f9aceb8f1ac01c91a38ee34148d9e4e75296fb2a33d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-tod0-p2.json"
+bytes = 1738
+sha256 = "a85d458c193d3085ff63ab6706bc2ff44f6f577d0d792d6cd11f4007266be18f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-tod0-p3.json"
+bytes = 1735
+sha256 = "6322b3187050a79a1678f695943805f787b4ff08e87e1d550c3c623c01c534af"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-todflip-p0.json"
+bytes = 1768
+sha256 = "29bd62d195d03eb68e98b5ce3611f1cbbc66692cfe9fcbfec80d04cdec9eb9cf"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-todflip-p1.json"
+bytes = 1785
+sha256 = "6631df43416465140758d6d61df70d697f86f1309cc5f482ea923d4f5315cbc6"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-todflip-p2.json"
+bytes = 1786
+sha256 = "f3198dbae972a89f4ef89c3d2cd8fa5596d6bbe6913b26f200503c348ef8a02e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-todflip-p3.json"
+bytes = 1787
+sha256 = "ee21bb26c4f2f88d36b0e65a945e790dd04a26b69d0ea543bb329cd985d66499"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-z12-p0.json"
+bytes = 1426
+sha256 = "ff35d1743ab010b433415d12b2169b93492ef623d77330163d89b9f3a084ed72"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-z12-p1.json"
+bytes = 1443
+sha256 = "271b99bfc91bb365d2a72ad02415091a816c48bb4b659ba65c447ef36ca26e5c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-z12-p2.json"
+bytes = 1442
+sha256 = "a3272d4dc8584d0801ae383b94a1d0a4bb3b06b602e36c31d870b0797fab67e3"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r2-z12-p3.json"
+bytes = 1441
+sha256 = "7050affea0b590137b004786628bd8c68c1096f71259ea419f268832bfb723ac"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-chirp0-p0.json"
+bytes = 1722
+sha256 = "1ab1a6bd8fb62102d0a60f3fda921af0f19d83d0fd6ead6b7d21089bfc735e6b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-chirp0-p1.json"
+bytes = 1737
+sha256 = "c0043b3133d9134e9470d1cf40cfa1f25477f5dacd6d6d234ce13232974e0e9c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-chirp0-p2.json"
+bytes = 1733
+sha256 = "86b2ac437424dcc6b862c16ed6a50fa45d7532b685bc80c41178dfbb153ae677"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-chirp0-p3.json"
+bytes = 1737
+sha256 = "9715e9d7e9fcaa9d78b9b7213dc633e1b2e16cb46eaa8f97fdadd5cf8b256b9d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-gdd0-p0.json"
+bytes = 1777
+sha256 = "46a9779c185f089dd665f7fe133dbff479982f9ed0887c8b128fbfee4ff52b43"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-gdd0-p1.json"
+bytes = 1793
+sha256 = "5b2ed3f950061d602a3ec4fb5589bfa88098494c83fdba2706f8ea2aa4227b2e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-gdd0-p2.json"
+bytes = 1793
+sha256 = "38cf72e14c9e6b478e8f587dbe2e6a550dbc2a32a749d45d4c8ed4285610499a"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-gdd0-p3.json"
+bytes = 1792
+sha256 = "f6ce0c24dc56a1be9042e07cb247326b8b8f0c37a725caf89586c90ab3b08319"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-modes0-p0.json"
+bytes = 1407
+sha256 = "1a3fd3fa1eaf101c440866061613278a138c388c44df52b3c4e42cccaa4f66ae"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-modes0-p1.json"
+bytes = 1421
+sha256 = "fda418fefaa99eea18f9db99ccf5ca32436f9b0498d552cfed01bb3e36cb6dcd"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-modes0-p2.json"
+bytes = 1425
+sha256 = "223ae22837023e5689b076f9399757d544f6d9f4fe557995f70793b9be909d0b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-modes0-p3.json"
+bytes = 1420
+sha256 = "aa3caca4067c291ae9db3aff7c3a59b0aee456cc07b70c66433b2653181ce689"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-optimum-p0.json"
+bytes = 1810
+sha256 = "52dab838e99b946ea6eab786a46d778c65efa9ad990fe7cc5dc9a2def05245d2"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-optimum-p1.json"
+bytes = 1821
+sha256 = "c4c2cf55c6622f37f00116bdf28a562f72361d26b299a1826d1da18becc735b2"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-optimum-p2.json"
+bytes = 1822
+sha256 = "bb261c0f0d7a2a7d73a113c9849a08c8da31f782aad8f7c33ed6f385af16e51b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-optimum-p3.json"
+bytes = 1827
+sha256 = "8332963ac931b610aeb428db41337ed19c2733a54bdadc1140ab3b27b66dd95e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-tod0-p0.json"
+bytes = 1758
+sha256 = "951905c1e73344b77e0eabea2f3ab41d993ba6e90212fe3273c1dcdd58dafdf6"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-tod0-p1.json"
+bytes = 1777
+sha256 = "f5b34a0e4c4a2b3aa1848123a3951e79043a5039ef79c2ee7811a3ac1b3274b2"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-tod0-p2.json"
+bytes = 1773
+sha256 = "d8b4672617242412629e67890d726e349894c9ef02b752b70d55eaf4d259cf6e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-tod0-p3.json"
+bytes = 1777
+sha256 = "b04c29ef52d4e834b05f362d8cea090b8cd786ffe2a4277de943c2ecf5fe25f4"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-todflip-p0.json"
+bytes = 1809
+sha256 = "3cc2514e933f9e2cca94da8d7c5e797a317372e7041e2ef29492a0952ee0e83e"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-todflip-p1.json"
+bytes = 1826
+sha256 = "c8af873a10a437e8af48f351a1ac733b93a90684cb7d1c00e905ef221b7f25be"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-todflip-p2.json"
+bytes = 1830
+sha256 = "9b7676bd8c34dae115602ac5e5cd13e777fe4513f1e8448f95bb85ddbe927201"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-todflip-p3.json"
+bytes = 1827
+sha256 = "b9a9d90c734daf7eb9333be88725bc465aa44ee4e5d21cb58a18b04f9e4eb57c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-z12-p0.json"
+bytes = 1447
+sha256 = "99f2bd7f7f6ebd98559e735da4103e849c22f65762bf739a14d740c307af6d91"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-z12-p1.json"
+bytes = 1468
+sha256 = "93cf47e71b595a919d5557bccd2f6e9e14e198326f80835fb905f3feb0a3f181"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-z12-p2.json"
+bytes = 1464
+sha256 = "a9fd8e1321250063fac67258e16fea811faf726af1315380c305f8f49f29d12f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r4-z12-p3.json"
+bytes = 1466
+sha256 = "299372388edee0072bdd6e3510422359559d69f9c4e1551d769cf47434dc7364"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-chirp0-p0.json"
+bytes = 1727
+sha256 = "7156bbe86f9614332fc45850407ed486e9da5e66f8ab9ed77663e95432ef1003"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-chirp0-p1.json"
+bytes = 1741
+sha256 = "8c0d8a57e6347d268165f3f6a09ea95110089f22f33dd456840ed7175d7c439f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-chirp0-p2.json"
+bytes = 1739
+sha256 = "087108d65650f09e20db4be0c908e72cb5a5f308f8793bbb0b4953c5322089bb"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-chirp0-p3.json"
+bytes = 1740
+sha256 = "29cfe040e50df8b9d3f8f76b77b27fdd4ef5e32ae8be545bb577101f9971d580"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-gdd0-p0.json"
+bytes = 1706
+sha256 = "3f5856c98adcee9eebef31148963f421239cce29e41b7c77fba4f552a657d959"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-gdd0-p1.json"
+bytes = 1768
+sha256 = "3abf6b38a9eec6da93f0aacffa36aa12a0919d55569d32854efa5dd428d70d20"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-gdd0-p2.json"
+bytes = 1763
+sha256 = "e35c4fece8e146ced7511c866249ea4b30823863bdbce8fbece1db515eef467f"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-gdd0-p3.json"
+bytes = 1766
+sha256 = "8bb370dc60d4cabc603e83008440f84a9e66f95df87e32e44ba66489aec5db7c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-modes0-p0.json"
+bytes = 1379
+sha256 = "fc39ee551069237cda422590c2b4004fc49c8ecc36545005733cb33498cd91b3"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-modes0-p1.json"
+bytes = 1391
+sha256 = "43da82f37dddd0e12ad5bf097624f6818d1b6fda5136be24d40d2d3c802992d8"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-modes0-p2.json"
+bytes = 1399
+sha256 = "f8d70c7ab0dcd448dee82d9bae50d2f712aa67dd69226e8bb159b414ed42e52b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-modes0-p3.json"
+bytes = 1396
+sha256 = "3d923618b553a54cfb66241f382b1287214cd8b4b834befb4ee0cf46467d7430"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-optimum-p0.json"
+bytes = 1784
+sha256 = "f7d8676a596b150635afaefd2119f84acf4c4eea902c68aac6fa2585f0f87f84"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-optimum-p1.json"
+bytes = 1799
+sha256 = "3e665dd38e04ad95a7874771b4f188c4da96fa61abeb712972a1b5c4dfbe9136"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-optimum-p2.json"
+bytes = 1798
+sha256 = "e23172394d7957b00dbd9f82a6543fb0434cffd3c1e66b785e8967a9967e4544"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-optimum-p3.json"
+bytes = 1798
+sha256 = "277f7ab9b09b35151a8e16f48a53527a2ba602b79f404a5ae68c8c07b4142951"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-tod0-p0.json"
+bytes = 1765
+sha256 = "a69cb6b54f2f7bf178cb0147552522074ec7e3d4f4e4bb65d3babc9a0b771288"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-tod0-p1.json"
+bytes = 1778
+sha256 = "ca7ae5e838f79d74c2a46f961eb92b2a9f3bc7fa293a022fc0b313b3a094b167"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-tod0-p2.json"
+bytes = 1776
+sha256 = "15297110d891095c0972f565da12e4166b8d5d74b859bafab6824b38a2d7d554"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-tod0-p3.json"
+bytes = 1779
+sha256 = "5159c99326091ac2157af13632be6d04ff9b30b292ddff27afd41809828a3e84"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-todflip-p0.json"
+bytes = 1789
+sha256 = "53523501051360c451b13dec10d92dcc2f9a869dbaafbecdb6b52681b9999c4c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-todflip-p1.json"
+bytes = 1803
+sha256 = "5d03b0e6ef5cf48bdd2c6983cb9344fd23d827102d134ed327703877151b8f91"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-todflip-p2.json"
+bytes = 1800
+sha256 = "05d6a25f4aa1449f5e7b219bfe0de7e93509ac64e3cf604cad487d172914b1a1"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-todflip-p3.json"
+bytes = 1803
+sha256 = "346e5e16ae57b9bc8aebfff5b632a5c4e00af43b458222a81dfaf1d069941194"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-z12-p0.json"
+bytes = 1422
+sha256 = "823da8a500cc43514397c816741e0f17268c552f5752d4ec3fda83cecec3cbda"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-z12-p1.json"
+bytes = 1436
+sha256 = "0edcdbd535c26374661634840468dd7a2c2d87adbec6d02f6ae3d739ae098f73"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-z12-p2.json"
+bytes = 1439
+sha256 = "6f147fb0447657ad146cad17d9de1c974b938023192459f1ccdc9ad266ba64b5"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/ablate/r5-z12-p3.json"
+bytes = 1430
+sha256 = "2f893b31ecb395babc7d6797232473df991dc17f3d73dfedab7289de3338aab2"
