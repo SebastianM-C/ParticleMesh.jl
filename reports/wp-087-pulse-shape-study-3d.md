@@ -200,7 +200,7 @@ The tables of every point, in the run's records and the paths sidecar. The sidec
 
 - No start converged in 20 iterations.
 - Past GDD 12 only the chirp was scanned, at r5's focus and modes. An optimization with the bound raised could move those too. At GDD 20 the best TOD is at or beyond the map's edge of −60.
-- S is measured here, not optimized. The dark charge is not resolved: few macro-particles carry it, so only its size is to be read.
+- S is measured here, not optimized. WP-118 has a differentiable form of it for the 2D case. The dark charge is not resolved: few macro-particles carry it, so only its size is to be read.
 - J is optimized at the carrier phase 0 only.
 - The focus is on its bound in every start, and the wavefront moves light past it. Whether the modes do anything besides that needs a run with the focus bound raised past the dopant's section, as in 2D.
 - At r1's optimum the central differences of plain runs are 2 to 14 % below the duals' projection, with no convergence in the step from 2⁻⁵ to 2⁻⁷. One unverified reading is that J's thresholds (the trapping window) make it piecewise, and that the duals see only the smooth part. It is not checked, and the check did not run at r5's optimum.

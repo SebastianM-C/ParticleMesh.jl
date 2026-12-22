@@ -4,4 +4,4 @@
 # and the TOD). The scripts that include this file get the case's names.
 isdefined(@__MODULE__, :TCASE) || include(joinpath(@__DIR__, "trapped2d_case.jl"))
 using Wakefields: PULSE_CASE, PCASE, PULSE_BOX, pulse_shape, focal_fwhm, pulse_na, pulse_a0, check_pulse_time, pulse_problem, pulse_state,
-                  pulse_objective, launched_fraction, strehl
+                  pulse_objective, launched_fraction, strehl, beam_quality

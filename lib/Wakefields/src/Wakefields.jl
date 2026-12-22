@@ -23,7 +23,8 @@ The package holds the 2D optimization cases of WP-064 and WP-065: their files (`
 trapped case (`TRAPPED_3D_CASE`, [`trapped3d_problem`](@ref), [`trapped3d_numerics`](@ref),
 [`trapped3d_start`](@ref), the round pulse's energy [`pulse_energy3`](@ref) and its objective
 [`trapped_energy3`](@ref)), and the pulse-shape cases of WP-087 on both (`PULSE_CASE`,
-`PULSE_3D_CASE`, [`pulse_problem`](@ref), [`pulse3_problem`](@ref) and their objectives).
+`PULSE_3D_CASE`, [`pulse_problem`](@ref), [`pulse3_problem`](@ref) and their objectives). The published beam
+metric √Q·E/ΔE of the same electrons is [`beam_quality`](@ref) (WP-118).
 
 For the cases also run in Smilei and PIConGPU, it holds the numbers every part of their
 comparison derives from a case ([`crosscode_layout`](@ref), [`ionization_layout`](@ref)) and the
@@ -53,6 +54,8 @@ export ionization_energies, ionization_energy, nuclear_charge, atomic_record, ph
 export adk_numbers, adk_level, tong_lin_alpha, tong_lin_numbers, tong_lin_level
 export LWFACase, read_case, case_file
 export born_problem, born_numerics, born_start, born_state, born_energy, born_objective, born_summary
+export beam_quality, spectrum_quality
+public QUALITY_RESOLUTION, FWHM_OVER_EQUIVALENT, slot_counted, counted_electrons
 export smooth_rise, back_band_end, plasma_peak_energy, plasma_fast_weight, plasma_fast_energy
 export pulse_energy, a0_for_energy, trapped_point, trapped_capacity
 export trapped_problem, trapped_state, trapped_parts, trapped_energy, trapped_objective, trapped_summary
@@ -72,5 +75,6 @@ include("cases2d.jl")
 include("cases3d.jl")
 include("pulses.jl")
 include("readouts.jl")
+include("quality.jl")
 
 end

@@ -399,5 +399,16 @@ end
     @test total("born") ≈ t.weight_born rtol = 1e-4
     @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
     @test energy("born") + energy("plasma") ≈ t.J atol = 0.5 * s["de"] * (total("born") + total("plasma"))
-    @test total("dark") ≈ t.dark_weight rtol = 1e-4
+    # the dark current: this small run's fastest plasma electron has u_x < 1, so it is read with thresholds that select some
+    slow = (; rise = (0.05, 0.1), fade = (40.0, 52.0))
+    s, t = beam_spectrum(st; slow..., de = 0.01), trapped_summary(st; slow...)
+    @test t.dark_weight > 1
+    # `dark` holds both kinds of electrons and the summary's weight the plasma's only
+    @test t.dark_weight * (1 - 1e-4) <= total("dark") <= (t.dark_weight + t.fast_born_window) * (1 + 1e-4)
+    @test energy("dark") ≈ t.dark_energy atol = 0.5 * s["de"] * total("dark") + t.fast_born_window * t.ux_max_born
+    # the born electrons alone: with u_x > 1 no plasma electron is left, and a bucket past the window's end leaves them all dark
+    born = (; rise = (0.2, 1.0), fade = (1e3, 2e3))
+    s, t = beam_spectrum(st; born..., de = 0.01), trapped_summary(st; born...)
+    @test t.fast_born_window > 0 == t.fast_plasma_window
+    @test total("dark") ≈ t.fast_born_window rtol = 1e-4
 end
