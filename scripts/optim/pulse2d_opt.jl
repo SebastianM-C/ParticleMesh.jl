@@ -160,7 +160,7 @@ function pulse_manifest(dir, o)
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                                                          "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse2d-opt", @__FILE__; work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """

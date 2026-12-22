@@ -14,14 +14,13 @@
 #    noise) at T-365's test size (64 × 64 cells, 4 × 4 per beam per cell) with p = 0, 4, 8, 16:
 #    γ against weibel_cold_growth_2d(k, v₀; ωp2 = H_p); Landau (the size of 2., p = 0, 2, 4): γ and
 #    ω of the seed mean of the complex mode amplitude over 8 seeds against √H·landau_root(kλ_D/√H).
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D
+using CrossCode.SmileiDeck: load_case
 using LinearModes.Observables: damping_from_peaks, growth_from_window
 using LinearModes.Theory: landau_root, weibel_cold_growth_2d
 
-const CASES = joinpath(REPO, "scripts", "crosscode", "cases")
-load_case(name) = TOML.parsefile(joinpath(CASES, "$name.toml"))
 
 dft(A::AbstractVector) = [sum(A[j] * cispi(-2 * (k - 1) * (j - 1) / length(A)) for j in eachindex(A)) for k in eachindex(A)] ./ length(A)
 function dft(A::AbstractMatrix)
@@ -140,7 +139,7 @@ clean(x) = x
 mode_transfer(prob, passes) = transfer(CartesianIndex(ntuple(d -> mod(prob.kmode[d], prob.cells[d]) + 1, 2)), prob.cells, passes)
 
 function binomial_filter_run()
-    dir = run_dir("binomial-filter", @__FILE__; work_package = "WP-029", prefix = "em2d",
+    dir = run_dir("binomial-filter", @__FILE__; work_package = "WP-029",
                   params = Dict{String,Any}("type" => "Float64", "mode" => "Reference",
                                             "landau" => "32 × 32 cells, 16 × 16 per cell, amplitude 0.05, t_end 18; Gauss: passes 0, 1, 2, the default seed; rates: passes 0, 2, 4, the first $LANDAU_SEEDS seeds",
                                             "weibel" => "64 × 64 cells, 4 × 4 per beam per cell, passes 0, 4, 8, 16"))

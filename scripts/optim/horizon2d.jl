@@ -25,7 +25,7 @@
 #
 # The report writes horizon2d.png + .json and tables.md into <out dir>.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "trapped2d_case.jl"))
 using Wakefields: start_of, budget, TCASE, trapped_problem, trapped_parts, trapped_capacity, TRAPPED_CASE
 using ParticleMeshElectromagnetic: ionization_electrons, ionization_lost
@@ -303,10 +303,10 @@ function main_batch(dir, args)
     params = Dict{String,Any}("kind" => kind, "configs" => configs, "dirs" => dirs, "powers" => powers, "ppl" => ppl, "ny" => ny, "t_end" => t_end,
                               "every" => every, "float" => float, "backend" => backend, "jobs" => length(jobs), "point" => "TCASE.x0, a0E 1.9")
     isfile(joinpath(dir, "manifest.toml")) ||
-        run_dir("horizon2d", @__FILE__; params, work_package = "WP-104", prefix = "optim", dir, backend = job_backend(backend),
-                extra_inputs = [joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
-                                joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml"),
-                                joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl")])
+        run_dir("horizon2d", @__FILE__; params, work_package = "WP-104", dir, backend = job_backend(backend),
+                inputs = [joinpath(@__DIR__, "trapped2d_case.jl"), joinpath(@__DIR__, "born2d_case.jl"),
+                          joinpath(REPO, "lib", "Wakefields", "cases", "trapped-2d.toml"),
+                          joinpath(REPO, "lib", "Wakefields", "src", "cases2d.jl"), joinpath(REPO, "lib", "Wakefields", "src", "case.jl")])
     todo = filter(j -> !isfile(joinpath(dir, j["id"] * ".json")), jobs)
     println("$(length(todo)) of $(length(jobs)) jobs to run into $dir"); flush(stdout)
     for j in todo

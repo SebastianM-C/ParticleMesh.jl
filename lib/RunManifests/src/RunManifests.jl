@@ -4,7 +4,8 @@
 The provenance of a run (F3): `manifest.toml` next to a run's outputs, with the commit it ran
 (and the SHA-256 of every tracked file that differed from it), the SHA-256 of every input that
 the commit does not fix, the hardware of the backend it ran on, and whatever the caller adds
-(parameters, the container image, wall times). [`write_manifest`](@ref) writes or extends one,
+(parameters, the container image, wall times). [`run_dir`](@ref) makes a script's run directory
+with its manifest; [`write_manifest`](@ref) writes or extends one,
 [`read_manifest`](@ref) reads it back, [`file_hash`](@ref) is the hash it records,
 [`git_commit`](@ref) the commit; [`backend_named`](@ref) is the KernelAbstractions backend a script's
 command line names and [`hardware`](@ref) what a manifest records about it;
@@ -163,6 +164,30 @@ function write_manifest(dir; inputs = String[], extra = Dict{String,Any}(), root
     merge!(m, extra)
     open(io -> TOML.print(io, m; sorted = true), path, "w")
     return path
+end
+
+"""
+    run_dir(root, name, script; work_package, prefix, params, case, inputs, backend, extra, dir) -> dir
+
+Make the directory of a run of `script` in the checkout at `root`, write its manifest
+([`write_manifest`](@ref)) and return its path: `<root>/scripts/runs/<prefix>-<name>-<timestamp>`
+(UTC, to the second; `prefix` is the name of the script's directory by default), or `dir` when
+the caller has named one (a request to another machine, a run that continues). The manifest holds
+`run_id` (the directory's name), `script` (relative to `root`), `work_package`, `parameters`
+(`params`), the commit with the tracked files that differ from it, the [`hardware`](@ref) of
+`backend` (the CPU by default) and the entries of `extra`. `case` is the path of the case file the
+run reads: an input, and recorded relative to `root` as `case`. `inputs` are the other files it
+reads, hashed where the commit does not fix them. Not exported: scripts wrap it with their own root.
+"""
+function run_dir(root, name, script; work_package, prefix = basename(dirname(script)), params = Dict{String,Any}(), case = nothing,
+                 inputs = String[], backend = CPU(), extra = Dict{String,Any}(), dir = nothing)
+    stamp = Dates.format(now(UTC), "yyyymmddTHHMMSS")
+    dir = dir === nothing ? joinpath(root, "scripts", "runs", "$prefix-$name-$stamp") : abspath(dir)
+    mkpath(dir)
+    entries = Dict{String,Any}("run_id" => basename(dir), "work_package" => work_package, "parameters" => params, "script" => relpath(script, root))
+    case === nothing || (entries["case"] = relpath(case, root))
+    write_manifest(dir; root, backend, inputs = case === nothing ? inputs : [case; inputs], extra = merge(entries, extra))
+    return dir
 end
 
 "The manifest of the run in `dir`, `dir/manifest.toml` parsed."

@@ -6,7 +6,9 @@
 #   julia +1.13 --project=scripts scripts/em2d/timing.jl cuda [steps]
 #   julia +1.13 --project=scripts -t 16 scripts/em2d/timing.jl cpu [steps]
 # A measurement, no threshold (A7).
-include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode.SmileiDeck: load_case
 
 const CASES_2D = ("landau-oblique-2d", "weibel-2d")
 const TYPES = (Float64, Float32)
@@ -44,7 +46,7 @@ end
 function main(which, nsteps)
     be = backend_named(which)
     hw = hardware(be)
-    dir = run_dir("timing-$which", @__FILE__, nothing; prefix = "em2d", work_package = "WP-030",
+    dir = run_dir("timing-$which", @__FILE__; work_package = "WP-030",
                   params = Dict{String,Any}("cases" => collect(CASES_2D), "types" => collect(string.(TYPES)), "steps" => nsteps),
                   backend = be)
     rows = Dict{String,Any}[]

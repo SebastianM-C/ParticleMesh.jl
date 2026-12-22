@@ -10,7 +10,10 @@
 # sort, the flux deposition, the field solve and the scan timed separately on the state's own
 # arrays, and the device bytes of the state:
 #   julia +1.13 --project=scripts scripts/em1d/timing.jl cuda
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode: CROSSCODE
+using CrossCode.SmileiDeck: load_case
 
 const TIMING = (("landau", 4096), ("two-stream", 1000), ("weibel", 512))
 const TIMING_STEPS = 50
@@ -108,7 +111,7 @@ end
 
 function main_cpu()
     params = Dict{String,Any}("cases" => [Dict("case" => c, "ppc" => n) for (c, n) in TIMING], "steps" => TIMING_STEPS)
-    dir = run_dir("timing-t$(Threads.nthreads())", @__FILE__, "landau"; params)
+    dir = run_dir("timing-t$(Threads.nthreads())", @__FILE__; case = joinpath(CROSSCODE, "cases", "landau.toml"), work_package = "WP-014", params)
     rows = Dict{String,Any}[]
     for (name, ppc) in TIMING, mode in (Reference(), Fast())
         r = time_case(name, ppc, mode)
@@ -134,7 +137,7 @@ function main_cuda()
     gpu, total = hw["gpu"], hw["gpu_total_memory_bytes"]
     params = Dict{String,Any}("cases" => [c for (c, _) in TIMING], "particles" => collect(CUDA_PARTICLES),
                               "types" => collect(string.(CUDA_TYPES)))
-    dir = run_dir("timing-cuda", @__FILE__, "landau"; params, work_package = "WP-013", backend = be)
+    dir = run_dir("timing-cuda", @__FILE__; case = joinpath(CROSSCODE, "cases", "landau.toml"), params, work_package = "WP-013", backend = be)
     rows = Dict{String,Any}[]
     for (name, _) in TIMING, T in CUDA_TYPES, mode in (Reference(), Fast()), np in CUDA_PARTICLES
         r = time_case_cuda(name, T, mode, np, be)

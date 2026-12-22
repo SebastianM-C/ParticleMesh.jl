@@ -336,7 +336,7 @@ include(joinpath(@__DIR__, "..", "trapped2d_opt.jl"))
         write(data, "abc")
         dir = run_dir("t1444", joinpath(REPO, "scripts", "optim", "trapped2d_opt.jl"); prefix = "optim", work_package = "WP-111",
                       dir = joinpath(d, "run"), params = Dict{String,Any}("n" => 3), backend = opt_backend("cpu"),
-                      extra_inputs = [data, joinpath(REPO, "scripts", "optim", "problem.jl")])
+                      inputs = [data, joinpath(REPO, "scripts", "optim", "problem.jl")])
         m = RunManifests.read_manifest(dir)
         @test m["commit"] == RunManifests.git_commit(REPO).commit && haskey(m, "changed")
         @test m["backend"] == "KernelAbstractions CPU" && m["cpu"] == Sys.cpu_info()[1].model && m["julia"] == string(VERSION)

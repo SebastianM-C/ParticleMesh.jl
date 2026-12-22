@@ -115,6 +115,30 @@ end
     @test res["measured_from_mode"] ≈ res["measured"] rtol = 0.05     # two estimates of one growth rate
 end
 
+@testset "T-1501 a run of the 1D driver: its directory holds the case, the manifest, the series and each figure with its numbers [A5, WP-092]" begin
+    mktempdir() do top
+        src = TOML.parsefile(PMCross.load_case("two-stream")["_path"])
+        for s in src["species"]
+            s["mobile"] && (s["particles_per_cell"] = 100)
+        end
+        file = joinpath(top, "small.toml")
+        open(io -> TOML.print(io, src), file, "w")
+        dir = PMCross.run_case(file; dir = joinpath(top, "run"))
+        @test dir == joinpath(top, "run") && read(joinpath(dir, "case.toml")) == read(file)
+        m = read_manifest(dir)
+        @test m["script"] == joinpath("scripts", "em1d", "crosscode.jl") && m["parameters"]["case"] == "two-stream"
+        @test PMCross.JSON.parsefile(joinpath(dir, "series.json"))["t"][1] == 0
+        plots = joinpath(dir, "plots")
+        @test sort(readdir(plots)) == sort([n * e for n in ("field-energy", "mode-amplitude", "energy-conservation") for e in (".json", ".png")])
+        # two pixels per unit of the 800 × 500 figure; a PNG holds its width and height, big-endian, from byte 17
+        @test ntoh.(reinterpret(UInt32, read(joinpath(plots, "field-energy.png"))[17:24])) == [1600, 1000]
+        @test PMCross.JSON.parsefile(joinpath(plots, "field-energy.json"))["measured"] == PMCross.JSON.parsefile(joinpath(dir, "observables.json"))["measured"]
+        d = joinpath(top, "a", "b")                    # `save_plot` makes the directory and returns the PNG's path
+        @test PMCross.save_plot(d, "f", PMCross.Figure(size = (100, 50)), Dict("x" => 1)) == joinpath(d, "f.png")
+        @test PMCross.JSON.parsefile(joinpath(d, "f.json")) == Dict("x" => 1)
+    end
+end
+
 # ---------------------------------------------------------------------------------------------
 # WP-019: case schema 2, the 2D Smilei generator and reader, the 2D theory and the 2D mode fit.
 # ---------------------------------------------------------------------------------------------

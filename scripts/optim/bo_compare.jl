@@ -14,7 +14,7 @@
 #
 # Writes scripts/runs/optim-bo_compare-<stamp>/: manifest.toml, results.json, bo_compare.png + .json.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "problem.jl"))
 include(joinpath(@__DIR__, "bayes.jl"))
@@ -39,7 +39,7 @@ function compare_run(method, alg, x0; seed, kw...)
 end
 
 function main(; nstarts = 3, budget = 30)
-    dir = run_dir("bo_compare", @__FILE__; prefix = "optim", work_package = "WP-048",
+    dir = run_dir("bo_compare", @__FILE__; work_package = "WP-048",
                   params = Dict{String,Any}("nstarts" => nstarts, "budget" => budget, "case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE))))
     # Compile both kinds of run before timing any (the first of each costs 15 to 20 s more).
     warm = case_problem(wake_amplitude, WAKE_BOX, (WAKE_BOX.lo .+ WAKE_BOX.hi) ./ 2)

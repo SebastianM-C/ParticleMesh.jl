@@ -27,7 +27,7 @@ end
         # 10 % perturbation so that the ensemble fit finds its maxima above the noise of 16384 electrons;
         # started as WP-023 (`initialize!`'s defaults), with which this size gives a jackknife error on
         # these four seeds (the reference codes' start at this size leaves a leave-one-out fit without one)
-        src = TOML.parsefile(joinpath(PMEns.CASES, "landau-oblique-2d.toml"))
+        src = TOML.parsefile(joinpath(PMEns.CROSSCODE, "cases", "landau-oblique-2d.toml"))
         seeds = Int.(src["numerics"]["seeds"][1:4])[[2, 1, 4, 3]]     # not ascending: a sort shows
         src["numerics"]["seeds"] = seeds
         src["species"][1]["perturbation"]["amplitude"] = 0.1
@@ -160,7 +160,7 @@ end
     @test [first(p) for p in four] == ["smilei", "picongpu"]
     @test all(endswith(last(p), "-bc8fd6af") for p in four)
     mktempdir() do tmp
-        cp(joinpath(em2d.CASES, "landau-oblique-2d.toml"), joinpath(tmp, "case.toml"))
+        cp(joinpath(em2d.CROSSCODE, "cases", "landau-oblique-2d.toml"), joinpath(tmp, "case.toml"))
         all32 = em2d.reference_ensembles("landau-oblique-2d", tmp)
         @test all(endswith(last(p), "-431f4192") for p in all32)
         # each reference ran the same case file, so its seeds are the run's
@@ -195,7 +195,7 @@ end
     run = joinpath(REPORTS, "wp-032-pm-landau-ensemble", "em2d-pm-landau-oblique-2d-32")
     case = TOML.parsefile(joinpath(run, "case.toml"))
     seeds = PMEns.case_seeds(case)
-    @test length(seeds) == 32 && RunManifests.file_hash(joinpath(run, "case.toml")) == RunManifests.file_hash(joinpath(PMEns.CASES, "landau-oblique-2d.toml"))
+    @test length(seeds) == 32 && RunManifests.file_hash(joinpath(run, "case.toml")) == RunManifests.file_hash(joinpath(PMEns.CROSSCODE, "cases", "landau-oblique-2d.toml"))
     # every seed's series gives the committed coefficients, and the ensemble the committed record
     series = [PMEns.seed_series(joinpath(run, "seed-$s"), case) for s in seeds]
     t, s_, c = PMEns.seed_coefficients(run)

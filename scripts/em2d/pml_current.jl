@@ -16,7 +16,7 @@
 #    start for α_max = 0.2 and 1 with α_min = 0, α_max/100 and α_max/10 (the default), next to
 #    α = 0 and the field-free outside (#357).
 #   julia +1.13 --project=scripts -t 4 scripts/em2d/pml_current.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore   # window_cases.jl names it; the scripts reach the engine through ParticleMesh
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D
@@ -25,8 +25,7 @@ using Random: Xoshiro
 components(x::Real) = (x,)
 components(d::ForwardDiff.Dual) = (ForwardDiff.value(d), Tuple(ForwardDiff.partials(d))...)
 absmax(a) = maximum(abs, components(a))
-value_of(x::Real) = x
-value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
+using ForwardDiff: value as value_of            # the name the test files call
 include(joinpath(EM_TEST, "boundaries_cases.jl"))
 include(joinpath(EM_TEST, "window_cases.jl"))
 include(joinpath(EM_TEST, "pml_back_cases.jl"))
@@ -107,7 +106,7 @@ function floor_rows(; nsteps = 12000, every = 50)
 end
 
 function current_report()
-    dir = run_dir("pml-current", @__FILE__; work_package = "WP-105", prefix = "em2d",
+    dir = run_dir("pml-current", @__FILE__; work_package = "WP-105",
                   params = Dict{String,Any}("type" => "Float64", "mode" => "Reference", "loop_steps" => LOOP_STEPS, "loop_every" => LOOP_EVERY,
                                             "loop_3d_steps" => 2^14, "plasma_steps" => 6000, "floor_steps" => 12000))
     lr = loop_rows()

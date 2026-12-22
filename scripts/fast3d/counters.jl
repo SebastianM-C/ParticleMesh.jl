@@ -189,10 +189,10 @@ function fmain(args)
         mkpath(dir)
         known(dir) || error("counters.jl: the known-count check failed, so no collection (see $(joinpath(dir, "known")))")
         gpu = strip(read(ignorestatus(`nvidia-smi --query-gpu=name --format=csv,noheader`), String))
-        run_dir("fast3d-counters", @__FILE__; dir, prefix = "fast3d-counters", work_package = "WP-106", backend = "KernelAbstractions CUDA",
+        run_dir("fast3d-counters", @__FILE__; dir, prefix = "fast3d-counters", work_package = "WP-106",
                 params = Dict{String,Any}("cells" => Dict(n => k for (n, k) in cells), "traffic_metrics" => TRAFFIC_METRICS, "detail_metrics" => DETAIL_METRICS),
-                extra_inputs = [FAST3D, joinpath(REPO, "scripts", "counters", "study.jl")],
-                extra = merge(Dict{String,Any}("gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
+                inputs = [FAST3D, joinpath(REPO, "scripts", "counters", "study.jl")],
+                extra = merge(Dict{String,Any}("backend" => "KernelAbstractions CUDA", "gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
         for c in cells
             collect_fcell(dir, c)
         end

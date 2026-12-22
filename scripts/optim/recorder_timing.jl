@@ -8,7 +8,7 @@
 # Every case runs three times in one process and the least of the last two is reported, so that
 # no compilation is in the numbers. In a tree without the options (copy this file into it) only
 # the default recorder runs: that is the comparison with the tree before WP-062.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 using ForwardDiff: Dual
 
@@ -72,7 +72,7 @@ end
 
 function main()
     gpu = get(hardware(BE), "gpu", nothing)
-    dir = run_dir("recorder-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-062", backend = BE,
+    dir = run_dir("recorder-timing-$BACKEND_NAME", @__FILE__; work_package = "WP-062", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "sizes" => [s for (s, _) in SIZES], "configs" => [c for (c, _) in CONFIGS],
                                             "options" => HAS_OPTIONS))
     rows = Dict{String,Any}[]

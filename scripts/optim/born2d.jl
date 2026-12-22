@@ -19,7 +19,7 @@
 #
 # Writes scripts/runs/optim-born2d-<stamp>/: manifest.toml, results.json, born2d.png + .json.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "born2d_case.jl"))
 include(joinpath(@__DIR__, "problem.jl"))
 
@@ -84,7 +84,7 @@ function main(ppl)
     cfg["ppl"] = ppl
     cfg["run"] = Dict{String,Any}("a0" => RUN.a0, "scan" => RUN.scan, "fine" => RUN.fine, "fine_step" => RUN.fine_step,
                                   "fd_powers" => collect(RUN.fd_powers), "box" => [BORN_BOX.lo[1], BORN_BOX.hi[1]])
-    dir = run_dir("born2d", @__FILE__; prefix = "optim", work_package = "WP-064",
+    dir = run_dir("born2d", @__FILE__; work_package = "WP-064",
                   params = cfg)
     out = Dict{String,Any}("case" => cfg, "threads" => Threads.nthreads())
     checks = Dict{String,Any}[]
