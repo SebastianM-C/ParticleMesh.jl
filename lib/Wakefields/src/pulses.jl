@@ -337,21 +337,46 @@ function pulse3_a0(shape; energy = budget3(PCASE3.a0_energy))
 end
 
 """
+    BoundedEnvelope(inner, first, last)
+
+The envelope `inner` of a pulse known to lie within the times `first` to `last` after its
+reference time: the same field, with that interval as its [`PulseShapes.envelope_extent`](@ref) in
+place of `inner`'s, which counts the slow side of a TOD on both sides.
+"""
+struct BoundedEnvelope{T,E<:PulseShapes.TemporalEnvelope} <: PulseShapes.TemporalEnvelope
+    inner::E
+    first::T
+    last::T
+end
+
+@inline PulseShapes.envelope(e::BoundedEnvelope, s) = PulseShapes.envelope(e.inner, s)
+PulseShapes.envelope_moments(e::BoundedEnvelope) = PulseShapes.envelope_moments(e.inner)
+PulseShapes.envelope_energy(e::BoundedEnvelope) = PulseShapes.envelope_energy(e.inner)
+PulseShapes.envelope_extent(e::BoundedEnvelope) = ((e.first + e.last) / 2, (e.last - e.first) / 12)
+PulseShapes.parameter_names(e::BoundedEnvelope) = PulseShapes.parameter_names(e.inner)
+PulseShapes.parameter_values(e::BoundedEnvelope) = PulseShapes.parameter_values(e.inner)
+PulseShapes.with_parameter_values(e::BoundedEnvelope, v::Tuple) = BoundedEnvelope(PulseShapes.with_parameter_values(e.inner, v), e.first, e.last)
+
+"""
     check_pulse3_time(shape; delay, start, tail = 0)
 
 Refuses a pulse that has not started at t = 0 or has not ended when the window passes the antenna
 plane: [`check_pulse_time`](@ref)'s condition, centroid ± six durations within [−delay, start − delay].
 A TOD stretches the pulse on one side only, which the duration counts on both; with a `tail` above
 0 a pulse passes too when its envelope outside that interval (sampled at 256 times over as much
-again on either side) stays below `tail` of the transform-limited peak.
+again on either side) stays below `tail` of the transform-limited peak. Returns the envelope to
+run: the shape's own, or in that second case its [`BoundedEnvelope`](@ref) on the interval, which
+the engine's own check of the same condition reads.
 """
 function check_pulse3_time(shape; delay = PCASE3.delay, start = BCASE.start, tail = 0)
     c, h = map(v -> Float64(ForwardDiff.value(v)), PulseShapes.envelope_extent(shape.envelope))
     outside(s) = abs(ForwardDiff.value(real(PulseShapes.envelope(shape.envelope, s)))) + abs(ForwardDiff.value(imag(PulseShapes.envelope(shape.envelope, s))))
     before, after = range(-2delay, -delay; length = 256), range(start - delay, 2 * (start - delay); length = 256)
-    c - 6h >= -delay && c + 6h <= start - delay || (tail > 0 && all(s -> outside(s) < tail, before) && all(s -> outside(s) < tail, after)) ||
+    c - 6h >= -delay && c + 6h <= start - delay && return shape.envelope
+    (tail > 0 && all(s -> outside(s) < tail, before) && all(s -> outside(s) < tail, after)) ||
         throw(ArgumentError("the pulse (centroid $c, duration $h) does not start after t = 0 and end before the window passes the antenna at delay $delay"))
-    return nothing
+    T = typeof(ForwardDiff.value(shape.envelope.duration))
+    return BoundedEnvelope(shape.envelope, T(-delay), T(start - delay))
 end
 
 """
@@ -369,10 +394,10 @@ function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, wait
                         t_end = TRAPPED_3D_CASE.time.t_end + wait, kw...)
     shape = pulse3_shape(x; quadrature)
     delay, window_start = PCASE3.delay + wait, BCASE.start + wait
-    check_pulse3_time(shape; delay, start = window_start, tail)
+    envelope = check_pulse3_time(shape; delay, start = window_start, tail)
     a0 = pulse3_a0(shape; energy)
     return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], delay, PCASE3.density; float, ppl, nt, rows, t_end, window_start,
-                             shape = (; shape..., phase), a0, kw...)
+                             shape = (; shape..., envelope, phase), a0, kw...)
 end
 
 """

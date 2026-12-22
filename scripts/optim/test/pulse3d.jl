@@ -5,7 +5,8 @@
 using Test
 using ForwardDiff: ForwardDiff
 include(joinpath(@__DIR__, "..", "pulse3d_opt.jl"))
-using ParticleMeshElectromagnetic: PlaneTable, antenna_planes
+using ParticleMeshElectromagnetic: ParticleMeshElectromagnetic, PulseShapes, EMState, PlaneTable, antenna_planes
+using Wakefields: BoundedEnvelope
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
 
 """
@@ -120,7 +121,8 @@ end
     @test shd.profile.na isa ForwardDiff.Dual{Nothing,Float32,14} && shd.envelope.tod === xd[14] && shd.profile.aberrations[14] === xd[12]
     # every corner of the spectral box starts after t = 0 and ends before the window passes the antenna; twice the GDD does not
     for gdd in (-12.0, 12.0), tod in (-30.0, 30.0)
-        @test check_pulse3_time(pulse3_shape([80.0; zeros(11); gdd; tod])) === nothing
+        shape = pulse3_shape([80.0; zeros(11); gdd; tod])
+        @test check_pulse3_time(shape) === shape.envelope
     end
     @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 30.0; 0.0]; ppl = 8)
     # with a wait the pulse, the window and the end move by the same time, and a pulse with a long front fits
@@ -128,12 +130,18 @@ end
     p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, wait = 42.0, tail = 1.0e-5)
     @test pw.lasers[1].delay == p0.lasers[1].delay + 42 && pw.window.start == p0.window.start + 42
     @test pw.nsteps > p0.nsteps
+    # the engine takes that pulse too: the same field and energy, the extent the interval it was checked on
+    ew, ef = pw.lasers[1].envelope, pulse3_shape(front).envelope
+    @test ew isa BoundedEnvelope && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
+    @test all(s -> PulseShapes.envelope(ew, s) == PulseShapes.envelope(PulseShapes.convert_eltype(Float32, ef), s), -96.0f0:8.0f0:54.0f0)
+    @test ParticleMeshElectromagnetic.pulse_end(pw.lasers[1]) ≈ pw.window.start
+    @test first(pulse3_start(front; SMALL3..., wait = 42.0, tail = 1.0e-5)) isa EMState
     for kw in ((; wait = 42.0), (; tail = 1.0e-5), (; wait = 42.0, tail = 1.0e-9))
         @test_throws ArgumentError pulse3_problem(front; ppl = 8, kw...)
     end
     @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 12.0; 75.0]; ppl = 8, wait = 42.0, tail = 1.0e-5)   # the wait leaves no more room behind
     s0 = pulse3_shape(collect(PCASE3.x0))                                     # the transform-limited pulse spans ±36
-    @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === nothing
+    @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === s0.envelope
     @test_throws ArgumentError check_pulse3_time(s0; delay = 35.5, start = 108.0)   # not started at t = 0
     @test_throws ArgumentError check_pulse3_time(s0; delay = 54.0, start = 89.5)    # not ended when the window passes
 end
