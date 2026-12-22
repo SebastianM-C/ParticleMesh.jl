@@ -20,6 +20,9 @@
 #       at every start's optimum above the reference: plain runs without the modes, with the
 #       balanced spherical mode alone, without the GDD, the TOD or both, and with the TOD's sign
 #       changed, each at `phases` carrier phases evenly over half a cycle from 0, into <dir>/ablate/
+#   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl spectra <dir> [phases=4]
+#       plain runs of the reference and of every start's optimum at the same carrier phases, for the
+#       trapped electrons' energy spectra, into <dir>/spectra/
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse3d_opt.jl chirpmap <dir> [phases=4 gdd=4,8,12 tod=-30,-15,0,15,30]
 #       plain runs over a grid of the GDD and the TOD at the best optimum's focus and modes, at the
 #       same carrier phases, into <dir>/chirpmap/; with points=gdd:tod,gdd:tod,... at those pairs
@@ -330,6 +333,35 @@ function main_pulse3_ablate(dir, o)
 end
 
 """
+    main_pulse3_spectra(dir, o)
+
+Plain runs of the reference point and of every start's optimum of `dir` with J above the
+reference's, at each of `o["phases"]` carrier phases ([`ablation_phases`](@ref)), for the energy
+spectra a plain run records ([`beam_spectrum`](@ref)), into <dir>/spectra/<start>-p<k>.json (a file
+that exists is kept), next to a manifest of their own.
+"""
+function main_pulse3_spectra(dir, o)
+    results = load_results(dir)
+    m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    cfg = pulse3_config(m)
+    store = PointStore(joinpath(dir, "points"); run = x -> error("the spectra read the optimization's records; the point $x has none"))
+    Jref = record!(store, collect(PCASE3.x0))["J"]
+    starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
+    points = [("reference", collect(Float64, PCASE3.x0)); [(n, Float64.(results[n]["free"])) for n in starts]]
+    sdir = run_dir("pulse3d-spectra", @__FILE__; prefix = "optim", work_package = "WP-087", dir = joinpath(dir, "spectra"),
+                   params = merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), backend = cfg.backend)
+    for (k, phase) in enumerate(ablation_phases(o["phases"])), (name, x) in points
+        f = joinpath(sdir, "$name-p$(k - 1).json")
+        isfile(f) && continue
+        r = pulse3_run_point(x; cfg..., phase, grad = false)
+        merge!(r, Dict{String,Any}("start" => name, "phase" => phase))
+        open(io -> JSON.print(io, r, 2), f, "w")
+        println("$name-p$(k - 1): J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
+    end
+    println("spectra done: $sdir")
+end
+
+"""
     pulse3_chirp_points(x, gdds, tods) -> Vector of (name, x′)
 
 The optimum `x` with its GDD and TOD replaced by every pair of `gdds` and `tods`, named g<i>t<j>.
@@ -410,7 +442,7 @@ const PULSE3_CHECK_DEFAULTS = (steps = "5,7", directions = 3)
 const PULSE3_ABLATE_DEFAULTS = (phases = 4,)
 const PULSE3_CHIRPMAP_DEFAULTS = (phases = 4, gdd = "4,8,12", tod = "-30,-15,0,15,30", points = "", wait = 0.0, tail = 0.0, into = "chirpmap")
 
-const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | chirpmap <dir> [key=value...] | report <out dir> <run dir>"
+const PULSE3_USAGE = "usage: pulse3d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | ablate <dir> [phases=4] | spectra <dir> [phases=4] | chirpmap <dir> [key=value...] | report <out dir> <run dir>"
 abspath(PROGRAM_FILE) == (@__FILE__) && isempty(ARGS) && error(PULSE3_USAGE)
 
 if abspath(PROGRAM_FILE) == (@__FILE__)
@@ -423,6 +455,9 @@ if abspath(PROGRAM_FILE) == (@__FILE__)
     elseif ARGS[1] == "ablate"
         o, _ = parse_options(ARGS[3:end], PULSE3_ABLATE_DEFAULTS)
         main_pulse3_ablate(ARGS[2], o)
+    elseif ARGS[1] == "spectra"
+        o, _ = parse_options(ARGS[3:end], PULSE3_ABLATE_DEFAULTS)
+        main_pulse3_spectra(ARGS[2], o)
     elseif ARGS[1] == "chirpmap"
         o, _ = parse_options(ARGS[3:end], PULSE3_CHIRPMAP_DEFAULTS)
         main_pulse3_chirpmap(ARGS[2], o)
