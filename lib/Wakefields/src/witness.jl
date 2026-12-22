@@ -74,14 +74,15 @@ end
 The objective at other witness centres from one run (`st`, `p` of `witness_state`): the witnesses are test particles, so their
 gains do not depend on the centre, which enters only through the weights (A3). The weighted mean
 of the run's gains with the weights recomputed at each centre, summed in lattice order as
-`witness_energy_gain` sums (all witnesses alive, as it requires). A centre so far outside the
-lattice's region that every weight underflows is an `ArgumentError`, as there, never a NaN.
+`witness_energy_gain` sums; a run with duals gives each centre's derivatives too. A state that
+`witness_energy_gain` refuses is refused here (a lost witness, or one in the window's back band),
+and a centre so far outside the lattice's region that every weight underflows is an
+`ArgumentError`, as there, never a NaN.
 """
 function gain_at_centers(st, p, centers; length = WITNESS_CASE.witness.length)
-    g = witness_gains(st, p)
-    all(g.alive) || throw(ArgumentError("$(count(!, g.alive)) witnesses were lost"))
+    witness_energy_gain(st, p)                       # refuses what is no read-out at any centre
     x0 = lattice_x(st)
-    gains = Float64.(ForwardDiff.value.(g.gain))
+    gains = witness_gains(st, p).gain
     return map(centers) do c
         w = exp.(-((x0 .- c) ./ length) .^ 2 ./ 2)
         den = sum(w)

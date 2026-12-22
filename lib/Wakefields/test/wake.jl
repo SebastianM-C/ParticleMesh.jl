@@ -1,6 +1,6 @@
 # The 2D cases of WP-045 (src/wake.jl, with WP-051's slab read-out and 1D theory, src/slab.jl) and
 # WP-052 (src/witness.jl); T-660 to T-665, T-680, T-681 and T-763 moved here with the cases from
-# scripts/optim/test (WP-092). T-681 makes two full runs of the witness case (and two short ones) and T-1503 four of the wake case and
+# scripts/optim/test (WP-092). T-681 makes two full runs of the witness case (and five short ones) and T-1503 four of the wake case and
 # one with duals, about a minute each.
 using ForwardDiff: ForwardDiff
 using ParticleMeshCore
@@ -295,13 +295,26 @@ end
     @test !(witness_energy_gain(st1, p1) ≈ witness_energy_gain(st2, p2))
     @test gain_at_centers(st1, p1, [38.0]; length = 3.0) != gain_at_centers(st1, p1, [38.0])
     @test witness_gain(5.0, 0.07, 38.0; nsteps = 470) == witness_energy_gain(witness_state(5.0, 0.07, 38.0; nsteps = 470)...) > 0
+    # a run with duals gives the derivatives at every centre: in the duration those of a run at that centre, in the centre the weights'
+    g = ForwardDiff.derivative(τ -> gain_at_centers(witness_state(τ, 0.07, 38.0; nsteps = 470)..., [38.0, 44.0]), 5.0)
+    @test abs(g[1]) > 0.01 && !(g[1] ≈ g[2])
+    @test g ≈ [ForwardDiff.derivative(τ -> witness_gain(τ, 0.07, c; nsteps = 470), 5.0) for c in (38.0, 44.0)] rtol = 1e-12
+    @test ForwardDiff.derivative(c -> gain_at_centers(st1, p1, [c])[1], 38.0) ≈
+          (gain_at_centers(st1, p1, [38.001])[1] - gain_at_centers(st1, p1, [37.999])[1]) / 0.002 rtol = 1e-5
     # a centre at which every weight underflows is refused, as witness_energy_gain refuses it, not a NaN
     @test all(iszero, exp.(-((lattice_x(st1) .- 500.0) ./ WITNESS_CASE.witness.length) .^ 2 ./ 2))
     @test_throws "weights vanish" gain_at_centers(st1, p1, [38.0, 500.0])
-    # a lost witness is refused, as witness_energy_gain refuses it (last: this changes st1)
+    # a witness in the window's back band or a lost one is refused, as witness_energy_gain refuses it (last: this changes st1)
     s = witness_frame(st1).species
+    cell = Array(s.cell[1])
+    first_cell = cell[1]
+    cell[1] = 1
+    copyto!(s.cell[1], cell)
+    @test_throws "back absorber band" gain_at_centers(st1, p1, [40.0])
+    cell[1] = first_cell
+    copyto!(s.cell[1], cell)
     status = Array(s.status)
     status[1] = ParticleMeshCore.FREE
     copyto!(s.status, status)
-    @test_throws ArgumentError gain_at_centers(st1, p1, [40.0])
+    @test_throws "left the box" gain_at_centers(st1, p1, [40.0])
 end
