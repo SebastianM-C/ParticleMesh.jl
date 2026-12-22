@@ -27,6 +27,7 @@ function stale!(st, p, k, S)
         println("  ", rpad("engine", 34), tm(() -> flux!(a, a.nodes)), "   gather+kick ", push_kernel_time(st))
         for (name, sets) in cell_sets(Val(S)), conv in (:native, :splitint)
             report("$name, $conv", a, ref, () -> cells!(a, off, sorted, sets, conv))
+            report("$name, list, $conv", a, ref, () -> lists!(a, off, sorted, sets, conv))
         end
         stale == 0 && println("  ", rpad("engine, linear shape (time only)", 34), tm(() -> linear!(a)))
     end

@@ -17,6 +17,6 @@ cd /w/pm
 JULIA_NUM_PRECOMPILE_TASKS=12 julia +1.13 --project=scripts -e 'using Pkg; Pkg.instantiate(); using CUDA; CUDA.versioninfo()'
 date -u
 d=/w/probes/scripts/fast3d/probe; cp $d/server.jl $d/run.sh /w/
-for n in 01 02 03 04 05 07 08 10 11 12 13 14; do cp $d/$n-*.jl /w/in/; done
+for n in 01 02 03 04 05 07 08 10 11 12 13 13b 14; do cp $d/$n-*.jl /w/in/; done
 setsid nohup bash /w/run.sh >/dev/null 2>&1 &
 echo SETUP DONE

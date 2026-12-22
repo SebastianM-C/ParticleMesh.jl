@@ -33,6 +33,7 @@ for (S, st) in ((1, st0), (5, st4))
     end
     counts("S = $S, engine", () -> flux!(a, a.nodes), n)
     counts("S = $S, cells", () -> cells!(a, off, n, sets, :native), n)
+    counts("S = $S, cells with a list", () -> lists!(a, off, n, sets, :native), n)
     tl = tile_order!(a, 4)
     counts("S = $S, tiles", () -> tiles!(a, tl, 4, S, tile_comps(S); threads = 64), n)
     PMC.sort_by_cell!(a.s, a.grid, a.ws); flush(stdout)
