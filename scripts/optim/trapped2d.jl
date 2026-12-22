@@ -29,7 +29,7 @@
 # The report writes trapped2d.png + .json (convergence, gradients, finite differences, lines) and
 # tables.md into <out dir>.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "trapped2d_case.jl"))
 
 """
@@ -59,7 +59,7 @@ const RISES = ((2.0, 4.0), (4.0, 6.0))
 
 job_id(parts...) = join(string.(parts), "-")
 
-"The backend of a job: the CPU, or CUDA (engine2d/common.jl loads CUDACore at the top level)."
+"The backend of a job: the CPU, or CUDA (scripts/common.jl loads CUDACore at the top level)."
 job_backend(name) = backend_named(name)
 
 function campaign_jobs(kind, res)
@@ -213,7 +213,7 @@ function main_campaign(kind, resarg, dir = nothing)
                               "case" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v isa NamedTuple ? Dict(string(a) => b for (a, b) in pairs(v)) : v) for (k, v) in pairs(BCASE)),
                               "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                               "pm_jobs" => get(ENV, "PM_JOBS", "1"), "float" => get(ENV, "PM_FLOAT", "64"), "job_backend" => get(ENV, "PM_BACKEND", "cpu"), "pm_job_threads" => get(ENV, "PM_JOB_THREADS", string(Threads.nthreads())))
-    d = run_dir("trapped2d-$kind", @__FILE__; prefix = "optim", work_package = kind == "gathers" ? "WP-070" : kind == "gathergrad" ? "WP-078" : "WP-065", dir,
+    d = run_dir("trapped2d-$kind", @__FILE__; work_package = kind == "gathers" ? "WP-070" : kind == "gathergrad" ? "WP-078" : "WP-065", dir,
                 backend = job_backend(be), params)
     open(io -> JSON.print(io, jobs, 2), joinpath(d, "jobs.json"), "w")
     t = @elapsed run_campaign(jobs, d)

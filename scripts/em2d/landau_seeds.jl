@@ -4,7 +4,10 @@
 # |k̂·Ê|² at every step, for the case's four seeds and seeds 1 to 16. It measures the spread the
 # test's rate bound rests on and whether the seed mean agrees with linear theory.
 #   julia +1.13 --project=scripts -t 16 scripts/em2d/landau_seeds.jl
-include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode.SmileiDeck: load_case
+using LinearModes.Observables: damping_from_peaks, growth_from_window
 using Statistics: mean, std
 
 const SEEDS = [20261031, 20262031, 20263031, 20264031, 1:16...]
@@ -27,7 +30,7 @@ end
 
 function main()
     case = load_case("landau-oblique-2d")
-    dir = run_dir("landau-seeds", @__FILE__, "landau-oblique-2d"; work_package = "WP-023", prefix = "em2d",
+    dir = run_dir("landau-seeds", @__FILE__; case = case["_path"], work_package = "WP-023",
                   params = Dict{String,Any}("seeds" => SEEDS, "cells" => [32, 32], "ppc" => [16, 16], "amplitude" => 0.05,
                                             "t_end" => 18, "element_type" => "Float64", "mode" => "Reference"))
     rows = [one_seed(case, s) for s in SEEDS]

@@ -14,7 +14,7 @@
 # the differences are in the output. Writes `bench2d.json`, `tables.md` and a manifest into
 # scripts/runs/deposition-bench2d-<backend>-<time>/. `PM_BENCH_ONLY` (substrings of the row names,
 # separated by commas) limits a run to the rows that match.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "..", "optim", "wake2d_case.jl"))
 include(joinpath(@__DIR__, "common.jl"))
 

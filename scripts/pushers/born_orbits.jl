@@ -21,7 +21,7 @@
 #
 # Single runs on the CPU, not independently reviewed.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using Wakefields: adk_level
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: ionization_rate_sq
@@ -178,7 +178,7 @@ function born_main(dir)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    dir = run_dir("born-orbits", @__FILE__; prefix = "pushers", work_package = "WP-094", dir = length(ARGS) >= 1 ? ARGS[1] : nothing,
+    dir = run_dir("born-orbits", @__FILE__; work_package = "WP-094", dir = length(ARGS) >= 1 ? ARGS[1] : nothing,
                   params = Dict{String,Any}("tau" => TAU))
     born_main(dir)
     println("wrote ", dir)

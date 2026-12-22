@@ -8,7 +8,7 @@
 # Writes scripts/runs/optim-witness2d-resolution-<stamp>/: manifest.toml, results.json. Recorded,
 # not asserted.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "witness2d_case.jl"))
 
 "The best of the objective over centres 30 to 50 (0.25 apart) from one run at (τ, n₀)."
@@ -24,7 +24,7 @@ end
 vertex(x, y) = (c = hcat(x .^ 2, x, ones(3)) \ y; -c[2] / (2c[1]))
 
 function main(τb = 4.9356, nb = 0.0720)
-    dir = run_dir("witness2d-resolution", @__FILE__; prefix = "optim", work_package = "WP-052",
+    dir = run_dir("witness2d-resolution", @__FILE__; work_package = "WP-052",
                   params = Dict{String,Any}("tau" => τb, "density" => nb))
     tend = WCASE.nsteps * Float64(witness_problem(τb, nb, 40.0).dt)
     variants = (("dx = lambda/16, dy = lambda/4 (base)", (;)),

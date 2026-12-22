@@ -12,14 +12,14 @@
 # blocks of `STEPS` steps taken in turn (the order rotated each round), so that each setting is
 # timed over the same steps of the run. The table gives the median milliseconds per step over the
 # rounds and each setting's ratio to `:off`. `small` shrinks every case (a smoke run).
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "trapped3d_case.jl"))
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: problem_from_case, numerics_from_case
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]
-const BE = backend_named(BACKEND_NAME)       # engine2d/common.jl loads CUDACore at the top level
+const BE = backend_named(BACKEND_NAME)       # scripts/common.jl loads CUDACore at the top level
 const SMALL = "small" in ARGS
 const SETTINGS = (:off, :run, :step)
 const STEPS = SMALL ? 4 : 10
@@ -99,7 +99,7 @@ end
 function main()
     gpu = get(hardware(BE), "gpu", nothing)
     types = BACKEND_NAME == "cuda" ? (Float32,) : (Float64,)
-    dir = run_dir("checks-cost-$BACKEND_NAME" * (SMALL ? "-small" : ""), @__FILE__; prefix = "optim", work_package = "WP-100",
+    dir = run_dir("checks-cost-$BACKEND_NAME" * (SMALL ? "-small" : ""), @__FILE__; work_package = "WP-100",
                   backend = BE, params = Dict{String,Any}("steps" => STEPS, "rounds" => ROUNDS, "small" => SMALL, "types" => string.(collect(types))))
     where_ = gpu === nothing ? "$(Threads.nthreads()) threads, $(Sys.cpu_info()[1].model)" : gpu
     out = Dict{String,Any}("where" => where_, "rows" => Dict{String,Any}())

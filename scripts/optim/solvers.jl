@@ -8,7 +8,7 @@
 # Writes scripts/runs/optim-solvers-<stamp>/: manifest.toml, results.json. The run asserts that
 # every solve succeeds and that all of them end at the same value.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "problem.jl"))
 using OptimizationMadNLP: MadNLPOptimizer
@@ -21,7 +21,7 @@ const SOLVERS = ("L-BFGS-B" => (LBFGSB(), (; maxiters = 25, reltol = 1e-4)),
 const STARTS = ("start A" => (4.5, 70.0), "start B" => (8.5, 125.0))
 
 function main()
-    dir = run_dir("solvers", @__FILE__; prefix = "optim", work_package = "WP-058",
+    dir = run_dir("solvers", @__FILE__; work_package = "WP-058",
                   params = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
                                             "solvers" => Dict(name => Dict(string(k) => v for (k, v) in pairs(kw)) for (name, (_, kw)) in SOLVERS)))
     rows = Dict{String,Any}[]

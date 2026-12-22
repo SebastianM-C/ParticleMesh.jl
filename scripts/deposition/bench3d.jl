@@ -13,7 +13,7 @@
 # 40 million particles, where one call takes tens of seconds. Writes `bench3d.json`, `tables.md`
 # and a manifest into scripts/runs/deposition-bench3d-<backend>-<time>/. `PM_BENCH_ONLY` (substrings
 # of the row names, separated by commas) limits a run to the rows that match.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "common.jl"))
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]

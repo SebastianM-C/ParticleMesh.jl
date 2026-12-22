@@ -11,11 +11,10 @@
 #    and against laser_energy, the energy behind the plane, and the centroid velocity against the
 #    spectral group velocity and the on-axis value.
 #   julia +1.13 --project=scripts scripts/em2d/antenna.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
 using ForwardDiff: ForwardDiff
-value_of(x::Real) = x
-value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
+using ForwardDiff: value as value_of            # the name the test files call
 include(joinpath(EM_TEST, "antenna_cases.jl"))
 
 const PROBES = Tuple(10:2:64)
@@ -76,7 +75,7 @@ function resolution_row(ncx)
 end
 
 function antenna_report()
-    dir = run_dir("antenna", @__FILE__; work_package = "WP-026", prefix = "em2d",
+    dir = run_dir("antenna", @__FILE__; work_package = "WP-026",
                   params = Dict{String,Any}("probes" => collect(PROBES), "waists" => collect(WAISTS),
                                             "resolutions" => collect(RESOLUTIONS), "type" => "Float64", "duration" => 8,
                                             "antenna_x" => 10, "focus" => 28, "courant" => 0.95, "box" => [300, "120 or 200"]))

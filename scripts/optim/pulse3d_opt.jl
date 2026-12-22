@@ -167,7 +167,7 @@ function pulse3_manifest(dir, o)
                                                          "pulse" => nt_dict(PCASE3), "na" => pulse3_na(), "energy" => budget3(PCASE3.a0_energy),
                                                          "gather" => "CompensatedGather(k = 1)", "solver" => "Yee", "mode" => "Reference",
                                                          "trapped" => nt_dict(TCASE), "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse3d-opt", @__FILE__; prefix = "optim", work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse3d-opt", @__FILE__; work_package = "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """

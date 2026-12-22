@@ -22,7 +22,7 @@
 #
 # The numbers are measurements of single runs, not independently reviewed.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "..", "optim", "trapped2d_case.jl"))
 using Wakefields: adk_level, tong_lin_level, plasma_arrays
 using ParticleMeshElectromagnetic: window_charge!, window_shifts, ionization_state, ionization_electrons, ionization_lost, CompensatedGather,
@@ -710,7 +710,7 @@ end
 function campaign_manifest(name, dir, jobs)
     mkpath(dir)
     isfile(joinpath(dir, "manifest.toml")) && return dir
-    run_dir("gridppc-$name", @__FILE__; prefix = "resolution", work_package = "WP-094", dir, backend = BE,
+    run_dir("gridppc-$name", @__FILE__; work_package = "WP-094", dir, backend = BE,
             params = Dict{String,Any}("campaign" => name, "jobs" => length(jobs), "defaults" => JOB_DEFAULTS))
     open(io -> JSON.print(io, jobs, 1), joinpath(dir, "jobs.json"), "w")
     return dir

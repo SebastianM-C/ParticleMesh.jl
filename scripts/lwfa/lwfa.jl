@@ -117,7 +117,7 @@
 #   reflects what reaches the back edge (`questions/wp-028-moving-window.md` §3); the comparison
 #   stays away from the back.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!

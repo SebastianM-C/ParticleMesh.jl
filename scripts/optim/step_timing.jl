@@ -20,7 +20,7 @@
 #   julia +1.13 --project=scripts scripts/optim/step_timing.jl compare <label>=<run directory> ...
 #
 # which reads the runs' sidecars and writes one table and one figure of them, in the order given.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 using ParticleMeshElectromagnetic
 using ForwardDiff: Dual
@@ -296,7 +296,7 @@ function main()
     fast = "fast" in ARGS
     resort = "resort" in ARGS
     gpu = get(hardware(BE), "gpu", nothing)
-    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; prefix = "optim", work_package = "WP-061", backend = BE,
+    dir = run_dir("step-timing-$BACKEND_NAME", @__FILE__; work_package = "WP-061", backend = BE,
                   params = Dict{String,Any}("case" => "wake_problem(7, 100)", "cells" => collect(CASE.cells), "ppc" => collect(CASE.ppc),
                                             "nsteps" => CASE.nsteps, "fast" => fast, "resort" => resort))
     rows = Dict{String,Any}[]
@@ -389,11 +389,11 @@ function compare(args)
     all(r -> r.data["backend"] == first_["backend"] && r.data["threads"] == first_["threads"] && r.data["cpu"] == first_["cpu"] &&
              r.data["gpu"] == first_["gpu"], runs) || error("step_timing.jl compare: the runs are of different machines, backends or thread counts")
     sidecars = [joinpath(r.dir, f) for r in runs for f in ("step_timing.json", "manifest.toml")]
-    dir = run_dir("step-timing-compare", @__FILE__; prefix = "optim", work_package = "WP-061",
+    dir = run_dir("step-timing-compare", @__FILE__; work_package = "WP-061",
                   params = Dict{String,Any}("runs" => [Dict("label" => r.label, "run_id" => r.manifest["run_id"], "commit" => r.manifest["commit"],
                                                             "dirty" => r.manifest["dirty"]) for r in runs],
                                             "backend" => first_["backend"], "gpu" => something(first_["gpu"], "none")),
-                  extra_inputs = filter(f -> startswith(f, REPO), sidecars))
+                  inputs = filter(f -> startswith(f, REPO), sidecars))
     where_ = first_["gpu"] === nothing ? "$(first_["threads"]) threads, $(first_["cpu"])" : first_["gpu"]
     nsteps = first_["rows"][1]["steps"]
     fig = compare_figure(runs, "WP-045 case, $nsteps steps, $where_")
