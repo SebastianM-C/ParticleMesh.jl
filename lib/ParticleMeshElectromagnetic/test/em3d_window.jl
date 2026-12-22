@@ -527,14 +527,14 @@ end
 
 # T-476 in 3D, the edges and the buffers. A plasma drifting backwards at 0.9 c (and across y and z)
 # crosses the back edge between shifts: exactly the particles whose cell along x jumped across the
-# seam in a step are retired, before the current (Fast mode, Float64, which keeps the slots), so in
+# seam in a step are retired, before the current (without a sort, `sort_every = 0`, so a slot is a particle), so in
 # a step without a shift Gauss's law does not change on the nodes 3 … n₁. A dilute plasma (10⁻⁴ n_c)
 # drifting forwards at 0.5 c stays twice as long in the window as one at rest: with no headroom
 # the refills run out of slots and count what they could not place, with a headroom of 3/2 none
 # is lost.
 function body_T1038(be)
     prob = window_plasma_3d(Float64; drift = (-0.9, 0.2, -0.1), nsteps = 20, vacuum = -10)
-    st = window_state_3d(prob; mode = Fast(), be)
+    st = window_state_3d(prob; sort_every = 0, be)
     p = params(prob)
     retired = 0
     for k in 1:prob.nsteps
@@ -555,9 +555,9 @@ function body_T1038(be)
     @info "T-1038 retired at the back edge" retired
     @test retired > 10
     fwd = window_plasma_3d(Float64; drift = (0.5, 0.0, 0.0), nsteps = 46, vacuum = -10, density = 1e-4)
-    tight = window_state_3d(fwd; headroom = 0, be)
+    tight = window_state_3d(fwd; sort_every = 1, headroom = 0, be)    # a longer period adds slots for the refills
     run!(tight, params(fwd), fwd.nsteps)
-    roomy = window_state_3d(fwd; headroom = 3 / 2, be)
+    roomy = window_state_3d(fwd; sort_every = 1, headroom = 3 / 2, be)
     run!(roomy, params(fwd), fwd.nsteps)
     @info "T-1038 lost particles" tight = window_lost(tight) roomy = window_lost(roomy)
     @test window_lost(tight)[1] > 0

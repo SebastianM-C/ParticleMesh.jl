@@ -223,8 +223,8 @@ function body_T740(be)
     for snap in snaps
         @test differences(ref, continue_run!(EMState(prob, num; backend = be), prob, snap), snap.k) == String[]
     end
-    # restore! writes the saved arrays and rebuilds the cache, nothing else: in a mode that does not sort,
-    # the particles stay in the slots they were saved in (here out of cell order)
+    # restore! writes the saved arrays and rebuilds the cache, nothing else: the particles stay in the
+    # slots they were saved in (here out of cell order)
     prob, num = case_problem("landau", Float64; mode = Fast(), HARNESS_KW...)
     ref, snaps = run_with_snapshots(prob, num, (40,); be)
     saved = only(snaps)

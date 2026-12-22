@@ -312,7 +312,7 @@ end
 
 # The edges and the buffers. A plasma drifting backwards at 0.9 c (fast enough to cross the back
 # edge before the next shift drops its column) crosses the back edge between shifts: exactly the particles whose cell along x jumped across the seam in a step are retired,
-# before the current (Fast mode, Float64, no permutation, so a slot is a particle). Their current
+# before the current (without a sort, `sort_every = 0`, so a slot is a particle). Their current
 # would land at the front (the engine places it at the new cell, across the seam), so in a step
 # without a shift Gauss's law must not change on the nodes 3 … n₁ (it changes on nodes 1 and 2,
 # which the retired particles' charge left). A dilute plasma (10⁻⁴ n_c, so its own field does
@@ -322,7 +322,7 @@ end
 # a plasma that does not stream with the window).
 function body_T476(be)
     prob = window_plasma(Float64; drift = (-0.9, 0.0, 0.0), nsteps = 20, vacuum = -10)
-    st = window_state(prob; mode = Fast(), be)
+    st = window_state(prob; sort_every = 0, be)
     p = params(prob)
     retired = 0
     n1 = prob.cells[1]
@@ -345,9 +345,9 @@ function body_T476(be)
     @info "T-476 retired at the back edge" retired
     @test retired > 10
     fwd = window_plasma(Float64; drift = (0.5, 0.0, 0.0), nsteps = 40, vacuum = -10, density = 1e-4)
-    tight = window_state(fwd; headroom = 0, be)
+    tight = window_state(fwd; sort_every = 1, headroom = 0, be)       # a longer period adds slots for the refills
     run!(tight, params(fwd), fwd.nsteps)
-    roomy = window_state(fwd; headroom = 3 / 2, be)
+    roomy = window_state(fwd; sort_every = 1, headroom = 3 / 2, be)
     run!(roomy, params(fwd), fwd.nsteps)
     @info "T-476 lost particles" tight = window_lost(tight) roomy = window_lost(roomy)
     @test window_lost(tight)[1] > 0

@@ -138,7 +138,7 @@ The start's shadow and the bytes of its new arrays: `Enzyme.make_zero(st)`, or w
 workspace in a step is a call with a reverse rule of the engine (`sort_by_cell!`,
 `resort_by_cell!`, `deposit!`, `deposit_flux!`), and those give the workspace no adjoint and never
 read its shadow; under runtime activity a shadow that is its primal counts as constant. The
-workspaces are scratch, written before they are read within a call (the flux patches, the spare
+workspaces are scratch, written before they are read within a call (the flux sums, the spare
 sets, the keys and the permutation), most of a full shadow; the run records the bytes of the new arrays.
 """
 function shadow_of(st)

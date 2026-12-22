@@ -16,7 +16,6 @@
 #   julia +1.13 --project=scripts scripts/em2d/absorbing_layer.jl
 include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
 using ParticleMeshElectromagnetic
-using ParticleMeshElectromagnetic: RHO_STAGGER_2D
 using ForwardDiff: ForwardDiff
 value_of(x::Real) = x
 value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
@@ -83,11 +82,7 @@ function gauss_history(; nsteps = 200)
     lay = setdiff((g + 1):(g + n[2]), free)
     function residuals(ρbar0)
         ρd = field(CPU(), Float64, grid)
-        for (s, ws) in zip(st.species, st.ws)
-            sort_by_cell!(s, grid, ws)
-            deposit!(Reference(), ρd, s, st.numerics.shape, RHO_STAGGER_2D, grid, ws)
-        end
-        fold_guards!(ρd, grid)
+        window_charge!(ρd, st)
         ρ, Ex, Ey = Array(ρd), Array(st.fields.Ex), Array(st.fields.Ey)
         res(i, j) = abs((Ex[i, j] - Ex[i - 1, j]) / h[1] + (Ey[i, j] - Ey[i, j - 1]) / h[2] - (ρ[i, j] - ρbar0))
         ρint = ρ[I1, (g + 1):(g + n[2])]

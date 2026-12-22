@@ -14,6 +14,7 @@
 | Runs | 17 November: `runs-1117/<device>/<run>/` (30 run directories with a manifest, and `deposition-rtx4080super`, "undated" in the table); 28 November: `runs-1128/<run>/` (five run directories) |
 | Input hashes | SHA-256 of every input in each run's `manifest.toml` |
 | Environment | 17 November: Julia 1.13.4, KernelAbstractions 0.10.6; 28 November: Julia 1.13.4 on the CPU, 1.13.3 on the RTX 4080 SUPER, KernelAbstractions 0.10.8 (each run's manifest has the rest); KernelAbstractions CUDA on an H100 NVL, an RTX 4090 and an RTX 4080 SUPER; KernelAbstractions CPU on an Intel Xeon at 2.30 GHz and at 2.10 GHz (4 vCPUs of cloud VMs) |
+| Code on `main` | the drivers and prototypes named here timed the per-bin patches that WP-116 replaced, and left with them; all but `summary.jl` are in the tree of commit `2662c478` |
 | Figures | none; the numbers are the runs' `bench2d.json` and `bench3d.json` |
 | Status | reviewed once; the findings are applied. Open: one component per launch for duals on a GPU, until #607 is understood |
 | Review | numerics-reviewer (`.claude/agents/numerics-reviewer.md`), fresh subagent, claude-opus-5-5, 2026-11-28, on `5fbe850`; findings `wp-096-deposition-study/review.md` (nine blocking, one minor), each answered there |

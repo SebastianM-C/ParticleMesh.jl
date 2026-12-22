@@ -124,11 +124,11 @@ end
 # the retired particles' charge, and the current of the last move is deposited before the
 # retirement: the first step's J is the periodic box's bit for bit (the same fields, push and
 # deposit), while the field update after it differs (the layer damps); the kinetic energy at
-# n + ½ counts only the particles still in the box. Fast mode in Float64,
-# which does not permute the slots, so a slot is the same particle before and after the step.
+# n + ½ counts only the particles still in the box. Without a sort
+# (`sort_every = 0`), so a slot is the same particle before and after the step.
 @testset "T-452 particles that cross the open edge are retired after their current is deposited, the x seam keeps them [A2, WP-027]" begin
     prob, ab = open_plasma_2d(Float64)
-    st = open_state(prob, ab; mode = Fast())
+    st = open_state(prob, ab; sort_every = 0)
     p = params(prob)
     retired = crossed_x = 0
     for k in 1:prob.nsteps

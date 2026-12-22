@@ -170,14 +170,14 @@ end
 # every component with the table's shapes bit for bit at N = 1, 2 and 3 (the mutation breaker
 # found that a wrong rule inside `fields_at` was otherwise caught by T-996 alone).
 """
-`gather_state`'s 2D problem (24 × 6 cells, one cold species) in Fast mode with `gather`, and its
-parameters: a step that moves no particle between slots for Float32 and Float64.
+`gather_state`'s 2D problem (24 × 6 cells, one cold species) in Fast mode with `gather` and without
+a sort, and its parameters: a step that moves no particle between slots.
 """
 function galerkin_fast_state(::Type{T}, gather; be = CPU()) where {T}
     h = 2 * T(π) / 12
     sp = (SpeciesDescription{T}(:e, -one(T), one(T), one(T), zero(T), (1, 0), (2, 2), zero3(T), zero3(T), 1),)
     prob = EMProblem("gather-2d", (24h, 6 * T(7) / 10), (24, 6), 2h / 5, 4, sp, 1, (1, 0))
-    st = EMState(prob, EMNumerics(; mode = Fast(), gather); backend = be)
+    st = EMState(prob, EMNumerics(; mode = Fast(), sort_every = 0, gather); backend = be)
     initialize!(st, prob)
     return st, params(prob)
 end

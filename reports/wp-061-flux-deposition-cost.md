@@ -14,6 +14,7 @@
 | Runs | `optim-step-timing-cpu-20261115T045557` (`main`, the script copied into its tree) and `optim-step-timing-cpu-20261115T050338` (branch), both clean, one after the other on one machine; `optim-step-timing-compare-20261115T050829` puts them side by side |
 | Input hashes | SHA-256 of every input in each run's manifest: `wp-061-flux-deposition-cost/cpu-main/manifest.toml`, `cpu-branch/manifest.toml`, and `manifest.toml` for the comparison |
 | Environment | Julia 1.13.4, KernelAbstractions 0.10.6 with its PoCL CPU backend, 4 threads; Intel Xeon @ 2.10GHz (the model string the CPU reports), 4 vCPUs of a shared cloud VM |
+| Code on `main` | `scripts/optim/step_timing.jl` timed the per-bin patches that WP-116 replaced, and left with them; it is in the tree of commit `2662c478` |
 | Figures | `wp-061-flux-deposition-cost/step_timing_compare.png` with its sidecar `step_timing_compare.json`; per run `step_timing.png`, `step_timing.json` and `tables.md` |
 | Status | measured on one shared machine, not independently reviewed; no number here is to leave the repository before that review |
 

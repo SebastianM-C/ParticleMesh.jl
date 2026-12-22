@@ -153,8 +153,8 @@ function open_plasma_3d(::Type{T}; boundaries = (:periodic, :open, :open), cells
 end
 
 "The initialized 3D state of `prob` with the `absorber` on its open axes, in `mode`, with the `Esirkepov()` current."
-function open_state_3d(prob, absorber; mode = Reference(), workgroupsize = nothing, be = CPU(), shape = Quadratic, solver = Yee())
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, shape, current = Esirkepov(), absorber, solver); backend = be)
+function open_state_3d(prob, absorber; mode = Reference(), sort_every = 4, workgroupsize = nothing, be = CPU(), shape = Quadratic, solver = Yee())
+    st = EMState(prob, EMNumerics(; mode, sort_every, workgroupsize, shape, current = Esirkepov(), absorber, solver); backend = be)
     initialize!(st, prob)
     return st
 end
@@ -326,9 +326,9 @@ function static_twin_3d(prob::EMProblem{3,T}, n1) where {T}
 end
 
 "The initialized state of a 3D window problem, with `back` on the back edge, `absorber` on its open axes and `solver` the field solver."
-function window_state_3d(prob; mode = Reference(), workgroupsize = nothing, headroom = 1 / 4, absorber = nothing, back = nothing, be = CPU(),
+function window_state_3d(prob; mode = Reference(), sort_every = 4, workgroupsize = nothing, headroom = 1 / 4, absorber = nothing, back = nothing, be = CPU(),
                          solver = Yee())
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, headroom, absorber, back_absorber = back, solver); backend = be)
+    st = EMState(prob, EMNumerics(; mode, sort_every, workgroupsize, headroom, absorber, back_absorber = back, solver); backend = be)
     initialize!(st, prob)
     return st
 end

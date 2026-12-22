@@ -148,14 +148,14 @@ end
 
 # The retirement, as T-452: exactly the particles whose cell along an open axis jumped across
 # its seam in this step are marked free, the particles that crossed only periodic seams stay, the
-# alive charge falls by the retired particles' charge; for y open, z open and both. Fast mode in
-# Float64, which does not permute the slots. The current of the last move is deposited before
+# alive charge falls by the retired particles' charge; for y open, z open and both. Without a sort
+# (`sort_every = 0`), so that a slot stays a particle. The current of the last move is deposited before
 # the retirement: the first step's J is the periodic box's bit for bit (Reference mode, each type).
 @testset "T-1012 particles that cross an open face are retired after their current is deposited, the periodic seams keep them [A2, WP-072]" begin
     for bd in ((:periodic, :open, :periodic), (:periodic, :periodic, :open), (:periodic, :open, :open))
         opens = filter(d -> bd[d] === :open, (2, 3))
         prob = open_plasma_3d(Float64; boundaries = bd)
-        st = open_state_3d(prob, OPEN3_ABSORBERS[1][2]; mode = Fast())
+        st = open_state_3d(prob, OPEN3_ABSORBERS[1][2]; sort_every = 0)
         p = params(prob)
         retired = crossed = 0
         for k in 1:prob.nsteps

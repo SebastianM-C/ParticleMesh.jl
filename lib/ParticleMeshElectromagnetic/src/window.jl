@@ -566,8 +566,8 @@ end
 The charge density of the state's particles (the species' and a dopant's electrons; the dopant's
 ions are [`ionization_charge!`](@ref)) on the primal nodes, deposited in the state's mode
 (the species sorted first where the mode needs it), with the window's convention: the x-guards
-dropped (zero outside), the transverse guards folded; at N = 2 and 3. A diagnostic, outside `step!`.
-Where the mode sorts, the species are sorted for the deposit and put back
+dropped (zero outside), the transverse guards folded; without a window every axis' guards are
+folded. A diagnostic, outside `step!`. Where the mode sorts, the species are sorted for the deposit and put back
 (`with_sorted_by_cell`): every slot, the count and the sort's order as they were, so the run's
 bits do not depend on whether it ran (#534; a sort here compacted the slots that the open faces
 freed after the step's sort, and a full electron buffer then took other births).

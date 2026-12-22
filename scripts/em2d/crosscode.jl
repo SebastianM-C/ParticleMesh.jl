@@ -49,13 +49,10 @@ max|D⁻ₓBx + D⁻_yBy| (Bx at
 relative to max(|Bx|, |By|), zero where B is zero.
 """
 function gauss_2d(st)
-    (; grid, numerics) = st
+    (; grid) = st
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
-    for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, ws)
-    end
-    fold_guards!(ρd, grid)
+    window_charge!(ρd, st)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)
     I1, I2 = (g + 1):(g + n[1]), (g + 1):(g + n[2])
     ρ, Ex, Ey, Bx, By = Array(ρd), Array(st.fields.Ex), Array(st.fields.Ey), Array(st.fields.Bx), Array(st.fields.By)
@@ -75,13 +72,10 @@ now in the state's mode, folded) at every interior node, as host arrays: the inp
 filtered Gauss check (`filtered_gauss`, WP-038).
 """
 function gauss_snapshot(st)
-    (; grid, numerics) = st
+    (; grid) = st
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
-    for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, ws)
-    end
-    fold_guards!(ρd, grid)
+    window_charge!(ρd, st)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)
     I1, I2 = (g + 1):(g + n[1]), (g + 1):(g + n[2])
     ρ, Ex, Ey = Array(ρd), Array(st.fields.Ex), Array(st.fields.Ey)

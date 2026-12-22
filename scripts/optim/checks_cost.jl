@@ -47,8 +47,8 @@ function cases(T)
     rows3 = BACKEND_NAME == "cuda" && !SMALL ? 96 : 48
     p3 = trapped3d_problem(TCASE.x0...; float = T, ppl = ppl3, rows = rows3)
     return (("1D Landau ×$f", p1, n1, 5),
-            ("2D wake, full sort", p2, EMNumerics(; mode = Reference()), 5),
-            ("2D wake, resort", p2, EMNumerics(; mode = Reference(), resort = true), 5),
+            ("2D wake", p2, EMNumerics(; mode = Reference()), 5),
+            ("2D wake, resort", p2, EMNumerics(; mode = Reference(), resort = true, sort_every = 1), 5),
             ("3D trapped beam (ppl $ppl3, $rows3 rows)", p3, trapped3d_numerics(ppl3), 5))
 end
 

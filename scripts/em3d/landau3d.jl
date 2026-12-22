@@ -48,14 +48,13 @@ divided by max|ρ| (ρ deposited now at the primal nodes in the state's mode), a
 max|Σ_d D⁺_d B_d| at the cell centres divided by (Σ_d 2/Δ_d)·max|B|. Host copies.
 """
 function gauss_3d(st)
-    (; grid, numerics) = st
+    (; grid) = st
     T = eltype(st.ρ)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)
     I = CartesianIndices(ntuple(d -> (g + 1):(g + n[d]), 3))
     e = ntuple(d -> CartesianIndex(ntuple(a -> Int(a == d), 3)), 3)
     ρs = field(get_backend(st.ρ), T, grid)
-    deposit!(numerics.mode, ρs, only(st.species), numerics.shape, (Node(), Node(), Node()), grid, only(st.ws))
-    fold_guards!(ρs, grid)
+    window_charge!(ρs, st)
     ρ = Float64.(Array(ρs))
     E = map(c -> Float64.(Array(getfield(st.fields, c))), (:Ex, :Ey, :Ez))
     B = map(c -> Float64.(Array(getfield(st.fields, c))), (:Bx, :By, :Bz))

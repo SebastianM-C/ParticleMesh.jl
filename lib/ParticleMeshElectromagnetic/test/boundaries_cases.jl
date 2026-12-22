@@ -331,8 +331,8 @@ function open_plasma_2d(::Type{T}; cells = (10, 16), ppc = (3, 3), nsteps = 40, 
 end
 
 "The initialized state of `open_plasma_2d` in `mode` with the `Esirkepov()` current."
-function open_state(prob, absorber; mode = Reference(), workgroupsize = nothing, be = CPU(), solver = Yee())
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, current = Esirkepov(), absorber, solver); backend = be)
+function open_state(prob, absorber; mode = Reference(), sort_every = 4, workgroupsize = nothing, be = CPU(), solver = Yee())
+    st = EMState(prob, EMNumerics(; mode, sort_every, workgroupsize, current = Esirkepov(), absorber, solver); backend = be)
     initialize!(st, prob)
     return st
 end
