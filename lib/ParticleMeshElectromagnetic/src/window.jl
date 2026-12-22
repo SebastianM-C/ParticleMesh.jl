@@ -46,6 +46,11 @@
 #   initial load fills columns 1 … n₁ − 1 − r − P likewise. Before the window starts, the front is
 #   a fixed edge that the plasma reaches if it moves, so a problem with `start > 0` takes a plasma
 #   with no drift and no thermal speed ([`EMProblem`](@ref) refuses the others).
+# - A slot offered to a particle of the profile's vacuum ([`in_vacuum`](@ref)) stays free: its weight is
+#   zero and so is the weight's derivative by every parameter, so it would be pushed and deposited
+#   for nothing. The test runs on the device for each particle, from the parameters of the step
+#   (§0.4 rule 2), and the slots stay offered and counted whatever it says: no shape and no slot of
+#   another particle depends on where the vacuum ends, and the next sort compacts the free ones.
 # - The plasma starts neutral: an immobile background of the plasma's own profile (immobile ions,
 #   A2) cancels the initial charge, so E⁰ = 0 and no initial solve is needed; Gauss's law then reads
 #   D⁻·E = ρ − ρ₀(s), ρ₀(s) the charge of the cold quiet start of the window at its position s
@@ -116,6 +121,18 @@ struct RampedCosine end
 @inline (::RampedCosine)(x::NTuple{2}, p) = p[1] * (1 + p[2] * cos(p[3] * x[1] + p[4] * x[2])) * ramp_factor(x[1], p[5], p[6])
 @inline (::RampedCosine)(x::NTuple{3}, p) =
     p[1] * (1 + p[2] * cos(p[3] * x[1] + p[4] * x[2] + p[5] * x[3])) * ramp_factor(x[1], p[6], p[7])
+
+"""
+    in_vacuum(density, x, p) -> Bool
+
+Whether the position `x` of a fresh particle lies in the vacuum of the profile `density` with the
+loader parameters `p` (a device function): the particle's weight is then zero with all its
+derivatives by the parameters, the ramp being C¹ at the vacuum's end, and the window's loader
+leaves its slot free. The place decides and not the weight, since a species of density zero has a
+derivative by its density.
+"""
+@inline in_vacuum(::RampedCosine, x::NTuple{2}, p) = x[1] <= p[5]
+@inline in_vacuum(::RampedCosine, x::NTuple{3}, p) = x[1] <= p[6]
 
 # The loader parameters of a species in a window problem: those of its cosine and the profile's.
 function window_density_params(ps::SpeciesParams{T}, r) where {T}
@@ -421,7 +438,9 @@ end
 # a column (transverse cell by transverse cell, axis 2 fastest, k fastest of all), into slot
 # count[1] + i if that slot exists. Positions and draws are the engine's quiet start at the global
 # cell, the momenta γv of the drawn velocities; a drawn speed that reaches c (or a NaN) is
-# replaced by the drift velocity, and flags[i] says so (1, else 0). `nt` are the transverse cells.
+# replaced by the drift velocity, and flags[i] says so (1, else 0). A particle of the profile's vacuum
+# (`in_vacuum`) is not loaded: its slot stays free and its drawn speed is not flagged. `nt` are the
+# transverse cells.
 @kernel function refill_kernel!(s, flags, @Const(count), density, p, dx, ppc::NTuple{N,Int32}, col0::Int32, nt::NTuple{M,Int32},
                                 origin::Int32, vdrift, vth, key, cap::Int32) where {N,M}
     i = Int32(@index(Global, Linear))
@@ -434,8 +453,10 @@ end
     @inbounds slot = count[1] + i
     fast = false
     if slot <= cap
-        δ, v0, w = quiet_particle((c1 + origin, ct...), k, ppc, dx, density, p, vdrift, vth, key)
-        fast = !(v0[1] * v0[1] + v0[2] * v0[2] + v0[3] * v0[3] < one(v0[1]))
+        c = (c1 + origin, ct...)
+        δ, v0, w = quiet_particle(c, k, ppc, dx, density, p, vdrift, vth, key)
+        vacuum = in_vacuum(density, quiet_lattice(eltype(vth), c, k, ppc, dx, Val(:particle))[2], p)
+        fast = !vacuum & !(v0[1] * v0[1] + v0[2] * v0[2] + v0[3] * v0[3] < one(v0[1]))
         u = velocity_momentum(ifelse(fast, vdrift, v0))
         @inbounds begin
             s.cell[1][slot] = c1
@@ -445,7 +466,7 @@ end
             s.u[2][slot] = u[2]
             s.u[3][slot] = u[3]
             s.w[slot] = w
-            s.status[slot] = ALIVE
+            s.status[slot] = ifelse(vacuum, ParticleMeshCore.FREE, ALIVE)
         end
     end
     @inbounds flags[i] = ifelse(fast, Int32(1), Int32(0))
@@ -468,8 +489,9 @@ columns `col0 … col0 + ncol − 1` at the window position `origin`, into the s
 `s.count` (which must be the alive count, as after a sort), and advance the count; fresh particles
 beyond the capacity are counted in `lost` instead. A fresh particle whose drawn speed reaches c
 is loaded at the drift velocity and, with a device counter `fast`, counted there (through the
-scratch `flags` of at least one entry per fresh particle, allocated when `nothing`). All on the
-device.
+scratch `flags` of at least one entry per fresh particle, allocated when `nothing`). The slots of
+the profile's vacuum ([`in_vacuum`](@ref)) are offered and counted but stay free, until a sort
+compacts them. All on the device.
 """
 function load_window_columns!(s, grid, load, lost, col0, ncol, origin; fast = nothing, flags = nothing, workgroupsize = nothing)
     nt = Int32.(Base.tail(ncells(grid)))

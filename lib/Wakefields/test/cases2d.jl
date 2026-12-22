@@ -91,19 +91,15 @@ end
     h = cellsize(st.grid)
     @test plasma_peak_energy(st) == 0 && plasma_fast_weight(st) == 0            # a cold plasma; the born electron at γ ≈ 40 is not read
     s = st.species[1]
-    col(i) = (s.cell[1][i] - 1 + s.offset[1][i]) * h[1]
-    weighted = findall(i -> s.status[i] == ALIVE && s.w[i] > 0 && col(i) >= 12.0, eachindex(s.w))
-    empty = findall(i -> s.status[i] == ALIVE && s.w[i] == 0 && col(i) >= 12.0, eachindex(s.w))
-    behind = findall(i -> s.status[i] == ALIVE && s.w[i] > 0 && col(i) < 12.0, eachindex(s.w))
-    @test !isempty(empty)                                                       # the vacuum's particles have the weight zero
-    if isempty(weighted) || isempty(behind)                                     # at the start the plasma is ahead of the window: place two
-        i, j = empty[1], empty[2]
-        s.w[i] = 2.0e-3; s.w[j] = 4.0e-3
-        s.cell[1][j] = 3; s.offset[1][j] = 0.5                                  # x ≈ 1.96, behind the fade
-        weighted, behind = [i], [j]
-        empty = empty[3:end]
+    # at the start the plasma is ahead of the window, whose vacuum holds no electrons: place three
+    @test all(!=(ALIVE), s.status)
+    i, j, k = 1, 2, 3
+    for (n, x, w) in ((i, 40.0, 2.0e-3), (j, 2.0, 4.0e-3), (k, 50.0, 0.0))      # ahead of the fade, behind it, and weightless
+        s.cell[1][n] = floor(Int, x / h[1]) + 1; s.offset[1][n] = x / h[1] - floor(x / h[1])
+        s.cell[2][n] = 60; s.offset[2][n] = 0.5
+        foreach(u -> u[n] = 0.0, s.u)
+        s.w[n] = w; s.status[n] = ALIVE
     end
-    i, j, k = weighted[1], behind[1], empty[1]
     s.u[1][k] = 30.0                                                            # a fast particle of weight zero
     s.u[1][j] = 20.0                                                            # a fast one behind the fade
     @test plasma_peak_energy(st) == 0 && plasma_fast_weight(st) == 0
@@ -125,7 +121,7 @@ end
     @test plasma_peak_energy(st) == 0 && plasma_fast_weight(st; energy = 4.0) == 0
     s.status[i] = ALIVE
     @test_throws ArgumentError plasma_fast_weight(st; from = 1.0)
-    @test plasma_peak_energy(st; from = 8.0) == plasma_peak_energy(st)           # x ≈ 1.96 is still behind
+    @test plasma_peak_energy(st; from = 8.0) == plasma_peak_energy(st)           # x = 2 is still behind
     @test_throws ArgumentError plasma_peak_energy(st; from = 1.0)               # inside the back band
     @test_throws ArgumentError plasma_fast_energy(st; from = 1.0)
     # from the back band's end the whole window is read: the fast particle behind the fade too (u_x = 20)

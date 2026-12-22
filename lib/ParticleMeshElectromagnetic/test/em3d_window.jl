@@ -134,8 +134,8 @@ end
 # reads the zero x-guard), node 2 (the reach of a particle retired at the back edge) and the
 # antenna's two columns (its surface charges, T-1024), which stay in the lab frame and so move
 # back with the shifts until the window has passed them. The window moves 113 cells, more than its
-# 72, so the whole plasma has entered through the front, and the laser drives it to |u| about
-# 0.4. Then the same with y and z open (PML) and a PML of 6 cells on the back edge, on the nodes
+# 72, so the whole plasma has entered through the front, and the laser drives it to |u₁| about
+# 0.09. Then the same with y and z open (PML) and a PML of 6 cells on the back edge, on the nodes
 # off the layers (Float64, both modes), and T-473's warm plasmas (thermal 0.1 c), at rest and
 # drifting through a ramp, which need the front treatment of the window (the injection column,
 # Ex carried along on the front face). Scale as T-950 with the charge's own maximum.
@@ -170,7 +170,7 @@ function body_T1032(be)
         umax = maximum(abs ∘ value_of, Array(st.species[1].u[1]))
         @info "T-1032" T mode open worst shifts = window_shifts(st, prob.nsteps) umax
         @test window_shifts(st, prob.nsteps) > prob.cells[1]
-        @test umax > (open ? 1 / 50 : 1 / 10)      # with y and z open the PML takes the beam's wings
+        @test umax > (open ? 1 / 50 : 1 / 20)      # with y and z open the PML takes the beam's wings
         record!("T-1032 $(open ? "open, back PML" : "periodic") $(nameof(typeof(mode)))", T, worst, be)
         @test worst <= C
     end
