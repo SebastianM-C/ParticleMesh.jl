@@ -280,7 +280,7 @@ function compare_runs(a, b, out)
                 lines!(ax, s.time[p], U[p]; linestyle = style, label = l)
             end
             axislegend(ax; position = :rb)
-            save_plot(out, "field-energy-overlay", fig, merge(Dict("plot" => "Uelm_Ex of both runs versus time, log scale"), result))
+            save_plot(joinpath(out, "plots"), "field-energy-overlay", fig, merge(Dict("plot" => "Uelm_Ex of both runs versus time, log scale"), result))
         else
             result["overlay"] = "not drawn: the raw output of a run is not at hand"
         end

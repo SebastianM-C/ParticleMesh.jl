@@ -7,15 +7,17 @@
 # The optional sizes scale a case down (a smoke run; Δt keeps the case's Courant fraction). A case
 # with a `seeds` list runs once per seed into seed-<seed>/, and the ensemble observable goes into
 # the top directory; the per-run observables are evaluated for every seed.
-include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
-using LinearModes: Ensemble
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode: CROSSCODE
+using CrossCode.SmileiDeck: load_case
+using LinearModes: Ensemble, Observables
 include(joinpath(REPO, "scripts", "crosscode", "ensemble_report.jl"))
 using .Observables: damping_from_peaks, growth_from_window, filtered_gauss
 using .Ensemble
 using .EnsembleReport
 using Statistics: mean, median, std
 
-const CROSSCODE = joinpath(REPO, "scripts", "crosscode")
 "The time of the loaded momenta (`initialize!`'s `momenta_at`): −Δt/2, the reference codes' convention, recorded in the manifest."
 const MOMENTA_AT = :t_minus_half
 "Where the density profile is sampled (`initialize!`'s `density_at`): at cell centres, as Smilei and PIConGPU sample it, recorded in the manifest."
@@ -317,12 +319,12 @@ function run_case(name; ppc = nothing, cells = nothing)
     case = load_case(name)
     seeds = case_seeds(case)
     seeded = haskey(case["numerics"], "seeds")
-    dir = run_dir("pm-$name", @__FILE__, name; work_package = "WP-023", prefix = "em2d",
+    dir = run_dir("pm-$name", @__FILE__; case = case["_path"], work_package = "WP-023",
         params = Dict{String,Any}("case" => name, "seeds" => seeds, "element_type" => "Float64", "mode" => "Reference",
                                   "module" => "ParticleMeshElectromagnetic", "current" => "Esirkepov",
                                   "momenta_at" => string(MOMENTA_AT), "density_at" => string(DENSITY_AT),
                                   "scaled" => ppc === nothing && cells === nothing ? "no" : "ppc = $ppc, cells = $cells"))
-    cp(joinpath(CASES, "$name.toml"), joinpath(dir, "case.toml"))
+    cp(case["_path"], joinpath(dir, "case.toml"))
     coeffs, per_run, walls, tC, sims = Vector{ComplexF64}[], [], Float64[], nothing, nothing
     for s in seeds
         sdir = seeded ? joinpath(dir, "seed-$s") : dir

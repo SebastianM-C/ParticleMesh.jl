@@ -1,0 +1,107 @@
+branch = "runs/wp087-pulse3d-spectra"
+commit = "97e50e4e9b76b040ea825797daa25987ed9a4c10"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/manifest.toml"
+bytes = 3446
+sha256 = "6c9f4cc4807ec6a0a3d0bdead188bc20df2f38868848c06eb6760b89bb19e261"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r1-p0.json"
+bytes = 4485
+sha256 = "34c349a8cb8eb245659387aa54724c28744d3102dbee84647978bbc245ba209d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r1-p1.json"
+bytes = 4474
+sha256 = "cf672abb9aadafcadffadded19ff3b9cdb8298ca40b1712c9c16cd0cba0af566"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r1-p2.json"
+bytes = 4412
+sha256 = "5e89fdef7af8de8b744d4f2118e196d0b23594a0fe31e8297e9a792ced0b8b21"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r1-p3.json"
+bytes = 4098
+sha256 = "ab435a02d1c8ac15d81cee92fce5ad1bf91ff7d6450bedc54098c02401fc0a85"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r2-p0.json"
+bytes = 4388
+sha256 = "858bc7df6a9f5bca46c819c92cfeb8cb3d56c413a041bfc238bf3d66399b9316"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r2-p1.json"
+bytes = 4361
+sha256 = "1dd6e36e26617a174ce5ef8f648d3e541adc9b679bef4bca84f3f45d88dd5a4c"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r2-p2.json"
+bytes = 4550
+sha256 = "b5ea4c6c10c7fc92799481cff45df79851fd9749fb27d8438b6d09e4e7777322"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r2-p3.json"
+bytes = 4468
+sha256 = "d991bb62ce412bdd6e46675d2be4b22d367ff4ebf24d95cce62bdb5bb15316be"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r4-p0.json"
+bytes = 4507
+sha256 = "5f161bc86bb11c6f6a9c0c5c0227d4bec388513fa15681722275207b9cc97d50"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r4-p1.json"
+bytes = 4508
+sha256 = "848ce5d6e31e5bf9c16eb757dba6408adf5c4ff387944104ad21dc7b859cdcdf"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r4-p2.json"
+bytes = 4394
+sha256 = "34a70c7f8b50c29b739975ec9ede8b8f26ff0485c48b3ae6550d6a87d8ffab20"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r4-p3.json"
+bytes = 4526
+sha256 = "976b9d18930d3bddae5ac85e3d9c20e796af483b38a8a258afd4a874e17f4239"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r5-p0.json"
+bytes = 4397
+sha256 = "1e2e540ff4bab3ff919627a2da14f46740602b3eb5b96d38a223c584740960f5"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r5-p1.json"
+bytes = 4435
+sha256 = "a6eef124bb8956eb2837b21b0142ab897d5a22f2f490fe3e3e9fb0efcffe5408"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r5-p2.json"
+bytes = 4399
+sha256 = "9af09870dfc5f7ffc2641a8fc2bbf7fdce1ad9df53f983a8e9dc01fa7d667a8b"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/r5-p3.json"
+bytes = 4189
+sha256 = "997cb1a703fe7851c6f6ea5841d03274229e4c99ddb9ac6514a6704e77327e6d"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/reference-p0.json"
+bytes = 2299
+sha256 = "08563e4221645887d4823e91fee974d7ea3ae3c31ccaafa4f11b6b0515755cd1"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/reference-p1.json"
+bytes = 2247
+sha256 = "90ad99b4c35f25700f9af01c5516f41b683cf8e1264ce921a270778141f63094"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/reference-p2.json"
+bytes = 2290
+sha256 = "d625a854bafe1d069f2b17bfd459373d1a7d97b2910035666ae289723b0e2c06"
+
+[[files]]
+path = "scripts/runs/optim-pulse3d-opt-5090/spectra/reference-p3.json"
+bytes = 2296
+sha256 = "7c77df98d08ef7e9087e44c2db19228e37d5760a6d15b08a871f2b9ed72fb4c1"

@@ -17,7 +17,7 @@
 #    measured by the module's step and predicted by `back_rt` (pml_back_cases.jl), at 0 to 0.8 rad,
 #    8 and 16 cells, both polarizations, PIConGPU's profile (T-576).
 #   julia +1.13 --project=scripts -t 4 scripts/em2d/pml_back.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore   # window_cases.jl names it; the scripts reach the engine through ParticleMesh
 using ParticleMeshElectromagnetic
 using ForwardDiff: ForwardDiff
@@ -25,7 +25,7 @@ using Random: Xoshiro
 components(x::Real) = (x,)
 components(d::ForwardDiff.Dual) = (ForwardDiff.value(d), Tuple(ForwardDiff.partials(d))...)
 absmax(a) = maximum(abs, components(a))
-value_of(x::Real) = x
+using ForwardDiff: value as value_of            # the name the test files call
 include(joinpath(EM_TEST, "window_cases.jl"))
 include(joinpath(EM_TEST, "pml_back_cases.jl"))
 
@@ -83,7 +83,7 @@ function theory_rows()
 end
 
 function back_report()
-    dir = run_dir("pml-back", @__FILE__; work_package = "WP-034", prefix = "em2d",
+    dir = run_dir("pml-back", @__FILE__; work_package = "WP-034",
                   params = Dict{String,Any}("case" => "back_lwfa", "position" => BACK_POSITION, "cells" => collect(BACK_CELLS),
                                             "steps" => 200, "free_extra_columns" => 100, "type" => "Float64", "mode" => "Reference",
                                             "long_run_steps" => 12000, "long_run_layer" => 8,

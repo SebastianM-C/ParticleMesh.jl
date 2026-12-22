@@ -1,0 +1,867 @@
+branch = "runs/wp118-pulse2d-quality-5090"
+commit = "228f516d24e1b6380ca9f0ad0caac33f7d3e1ddb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/manifest.toml"
+bytes = 2084
+sha256 = "c4be80d78f730ea78a36b49835e8b87246e4b2e14334ab07dbac21e351508446"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4050000000000000-3fa784e18b81adac-bfd3333333333333-4028000000000000-c03d375c69ef74f2.json"
+bytes = 1833
+sha256 = "8bcd8094c38c6185db381fae66a6abd5724ba2de6650cd273dab3444faf6f703"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4050000000000000-3fa7a4a19339fec1-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1804
+sha256 = "60e91bbc5479c8e7b7c872d2e042f1f6ffa7f6df14953a764b4fa157957b84c4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4050000000000000-3fb40e498d9e91b0-bfd3333333333333-4028000000000000-c03750d530695e69.json"
+bytes = 1832
+sha256 = "e03dc74afcfb9e2449294229399094a3f5c0de919c5cb17220873f3ea7b8a9a1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4050399c546bf13c-3fa75cd6d7067a55-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1830
+sha256 = "f49a2060f19f886e4446a0a75d0c92d5a2e97f625e35c5d08d557edd00cb4f2d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4050ef2e996a0570-3fb0d24b4990c420-bfd3333333333333-4028000000000000-c037aa07dd2b1ffc.json"
+bytes = 1861
+sha256 = "7b47dd4abf81650c154bbd1a2b53f2dce8b20f84a43d70f3de92a93898ee20c1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405103f553a9adf8-3fab2b3da5597f87-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1838
+sha256 = "1fe6eaac8d4e19e33a3637533f31dd8f470c36fd6ddfb709c11088041de645d9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4051062e467419ab-3fab38459f160669-bfd3333333333333-4027f9c5400e1614-c03e000000000000.json"
+bytes = 1862
+sha256 = "d790b2a643cf9641729c3a492e5dd17150724c0c8ae01ab452d82a9bfd1e67bb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40510ae4ada4b4fd-3fab53e740adf559-bfd3333333333333-4027ec8fbaa2ee17-c03e000000000000.json"
+bytes = 1860
+sha256 = "eb5b276267624188e81c129daf1af6a434185d1f6049317532558a134cb774b3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405122923e262161-3fab21316e8d91e3-bfd3333333333333-4027d2bd261f1d60-c03e000000000000.json"
+bytes = 1857
+sha256 = "7da3cda5157000ad5e9acec168a86a6cc541bb95c5a3582b08e5e0333bed21ae"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405131edf0e0e878-3fac38c9cf545264-bfd3333333333333-40277f24d5bbe1ef-c03e000000000000.json"
+bytes = 1855
+sha256 = "ad6f0f03922a584f474a3dfa89a6fe38f0b72cfb73476dbf4f4102c67ef307f9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405194221cee403a-3faac4e0ac6bbfcb-bfd3333333333333-4027369cbe633a92-c03e000000000000.json"
+bytes = 1860
+sha256 = "945d6f2ed740bc6f683ef9063eb92c369fbf7fde9a591fed03449f077e31eddc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4051a59173a8e372-3fa5f06e6e3ea36c-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1839
+sha256 = "cf2bbcf7894415e21b0fe72e47366982c11342d01b2789920cd95f9a0bd317f5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4051bc80f592c643-3faf654e3fcd9238-bfd3333333333333-4025fab924a2171d-c03e000000000000.json"
+bytes = 1864
+sha256 = "2fc6c57d193305d19ed9a2174c108f7fc0019b8cd76ba62835523afad8f9bea3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4051d21fd0b5e4dd-3fa677817acacf02-bfd3333333333333-40261810f2e6e054-c03811bb79f8259c.json"
+bytes = 1884
+sha256 = "92e63b704c2db7f63ce5b635aea16b171974eff9656b3a951f99e2bb55fc00b5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40521b85233ff519-3fa51c5dab0f5336-bfd3333333333333-4027358f248fcb6a-c03e000000000000.json"
+bytes = 1856
+sha256 = "ecbd2efe6844e75176ec53e9733ec4aa73e83eb5181697fe4b58f1bb4e45f1aa"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523245c7f7354a-3fa663ea96809da9-bfd3333333333333-4025696d0cda9ff8-c0377eefdd03ce2f.json"
+bytes = 1891
+sha256 = "f0dc86f5990333d2f97740999e97f3c6860960ff9843189b6ab4fb3a1be55226"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405233a2b38845c5-3fa64a58648edd87-bfd3333333333333-402565e9ba67a4e6-c0377fa603a52bb0.json"
+bytes = 1885
+sha256 = "e68bde04aa64ea69b76536b864321f6d6230ab7fa8a834b7c09cc4bac744e9c1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405234a121146f23-3fa6387c0e103c82-bfd3333333333333-40256380d6ca3ea8-c037802cc4b2b0ba.json"
+bytes = 1888
+sha256 = "651130e99d33be015f17f3129d28540625754275afc714e0a3bbcedc2e3b83e9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405234ca62e56825-3fa556340a723335-bfd3333333333333-4027e8abe70241fb-c03e000000000000.json"
+bytes = 1857
+sha256 = "00619a783282fb433fe27b59a374d57f4532dc0f56d62f25576e6b15a76f1503"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405234f367b8de56-3fa9e1964421e5ef-bfd3333333333333-402659f99b824177-c03e000000000000.json"
+bytes = 1856
+sha256 = "a8ecfae7e7f6c1467b972839d48adf69c5525eaa2ca0123b10d1f321a77d4529"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405237098dca90e5-3fa60a8611b75019-bfd3333333333333-40255d2527a199eb-c037816ca2b8e526.json"
+bytes = 1886
+sha256 = "8006aff614dceb26c75c8e5b486fd1d7e560fa0620b461acab2f9b92847fd189"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405237daaf191507-3fa55d3716674567-bfd3333333333333-4027fe62d984fe10-c03e000000000000.json"
+bytes = 1859
+sha256 = "269abaa563d3f5972e8b656c7a03ba774986b4cc194ae57d0d53787c29ef57e9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052380f1b747f56-3fa55daf11ff13f3-bfd3333333333333-4027ffd66a5dc780-c03e000000000000.json"
+bytes = 1859
+sha256 = "fa65021dfeee3aea4cbe1a13addebf04aab9df3c38a939a8cd0ccd0f03596d32"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052381113b1dbed-3fa55db39410cd35-bfd3333333333333-4027ffe460516393-c03e000000000000.json"
+bytes = 1863
+sha256 = "a7e6c133689f585c5744f5884763444333a5ae0c47e991eb0a960c844ca2482d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405238125dcea1c8-3fa55db6879aaf87-bfd3333333333333-4027ffed8416eb8e-c03e000000000000.json"
+bytes = 1865
+sha256 = "8e467f6b8aa4bae157c43c11c4ee20a210be31a17aec2c7adeec173f38e386e0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523813368a9232-3fa55db877a68548-bfd3333333333333-4027fff384422602-c03e000000000000.json"
+bytes = 1852
+sha256 = "46f70ed76251bce068d6c3f752c874ff1b1fc296b9b3f73b82083f12186c4bdf"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814a23cac7c-3fa55dbbb80d6236-bfd3333333333333-4027fffd960fdc09-c03e000000000000.json"
+bytes = 1856
+sha256 = "720e738f5096b44c30c5a281ae5981d0136a8926504719e74c404814c3abb41a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814ca094ac5-3fa55dbc132464ff-bfd3333333333333-4027fffeb026c750-c03e000000000000.json"
+bytes = 1860
+sha256 = "cfdaaf50cc9f1b384fa9f893564b1f16acf71b3a6881747f3fb80bfb0de4a99b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814d94d6301-3fa55dbc3614f93d-bfd3333333333333-4027ffff1c5a9564-c03e000000000000.json"
+bytes = 1857
+sha256 = "6946141321829d7367c99f034e2f453af7dff4031c761489710440bc6bc7b28e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814db42b02c-3fa55dbc3a905164-bfd3333333333333-4027ffff2a3bb597-c03e000000000000.json"
+bytes = 1854
+sha256 = "e986ee38e26e67aa6cb6d528cbbf6a2be0bf2523cc460e9a227c36409087b2be"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814de9d12cb-3fa55dbc423cee64-bfd3333333333333-4027ffff41ffc659-c03e000000000000.json"
+bytes = 1863
+sha256 = "460ee8e578339414ef91658a12f3b58f30f768d88f512642441214855b24c511"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814e683536d-3fa55dbc545152f1-bfd3333333333333-4027ffff79fd1a14-c03e000000000000.json"
+bytes = 1864
+sha256 = "4360d4f6eb613a22d5b5f6e40868bc2de25d4914ae81fb4faa4b4595cf19a5ba"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40523814f96b9933-3fa55dbc7f97686a-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1833
+sha256 = "01e2766b21dc72c8d0d6c5689f6761d4d51f790c64d4f968911f159a2d6453c8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405239e207447304-3fa5da12cca6fc94-bfd3333333333333-402556c3facab66e-c03782f51331f7e7.json"
+bytes = 1889
+sha256 = "7aada1d97529e7722a34526f71f193dedd630f768aed1b8646235e96f1a45ca1"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405244bdba378a02-3faa2b97b5d84bd2-bfd3333333333333-402643daf8772152-c03e000000000000.json"
+bytes = 1851
+sha256 = "79908ad8a197e7a221c7d9d616eddd06f379dc182aa055f46c0c9deae518e0ad"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405245e87cbe7fce-3faa310fee0a2ba3-bfd3333333333333-4026423874de140a-c03e000000000000.json"
+bytes = 1860
+sha256 = "8d084661d867211a537f6811d843fdc93197463af65e74682a976b4b247c2387"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40524682219752d6-3faa33e00623d31f-bfd3333333333333-4026416139f0039e-c03e000000000000.json"
+bytes = 1860
+sha256 = "9bf3972107a74c416f19e10274294b614e22d56336c953fddd72370201cc3b04"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405250194c2c996f-3fa44ad4941a2070-bfd3333333333333-402520e68e3d2444-c0378eb9417e7b83.json"
+bytes = 1885
+sha256 = "037b7c60ec2e1e156a70df2e683384e3089e3401c3194db50a3668957f288f18"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052513a4b702619-3fa41f286fe00e18-bfd3333333333333-402519a410610174-c0378f18ca4ad38d.json"
+bytes = 1887
+sha256 = "1d63406739572c238d788baf7595360e98574aa4683471dd39b8ca16d49c9cc8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40528faae2689a5b-3fa9241b368e2c1f-bfd3333333333333-4025e0811f915d0e-c03e000000000000.json"
+bytes = 1856
+sha256 = "5f73aae3e860a54abc15d5164263f1c7fe46556aca83bb5e30d2b89243e8dc08"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529e6c08fcecf8-3fa8e83afd5d71c4-bfd3333333333333-4025cc1046c9026e-c03e000000000000.json"
+bytes = 1858
+sha256 = "cd533470ca24e1f2fe3642125c5a919816550fb1ccd8df011159d01d557e832d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f10f5af7870-3fa8e59db3ac5b0f-bfd3333333333333-4025cb2bca6dfc50-c03e000000000000.json"
+bytes = 1857
+sha256 = "64d2f8bc5821e7f4cc267341855f3cf20096d7999936181a3120f2b097a82642"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f4df1e10b52-3fa8e539535110e0-bfd3333333333333-4025cb217a0fe71e-c03e000000000000.json"
+bytes = 1863
+sha256 = "9ad8da8ff0a8d55f889789d3a2f71b1e42c9445ef5b06bb95a5430c4131ed35f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f572a0e73ec-3fa8e480cd31c1bb-bfd3333333333333-4025caca879764ea-c03e000000000000.json"
+bytes = 1853
+sha256 = "7e96f95ac6c0fcfa7d628d72d8af6cadf004d4ebf63f347afe9a2e36636f3f82"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f653c325b5a-3fa8e470075520e4-bfd3333333333333-4025cacb5ec10b14-c03e000000000000.json"
+bytes = 1863
+sha256 = "775054ef41a27e37bb73d64a8e7e880127a611a6bdf9d9e5d996e92d61e876e7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f6e08042c46-3fa8e42400fab535-bfd3333333333333-4025caaad98aff88-c03e000000000000.json"
+bytes = 1860
+sha256 = "c2d26ffdc0485af1812d39fdc481b558a9754c18c1bfd02bc469f35968c2e7b7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f7d8ce9b16e-3fa8e3e5066413fb-bfd3333333333333-4025ca955982c106-c03e000000000000.json"
+bytes = 1860
+sha256 = "e94f314c15c4ed8e0754a582545fed10df5c9d893bd1be7d074dbdeecacf328e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529f9d5e6d6f67-3fa8e363e6b72867-bfd3333333333333-4025ca6944c0cd84-c03e000000000000.json"
+bytes = 1863
+sha256 = "0aced0b2dfb9c95061c41a47631a8704b84507d412c43fb525a9c65b50579bc3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529fa903222697-3fa8e334a6948002-bfd3333333333333-4025ca59234c13fd-c03e000000000000.json"
+bytes = 1863
+sha256 = "94696f2bde2e76c4508a73ec989258444dcebf8c6358f258b6b9da160b27cb6d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529fb5e26203e8-3fa8e30069fb445b-bfd3333333333333-4025ca474e12f632-c03e000000000000.json"
+bytes = 1861
+sha256 = "385062cfee74c780b26bedc32fa1ae5e8ad78e1baa635ad67c61a76cb458cee6"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529fba0a863603-3fa8e2ef8b8abe6f-bfd3333333333333-4025ca418bd14df1-c03e000000000000.json"
+bytes = 1863
+sha256 = "44540a8150b80f839f15e1db6179935283adc75050a2b72ae124ae3b0b1cee09"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40529fbe202c94f9-3fa8e2def824c40b-bfd3333333333333-4025ca3be32ddda2-c03e000000000000.json"
+bytes = 1857
+sha256 = "f7404208c2355c99596dd4981ec137f0aa90b90e1157060abee28754ab1ee263"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052cc11dca0a7ec-3f972de22422a082-bfd3333333333333-4023f451af3bc41a-c037d06212dad4b5.json"
+bytes = 1886
+sha256 = "6eb76a3e9c1a3953877114ac357a07b4375452d47c06b0e29fa355ab35f72c2f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052d432263dcc29-3fa4404bfc449066-bfd3333333333333-4026f320478a63e2-c03e000000000000.json"
+bytes = 1855
+sha256 = "811df265d7af1f40e5dd5c7993bcfa5a5773ca8c4cbd2518541a115f5584d14f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052d999d02d088f-3fa43c259bac8e23-bfd3333333333333-4026e96a28c1ffe2-c03e000000000000.json"
+bytes = 1865
+sha256 = "ab5b586214650354c9323918c801d978e8d04841f2eb2500b438ee8dcd1d5b66"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052df5bdd9f6bf2-3fa437b9d48efcdf-bfd3333333333333-4026df11a1aeefb7-c03e000000000000.json"
+bytes = 1861
+sha256 = "58ea5640dc32affc00f5ac528a0ca95466c6a57a30ac13f4848422bca4a2af40"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052e2c3b79d9ec4-3fa41e17966fd100-bfd3333333333333-4026da929d404b99-c03e000000000000.json"
+bytes = 1858
+sha256 = "89d8eeccaa530bf305eeca9d631a4667c9c69f23bae7fe50ebbe98fd3c689c19"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052ea0c9177e9f0-bfbf7c83ac82bd72-3f9546fbb6ec5680-bff7fcc0162cf3e0-c03480aeea1b4400.json"
+bytes = 1882
+sha256 = "5bf13d0a1e38bc29ef7dc6906a0d8e51115536b6afdee11dce018ac7b4b531c4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052eab24c68f97f-3fa42f055787660e-bfd3333333333333-4026cab2a383d231-c03e000000000000.json"
+bytes = 1867
+sha256 = "392ff1445a885f1319c1df72c970d67b2ffedb629347525a11043b1330cfa039"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052eb86a37cca02-3fa4015b539455c3-bfd3333333333333-4026cc61dd837a98-c03e000000000000.json"
+bytes = 1855
+sha256 = "e380614f6dd7b75d3f47da4f1f3f45b2e998381f8c602b1e71c44211ea4c599c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052ed47f5453b2d-3fa3fb99a9ba35d5-bfd3333333333333-4026c98a1fef1176-c03e000000000000.json"
+bytes = 1855
+sha256 = "f451072057a52ec358e424e917334805647dff8365579be914e8f72cfef8c67d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052edeea89f4fa7-3fa3f976ec7c2f33-bfd3333333333333-4026c87c20c62b9a-c03e000000000000.json"
+bytes = 1859
+sha256 = "ed3eb7148056669800d41152cf2ab792273bab1c3f6d7ebef47f68ee12791f81"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052f3c8abd7e394-3fa31bf565976b3c-bfd3333333333333-4026cd62f294fa76-c03e000000000000.json"
+bytes = 1849
+sha256 = "9d617e9233b9ce4fb4e0c0d051fa56ef237c7c986c501767f3a6ed07ea5914cc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052f67042439424-3fa3a12854111d62-bfd3333333333333-4026bf00e6311f00-c03e000000000000.json"
+bytes = 1867
+sha256 = "de4800338264b2ebe068cfa6027f4facc0323594988c805031a5f7f5edd57377"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4052f9772b8b9d6d-3fa423ae6353e095-bfd3333333333333-4026b0294bf4f39b-c03e000000000000.json"
+bytes = 1860
+sha256 = "274903af756ef81520540d9941b46f69006e2a3cd14989ad6e973b08446f6440"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40530080599a56d5-3fa2c513b3188e1d-bfd3333333333333-4026bc056a9fa777-c03e000000000000.json"
+bytes = 1867
+sha256 = "28ac25d0ac4fbad25b471d57eac889be4bdc4a4f57aa01b8c03868e64a4018b4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405309500ca2efbe-3fa23810b983b54e-bfd3333333333333-4026b5b1ec114f30-c03e000000000000.json"
+bytes = 1858
+sha256 = "64d5391606bdef7ab1646cd8f25fa67ea44616a6f3eada91d1ff0b992504092f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40530f7d2c5f0285-3fa27ddd110673c7-bfd3333333333333-4026a54bdf0f0202-c03e000000000000.json"
+bytes = 1864
+sha256 = "48e780beff19776f10ba782687669e0f63744d7712941ddb083a58d3919050fe"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531475167ced64-3fa25d7667ab65f4-bfd3333333333333-40269e64af6078bc-c03e000000000000.json"
+bytes = 1863
+sha256 = "73c67ec760bbae6666002b08acdd4fc920e916758b39c1856d59cca00c45af25"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405314754cf15e30-3fa25af878c60585-bfd3333333333333-40269e9382693b2a-c03e000000000000.json"
+bytes = 1864
+sha256 = "8c36117ffd8ad055a7c4544da5ed12cdc0f2dbeae97a9e00bcd02e11811f7564"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405314b4a8166733-3fa25b9f587fe2e0-bfd3333333333333-40269e0fc2656f8b-c03e000000000000.json"
+bytes = 1861
+sha256 = "819aaf9448600ae044c89f508f056d6947db8f78d2ce824b596b3096429aadd0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405314dfd02c9d9a-3fa25a6e2106f3d5-bfd3333333333333-40269dd6adcbf4b6-c03e000000000000.json"
+bytes = 1862
+sha256 = "050b54b59d67b4ac99ccd313176ae5b4d8c9a715eaee88504308b82f3a33fecb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315025161707a-3fa2596d5d038bbe-bfd3333333333333-40269da88a0c2c04-c03e000000000000.json"
+bytes = 1860
+sha256 = "56c49229eec518a111c684171fe6c12fb993bc2c09fe2390b89d55b425bc6a1f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531514a4fd730e-3fa258ecc1b116e8-bfd3333333333333-40269d904a88bdd1-c03e000000000000.json"
+bytes = 1861
+sha256 = "13efbdd11608c5474acaad5358ce97db1527af38b4821daf08a394978d607bfb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531524137a0664-3fa257573a062030-bfd3333333333333-40269d91a3dce005-c03e000000000000.json"
+bytes = 1862
+sha256 = "e6140c30476db8e7ecdcd1e3222a60e5d5b55c0ee8c30e932cadd0ed3cb0a7c8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315250bbd436b-3fa258768f25d664-bfd3333333333333-40269d7a8f3f12b4-c03e000000000000.json"
+bytes = 1859
+sha256 = "3fa0466757ca1081569be41652aa49f6e1d3e875ab5d3a3f6ac68538b69796b3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053152e4013c40f-3fa257dff48c345b-bfd3333333333333-40269d74da7a2026-c03e000000000000.json"
+bytes = 1863
+sha256 = "9240887a33fc118e634bc27a64ae206dc83473b76a38319074d95aa5421ea091"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053153507443ef1-3fa257fe67e04d3c-bfd3333333333333-40269d6523be451c-c03e000000000000.json"
+bytes = 1857
+sha256 = "aa49a7a840eb0d46c4b9d2d65ec6e56eaeb7ab3b513e7bffd6bbcf885fca502d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315564e8c012e-3fa2570d9799bc81-bfd3333333333333-40269d38e8b72b1b-c03e000000000000.json"
+bytes = 1856
+sha256 = "ae3110fbf5cda66647a446c8d24d2a0d6c69195e8dce40e2be905c2a7498eea8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053155e69628fe5-3fa256211189ca8d-bfd3333333333333-40269d3b91e70a5f-c03e000000000000.json"
+bytes = 1855
+sha256 = "85d47cfe4b0ca21b07e887c368223bc42011e96f143e0008456d044c613f5ed4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053156b03610040-3fa25679a54ab5d2-bfd3333333333333-40269d1d7672d3e9-c03e000000000000.json"
+bytes = 1862
+sha256 = "933189f4f403b3abdb46c9c971881f70a0aee38b6fd54e94694e97b27c0b34bd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053156c330796e9-3fa2566f2bbed53d-bfd3333333333333-40269d1bcfc3591e-c03e000000000000.json"
+bytes = 1862
+sha256 = "e7c77903c7e8fe6cd0d22791f0c7ce22e4daa917406bd421d527f87496d0b17d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053157a9e00be66-3fa25606d6aa6cf2-bfd3333333333333-40269d08a6115fd2-c03e000000000000.json"
+bytes = 1847
+sha256 = "2ea596c54ebc4c60de9a7ede83e252dab4ecf0d3c8836434a8f29ffaa48eeaa5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531580726f4ff6-3fa255ddbeb7a272-bfd3333333333333-40269d00f180edf9-c03e000000000000.json"
+bytes = 1850
+sha256 = "e69fccbd84889ac649d5a7cd8be2ae1ed366b45241e92fb717b04918f630a8e7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315841b4a61d9-3fa255c22b8d6496-bfd3333333333333-40269cfc09496806-c03e000000000000.json"
+bytes = 1844
+sha256 = "b3eba88e0a67866b839fe6c17a3a705e6da66b3a7d1957cbbf2d9ac232b4cd12"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053158492ae6a61-3fa255562c3893b8-bfd3333333333333-40269d0343f959be-c03e000000000000.json"
+bytes = 1847
+sha256 = "0862f458976ec100a51a3f3e8d98cd8e40da89987d1fb0aecedf7b7a2486b675"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531588c278394e-3fa255a07fcb50a6-bfd3333333333333-40269cf5da15554c-c03e000000000000.json"
+bytes = 1854
+sha256 = "0385427b48a131790d01db22c22164c6b39a741fdc59b0024ce11bca1000d2b4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053158afc6e2108-3fa25590635fe9d2-bfd3333333333333-40269cf2e48b9530-c03e000000000000.json"
+bytes = 1858
+sha256 = "d83b9eb9d6b4cbb3203e243c72412c636c60862055adc0d6f89786ba10750c99"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053158d1c116f42-3fa255810ceb58c3-bfd3333333333333-40269cf01232a729-c03e000000000000.json"
+bytes = 1859
+sha256 = "ae5178e4eb84da3174013f1a670b556d3ad9a01d501bd68b32aef9684aaf50f8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053158dfe8c488d-3fa2557a9e8d72b3-bfd3333333333333-40269ceee4fa1a46-c03e000000000000.json"
+bytes = 1859
+sha256 = "25dd025d7165a5bdf21c52b07c219ae2140107a9013719069f2b62fb7ac843e5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053158f4ed300f7-3fa255711d26041a-bfd3333333333333-40269ced2607b6da-c03e000000000000.json"
+bytes = 1862
+sha256 = "129e6828180fba6859b6e8e470ec33a02d4faf498714f35d2d4d483fcd436559"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531591cac226d6-3fa2555f2352935a-bfd3333333333333-40269ce9d8ce5e1d-c03e000000000000.json"
+bytes = 1859
+sha256 = "bdc59c7733e279144afc12bcf7038946a4fe8f1dbb8b2e08063a40f4a93c835c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053159686f771f4-3fa2553cdf641821-bfd3333333333333-40269ce38da71d9a-c03e000000000000.json"
+bytes = 1862
+sha256 = "449fe0324bf4e021db9ea4a8099140017618c4d7c4af0b8b49041e2b001ec6c2"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315969ad5565a-3fa2553c4fa0edca-bfd3333333333333-40269ce3733f6cd6-c03e000000000000.json"
+bytes = 1862
+sha256 = "245f5c99655261c6ee556b106a117121ec279ec0335ce435b4e650f71e9a06ae"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531596b251d7ae-3fa2553ba5ac7db8-bfd3333333333333-40269ce354082ae8-c03e000000000000.json"
+bytes = 1859
+sha256 = "4e7f9f27514f0ef122dead9854115fc857a4a285620f4fc31065d7238f48c674"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531596e7f92eef-3fa2553a216b1c06-bfd3333333333333-40269ce30cb87119-c03e000000000000.json"
+bytes = 1861
+sha256 = "883f91e22a8932121821ecd963f054850781e89a1a4e1968ceff2b4cbd9f240c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315977765edd8-3fa25536138cd3e6-bfd3333333333333-40269ce24e17fd5c-c03e000000000000.json"
+bytes = 1862
+sha256 = "cb31859e652baa33b9e256899dc0a7d774e1df428621f63339e45b13c38562a0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531599127aa09b-3fa2552a74d5f1a9-bfd3333333333333-40269ce02bb93f85-c03e000000000000.json"
+bytes = 1861
+sha256 = "c90789381518a7d24be1acf48432ffe17b2a14a001e898b51e26a5f0155d01b6"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053159dc6b7ba61-3fa255086a92f591-bfd3333333333333-40269cd9eb29a0fd-c03e000000000000.json"
+bytes = 1858
+sha256 = "735e8ba9258d880495234e04c103cc3112974fc4aa3fea9cbd14752227081862"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315aa0dc7541b-3fa254af1d3fc820-bfd3333333333333-40269cc99514c636-c03e000000000000.json"
+bytes = 1855
+sha256 = "704e406109136165709e2c2fe0876504a83fd422900980d45adb38449637b7c7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315aa4529a802-3fa254ad8a687ddf-bfd3333333333333-40269cc94b636e7e-c03e000000000000.json"
+bytes = 1860
+sha256 = "fb784485b84125129841d4a2a712187c7466c4e2908d4d4d4f308870b1043615"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315ab704e854d-3fa254a50a8ef798-bfd3333333333333-40269cc7bd5ac565-c03e000000000000.json"
+bytes = 1865
+sha256 = "41514aba2ec2c45f75b224e872cff041cd34c60fa61ed030a3df40f454410c36"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315aefc638a3f-3fa2548b3d8b7fb7-bfd3333333333333-40269cc30515128c-c03e000000000000.json"
+bytes = 1851
+sha256 = "0f511b9809dd6d550c236d8b288e241fd69ec385946d0af91bc1b8adea39840e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315b634a63f95-3fa2544e493afc50-bfd3333333333333-40269cba092feb4f-c03e000000000000.json"
+bytes = 1853
+sha256 = "d43d83e69bed7ec78f176fcb5a415bc49bb003faafeb4a116ec4a96c6699c284"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315b9dd08f0eb-3fa2543c1f2e6834-bfd3333333333333-40269cb48be62762-c03e000000000000.json"
+bytes = 1863
+sha256 = "403ff39aa43b86b811c794b8c59b7fb8d5a70fa1734f5c8264711602bb166763"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315bacf04aea8-3fa25435d0168b90-bfd3333333333333-40269cb33e95a1b2-c03e000000000000.json"
+bytes = 1868
+sha256 = "28db5d71982720ea6212f794545340b3159ae8c2636cb3c574721d8ff8b8f82f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315c3be70b374-3fa254064e575659-bfd3333333333333-40269ca60fa65e18-c03e000000000000.json"
+bytes = 1862
+sha256 = "c2982370600a7d90a5f791564d66ff265191533d2467a51642e7141cefc3d572"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315cea69c036e-3fa253cc50f54768-bfd3333333333333-40269c95f7fec6a4-c03e000000000000.json"
+bytes = 1852
+sha256 = "43abf0bba514281c47560d7fff5a9cb5995ae66d87ed3ad808de3fb65cdc271e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315cfa6bc8bc2-3fa253c6ff2f0632-bfd3333333333333-40269c947e18e41c-c03e000000000000.json"
+bytes = 1859
+sha256 = "7e4366f42e75397ef0e087143210fd0e96a5b3ae1799597327c287215566347a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315d2da02ae98-3fa253b5fb463adb-bfd3333333333333-40269c8fc55084e1-c03e000000000000.json"
+bytes = 1865
+sha256 = "c1cc31e26300a89dcb384213e43612432a827fa879991d900b22004efb8b6d01"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315eb0c915151-3fa25335541a1047-bfd3333333333333-40269c6c11ab4c0c-c03e000000000000.json"
+bytes = 1858
+sha256 = "b558b458fa7d4ae28d53588222a6dbea4bf53f8ef8dedd303603853bc7eb498a"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405315ff67b0d89e-3fa252c919a4b993-bfd3333333333333-40269c4e09036ad6-c03e000000000000.json"
+bytes = 1864
+sha256 = "3b172ec0a936e8328d335bb7f184d402663df05ccc8f5f9c4f4a7733a8f63c8d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531a34d8b412b7-3fa2376b6c1bd299-bfd3333333333333-40269673fc4b72df-c03e000000000000.json"
+bytes = 1862
+sha256 = "3c2b7dd9519fb8ced66adb63feb0648d36f7aa92405ede4036dc105cb548ff2b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531a7cd1ab656d-3fa23768abdea839-bfd3333333333333-402695eee29fe53a-c03e000000000000.json"
+bytes = 1854
+sha256 = "e27dd096a595f901a239cabe589ca0ac66a06379cd7a265ad5069d53d20a9ed3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531aa79e0dbf32-3fa2376709184c40-bfd3333333333333-4026959fbcc1d602-c03e000000000000.json"
+bytes = 1865
+sha256 = "615bca698e15960f82febc3a1bed886664bc72084667b93941e243daaab3e48f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531affe027b5d4-3fa23763a980d9de-bfd3333333333333-402694fc8504e082-c03e000000000000.json"
+bytes = 1865
+sha256 = "cd25efed3e4df98933a644751ab513f0428de96174d32c7e232efdc1c0a1a753"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531b0887c7baaf-3fa2376354d155f8-bfd3333333333333-402694ec839e2c9e-c03e000000000000.json"
+bytes = 1864
+sha256 = "b1a40a3f2e0f045217583a370ef99bc28a66486743ce28484ec67417c87bf8f5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40531b11763cf7fe-3fa23762fd6cbb96-bfd3333333333333-402694dbff395524-c03e000000000000.json"
+bytes = 1855
+sha256 = "2cb1542f2696147441c8649262cf923a48c350929f4e91b10160b6b38f050093"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40533ce7ab8840f8-3f76cc609a80bff0-bfd3333333333333-4022ba3232248e5f-c0380a2154a0ba3f.json"
+bytes = 1886
+sha256 = "b060c9ee22eee4397a905dffc5e7825c1bfe194734a16e701a5ecb5b03748e68"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40535a61980ebb9e-3fa9539da3e4776b-bfd3333333333333-4024c61b1f73af5a-c03e000000000000.json"
+bytes = 1854
+sha256 = "8658e318b7316867aa9176345993a633065e07b55635f3676722dbc5e46ba4ce"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053812388edec6f-3f9fb26545642b04-bfd3333333333333-4028000000000000-c0389f66e7dff91c.json"
+bytes = 1861
+sha256 = "f1a92d1c0232c24f83039b34c5952b57ceb3272751ff0ba982815ef3fb8264de"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4053c9308eb469c9-3fb0f02fe8bc6668-bfcd4003569261b6-4028000000000000-c023be86aa01ca86.json"
+bytes = 1890
+sha256 = "bd06b03ab9406a9ef3aaa12c6d0cdc4f2f3e2b9931917d227558c4da0ffd6bcd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4054000000000000-0000000000000000-0000000000000000-0000000000000000-0000000000000000.json"
+bytes = 1700
+sha256 = "486c886c28b574e74df33deb83107185fd566f3b23b9ac04ab793894cf0a79fc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4054006203dc5044-3fb1b40115b64752-bfcfd3bdc35b2093-4028000000000000-c024df754302bdd1.json"
+bytes = 1894
+sha256 = "c735b7899bbca57f55ceccfca2f18e22e97bba1f4012a7b1bce412480eb534a5"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405456ae08dd3503-3fb753aeea99341a-bfd3333333333333-401d5ee48fbee988-c03e000000000000.json"
+bytes = 1855
+sha256 = "d41734ea1dfd7083a474d6e6121678830c4a7c283278d2f5be93ccbd45f06c0b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4055a81d72109977-3fb3aa520326da32-bfca9f92cf7a8f98-402677b586bb7c63-c0034398f4381283.json"
+bytes = 1916
+sha256 = "bd2b6346838c10d0924758c4ec50a5e56129098a19a60d9eed3a1ac168f175cc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4056866f93b3528a-bfbee8a3189808d6-bf7be43f7a8e5fb0-bff2d439ca4f101b-c034917bf3d1517c.json"
+bytes = 1891
+sha256 = "bb5a0b19cdc6c38aa38f7cebc1661d1ed9855700e59f4656ccd717018ac210b0"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40570a628a1a0da6-3fb5aebe0b33c574-bfc8ae28552ecd68-4025558636cb262a-4008e81cf03c8264.json"
+bytes = 1916
+sha256 = "66577278abfdb072b40a8b4ba26ed66365c81bb14b28fecd05bf9598c6836a1b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40575565f09cac49-3fa03ecccb1f47c8-bfd3333333333333-4028000000000000-c03e000000000000.json"
+bytes = 1832
+sha256 = "46dd4b3b60558a20b664f17346934e82f380e5dbe3d31f1bb43febd010f2ddff"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40583734a900492a-bfa6986b6fcc5af8-3fcbaecfcf52dfbe-4015cab1e1341898-402df353dc041d0b.json"
+bytes = 1878
+sha256 = "210656dc89e589cffaabb9be2675f199c2820c5b865b7ed74de20f085bbfa413"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4058b404fc3ae7d2-3fc27f16ace56d75-bfcd83c609031556-40192829c69986cd-40316ba497f665f9.json"
+bytes = 1917
+sha256 = "4789c304c2b384adcfa738f67502638d98bf8a118af240445931742ee4197169"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/40596a01f9facfce-3fb783e6c6ba2531-bfd127ca014b563d-402444d11382e90e-40232519b03d5674.json"
+bytes = 1920
+sha256 = "75e23e5ed49930996c8515254e6a78c8debf0f191a7a38645c0d4a5e4205dbb3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4059d1a0d522a341-3fbab58ef18a3770-bfcaf41adb4de2c4-4023a4a4f045f3d4-40288b8511714edd.json"
+bytes = 1919
+sha256 = "cd99ec5731945175480cc62d549e03420eae2096ece20fd504b1ce5875a8c779"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4059d4f61561a78a-bfa61ffa18514284-3fc9ddfeed104fca-4015f498ed66b9eb-402dfd0ee8b3c357.json"
+bytes = 1886
+sha256 = "5143dae8ee00683a385f4a83e44782d85205f8cc4e5a18cb15841142f0d269eb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/4059ee02dce8f4b7-3fbcd6926e51b07e-bfc421d5cfaf738c-401ae67c1d5d356c-4031446a5371843f.json"
+bytes = 1920
+sha256 = "80f4bd6c00eae24fa21a2cffa6ef3d13453242b44cca7b69986e36297d10dd9d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a467498b75a70-3fbb005f889eaa42-bfccfe329b0219de-402372951ed7b7c2-402af64ad43c228d.json"
+bytes = 1926
+sha256 = "225fddfaf6be740be64cf950e08f1fc3d634c2027e7f909e69746dd963cd05df"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a4bc88b28ba80-3fbabcfd8257c675-bfc41f02962c6deb-40224c859c4232a8-402bb7406a9d96c2.json"
+bytes = 1925
+sha256 = "f131d4d70c95d72b6a1abbf1eca0b9ce0f5bd0d35727f16162df3e84c1d6a7aa"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a5682e713a47c-3fc04a8913214a42-bfc554ddbef59d29-4023bb7598be36eb-4030889c254eebf8.json"
+bytes = 1917
+sha256 = "279c5de2b1232f091cea9ec8be74a090c82891f5dccb8f151461c914702111bc"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a7c8d68436398-3fbbdb61c19edbfb-bfcbb01eede142eb-40233efdefe0aa3a-402ce160494289c6.json"
+bytes = 1919
+sha256 = "ed01b17a301d06bf2d063fef33a3ab86394b9de91eebb18d71e8c40e983f3ceb"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a837067e4c8a8-3fbbf7432b1fd3ef-bfcb85977cd5a81b-4023386c9ea4a73e-402d1fe486c9da6e.json"
+bytes = 1916
+sha256 = "c782d2f8b69a9727999dc57e634134830c0b48ad485bff276b55274d24cdd488"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a890970dafb11-3fbc0decbd51d276-bfcb6305be831ceb-40233315fa7a9fd0-402d52b56811e7fe.json"
+bytes = 1913
+sha256 = "306c8ddd8a9098ed19ed755184f2bb705ee87f25f8dc54e9efc400f3105f4fe4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a8ea470144e52-3fbc249e40e60886-bfcb4067e274f429-40232dbd7752a5f2-402d859818d04883.json"
+bytes = 1911
+sha256 = "f3804a110d70c640f714c3f8df45f31efd187e217173893a4386f8560bd853dd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405a955facdd94fe-3fbc3fdeb1db5f5f-bfcb16d5fd1e347b-4023275211568b0e-402dc2b3644c78a7.json"
+bytes = 1923
+sha256 = "2baca44c14674b00f2bbe7e6c2a4e52d5d3e041a01c056412859a2a7ac93eb09"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405ad0cd488c31fa-3fbd2b80c227f7a3-bfc6d084550e276f-40229404acb17415-403003807cc92cc9.json"
+bytes = 1919
+sha256 = "4cdbdfe015728a4bd7beb73f6354ee70d4e298ff30df2615f390312dc049f372"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405adfa8af77d939-3fbd6669463b1db4-bfc5beefeb0a242c-40226f3153882e57-40304c0a2f71e8e6.json"
+bytes = 1929
+sha256 = "44d2d9ac38ea38bb6d09fe659a0282a94f275896445c7e2f0a334b03111c04c3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b0d04b3d2eecb-3fbe376e440a89b1-bfc63e84d7ad613f-402279d3de795199-40310b92ab3fb3a5.json"
+bytes = 1917
+sha256 = "53d9bb0a2e542616a624eed3f281499bd7adc4072294a874896b4937e831ef07"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b3d53bdfd7bde-3fbf160a74773a80-bfc6c665680d9e14-402285276f071955-4031d78f48bbedb6.json"
+bytes = 1919
+sha256 = "6555d6752758a750ec101d9d148b6b3f5dd68a57287974f10ea7e4b5e337d9f3"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3f90b70cb63149b4-bf755de68e00e240-4017b742c9a5c8dc-402eedb306190f69.json"
+bytes = 1845
+sha256 = "631a0f40c640f5366dca2fe2fbac2b08805cde682511390d9222d90aebce9d14"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3f9255e5eafe9546-bfb0231c425618b7-4022167775288e24-402cca67a642a5ce.json"
+bytes = 1889
+sha256 = "b2c483e0aa49afe610aa1dd49c98c12b498584f88815974983a6c7e350392be9"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3faf409ff63e91be-bfbe4f2b5d4d3854-40208ec0e3fc3944-40308362ae7c8fcc.json"
+bytes = 1894
+sha256 = "9154949674474a00229880f368da9063190e40fe288063d8835144fde1bee87b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fb2ce65ff11e5fa-bfc131ff5559b2b7-40201df23328edaa-40311f86a021864f.json"
+bytes = 1891
+sha256 = "ca538517dde235e8097b28bdedc67c16ffe18800c69efb30a6efd430241570a4"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fb40d0724b4daf2-bfc1fe77a11727bf-401fe3966dbf10de-40315ca37574d480.json"
+bytes = 1890
+sha256 = "f42d626539ebaf252ba2596542f24ad8d1388263b2c4b767ffa4bc836ed6aa04"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fb4585046b1c411-bfc22ec785f409e2-401fceb918cd2aac-40316b1403e28d4e.json"
+bytes = 1890
+sha256 = "d5ccfbda31f0ee7f2fca3d9fc88047ea1fea8a444241ea9c9e6f27140a50c388"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fb4790fca31e5b1-bfc243cb5d7efcbc-401fc5a5b34f2ee6-4031715bf5b76d3c.json"
+bytes = 1886
+sha256 = "1a9c1122e27b8b1dfd48bc35d29f8674937c56a8e6c26f9d8625ba793b9eb71d"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fb4898e61e6414a-bfc24e6112f36c5c-401fc11374d7b979-40317485d8ae22a9.json"
+bytes = 1886
+sha256 = "d31f180cadf102dd2da0cb1bc9959fba6a4ad885099843bb1ed592f408b8f016"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbc36d44075f68f-bfd3333333333334-4019f68e6ec97909-40305a64c576963b.json"
+bytes = 1888
+sha256 = "53a0e7cc4e8fb7dedd9cbc5174f28ed32a6317f73ff8370f583c97a739a7a113"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbe75370f0efbbd-bfcb49619bac052f-402282afa6ff3a3c-403174b980b91f08.json"
+bytes = 1894
+sha256 = "7f3e0d19779d2ca89be21fddfbc2ec00ee13fba07021d0ff6b3d6eb227835aec"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbea7665397e3aa-bfc731233bbb822d-40222b851eb7606c-4032384ffe39a54d.json"
+bytes = 1904
+sha256 = "d8f3e19e82f0ec2eacc0f540b7d4cacf0621b15508fa91b9d483886a9aed7a41"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbeb9451bcf7886-bfc36f719be7ba9d-4021dd4d8dbfd419-40330f23c622f03f.json"
+bytes = 1894
+sha256 = "3b8f27f15069ba445c45d9f53de4b23f9ed40aa2d7544af084ce8d738023c272"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbebd2daf075864-bfc7b7a59ba42a13-4022434b5ba21e93-40324e6fc5e8cb6d.json"
+bytes = 1893
+sha256 = "a5157342af2e408d22b47471014dd97364725d6b14db8fd366e1565a86245fd8"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbed0f4fece6615-bfc6bc83a8d671c3-402231df23fbbf2a-40328a45e4a1b831.json"
+bytes = 1901
+sha256 = "985e057e2cffce82b968f959268329c40a398ca8222c4dabeba0f842e5f0342c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-3fbee7e47abe40ab-bfc5994c2c210ce8-40221dab033ae066-4032cfa8fd9bde7c.json"
+bytes = 1897
+sha256 = "f9967ed13e1bc321a229b1c8d9cf22037c1183a15aa67dac90865980e4b4337c"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bf9dfac0a10b0999-3fc1a88541fa617a-40169fd94187370e-402e10ab879128fe.json"
+bytes = 1855
+sha256 = "7db76e5bcdf157d9758bbb0f60f39f0de432aea7525c01b67803041edf4e75bd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfa4d399fb6d0f36-3fc63d625f94fb9d-401659fedf7f929b-402dd969a7ef2f63.json"
+bytes = 1853
+sha256 = "1b748c4864ca13376c5fe26b1541e048fb9084f8831b65b989759b3321ca25c7"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfb828ad354b01e7-bfcf8141aca6da1b-400635cacf0f31de-c0340f4852a2d24b.json"
+bytes = 1900
+sha256 = "ede926611eea4d762af0289000981d60a0abfa0c92b00502e23b1b9ced054b6e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfb8fdb611513309-bfccfa5cc239f6ec-4001a21ca018df1a-c03407e3d2792846.json"
+bytes = 1895
+sha256 = "503f4afbf695580133dcb62fb550539ece9f43ebb8615d477339d2fb6ed77f56"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfbb7cc2461377c7-bfc565d9a7705bb9-3fdf3b08fa1d48c3-c033f1b6d1a97b2c.json"
+bytes = 1909
+sha256 = "3eed28bfc170e7dff8e7c10ee33a551118b48c62b4d4df35c55c42802f67090e"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfbcaea84c84ff98-bfc1c4f7e3b87a1a-bfd55862e9377a61-c033e7195bb8ea21.json"
+bytes = 1855
+sha256 = "577d0dbff0a23f6e6504ac64550aa3ca27a560f1a0e13f9e5f1ab2e6c5df9c0b"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfc30a8bf196322d-3fc34fa3fea80257-4028000000000000-4018d915b97bceff.json"
+bytes = 1820
+sha256 = "c35f1871f6fba33eb4072f1e094e97fbcde2cd7b51514cd8e2f85c720f0b9c22"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/points/405b800000000000-bfd219ea009ef43a-bfd3333333333333-bfe258c66ec61c64-c03c6c5fe00cdefb.json"
+bytes = 1828
+sha256 = "fe0c257288dc5d4a072fdd23669d9f69ddf4d5f94cda3b382652cf4734b05dcd"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/r3/result.json"
+bytes = 63304
+sha256 = "cce71654c7ecb137830c9c4c2b2e90d2f72b0a846225a0a3d75969aff9efc20f"
+
+[[files]]
+path = "scripts/runs/optim-pulse2d-quality-r3r4/r4/result.json"
+bytes = 94951
+sha256 = "da842bacd6445867f6a46f07d6d20c1105ea286b1c83ee1c379368a62be2fac0"

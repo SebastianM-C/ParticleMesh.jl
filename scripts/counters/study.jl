@@ -50,7 +50,7 @@
 # On a machine with a GPU queue, start it outside the queue with
 # PM_GPU_HOLD="~/gpu-queue/gpu-run --hold -t <tag>": each workload then compiles on a small case
 # before it takes the GPU (`with_turn` of `workload.jl`), and the known-count run takes its own turn.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "memory_view.jl"))
 include(joinpath(@__DIR__, "..", "..", "lib", "ParticleMeshCore", "test", "gpu_switch.jl"))
 
@@ -198,7 +198,7 @@ end
 function write_run_manifest(dir, cells, what)
     gpu = strip(read(ignorestatus(`nvidia-smi --query-gpu=name --format=csv,noheader`), String))
     # this process only drives ncu; the workloads run on the GPU in its children, so the backend is named, not made here
-    run_dir("counters", @__FILE__; dir, prefix = "counters", work_package = "WP-091",
+    run_dir("counters", @__FILE__; dir, work_package = "WP-091",
             params = Dict{String,Any}("command" => what, "cells" => [Dict("name" => n, "case" => c, "eltype" => e, "keys" => k) for (n, (c, e, k)) in cells]),
             extra = merge(Dict{String,Any}("backend" => "KernelAbstractions CUDA", "gpu" => gpu, "gpudiagnostics" => string(pkgversion(GPUDiagnostics))), tool_info()))
 end

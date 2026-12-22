@@ -1,11 +1,13 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1238), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1239), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
 # times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
 using Test
 using ForwardDiff: ForwardDiff
 include(joinpath(@__DIR__, "..", "pulse3d_opt.jl"))
-using ParticleMeshElectromagnetic: PlaneTable, antenna_planes
+include(joinpath(@__DIR__, "..", "pulse3d_opt_report.jl"))
+using ParticleMeshElectromagnetic: ParticleMeshElectromagnetic, PulseShapes, EMState, PlaneTable, antenna_planes
+using Wakefields: BoundedEnvelope
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
 
 """
@@ -120,11 +122,27 @@ end
     @test shd.profile.na isa ForwardDiff.Dual{Nothing,Float32,14} && shd.envelope.tod === xd[14] && shd.profile.aberrations[14] === xd[12]
     # every corner of the spectral box starts after t = 0 and ends before the window passes the antenna; twice the GDD does not
     for gdd in (-12.0, 12.0), tod in (-30.0, 30.0)
-        @test check_pulse3_time(pulse3_shape([80.0; zeros(11); gdd; tod])) === nothing
+        shape = pulse3_shape([80.0; zeros(11); gdd; tod])
+        @test check_pulse3_time(shape) === shape.envelope
     end
     @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 30.0; 0.0]; ppl = 8)
+    # with a wait the pulse, the window and the end move by the same time, and a pulse with a long front fits
+    front = [80.0; zeros(11); 12.0; -75.0]                                    # a slow front of ≈ 90 and a tail that ends before 54
+    p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, wait = 42.0, tail = 1.0e-5)
+    @test pw.lasers[1].delay == p0.lasers[1].delay + 42 && pw.window.start == p0.window.start + 42
+    @test pw.nsteps > p0.nsteps
+    # the engine takes that pulse too: the same field and energy, the extent the interval it was checked on
+    ew, ef = pw.lasers[1].envelope, pulse3_shape(front).envelope
+    @test ew isa BoundedEnvelope && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
+    @test all(s -> PulseShapes.envelope(ew, s) == PulseShapes.envelope(PulseShapes.convert_eltype(Float32, ef), s), -96.0f0:8.0f0:54.0f0)
+    @test ParticleMeshElectromagnetic.pulse_end(pw.lasers[1]) ≈ pw.window.start
+    @test first(pulse3_start(front; SMALL3..., wait = 42.0, tail = 1.0e-5)) isa EMState
+    for kw in ((; wait = 42.0), (; tail = 1.0e-5), (; wait = 42.0, tail = 1.0e-9))
+        @test_throws ArgumentError pulse3_problem(front; ppl = 8, kw...)
+    end
+    @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 12.0; 75.0]; ppl = 8, wait = 42.0, tail = 1.0e-5)   # the wait leaves no more room behind
     s0 = pulse3_shape(collect(PCASE3.x0))                                     # the transform-limited pulse spans ±36
-    @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === nothing
+    @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === s0.envelope
     @test_throws ArgumentError check_pulse3_time(s0; delay = 35.5, start = 108.0)   # not started at t = 0
     @test_throws ArgumentError check_pulse3_time(s0; delay = 54.0, start = 89.5)    # not ended when the window passes
 end
@@ -338,13 +356,102 @@ end
     @test isempty(pulse3_check_rows(cdir, "reference"))
 end
 
-@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, and without its chirp [WP-087]" begin
+@testset "T-1238 the 3D ablations: the optimum again, without its modes, with the balanced spherical mode alone, without its chirp or a part of it, and a rerun that keeps only its own records [WP-087]" begin
     x = [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]
     a = Dict(pulse3_ablations(x))
-    @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0"] && a["optimum"] == x
+    @test first.(pulse3_ablations(x)) == ["optimum", "modes0", "z12", "chirp0", "gdd0", "tod0", "todflip"] && a["optimum"] == x
     i12 = 1 + findfirst(==(12), PCASE3.modes)
     @test a["modes0"] == [110.0; zeros(11); 6.5; 24.0]
     @test a["z12"][i12] == x[i12] && a["z12"][[1:(i12 - 1); (i12 + 1):14]] == a["modes0"][[1:(i12 - 1); (i12 + 1):14]]
     @test a["chirp0"] == [x[1:12]; 0.0; 0.0]
+    @test a["gdd0"] == [x[1:12]; 0.0; 24.0] && a["tod0"] == [x[1:12]; 6.5; 0.0] && a["todflip"] == [x[1:12]; 6.5; -24.0]
+    m = pulse3_chirp_points(x, [4.0, 8.0], [-15.0, 0.0])
+    @test first.(m) == ["g1t1", "g1t2", "g2t1", "g2t2"] && last.(m) == [[x[1:12]; g; t] for g in (4.0, 8.0) for t in (-15.0, 0.0)]
+    @test pulse3_chirp_list(x, "14.17:-15.8,20:0") == [("g14.17t-15.8", [x[1:12]; 14.17; -15.8]), ("g20.0t0.0", [x[1:12]; 20.0; 0.0])]
+    @test_throws ArgumentError pulse3_chirp_list(x, "14.17")
+    @test ablation_phases(4) ≈ [0, π / 4, π / 2, 3π / 4] && ablation_phases(1) == [0]
     @test x == [110.0; collect(range(-0.05, 0.05; length = 11)); 6.5; 24.0]       # the optimum itself is left as it was
+    # a rerun continues its own series and refuses records of another one, whose names can be the same, before the manifest changes
+    mktempdir() do dir
+        d = joinpath(dir, "chirpmap")
+        cfg = (; ppl = 16, nt = 1, float = Float32, backend = opt_backend("cpu"), chunk = 4)
+        n = Ref(0)
+        function stub(x; phase, ppl, nt, float, kw...)
+            n[] += 1
+            return Dict{String,Any}("J" => 1.0, "free" => x, "ppl" => ppl, "nt" => nt, "eltype" => string(float), "seconds" => 0.0)
+        end
+        series(gdds; phases = 2, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
+            [(; id = "$name-p$(k - 1)", x = y, phase, what = Dict{String,Any}("start" => "r5")) for (k, phase) in enumerate(ablation_phases(phases)) for (name, y) in pulse3_chirp_points(x, gdds, [0.0])];
+            run = stub, kw...)
+        redirect_stdout(devnull) do
+            series([4.0, 8.0])
+        end
+        @test n[] == 4
+        manifest = read(joinpath(d, "manifest.toml"))
+        @test_throws "not one of the runs" series([16.0, 20.0])            # the same names, other chirps
+        @test_throws "not one of the runs" series([4.0])                   # a record the manifest would no longer cover
+        @test_throws "not one of the runs" series([4.0, 8.0]; phases = 4)  # p1 is π/2 in the records and π/4 here
+        @test_throws "not one of the runs" series([4.0, 8.0]; wait = 42.0)
+        @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
+        @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
+        rm(joinpath(d, "g2t1-p1.json"))
+        redirect_stdout(devnull) do
+            series([4.0, 8.0])
+        end
+        @test n[] == 5 && length(filter(endswith(".json"), readdir(d))) == 4
+        @test JSON.parsefile(joinpath(d, "g2t1-p1.json"))["phase"] == π / 2
+        @test_throws "holds runs already" refuse_records(d)
+        @test refuse_records(joinpath(dir, "new")) === nothing === refuse_records(d; but = readdir(d))
+    end
+    # a mean is over one finished series of phases, and the map's table takes pairs that fill no grid
+    rec(g, t, phase, J) = Dict{String,Any}("start" => "r5", "gdd" => g, "tod" => t, "phase" => phase, "J" => J)
+    recs = [rec(g, t, phase, J) for (g, t, J) in ((12.0, 0.0, 0.25), (16.0, 5.0, 0.5)) for phase in ablation_phases(2)]
+    pair(r) = (r["gdd"], r["tod"])
+    @test phase_count(recs, pair) == 2 && phase_count(recs[1:1], pair) == 1
+    @test_throws "finish the series" phase_count(recs[1:3], pair)
+    @test_throws "one series only" phase_count([rec(12.0, 0.0, p, 1.0) for p in (0.0, π / 2, π / 2, 3π / 4)], pair)   # two phases over the first of four
+    @test_throws "no runs" phase_count([], pair)
+    t = sprint(pulse3_chirpmap_table, recs)
+    @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("over the 2 carrier phases", t)
+end
+
+@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin
+    # a Gaussian spectrum of rms σ about E0: ΔE = 2√(2 ln 2)·σ, and erf(√(ln 2)) = 0.7610 of the charge between the half-height points
+    de, E0, σ = 0.1, 40.0, 2.0
+    q = [exp(-(((i - 0.5) * de - E0) / σ)^2 / 2) for i in 1:800]
+    m = peak_metric(3 .* q ./ sum(q), de)
+    @test m.energy ≈ E0 atol = de
+    @test m.width ≈ 2 * sqrt(2 * log(2)) * σ rtol = 2e-3
+    @test m.charge ≈ 3 * 0.7610 rtol = 2e-2
+    @test m.S ≈ sqrt(m.charge) * m.energy / m.width
+    # smoothing adds its width in quadrature
+    @test peak_metric(q, de; smooth = 1.5).width ≈ 2 * sqrt(2 * log(2)) * hypot(σ, 1.5) rtol = 2e-3
+    # a spectrum that does not fall to half below its peak takes twice the upper half width; one that ends at its peak still has a width
+    @test peak_metric([1.0, 0.9, 0.8, 0.1], 1.0).width ≈ 2 * (2.5 + (0.8 - 0.5) / 0.7 - 0.5)
+    @test peak_metric([0.0, 0.0, 1.0], 1.0).width ≈ 1
+    @test peak_metric(Float64[], 1.0).S == 0 == peak_metric([0.0, 0.0], 1.0).S
+    @test energy_histogram([0.05, 0.15, 0.17, 0.95], [1.0, 2.0, 3.0, 0.0], 0.1) == [1.0, 5.0]
+    # the counted electrons of a small 2D run: their weights times their energies are J, and their number the summary's
+    read = (; rise = (0.2, 1.0), fade = BCASE.fade)
+    st = pulse_state([80.0, 0.05, -0.05, 2.0, 5.0]; ppl = 8, ny = 1, t_end = 190.0, float = Float64)
+    s = beam_spectrum(st; read..., de = 0.01)
+    t = trapped_summary(st; read...)
+    @test t.J > 0
+    total(k) = sum(s[k]; init = 0.0)
+    energy(k) = sum((i - 0.5) * s["de"] * w for (i, w) in enumerate(s[k]); init = 0.0)
+    @test total("born") ≈ t.weight_born rtol = 1e-4
+    @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
+    @test energy("born") + energy("plasma") ≈ t.J atol = 0.5 * s["de"] * (total("born") + total("plasma"))
+    # the dark current: this small run's fastest plasma electron has u_x < 1, so it is read with thresholds that select some
+    slow = (; rise = (0.05, 0.1), fade = (40.0, 52.0))
+    s, t = beam_spectrum(st; slow..., de = 0.01), trapped_summary(st; slow...)
+    @test t.dark_weight > 1
+    # `dark` holds both kinds of electrons and the summary's weight the plasma's only
+    @test t.dark_weight * (1 - 1e-4) <= total("dark") <= (t.dark_weight + t.fast_born_window) * (1 + 1e-4)
+    @test energy("dark") ≈ t.dark_energy atol = 0.5 * s["de"] * total("dark") + t.fast_born_window * t.ux_max_born
+    # the born electrons alone: with u_x > 1 no plasma electron is left, and a bucket past the window's end leaves them all dark
+    born = (; rise = (0.2, 1.0), fade = (1e3, 2e3))
+    s, t = beam_spectrum(st; born..., de = 0.01), trapped_summary(st; born...)
+    @test t.fast_born_window > 0 == t.fast_plasma_window
+    @test total("dark") ≈ t.fast_born_window rtol = 1e-4
 end

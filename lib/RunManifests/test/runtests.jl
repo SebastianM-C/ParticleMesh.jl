@@ -1,7 +1,8 @@
 using Test
 using RunManifests
 using TOML: TOML
-using KernelAbstractions: CPU
+using KernelAbstractions: KernelAbstractions, CPU
+using RunManifests.Dates: DateTime, Second, UTC, now, @dateformat_str
 
 @testset "T-1240 a manifest records SHA-256 test vectors, relative inputs and keeps earlier entries [A6, WP-092]" begin
     mktempdir() do d
@@ -174,6 +175,71 @@ using CUDACore: CUDACore, CUDABackend
         @test_throws "CUDA is not functional" RunManifests.backend_named("cuda")
         @test_throws ArgumentError RunManifests.backend_named("cuda")
         println("T-1443: CUDA is not functional here; the GPU's hardware entries are not checked")
+    end
+end
+
+"A backend that is not the CPU, to see its name in a manifest."
+struct OtherBackend <: KernelAbstractions.Backend end
+
+@testset "T-1500 a script's run directory: its name, its place, and what its manifest says of the script and the case [A6, WP-092]" begin
+    mktempdir() do top
+        top = realpath(top)
+        repo = joinpath(top, "repo")
+        foreach(d -> mkpath(joinpath(repo, d)), (joinpath("scripts", "study"), "cases"))
+        script, case = joinpath(repo, "scripts", "study", "scan.jl"), joinpath(repo, "cases", "a.toml")
+        write(script, "1\n")
+        write(case, "n = 4\n")
+        git_in(repo, "init", "-q")
+        git_in(repo, "add", "scripts")
+        git_in(repo, "commit", "-q", "-m", "first")
+        data = joinpath(top, "data.bin")
+        write(data, "abc")
+        abc = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        # the default place and name: <root>/scripts/runs/<script's directory>-<name>-<UTC stamp>
+        dir = RunManifests.run_dir(repo, "small", script; work_package = "WP-000")
+        @test dirname(dir) == joinpath(repo, "scripts", "runs") && isdir(dir)
+        @test occursin(r"^study-small-\d{8}T\d{6}$", basename(dir))
+        m = read_manifest(dir)
+        @test m["run_id"] == basename(dir) && m["script"] == joinpath("scripts", "study", "scan.jl") && m["work_package"] == "WP-000"
+        @test m["parameters"] == Dict{String,Any}() && m["inputs"] == Dict{String,Any}() && !haskey(m, "case")
+        @test m["commit"] == git_commit(repo).commit && m["backend"] == "KernelAbstractions CPU"
+        # another script's directory names the run; the stamp is UTC wherever the machine is, and inputs are hashed without a case too
+        other = joinpath(repo, "scripts", "other", "x.jl")
+        mkpath(dirname(other))
+        write(other, "2\n")
+        t0 = floor(now(UTC), Second)
+        dir = withenv("TZ" => "XYZ-5:30") do
+            ccall(:tzset, Cvoid, ())
+            RunManifests.run_dir(repo, "small", other; work_package = "WP-000", inputs = [data])
+        end
+        ccall(:tzset, Cvoid, ())
+        @test startswith(basename(dir), "other-small-")
+        @test t0 <= DateTime(last(split(basename(dir), '-')), dateformat"yyyymmddTHHMMSS") <= now(UTC)
+        @test read_manifest(dir)["inputs"] == Dict{String,Any}(data => abc)
+        # a named directory and prefix; the case (untracked here) and the other input are hashed; `extra` wins over the standard entries
+        dir = RunManifests.run_dir(repo, "small", script; work_package = "WP-000", dir = joinpath(top, "out", "r1"), params = Dict{String,Any}("n" => 3),
+                                   case, inputs = [data], backend = OtherBackend(), extra = Dict{String,Any}("note" => "x", "work_package" => "WP-001"))
+        @test dir == joinpath(top, "out", "r1")
+        m = read_manifest(dir)
+        @test m["run_id"] == "r1" && m["case"] == joinpath("cases", "a.toml") && m["parameters"] == Dict{String,Any}("n" => 3)
+        @test m["note"] == "x" && m["work_package"] == "WP-001" && m["backend"] == "KernelAbstractions OtherBackend"
+        @test m["inputs"] == Dict{String,Any}(joinpath("cases", "a.toml") => "sha256:" * file_hash(case), data => abc)
+        # a run that continues keeps what its directory and its manifest hold; a relative directory is made absolute
+        write(joinpath(dir, "kept.txt"), "1")
+        @test cd(() -> RunManifests.run_dir(repo, "small", script; work_package = "WP-000", dir = joinpath("out", "r1")), top) == dir
+        @test isfile(joinpath(dir, "kept.txt")) && read_manifest(dir)["note"] == "x"
+        # so are a relative case and input, though the run's directory holds other files of these names
+        dir = joinpath(top, "out", "r2")
+        mkpath(joinpath(dir, "cases"))
+        write(joinpath(dir, "cases", "a.toml"), "n = 5\n")
+        write(joinpath(dir, "b.txt"), "other")
+        write(joinpath(repo, "b.txt"), "abc")
+        cd(() -> RunManifests.run_dir(repo, "small", script; work_package = "WP-000", dir, case = joinpath("cases", "a.toml"), inputs = ["b.txt"]), repo)
+        m = read_manifest(dir)
+        @test m["case"] == joinpath("cases", "a.toml")
+        @test m["inputs"] == Dict{String,Any}(joinpath("cases", "a.toml") => "sha256:" * file_hash(case), "b.txt" => abc)
+        @test occursin(r"^scan-small-\d{8}T\d{6}$", basename(RunManifests.run_dir(repo, "small", script; work_package = "WP-000", prefix = "scan")))
+        @test_throws UndefKeywordError RunManifests.run_dir(repo, "small", script)      # every run names its work package
     end
 end
 

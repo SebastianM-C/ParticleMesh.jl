@@ -14,11 +14,10 @@
 #    over 200 steps, Float64, Reference: the Gauss residual on the rows off the layer and on the
 #    layer rows, and the number of particles alive.
 #   julia +1.13 --project=scripts scripts/em2d/absorbing_layer.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
 using ForwardDiff: ForwardDiff
-value_of(x::Real) = x
-value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
+using ForwardDiff: value as value_of            # the name the test files call
 include(joinpath(EM_TEST, "boundaries_cases.jl"))
 
 const ANGLES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.1, 1.2)
@@ -104,7 +103,7 @@ function gauss_history(; nsteps = 200)
 end
 
 function layer_report()
-    dir = run_dir("absorbing-layer", @__FILE__; work_package = "WP-027", prefix = "em2d",
+    dir = run_dir("absorbing-layer", @__FILE__; work_package = "WP-027",
                   params = Dict{String,Any}("angles" => collect(ANGLES), "thickness" => collect(THICKNESS),
                                             "strength_times_cells" => NOMINAL, "order" => 2, "strengths" => collect(STRENGTHS),
                                             "type" => "Float64", "ncx" => 16, "ncy" => 8, "courant" => 0.95,

@@ -18,7 +18,9 @@
 # observables.json (theory, the ensemble and per-seed rates, the checks, the cost) and
 # landau3d.png with its sidecar landau3d.json. `table` prints the Markdown table of the run
 # directories' observables, for the report; `subset` the ensemble rate over some of a run's seeds.
-include(joinpath(@__DIR__, "..", "em1d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using LinearModes.Theory: landau_rate_relativistic
 using LinearModes.Ensemble: ensemble_damping
 using Statistics: mean, std
 
@@ -107,8 +109,8 @@ function landau3d_run(be; cells, ppc, seeds, float, t_end, amplitude)
     params_ = Dict{String,Any}("cells" => cells, "ppc" => ppc, "seeds" => seeds, "element_type" => string(T), "t_end" => t_end,
         "k" => KMAG, "vth" => VTH, "amplitude" => amplitude, "mode" => "Reference", "shape" => "Quadratic", "kmode" => [1, 1, 1],
         "fit_start" => FIT_START, "floor_factor" => FLOOR_FACTOR)
-    dir = run_dir("landau3d-$(cells)c$(ppc)p-a$(amplitude)-f$float", @__FILE__, nothing; params = params_, work_package = "WP-042",
-                  backend = be, prefix = "em3d")
+    dir = run_dir("landau3d-$(cells)c$(ppc)p-a$(amplitude)-f$float", @__FILE__; params = params_, work_package = "WP-042",
+                  backend = be)
     println("# run directory: $(relpath(dir, REPO))")
     coeffs, recs, ts, prob = Vector{ComplexF64}[], Dict{String,Any}[], nothing, nothing
     for s in seeds

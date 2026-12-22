@@ -14,6 +14,7 @@
 
 using CrossCode: SmileiRead, PIConGPURead
 using LinearModes: Observables, Theory, Ensemble
+include(joinpath(@__DIR__, "..", "plots.jl"))
 include(joinpath(@__DIR__, "ensemble_report.jl"))
 using .SmileiRead, .PIConGPURead, .Observables, RunManifests, .Theory, .Ensemble, .EnsembleReport
 using Statistics: median, mean
@@ -21,14 +22,6 @@ using Dates: DateTime, Millisecond
 using CairoMakie
 using JSON
 using TOML
-
-function save_plot(dir, name, fig, sidecar)
-    mkpath(joinpath(dir, "plots"))
-    save(joinpath(dir, "plots", name * ".png"), fig)
-    open(joinpath(dir, "plots", name * ".json"), "w") do io
-        JSON.print(io, sidecar, 2)
-    end
-end
 
 finite_or_nothing(x) = isfinite(x) ? x : nothing
 
@@ -67,6 +60,7 @@ function analysis_record()
     c = git_commit(root)
     files = (joinpath(@__DIR__, "analyze.jl"), joinpath(root, "lib", "LinearModes", "src", "observables.jl"),
              joinpath(root, "lib", "LinearModes", "src", "ensemble.jl"), joinpath(@__DIR__, "ensemble_report.jl"),
+             joinpath(root, "scripts", "plots.jl"),
              joinpath(root, "lib", "CrossCode", "src", "read.jl"))
     inputs = Dict{String,Any}(relpath(f, root) => "sha256:" * file_hash(f) for f in files)
     inputs[relpath(pathof(RunManifests), root)] = "sha256:" * file_hash(pathof(RunManifests))
@@ -243,7 +237,7 @@ function analyze(dir; log = nothing, image = nothing)
     result["relative_difference"] = result["measured"] === nothing ? nothing :
         (result["measured"] - obs["theory"]) / obs["theory"]
     axislegend(ax; position = :rt)
-    save_plot(dir, "field-energy", fig, merge(Dict("plot" => "field energy Uelm_Ex versus time, log scale"), result))
+    save_plot(joinpath(dir, "plots"), "field-energy", fig, merge(Dict("plot" => "field energy Uelm_Ex versus time, log scale"), result))
 
     # mode amplitude of Ex from the field dumps
     fig = Figure(size = (800, 500))
@@ -251,7 +245,7 @@ function analyze(dir; log = nothing, image = nothing)
         title = "$name: mode $mode of Ex")
     p = Ek .> 0
     lines!(ax, fl.time[p], Ek[p]; color = :black)
-    save_plot(dir, "mode-amplitude", fig, Dict("plot" => "amplitude of Fourier mode $mode of Ex versus time",
+    save_plot(joinpath(dir, "plots"), "mode-amplitude", fig, Dict("plot" => "amplitude of Fourier mode $mode of Ex versus time",
         "mode" => mode, "initial" => Ek[1], "max" => maximum(Ek), "t_max" => hasproperty(rk, :t_max) ? rk.t_max : fl.time[argmax(Ek)],
         "final" => Ek[end],
         "gamma_from_mode" => result["measured_from_mode"], "gamma_from_mode_stderr" => result["measured_from_mode_stderr"]))
@@ -268,7 +262,7 @@ function analyze(dir; log = nothing, image = nothing)
         snaps[string(round(fl.time[j]; digits = 4))] = maximum(abs, fl.fields["Ex"][:, j])
     end
     axislegend(ax; position = :rt)
-    save_plot(dir, "field-snapshots", fig, Dict("plot" => "Ex(x) at five times", "max_abs_Ex_at_t" => snaps))
+    save_plot(joinpath(dir, "plots"), "field-snapshots", fig, Dict("plot" => "Ex(x) at five times", "max_abs_Ex_at_t" => snaps))
 
     # energy conservation
     Utot = sc.columns["Utot"]
@@ -276,7 +270,7 @@ function analyze(dir; log = nothing, image = nothing)
     fig = Figure(size = (800, 500))
     ax = Axis(fig[1, 1]; xlabel = "t [1/ω₀]", ylabel = "(Utot - Utot(0)) / Utot(0)", title = "$name: total energy")
     lines!(ax, t, drift; color = :black)
-    save_plot(dir, "energy-conservation", fig, Dict("plot" => "relative change of the total energy versus time",
+    save_plot(joinpath(dir, "plots"), "energy-conservation", fig, Dict("plot" => "relative change of the total energy versus time",
         "max_abs_relative_change" => maximum(abs, drift), "final_relative_change" => drift[end],
         "Utot0" => Utot[1], "Ukin0" => sc.columns["Ukin"][1], "Uelm0" => sc.columns["Uelm"][1]))
 
@@ -560,7 +554,7 @@ function filtered_gauss_observable(dir, case, obs, fl)
     scatter!(ax, last_.one_minus_H, last_.ratio; color = :black, markersize = 4, label = "modes, |Δρ̂| > $(obs["floor"]) max")
     lines!(ax, [0.0, 1.0], [0.0, 1.0]; color = :blue, linestyle = :dash, label = "filtered Gauss law")
     axislegend(ax; position = :lt)
-    save_plot(dir, "filtered-gauss", fig, Dict{String,Any}(
+    save_plot(joinpath(dir, "plots"), "filtered-gauss", fig, Dict{String,Any}(
         "plot" => "per Fourier mode m above the floor, |Δr̂|/|Δρ̂| between the first and last field outputs against 1 − H(m) of the run's filter",
         "passes" => p, "one_minus_H" => last_.one_minus_H, "ratio" => last_.ratio, "deviation" => last_.deviation,
         "deviation_other_pass_counts" => r["deviation_other_pass_counts"]))
@@ -652,7 +646,7 @@ function analyze_2d(dir, case; log = nothing, image = nothing)
             side[key] = merge(r, Dict("initial" => U[1], "max" => maximum(U), "final" => U[end]))
         end
         axislegend(ax; position = sign < 0 ? :rt : :lt)
-        save_plot(dir, plotname, fig, side)
+        save_plot(joinpath(dir, "plots"), plotname, fig, side)
     end
 
     # The Ex/Ey energy ratio, from the scalars and from the mode coefficients.
@@ -671,7 +665,7 @@ function analyze_2d(dir, case; log = nothing, image = nothing)
         hlines!(ax, [o["theory"]]; color = :blue, linestyle = :dash, label = "Yee grid $(round(o["theory"]; sigdigits = 6))")
         hlines!(ax, [o["theory_continuum"]]; color = :gray, linestyle = :dot, label = "continuum $(o["theory_continuum"])")
         axislegend(ax; position = :rt)
-        save_plot(dir, "energy-ratio", fig, side)
+        save_plot(joinpath(dir, "plots"), "energy-ratio", fig, side)
     end
 
     # Field snapshots: the first field of the projection at four times, and the k = 0 component
@@ -690,7 +684,7 @@ function analyze_2d(dir, case; log = nothing, image = nothing)
         heatmap!(ax, fl.x[fname][1], fl.x[fname][2], F[:, :, j]; colormap = :RdBu, colorrange = (-lim, lim))
         side["max_abs_at_t"][string(round(fl.time[j]; digits = 4))] = maximum(abs, F[:, :, j])
     end
-    save_plot(dir, "field-snapshots", fig, side)
+    save_plot(joinpath(dir, "plots"), "field-snapshots", fig, side)
 
     # Loading checks at t = 0 (not observables): the box mean of the charge density, its largest
     # deviation from the mean, and the amplitude of its mode (the loaded perturbation of the net
@@ -738,7 +732,7 @@ function analyze_2d(dir, case; log = nothing, image = nothing)
     fig = Figure(size = (800, 500))
     ax = Axis(fig[1, 1]; xlabel = "t [1/ω₀]", ylabel = "(Utot - Utot(0)) / Utot(0)", title = "$name: total energy")
     lines!(ax, sc.time, drift; color = :black)
-    save_plot(dir, "energy-conservation", fig, Dict("plot" => "relative change of the total energy versus time",
+    save_plot(joinpath(dir, "plots"), "energy-conservation", fig, Dict("plot" => "relative change of the total energy versus time",
         "max_abs_relative_change" => maximum(abs, drift), "final_relative_change" => drift[end],
         "Utot0" => Utot[1], "Ukin0" => sc.columns["Ukin"][1], "Uelm0" => sc.columns["Uelm"][1]))
 

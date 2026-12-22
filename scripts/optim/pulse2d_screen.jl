@@ -209,7 +209,7 @@ function screen_manifest(name, dir, o; params = Dict{String,Any}())
               Dict{String,Any}("box" => Dict("lo" => PULSE_BOX.lo, "hi" => PULSE_BOX.hi, "scale" => PULSE_BOX.scale),
                                "pulse" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(PCASE)),
                                "energy" => budget(PCASE.a0_energy)))
-    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-099", dir, params = p, backend = opt_backend(o["backend"]))
+    return run_dir(name, @__FILE__; work_package = "WP-099", dir, params = p, backend = opt_backend(o["backend"]))
 end
 
 "The Sobol design's runs: every point of [`sobol_points`](@ref)`(o[\"n\"])` not yet in the store, with duals in the five directions; `run` makes a point's record ([`pulse_run_point`](@ref); the tests pass a stub)."

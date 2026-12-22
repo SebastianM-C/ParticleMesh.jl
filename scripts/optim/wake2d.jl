@@ -10,7 +10,7 @@
 # The run asserts its checks (`check`): a failed one stops it with an error after writing
 # results.json, so a wrong gradient or a disagreeing optimizer cannot finish quietly.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "problem.jl"))
 
@@ -21,7 +21,7 @@ const TAU, FOCUS = (WAKE_BOX.lo[1], WAKE_BOX.hi[1]), (WAKE_BOX.lo[2], WAKE_BOX.h
 const SOLVE = (; maxiters = 25, reltol = 1e-4)
 
 function main()
-    dir = run_dir("wake2d", @__FILE__; prefix = "optim", work_package = "WP-045",
+    dir = run_dir("wake2d", @__FILE__; work_package = "WP-045",
                   params = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)))
     out = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
                            "scale" => collect(SCALE), "box_tau" => collect(TAU), "box_focus" => collect(FOCUS))

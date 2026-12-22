@@ -78,7 +78,7 @@ function main_frames(out, label, rundir, at, o)
     backend = opt_backend(o["backend"])
     gather = opt_gather(o["gather"])
     energy = budget(Float64(ro["a0E"]))
-    dir = run_dir(label, @__FILE__; prefix = "optim", work_package = "WP-068", dir = out, backend,
+    dir = run_dir(label, @__FILE__; work_package = "WP-068", dir = out, backend,
                   params = merge(Dict{String,Any}(o), Dict{String,Any}("label" => label, "run" => basename(normpath(rundir)), "free" => free,
                                                                        "objective" => setup.objective, "kappa" => setup.kappa, "extend" => setup.extend)))
     x = trapped_point(F.(free))

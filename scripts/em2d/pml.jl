@@ -16,13 +16,12 @@
 # 4. Gauss's law (pml_gauss.png): the plasma of T-543 over 200 steps with a 4-cell PML, Float64,
 #    Reference: the residual on the rows off the layer and on the layer rows.
 #   julia +1.13 --project=scripts -t 4 scripts/em2d/pml.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: RHO_STAGGER_2D
 using ForwardDiff: ForwardDiff
 using Random: Xoshiro
-value_of(x::Real) = x
-value_of(d::ForwardDiff.Dual) = ForwardDiff.value(d)
+using ForwardDiff: value as value_of            # the name the test files call
 absmax(x::Real) = abs(value_of(x))
 include(joinpath(EM_TEST, "boundaries_cases.jl"))
 include(joinpath(EM_TEST, "pml_cases.jl"))
@@ -115,7 +114,7 @@ function gauss_history(; nsteps = 200)
 end
 
 function pml_report()
-    dir = run_dir("pml", @__FILE__; work_package = "WP-034", prefix = "em2d",
+    dir = run_dir("pml", @__FILE__; work_package = "WP-034",
                   params = Dict{String,Any}("angles" => collect(ANGLES), "thickness" => collect(THICKNESS), "profile" => "PIConGPU",
                                             "type" => "Float64", "ncx" => 16, "ncy" => 8, "courant" => 0.95,
                                             "width_wavelengths" => "4/cos θ", "margin" => 8, "layer_strength_times_cells" => 32))

@@ -18,7 +18,7 @@
 # A first argument --group=<name> puts the run directories into scripts/runs/<name>/.
 # The resolution is ppl cells per λ₀ along x and Δy = dy_cells·Δx; the box stays 14 λ₀ × 16 λ₀.
 
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(@__DIR__, "wake2d_case.jl"))
 include(joinpath(@__DIR__, "slab.jl"))
 include(joinpath(@__DIR__, "problem.jl"))

@@ -1,0 +1,67 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "7c7a27a5d2e9d785310b45a87f032ce4ca7c9854"
+cpu = "AMD EPYC 7V13 64-Core Processor"
+cudacore = "6.5.1"
+dirty = false
+gpu = "NVIDIA GeForce RTX 5090"
+gpu_total_memory_bytes = 33670758400
+julia = "1.13.5"
+run_id = "optim-pulse2d-quality-gpu-r2"
+script = "scripts/optim/pulse2d_opt.jl"
+threads = 4
+updated = "2026-12-22T08:01:53.185Z"
+work_package = "WP-118"
+
+[changed]
+
+[inputs]
+
+[parameters]
+backend = "cuda"
+energy = 170.96782840284672
+float = 64
+focus_hi = 110.0
+from = ""
+gather = "compensated"
+maxiters = 25
+na = 0.325556
+ny = 2
+objective = "quality"
+pgtol = 0.015625
+ppl = 32
+seed = 87
+starts = "r2"
+
+    [parameters.box]
+    hi = [110.0, 0.3, 0.3, 12.0, 30.0]
+    lo = [64.0, -0.3, -0.3, -12.0, -30.0]
+    scale = [80.0, 0.25, 0.25, 10.0, 25.0]
+
+    [parameters.pulse]
+    a0_energy = 1.9
+    delay = 54.0
+    density = 0.072
+    duration = 6.0
+    modes = [3, 4]
+    na = 0.325556
+    names = ["focus", "aberration3", "aberration4", "gdd", "tod"]
+    order = 4
+    radius = 0.75
+    samples = 128
+    scale = [80.0, 0.25, 0.25, 10.0, 25.0]
+    spectral_samples = 512
+    x0 = [80.0, 0.0, 0.0, 0.0, 0.0]
+
+    [parameters.start_points]
+    r2 = [72.23887106796208, 0.1619779000078192, 0.03928714975419678, 5.347738179122921, 15.576429014112271]
+
+    [parameters.trapped]
+    a0_energy = 1.9
+    budgets = [1.9, 2.175, 2.4]
+    dopant_fraction = 0.01
+    fade = [12.0, 24.0]
+    free = [1, 2, 3, 5]
+    names = ["duration", "waist", "focus", "delay", "density"]
+    rise = [3.0, 5.0]
+    scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+    x0 = [6.0, 10.0, 80.0, 54.0, 0.072]

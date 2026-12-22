@@ -36,7 +36,7 @@
 # optimization that was stopped replays its path from the records (L-BFGS-B is deterministic) and
 # continues where it stopped; a start with a result.json is done.
 
-isdefined(@__MODULE__, :run_dir) || include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+isdefined(@__MODULE__, :run_dir) || include(joinpath(@__DIR__, "..", "common.jl"))
 isdefined(@__MODULE__, :case_problem) || include(joinpath(@__DIR__, "problem.jl"))
 isdefined(@__MODULE__, :TCASE) || include(joinpath(@__DIR__, "trapped2d_case.jl"))
 using ParticleMeshElectromagnetic: CompensatedGather
@@ -171,7 +171,7 @@ function starts_of(c::Coords{PowerCap})
     return map(x -> free_of(c, [(x[1] - lo) / (hi - lo); x[2:end] ./ TRAPPED_BOX.scale[2:end]]), STARTS)
 end
 
-"The backend named `cpu` or `cuda` (engine2d/common.jl loads CUDACore at the top level)."
+"The backend named `cpu` or `cuda` (scripts/common.jl loads CUDACore at the top level)."
 opt_backend(name) = backend_named(name)
 
 "The gather named `plain` (the grid's fields) or `compensated` (WP-067 at the laser's wavenumber)."
@@ -382,7 +382,7 @@ function run_manifest(name, dir, o; extra_params = Dict{String,Any}())
                                                          "duration_floor" => coords_of(o).cap === nothing ? "none" :
                                                                              Dict("c" => coords_of(o).cap.c, "p" => coords_of(o).cap.p, "duration_hi" => o["duration_hi"]),
                                                          "window_extend" => window_extend(coords_of(o))), extra_params)
-    return run_dir(name, @__FILE__; prefix = "optim", work_package = "WP-068", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir(name, @__FILE__; work_package = "WP-068", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """

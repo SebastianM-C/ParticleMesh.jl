@@ -53,7 +53,7 @@ function code_files(script, case_file)
         endswith(f, ".jl") && push!(files, joinpath(root, f))
     end
     append!(files, [case_file, joinpath(CROSSCODE, "ensemble_report.jl"), joinpath(@__DIR__, "crosscode.jl"),
-                    joinpath(REPO, "scripts", "em1d", "common.jl"), script, joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
+                    joinpath(REPO, "scripts", "common.jl"), joinpath(REPO, "scripts", "plots.jl"), script, joinpath(REPO, "Manifest.toml"), joinpath(REPO, "scripts", "Manifest.toml")])
     return sort(unique(files))
 end
 
@@ -166,7 +166,7 @@ before writing anything. Writes `out/seed-<seed>/`
 (`write_ensemble`, the seeds in the case's order) and `manifest.toml` with each request (its
 directory, seeds, host and box status) and the hash of every output.
 """
-function merge_requests(out, rdirs; case_file = joinpath(CASES, "$CASE_NAME.toml"))
+function merge_requests(out, rdirs; case_file = joinpath(CROSSCODE, "cases", "$CASE_NAME.toml"))
     case = TOML.parsefile(case_file)
     seeds = case_seeds(case)
     h = RunManifests.file_hash(case_file)
@@ -349,7 +349,7 @@ if abspath(PROGRAM_FILE) == @__FILE__()
     if cmd == "run"
         ppc = haskey(opts, "--ppc") ? parse_pair(opts["--ppc"]) : nothing
         cells = haskey(opts, "--cells") ? parse_pair(opts["--cells"]) : nothing
-        run_seeds(abspath(pos[2]), joinpath(CASES, "$CASE_NAME.toml"), parse.(Int, pos[3:end]); ppc, cells)
+        run_seeds(abspath(pos[2]), joinpath(CROSSCODE, "cases", "$CASE_NAME.toml"), parse.(Int, pos[3:end]); ppc, cells)
     elseif cmd == "merge"
         merge_requests(abspath(pos[2]), abspath.(pos[3:end]))
     elseif cmd == "figure"

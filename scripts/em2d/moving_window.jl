@@ -15,7 +15,7 @@
 # 3. The cost of a shift (in the sidecar of window_gauss): the median time of a step that shifts
 #    and of one that does not, and of `shift_window!` alone, on the same state.
 #   julia +1.13 --project=scripts scripts/em2d/moving_window.jl
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 const ParticleMeshCore = ParticleMesh.ParticleMeshCore   # window_cases.jl names it; the scripts reach the engine through ParticleMesh
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: shift_window!
@@ -23,7 +23,7 @@ using ForwardDiff: ForwardDiff
 components(x::Real) = (x,)
 components(d::ForwardDiff.Dual) = (ForwardDiff.value(d), Tuple(ForwardDiff.partials(d))...)
 absmax(a) = maximum(abs, components(a))
-value_of(x::Real) = x
+using ForwardDiff: value as value_of            # the name the test files call
 include(joinpath(EM_TEST, "window_cases.jl"))
 
 const FIELDS = (:Ex, :Ey, :Ez, :Bx, :By, :Bz)
@@ -103,7 +103,7 @@ function shift_cost()
 end
 
 function window_report()
-    dir = run_dir("moving-window", @__FILE__; work_package = "WP-028", prefix = "em2d",
+    dir = run_dir("moving-window", @__FILE__; work_package = "WP-028",
                   params = Dict{String,Any}("case" => "window_lwfa", "cells" => [64, 16], "cells_per_wavelength" => 8,
                                             "courant" => 0.95, "steps" => 200, "type" => "Float64", "mode" => "Reference"))
     vac = vacuum_rows()

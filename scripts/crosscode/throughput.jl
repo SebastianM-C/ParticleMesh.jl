@@ -84,7 +84,7 @@ function main(out, args)
     barplot!(ax, 1:length(labels), vals; direction = :x, color = colors, fillto = base)
     xlims!(ax, base, 1.5 * maximum(hi))
     rangebars!(ax, 1:length(labels), lo, hi; direction = :x, color = :black, whiskerwidth = 6)
-    save_plot(out, "throughput", fig, merge(Dict{String,Any}("plot" => "ns per mobile particle-step per run, median and range over seeds",
+    save_plot(joinpath(out, "plots"), "throughput", fig, merge(Dict{String,Any}("plot" => "ns per mobile particle-step per run, median and range over seeds",
         "labels" => labels, "values" => vals, "min" => lo, "max" => hi), table))
     return table
 end

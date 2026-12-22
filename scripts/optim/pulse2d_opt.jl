@@ -186,24 +186,36 @@ function pulse_manifest(dir, o)
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                                                          "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse2d-opt", @__FILE__; prefix = "optim", work_package = o["objective"] == "quality" ? "WP-118" : "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse2d-opt", @__FILE__; work_package = o["objective"] == "quality" ? "WP-118" : "WP-087", dir, params, backend = opt_backend(o["backend"]))
+end
+
+"""
+    check_settings(dir, o, defaults, keys) -> parameters or nothing
+
+The parameters in the manifest of the run directory `dir` (`nothing` without one), after refusing
+options `o` that differ from them in one of `keys`: its records say nothing of the options, so a
+continued run would mix two settings. An option the manifest predates has its default.
+"""
+function check_settings(dir, o, defaults, keys)
+    f = joinpath(dir, "manifest.toml")
+    isfile(f) || return nothing
+    old = merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(defaults)), TOML.parsefile(f)["parameters"])
+    for k in keys
+        old[k] == o[k] || error("$dir was run with $k = $(old[k]), not $(o[k]); take another directory")
+    end
+    return old
 end
 
 """
     check_resume(dir, o)
 
-Refuses to continue the run directory `dir` with options that change what its records hold: the
-store names a point by its parameters alone, so another objective or resolution would silently take
-the old one's. An option the directory's manifest predates has its default. More `starts`, and more
-points at the end of `from`, are allowed.
+Refuses to continue the run directory `dir` with options that change what its records hold
+([`check_settings`](@ref)): the store names a point by its parameters alone, so another objective or resolution would silently take
+the old one's. More `starts`, and more points at the end of `from`, are allowed.
 """
 function check_resume(dir, o)
-    f = joinpath(dir, "manifest.toml")
-    isfile(f) || return nothing
-    old = merge(Dict{String,Any}(string(k) => v for (k, v) in pairs(PULSE_OPT_DEFAULTS)), TOML.parsefile(f)["parameters"])
-    for k in ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective")
-        old[k] == o[k] || error("$dir was run with $k = $(old[k]), not $(o[k]); take another directory")
-    end
+    old = check_settings(dir, o, PULSE_OPT_DEFAULTS, ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective"))
+    old === nothing && return nothing
     was, now = values(given_starts(old["from"])), values(given_starts(o["from"]))
     length(now) >= length(was) && now[eachindex(was)] == was || error("$dir was run from the points $(old["from"]), not $(o["from"]); take another directory")
     return nothing

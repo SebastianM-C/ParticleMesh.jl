@@ -3,7 +3,10 @@
 # random numbers). The functional is the Ex field energy at the last step of the Landau case,
 # as a function of the perturbation amplitude, which enters through the weights only (A3).
 #   julia +1.13 --project=scripts scripts/em1d/gradient.jl
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using CrossCode: CROSSCODE
+using CrossCode.SmileiDeck: load_case
 using ForwardDiff
 using ForwardDiff: Dual, value
 const CORE_TEST = joinpath(REPO, "lib", "ParticleMeshCore", "test")
@@ -24,7 +27,7 @@ function energy_at_end(α, mode = Reference(), seed = GRAD_SEED)
 end
 
 function gradient_scan(; α0 = 0.01)
-    dir = run_dir("gradient", @__FILE__, "landau";
+    dir = run_dir("gradient", @__FILE__; case = joinpath(CROSSCODE, "cases", "landau.toml"), work_package = "WP-014",
                   params = Dict{String,Any}(string(k) => string(v) for (k, v) in pairs(merge(GRAD_KW, (; mode = Reference(), seed = GRAD_SEED, α0)))))
     ad = ForwardDiff.derivative(energy_at_end, α0)
     f0 = energy_at_end(α0)

@@ -1,0 +1,67 @@
+branch = "runs/wp087-pulse3d-spectra"
+commit = "97e50e4e9b76b040ea825797daa25987ed9a4c10"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f110r1-p0.json"
+bytes = 1441528
+sha256 = "a4c49f70644e6a54ea2398fc4b51c9976e7e0539db2a79f866655409a948cf33"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f110r1-p1.json"
+bytes = 1431410
+sha256 = "c659c118af4acb200ae31e8dee2f2ad110cd90d1f74110a1b6c2321e82355465"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f110r1-p2.json"
+bytes = 1423619
+sha256 = "d29a0ede0f2891293f7056b3bfaacc3aed3a4ec37c7bf457322c6df80e7fa581"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f110r1-p3.json"
+bytes = 1433838
+sha256 = "0b74e5277a53eb8d8cd7722bc3ed43a5d9b01bcd8bf830607370868dc11dfbdd"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f140r5-p0.json"
+bytes = 1440398
+sha256 = "163f166e13f92f6fe50fc912b3715d3f93e155843f4a8a81e1ce0e2797b43df4"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f140r5-p1.json"
+bytes = 1429464
+sha256 = "c665f62ac291087fd5b6033c98f7b1f0aac97c1a5213f5209dfcf9f032d6f0ee"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f140r5-p2.json"
+bytes = 1427500
+sha256 = "1c79bb4d42ebade8cef3d793a941aa0ae77806d7c5e156c4d86ac2525ff03315"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/f140r5-p3.json"
+bytes = 1437615
+sha256 = "cc01a5cd8bb6683f81aef346aa67959f8def518e5bac544d83ba73b09b2b0252"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/manifest.toml"
+bytes = 931
+sha256 = "1000f77f076036bf718516cd8f25671354fded0afbaad9c2c689601694e867af"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/reference-p0.json"
+bytes = 1411169
+sha256 = "6d71760d708c669c6598266d4b2dfb86fab0b6cfe20ac1047012a025e822a41f"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/reference-p1.json"
+bytes = 1409179
+sha256 = "04c7f20683a69abf617bffe38a44f74b1bb79fe350fb7c5c17b90b245a3b5ebd"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/reference-p2.json"
+bytes = 1404654
+sha256 = "484aedd44308c9bb703d3338c29bfa155671326ae63e041b99cb1432a96a0c47"
+
+[[files]]
+path = "scripts/runs/wp087-pulse2d-spectra/reference-p3.json"
+bytes = 1410595
+sha256 = "42336750c583fcd11f44a11d59e0fe1e1343fe1e3204b583b535eb1658df5dcf"

@@ -31,7 +31,7 @@
 # (`timeline.json` per cell) and adds `timeline.png` (the busiest kernels' device time per step
 # at each window of the run) and `timeline.md`. `compare=<dir>` names a second scan of the same
 # cells, at another commit, and adds `compare.md` (`timeline_compare`), that scan against the first.
-include(joinpath(@__DIR__, "..", "engine2d", "common.jl"))
+include(joinpath(@__DIR__, "..", "common.jl"))
 using Statistics: median
 
 "The phase of the step a kernel group belongs to, by the first pattern its name matches."
