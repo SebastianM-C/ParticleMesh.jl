@@ -19,6 +19,12 @@ for (S, st) in ((1, st0), (5, st4))
     n = in_use(a)
     off = bin_offset(a, n)[1]
     sets = last(first(cell_sets(Val(S))))
+    if S == 1       # a warp of the deposit per cell runs as long as the fullest of its 32 bins
+        occ = max.(Array(a.ws.seg_stop) .- Array(a.ws.seg_start) .+ 1, 0)[1:prod(PMC.nbins(a.ws.bins, a.grid.n))]
+        w = [maximum(view(occ, i:min(i + 31, length(occ)))) for i in 1:32:length(occ)]
+        println("electrons per bin: mean ", round(sum(occ) / length(occ); digits = 2), ", most ", maximum(occ), ", empty bins ", round(count(==(0), occ) / length(occ); digits = 3),
+                "; sum over warps of 32 times the fullest bin, over the electrons: ", round(32sum(w) / sum(occ); digits = 2))
+    end
     fs = ["engine" => () -> flux!(a, a.nodes), "cells" => () -> cells!(a, off, n, sets, :native)]
     for (name, f) in fs
         println("S = $S, $name, ", n, " electrons; warps' instructions and sectors per 32 electrons, threads' instructions per electron")
