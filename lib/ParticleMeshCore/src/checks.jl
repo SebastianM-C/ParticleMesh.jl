@@ -7,26 +7,29 @@
 
 The preconditions the engine's kernels flag, in the order of a workspace's flags (`ws.flags`):
 
-1. `:sorted`: `Reference()` [`deposit_flux!`](@ref) found a slot of a bin's segment that is not
-   alive or not in that bin: the species changed (moved, retired, refilled) since its last
-   [`sort_by_cell!`](@ref) or [`resort_by_cell!`](@ref).
+1. `:finite`: `Reference()` [`deposit_flux!`](@ref) found an alive particle with a weight, an offset
+   or a deposited quantity that is not finite, or a partial of one; the species' current is `NaN`.
 2. `:short_move`: [`deposit_flux!`](@ref) (either mode) or [`gather_flux!`](@ref) found a particle
    whose cell is more than one cell from the old position's cell on an axis, which the flux stencil
    does not reach. It tests the cells, not the distance: a move of one to two cells that ends in
    the next cell is not flagged.
 3. `:resort`: [`resort_by_cell!`](@ref) found a particle more than one bin from its bin at the last
    sort on an axis, or more particles behind the sorted count than the workspace's `append`.
+4. `:sorted`: the `Reference()` [`deposit!`](@ref) read a particle outside the bin of its segment, so
+   the species was not sorted since its particles last moved. Particles added behind the sorted ones
+   are in no segment: it neither deposits nor flags them.
 
 Each is a flag, not a count: a kernel that finds a violation stores `1` into the flag with a plain
 store, the same value from every work item that finds one, so the result does not depend on their
 order and the kernel needs no atomics (§0.4 rule 5). On a periodic axis of fewer than four cells or
 bins a move of two cells is a move of one the other way, so it is not detected there.
 """
-const PRECONDITIONS = (:sorted, :short_move, :resort)
+const PRECONDITIONS = (:finite, :short_move, :resort, :sorted)
 
-const FLAG_SORTED = 1
+const FLAG_FINITE = 1
 const FLAG_SHORT_MOVE = 2
 const FLAG_RESORT = 3
+const FLAG_SORTED = 4
 
 """
     precondition_flags(backend)
@@ -45,7 +48,7 @@ precondition_flags(backend) = KernelAbstractions.zeros(backend, Int32, length(PR
 end
 
 # Whether the cell `c` is more than one cell from `c0` on an axis, periodically on `n`: the step
-# of `mod(c0 - c + 1, n)` past 2 that `flux_axis_weights` and `resort_bin` take as -1, 0 or 1. For
+# of `mod(c0 - c + 1, n)` past 2 that `flux_axis_frame` and `resort_bin` take as -1, 0 or 1. For
 # cells in 1:n that is a difference of more than one that is not the wrap, n − 1, without the
 # integer division of `mod`.
 @inline function long_move(c::NTuple{N,Integer}, c0::NTuple{N,Integer}, n::NTuple{N,Integer}) where {N}
@@ -69,9 +72,10 @@ end
 Base.showerror(io::IO, e::PreconditionError) = print(io, "PreconditionError: ", e.msg)
 
 const PRECONDITION_TEXT = (
-    sorted = "the Reference() deposit_flux! read a segment with a slot that is not alive or not in its bin: the species changed since its last sort_by_cell! or resort_by_cell!",
+    finite = "the Reference() deposit_flux! read a particle with a weight, an offset or a deposited quantity (or a partial of one) that is not finite, and made the species' current NaN",
     short_move = "deposit_flux! or gather_flux! read a particle more than one cell from its old position's cell on an axis (the flux takes a move of less than one cell per axis; check the time step against the Courant limit)",
     resort = "resort_by_cell! read a particle more than one bin from its bin at the last sort, or more particles behind the sorted count than the workspace's append (sort_by_cell! instead)",
+    sorted = "the Reference() deposit! read a particle outside the bin of its segment (sort_by_cell! first)",
 )
 
 """

@@ -1,4 +1,4 @@
-# The bins that `sort_by_cell!` groups particles by and the `Reference()` deposition walks:
+# The bins that `sort_by_cell!` groups particles by and the `Reference()` `deposit!` walks:
 # cells, or the cells of the nearest stencil (WP-041).
 
 """
@@ -11,10 +11,10 @@ first node of the particle's stencil with that shape and stagger, as the cell `c
 `h` is 0 or 1, and 0 for every offset where the stencil does not depend on it (order 1 on
 `Node()`, order 2 on `Center()`); where it does (order 2 on `Node()`, order 1 on `Center()`),
 the particles of a bin share their stencil's nodes, so a bin's stencil is `P + 1` nodes per axis
-where a cell's is `P + 2`, and its flux stencil `P + 3` where a cell's is `P + 4`. A bin moves
+where a cell's is `P + 2`. A bin moves
 by at most one per axis when its particle moves by less than one cell, as a cell does.
 
-The `Reference()` deposition walks the bins in the same mechanism as the cells, with the reach of
+The `Reference()` `deposit!` walks the bins in the same mechanism as the cells, with the reach of
 `deposit_reach`; its bits depend on the bins (they are those of the cells for `CellBins()`), and
 are deterministic for either.
 
@@ -45,8 +45,8 @@ NodeBins(shape::Shape, stagger::Stagger; open::Bool = false) = NodeBins(shape, (
 
 The number of bins per axis on a grid of `n` cells per axis (an integer at N = 1, a tuple
 otherwise), of the same integer type: the cells for `CellBins()` and the periodic axes of
-`NodeBins`, `n + 1` on an open axis of `NodeBins`. The segments of a workspace and its flux
-patches are per linear bin, `prod(nbins(bins, n))` of them.
+`NodeBins`, `n + 1` on an open axis of `NodeBins`. The segments of a workspace are per linear bin,
+`prod(nbins(bins, n))` of them.
 """
 nbins(::CellBins, n) = n
 nbins(b::NodeBins, n::Integer) = n + oftype(n, b.open[1])

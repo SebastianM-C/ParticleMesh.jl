@@ -87,11 +87,7 @@ function time_case_cuda(name, ::Type{T}, mode, nparticles, be) where {T}
     run!(st, p, 3); sync(be); k[] = 3
     t_step = timed(() -> foreach(_ -> step(), 1:nsteps), be; reps = 3) / nsteps
     (; numerics, grid, fields) = st
-    t_sort = timed(be) do
-        for (s, ws) in zip(st.species, st.ws)
-            ParticleMeshElectromagnetic.sorts(st, s) && sort_by_cell!(s, grid, ws)
-        end
-    end
+    t_sort = timed(() -> foreach((s, ws) -> sort_by_cell!(s, grid, ws), st.species, st.ws), be)     # one sort; a step does one in `sort_every`
     t_flux = timed(be) do
         for (s, ws) in zip(st.species, st.ws)
             deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, RHO_STAGGER, grid, ws; dt = st.dt,

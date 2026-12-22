@@ -19,10 +19,10 @@ A checklist for every change and every review; where a rule names an id, its ful
 - The engine works in normalized units with the laser frequency ω₀ as reference, and unit conversion lives only in the user layer (A1).
 - The element type `T` is generic, with no float literals in kernels (`zero(T)`, `T(π)`, `eps(T)`) and the CPU test matrix Float32, Float64 and `Dual{Float32,3}` (A8; `docs/plan/architecture-draft.md` §0.7).
 - Kernels are KernelAbstractions kernels within the Reactant rules: static shapes (fixed-capacity buffers, an alive mask and a count, no `push!` or `resize!` inside a step), no scalar indexing outside kernels, allocation through `similar` or `KernelAbstractions.allocate`, no host-side branching on device data (§0.4).
-- Deposition exists as atomics and as sort plus segmented reduction, and the tests check that they agree (A4, §0.4 rule 3).
+- Deposition exists as floating-point atomics (`Fast()`) and in a form whose bits do not depend on the launch (`Reference()`), and the tests check that they agree (A4, §0.4 rule 3).
 - Engine code never references a specific physics (physics modules plug in through the interaction interfaces) and depends on none of the packages F2 forbids (A9, F2).
 - Parameters enter through particle weights and sources, never through particle positions (A3).
-- Reference mode is deterministic: counter-based random numbers, sort-based deposition, bitwise reproducibility per element type and backend, tested (A4).
+- Reference mode is deterministic: counter-based random numbers, the current as order-independent integer sums, bitwise reproducibility per element type and backend, tested (A4).
 - Reactant is parked: no Reactant dependency, every kernel within §0.4, Reactant failures handled as A9 says (A9).
 - Never fabricate citations, expected values or benchmark numbers; mark anything unverified as such.
 - No comments in `Project.toml` files; explain compat choices in the commit message.

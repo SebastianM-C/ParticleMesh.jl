@@ -141,7 +141,7 @@ function body_T872(be)
         p = oblique_params_3d(T, grid)
         first = 5
         s = load_3d(T, grid, PPC3; seed = 4, stream = 2, first, density_at = at, be)
-        @test alive_count(s) == first - 1 + np
+        @test alive_count(s) == np && Array(s.count) == [first - 1 + np]        # the slots in use include the free ones in front
         @test all(==(ParticleMeshCore.FREE), s.status[1:(first - 1)]) && all(==(ParticleMeshCore.ALIVE), s.status[first:(first - 1 + np)]) &&
               all(==(ParticleMeshCore.FREE), s.status[(first + np):end])
         @test all(iszero, s.w[1:(first - 1)]) && all(iszero, s.w[(first + np):end])        # the other slots are not written

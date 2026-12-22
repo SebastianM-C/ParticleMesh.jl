@@ -16,7 +16,6 @@
 #    ω of the seed mean of the complex mode amplitude over 8 seeds against √H·landau_root(kλ_D/√H).
 include(joinpath(@__DIR__, "..", "common.jl"))
 using ParticleMeshElectromagnetic
-using ParticleMeshElectromagnetic: RHO_STAGGER_2D
 using CrossCode.SmileiDeck: load_case
 using LinearModes.Observables: damping_from_peaks, growth_from_window
 using LinearModes.Theory: landau_root, weibel_cold_growth_2d
@@ -77,12 +76,9 @@ end
 
 "D⁻·E and ρ deposited now, interior arrays (as `gauss_parts` in the tests)."
 function gauss_parts(st)
-    (; grid, numerics) = st
+    (; grid) = st
     ρd = field(CPU(), Float64, grid)
-    for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, RHO_STAGGER_2D, grid, ws)
-    end
-    fold_guards!(ρd, grid)
+    window_charge!(ρd, st)
     g, n, h = guards(grid), grid.n, grid.dx
     Ex, Ey = st.fields.Ex, st.fields.Ey
     divE = [(Ex[g + i, g + j] - Ex[g + i - 1, g + j]) / h[1] + (Ey[g + i, g + j] - Ey[g + i, g + j - 1]) / h[2] for i in 1:n[1], j in 1:n[2]]

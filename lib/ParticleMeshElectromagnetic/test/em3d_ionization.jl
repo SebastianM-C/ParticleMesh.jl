@@ -734,7 +734,7 @@ end
     @test step!(st, EMParams(p; ionization = IonizationParams{Float64}(0.5, (ADKLevel(7.0, 1.0, 2.0),))), 1) === st
     # with a dopant the 3D state takes the filter and the sort from the last order too, the released
     # electrons' workspace included (T-1252 and T-1255 run them)
-    fs = EMState(prob, EMNumerics(; filter = BinomialFilter(1), resort = true))
+    fs = EMState(prob, EMNumerics(; filter = BinomialFilter(1), resort = true, sort_every = 1))
     @test fs isa EMState{3} && all(w -> w.resort !== nothing, (fs.ws..., fs.aux.ionization.electrons_ws))
     @test all(w -> w.resort === nothing, (st.ws..., st.aux.ionization.electrons_ws))
 end
