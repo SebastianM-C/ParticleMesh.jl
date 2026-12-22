@@ -43,6 +43,7 @@ and leaving the electron out would score it as a run without trapped charge.
 """
 function spectrum_quality(energies, weights; resolution = QUALITY_RESOLUTION)
     resolution > 0 || throw(ArgumentError("the energy resolution must be positive, got $resolution"))
+    length(energies) == length(weights) || throw(ArgumentError("$(length(energies)) energies but $(length(weights)) weights"))
     T = promote_type(eltype(energies), eltype(weights), Float64)
     σ = Float64(resolution)
     Δ = σ / 2

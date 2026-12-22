@@ -71,6 +71,8 @@ end
     @test spectrum_quality(fill(20.0f0, 2_000_000), fill(1.0f-9, 2_000_000)).charge ≈ 2_000_000 * Float64(1.0f-9) rtol = 1e-9
     @test spectrum_quality([20.0f0], [1.0f-24]).width ≈ FWHM * σ rtol = 1e-6
     @test_throws ArgumentError spectrum_quality(e, w; resolution = 0.0)
+    @test_throws ArgumentError spectrum_quality([9.0, 10.0, 11.0], [0.3, 0.5])      # one weight each
+    @test_throws ArgumentError spectrum_quality([9.0], [0.3, 0.5])
     # the gradient in each electron's energy and weight, against central differences
     es, ws = [7.0, 9.3, 9.9, 10.4, 13.0], [0.1, 0.3, 0.5, 0.2, 0.15]
     f(v) = spectrum_quality(v[1:5], v[6:10]).S
