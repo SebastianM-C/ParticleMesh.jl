@@ -45,7 +45,7 @@ function body_T1540(be)
         sc = Species(be, T, ncol * per_column + 7; q = -one(T), m = one(T), N)
         lost = KernelAbstractions.zeros(be, Int32, 1)
         load_window_columns!(sc, st.grid, load, lost, 1, ncol, origin)
-        @test alive_count(sc) == ncol * per_column && Array(lost) == [0]
+        @test Array(sc.count) == [ncol * per_column] && Array(lost) == [0]
         sb = static_load(st, load, origin + ncol, prob.seed)
         h1 = value_of(cellsize(st.grid)[1])
         there = Array(sb.cell[1]) .> origin
@@ -68,7 +68,8 @@ end
 # A laser drives the plasma of a moving window, once as loaded and once with the vacuum's
 # particles put back by hand: the static load of the plasma columns, weightless particles
 # included, written over the initial load. The laser pushes them like the others, and no field
-# feels them: the fields are equal to the roundoff of the sums' order. The ramp's length is a dual,
+# feels them: in Reference mode, whose currents are sums of integers, the fields are equal bit for
+# bit, with atomics of floats to the roundoff of the sums' order. The ramp's length is a dual,
 # so the fields' partials are compared too. Both modes in Float32, Reference in the others.
 function body_T1541(be)
     for T in TYPES, N in (2, 3), mode in (T === Float32 ? (Reference(), Fast()) : (Reference(),))
@@ -85,8 +86,7 @@ function body_T1541(be)
         end
         copyto!(s.count, sb.count)
         foreach(forget_order!, deposited_workspaces(full))
-        nalive(s) = count(==(ParticleMeshCore.ALIVE), Array(s.status))
-        @test nalive(s) > 3 * nalive(st.species[1]) / 2 > 0
+        @test alive_count(s) > 3 * alive_count(st.species[1]) / 2 > 0
         run!(st, p, prob.nsteps)
         run!(full, p, prob.nsteps)
         @test maximum(abs ∘ value_of, Array(st.species[1].u[1])) > 1 / 50           # the laser has reached the plasma
@@ -98,7 +98,7 @@ function body_T1541(be)
         end / base_eps(T)
         @info "T-1541 fields with and without the vacuum's particles" T N mode worst
         record!("T-1541 N = $N $(nameof(typeof(mode)))", T, worst, be)
-        @test worst <= 100
+        @test worst <= (mode isa Reference ? 0 : 100)
     end
 end
 
@@ -119,7 +119,7 @@ function body_T1542(be)
         @test_throws ArgumentError state(problem(4))
         prob = problem(14)                                             # the box is 12 long
         st, p = state(prob), params(prob)
-        alive() = count(==(ParticleMeshCore.ALIVE), Array(st.species[1].status))
+        alive() = alive_count(st.species[1])
         @test alive() == 0 && window_superluminal(st) == (0,)
         hx = value_of(cellsize(st.grid)[1])
         inside(k) = (injection_column(st.aux.window) + window_shifts(st, k)) * hx > 14 # the column's far edge is past the vacuum

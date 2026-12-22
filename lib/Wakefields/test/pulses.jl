@@ -4,7 +4,7 @@
 # Included by runtests.jl after cases3d.jl.
 using Wakefields: PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, budget, budget3, case_gather, parse_case,
                   TRAPPED_CASE, TRAPPED_3D_CASE, BORN_CASE, BCASE, TCASE, case_with, pulse_shape, pulse_a0, pulse3_shape, pulse3_problem, pulse3_ahead,
-                  check_pulse3_time, trapped_energy, born_problem, run_to_end, start_of
+                  check_pulse3_time, trapped_energy, trapped_capacity, born_problem, run_to_end, start_of
 using ParticleMeshElectromagnetic: EMProblem, PulseShapes
 
 # The constants as they were before the case files (scripts/optim/pulse2d_case.jl and
@@ -110,16 +110,18 @@ end
 # 30 earlier in a window of 12 λ₀ gives the untrimmed run's J, at the transform-limited pulse and
 # at the corner of the spectral box with the longest front. "30" is the nearest whole number of steps
 # here: a shift by a part of a step moves the run's last step against the pulse, and J grows with time.
+# At the case's λ₀/16: at λ₀/8 the antenna stands further in, the front cuts 1.8 % of that corner's
+# peak instead of 0.7 %, more than the guard lets through, and J falls by 8 %.
 @testset "T-1551 the 3D pulse case's trims do not move J in 2D, at the base pulse and at the corner of the chirp box with the longest front [A2, WP-121]" begin
-    function J2(x; steps = 0, length_wavelengths = 14, ppl = 8)
+    function J2(x; steps = 0, length_wavelengths = 14, ppl = 16)
         early = steps * Float64(born_problem(; ppl).dt)
         shape = pulse_shape(x)
         n = PCASE.density
         c = case_with(BORN_CASE; a0 = pulse_a0(shape), dopant = TCASE.dopant_fraction * n, focus = x[1], delay = PCASE.delay - early, density = n, ppl,
-                      ny = 1, capacity = 60_000, window_start = BCASE.start - early, t_end = BCASE.t_end - early, length_wavelengths)
-        return trapped_energy(run_to_end(start_of(EMProblem(c; float = Float64, shape); ppl, ny = 1)); rise = (0.2, 1.0))
+                      ny = 1, capacity = trapped_capacity(ppl, 1), window_start = BCASE.start - early, t_end = BCASE.t_end - early, length_wavelengths)
+        return trapped_energy(run_to_end(start_of(EMProblem(c; float = Float32, shape); ppl, ny = 1)))
     end
-    steps = round(Int, 30 / Float64(born_problem(; ppl = 8).dt))
+    steps = round(Int, 30 / Float64(born_problem(; ppl = 16).dt))
     for (x, tol) in (([80.0, 0.0, 0.0, 0.0, 0.0], 1e-3), ([80.0, 0.0, 0.0, 12.0, -30.0], 5e-3))
         J, Jt, Js = J2(x), J2(x; steps, length_wavelengths = 12), J2(x; steps, length_wavelengths = 9)
         @info "T-1551 J untrimmed, trimmed and with a window that cuts the pulse" x J trimmed = Jt / J - 1 short = Js / J - 1
