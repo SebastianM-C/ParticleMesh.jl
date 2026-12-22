@@ -268,7 +268,7 @@ function body_T1253_modes(be)
     C = emC("T-951")
     for T in (Float32, Float64)
         prob = plasma_step_3d(T)
-        num(mode) = EMNumerics(; mode, filter = BinomialFilter(2), resort = true)
+        num(mode) = EMNumerics(; mode, filter = BinomialFilter(2), resort = true, sort_every = 1)
         sr, sf = EMState(prob, num(Reference()); backend = be), EMState(prob, num(Fast()); backend = be)
         initialize!(sr, prob)
         initialize!(sf, prob)
@@ -329,7 +329,7 @@ function body_T1254(be)
         n = st.grid.n
         free = CartesianIndices(ntuple(d -> prob.boundaries[d] === :open ? free_node_rows(n[d], ab.cells) : (1:n[d]), N))
         inside = [j in free for j in CartesianIndices(n)]
-        gp = gauss_parts(st; sorted = true)
+        gp = gauss_parts(st)
         Q0 = gp.divE .- binomial_host(gp.ρ, passes)
         r0 = gp.divE .- gp.ρ
         worst = worst_layer = effect = 0.0
@@ -337,7 +337,7 @@ function body_T1254(be)
         p = params(prob)
         for k in 1:prob.nsteps
             step!(st, p, k)
-            gp = gauss_parts(st; sorted = true)
+            gp = gauss_parts(st)
             dQ = (gp.divE .- binomial_host(gp.ρ, passes)) .- Q0
             scale = sum(n) * maximum(absmax, gp.ρ)
             worst = max(worst, maximum(absmax, dQ[inside]) / (base_eps(T) * scale * sqrt(k + 1)))
@@ -449,7 +449,7 @@ permutation and segments, as `resort_digests` at N = 2 (T-852).
 """
 function resort_digests_3d(::Type{T}; resort, mode = Reference(), nsteps = 110, be = CPU()) where {T}
     prob = resort_window_3d(T; nsteps)
-    st = EMState(prob, EMNumerics(; mode, resort, filter = BinomialFilter(1)); backend = be)
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, filter = BinomialFilter(1)); backend = be)
     initialize!(st, prob)
     p = params(prob)
     fr = st.aux.ionization
@@ -467,7 +467,7 @@ end
 
 "The digest after every step of a periodic or open 3D plasma with `EMNumerics(; resort)`, its workspaces' order included, and the particles left."
 function resort_box_digests_3d(prob, absorber; resort, mode = Reference(), be = CPU())
-    st = EMState(prob, EMNumerics(; mode, resort, absorber); backend = be)
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, absorber); backend = be)
     initialize!(st, prob)
     p = params(prob)
     out = UInt64[]
@@ -533,7 +533,7 @@ end
     nsteps, k0 = 110, 70
     prob = resort_window_3d(Float32; nsteps)
     p = params(prob)
-    new_state() = (st = EMState(prob, EMNumerics(; mode = Reference(), resort = true); backend = CPU()); initialize!(st, prob); st)
+    new_state() = (st = EMState(prob, EMNumerics(; mode = Reference(), resort = true, sort_every = 1); backend = CPU()); initialize!(st, prob); st)
     digest = evolved_digest
     ref = new_state()
     local snap
@@ -563,7 +563,7 @@ end
     # an order of electrons that initialize! removes, and the new ones take their slots before a sort
     box = ion_box_3d(Float32; plasma = true, nsteps = 20)
     pb = params(box)
-    st = EMState(box, EMNumerics(; mode = Reference(), resort = true); backend = CPU())
+    st = EMState(box, EMNumerics(; mode = Reference(), resort = true, sort_every = 1); backend = CPU())
     initialize!(st, box)
     foreach(k -> step!(st, pb, k), 1:20)
     want_box = alive_record_3d(st)
@@ -586,7 +586,7 @@ end
 @testset "T-1257 what a state of each N takes: the filter and the resort at N = 3, the filter beside an open axis, the current-free step at N = 1 [A2, A10, WP-093]" begin
     T = Float64
     p3 = plasma_step_3d(T)
-    st = EMState(p3, EMNumerics(; filter = BinomialFilter(1), resort = true))
+    st = EMState(p3, EMNumerics(; filter = BinomialFilter(1), resort = true, sort_every = 1))
     @test st isa EMState{3,T} && all(w -> w.resort !== nothing, st.ws)
     @test all(w -> w.resort === nothing, EMState(p3, EMNumerics()).ws)
     # the absorber of an open axis covers the rows the deposit and the filter reach across the edge
@@ -658,25 +658,25 @@ end
 
 # --- T-1258 ---------------------------------------------------------------------------------
 
-"Bytes allocated by the third step of the 3D plasma with `passes` filter passes and the sort from the last order, and the step's sorts."
+"Bytes allocated by the third step of the 3D plasma with `passes` filter passes and the sort from the last order in every step."
 function step_bytes_features_3d(mode; ppc, cells, passes = 2)
     prob = plasma_step_3d(Float64; ppc, cells, nsteps = 4)
-    st = EMState(prob, EMNumerics(; mode, filter = BinomialFilter(passes), resort = true))
+    st = EMState(prob, EMNumerics(; mode, filter = BinomialFilter(passes), resort = true, sort_every = 1))
     initialize!(st, prob)
     return step_bytes!(st, params(prob))
 end
 
 @testset "T-1258 allocation per 3D step with the filter and the sort from the last order does not grow with particle count, grid size or passes [A7, WP-093]" begin
     for mode in (Reference(), Fast())
-        small, sorts = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6))
-        more_particles, _ = step_bytes_features_3d(mode; ppc = (3, 3, 2), cells = (8, 7, 6))
-        larger_grid, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
-        more_passes, _ = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6), passes = 5)
-        @info "T-1258 bytes per 3D step with the filter and the resort" mode small more_particles larger_grid more_passes sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-956);
+        small = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6))
+        more_particles = step_bytes_features_3d(mode; ppc = (3, 3, 2), cells = (8, 7, 6))
+        larger_grid = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (16, 14, 12))
+        more_passes = step_bytes_features_3d(mode; ppc = (1, 1, 2), cells = (8, 7, 6), passes = 5)
+        @info "T-1258 bytes per 3D step with the filter and the resort" mode small more_particles larger_grid more_passes threads = Threads.nthreads()
+        # each species' sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`);
         # the third step sorts from the last order (`resort_by_cell!`), not with the threaded sample sort
         # that allocates per particle at more than one thread (#82, `sort_allocates`), so these hold at any thread count
-        bound = small + sorts * SORT_COUNTS_BYTES
+        bound = small + 2 * SORT_COUNTS_BYTES
         @test_alloc more_particles <= bound
         @test_alloc larger_grid <= bound
         @test_alloc more_passes <= bound       # the passes reuse the scratch and launch with fixed arguments

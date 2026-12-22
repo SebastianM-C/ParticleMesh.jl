@@ -352,21 +352,16 @@ function step_bytes_open(mode; ppc, cells)
     prob, ab = open_plasma_2d(Float64; ppc, cells, nsteps = 4)
     st = open_state(prob, ab; mode)
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)   # and the step's sorts
+    return step_bytes!(st, p)
 end
 
 @testset "T-457 allocation per open-boundary step does not grow with particle count or grid size [A7, WP-027]" begin
     for mode in (Reference(), Fast())
-        small, sorts = step_bytes_open(mode; ppc = (2, 2), cells = (16, 16))
-        more_particles, _ = step_bytes_open(mode; ppc = (8, 8), cells = (16, 16))
-        larger_grid, _ = step_bytes_open(mode; ppc = (2, 2), cells = (64, 48))
-        @info "T-457 bytes per open-boundary step" mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        # each sort may add Base's radix count buffer, bounded whatever the size (`SORT_COUNTS_BYTES`, as T-220)
-        bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound skip = sort_allocates(mode)
-        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        small = step_bytes_open(mode; ppc = (2, 2), cells = (16, 16))
+        more_particles = step_bytes_open(mode; ppc = (8, 8), cells = (16, 16))
+        larger_grid = step_bytes_open(mode; ppc = (2, 2), cells = (64, 48))
+        @info "T-457 bytes per open-boundary step" mode small more_particles larger_grid threads = Threads.nthreads()
+        @test_alloc more_particles <= small
+        @test_alloc larger_grid <= small
     end
 end

@@ -15,15 +15,18 @@ UnsafeAtomics = "013be700-e6cd-48c3-b4a1-df204f14c38f"
 
 [weakdeps]
 EnzymeCore = "f151be2c-9106-41f4-ab19-57ee4f262869"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 
 [extensions]
 ParticleMeshCoreEnzymeCoreExt = "EnzymeCore"
+ParticleMeshCoreForwardDiffExt = "ForwardDiff"
 
 [compat]
 AcceleratedKernels = "0.5"
 Adapt = "4"
 Atomix = "1"
 EnzymeCore = "0.8.27"
+ForwardDiff = "1"
 KernelAbstractions = "0.10.8"
 UnsafeAtomics = "0.4"
 julia = "1.13"

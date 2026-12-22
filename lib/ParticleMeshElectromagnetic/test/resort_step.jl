@@ -1,5 +1,6 @@
 # WP-041: the step's sort from the order of the last sort (`EMNumerics(; resort)`), T-852 to T-855;
-# the deposition by nearest-node bins (`EMNumerics(; node_bins)`), T-865.
+# the sort by nearest-node bins (`EMNumerics(; node_bins)`), T-865. WP-116: the sort period with a
+# moving window and a dopant, T-1492 and T-1493.
 
 """
     resort_digests(T; resort, mode, nsteps) -> Vector{UInt64}
@@ -10,7 +11,7 @@ of everything the state evolves after every step, and of the workspaces' permuta
 """
 function resort_digests(::Type{T}; resort, mode = Reference(), nsteps = 150) where {T}
     prob = ion_window(T; nsteps)
-    st = EMState(prob, EMNumerics(; mode, resort); backend = CPU())
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1); backend = CPU())
     initialize!(st, prob)
     p = params(prob)
     fr = st.aux.ionization
@@ -37,38 +38,27 @@ end
     end
 end
 
-# Whether the slots up to the count of a workspace's last sort hold alive particles each inside
-# its bin's segment (its cell's, for `CellBins()`): the sorted state that the window's refill and the next sort start from.
-function sorted_state(s, ws, n)
-    m = Int(ws.resort.sorted_count[1])
-    return all(1:m) do i
-        s.status[i] == ParticleMeshCore.ALIVE || return false
-        nb = ParticleMeshCore.nbins(ws.bins, Int32.(n))   # one more than the cells on an open axis
-        L = ParticleMeshCore.linear_cell(ParticleMeshCore.particle_bin(ws.bins, s, i, nb), nb)
-        return ws.seg_start[L] <= i <= ws.seg_stop[L]
-    end
-end
-
-@testset "T-853 a species the step does not sort is sorted anew at the window's shift, not from an order many steps old [A4, WP-041]" begin
-    # Float32 in Fast(): deposited by atomics, so the step sorts neither the species nor the
-    # electrons, and the shift's sort cannot start from the order of the last sort
+@testset "T-853 without a periodic sort the species are sorted anew at the window's shift, and the fresh column goes behind them [A4, WP-041, WP-116]" begin
     prob = ion_window(Float32; nsteps = 150)
-    st = EMState(prob, EMNumerics(; mode = Fast(), resort = true); backend = CPU())
-    initialize!(st, prob)
     p = params(prob)
-    fr = st.aux.ionization
-    ok, checked, nborn = true, 0, 0
-    for k in 1:150
-        step!(st, p, k)
-        nborn = max(nborn, born(st).n)
-        window_shifts(st, k) > window_shifts(st, k - 1) || continue
-        checked += 1
-        for (s, w) in zip((st.species..., fr.electrons), (st.ws..., fr.electrons_ws))
-            ok &= sorted_state(s, w, st.grid.n)
+    column = ParticleMeshElectromagnetic.column_cells(EMState(prob, EMNumerics()).grid) * prod(prob.species[1].ppc)
+    for mode in (Reference(), Fast())
+        st = EMState(prob, EMNumerics(; mode, sort_every = 0); backend = CPU())
+        initialize!(st, prob)
+        fr = st.aux.ionization
+        ok, checked, nborn = true, 0, 0
+        for k in 1:150
+            step!(st, p, k)
+            nborn = max(nborn, born(st).n)
+            window_shifts(st, k) > window_shifts(st, k - 1) || continue
+            checked += 1
+            s = st.species[1]
+            ok &= sorted_state(s, st.ws[1], st.grid.n, Int(s.count[1]) - column) && Int(s.count[1]) == alive_count(s)
+            ok &= sorted_state(fr.electrons, fr.electrons_ws, st.grid.n)
         end
+        @test checked > 40 && nborn > 0
+        @test ok
     end
-    @test checked > 40 && nborn > 0
-    @test ok
 end
 
 @testset "T-854 a restart into a used state, or a state over saved arrays, sorts anew and continues the run's bits [A4, WP-041]" begin
@@ -77,7 +67,7 @@ end
     nsteps, k0 = 150, 100
     prob = ion_window(Float32; nsteps)
     p = params(prob)
-    new_state() = (st = EMState(prob, EMNumerics(; mode = Reference(), resort = true); backend = CPU()); initialize!(st, prob); st)
+    new_state() = (st = EMState(prob, EMNumerics(; mode = Reference(), resort = true, sort_every = 1); backend = CPU()); initialize!(st, prob); st)
     ref = new_state()
     local snap
     nborn = 0
@@ -124,7 +114,7 @@ end
     # workspace holds an order of electrons that initialize! removes
     prob = ion_in_E(Float32; plasma = true, nsteps = 20)
     p = params(prob)
-    st = EMState(prob, EMNumerics(; mode = Reference(), resort = true); backend = CPU())
+    st = EMState(prob, EMNumerics(; mode = Reference(), resort = true, sort_every = 1); backend = CPU())
     initialize!(st, prob)
     foreach(k -> step!(st, p, k), 1:20)
     want = alive_record(st)
@@ -136,7 +126,7 @@ end
     # leave them with the view's order, and the state's next sort is the full one
     prob = ion_window(Float32; nsteps = 150)
     p = params(prob)
-    mk() = (s = EMState(prob, EMNumerics(; mode = Reference(), resort = true); backend = CPU()); initialize!(s, prob); s)
+    mk() = (s = EMState(prob, EMNumerics(; mode = Reference(), resort = true, sort_every = 1); backend = CPU()); initialize!(s, prob); s)
     ref, st = mk(), mk()
     foreach(k -> step!(ref, p, k), 1:150)
     local snap
@@ -150,44 +140,28 @@ end
     @test evolved_digest(st) == evolved_digest(ref)
 end
 
-"""
-    node_bins_gap(T; nsteps) -> (worst, gaps, shifts, nborn)
-
-`ion_window`'s Reference run with `EMNumerics(; node_bins)` on and off: per field array, the largest
-|on − off| over `eps(T)·max|off|` after `nsteps` steps, and the largest of them.
-"""
-function node_bins_gap(::Type{T}; nsteps = 150) where {T}
-    prob = ion_window(T; nsteps)
+# The run of `prob` in every state of `sts` (tuples of `EMNumerics` keywords), the most electrons born and the window's shifts.
+function run_states(prob, kws; be = CPU())
     p = params(prob)
-    sts = map((true, false)) do nb
-        st = EMState(prob, EMNumerics(; mode = Reference(), node_bins = nb); backend = CPU())
+    sts = map(kws) do kw
+        st = EMState(prob, EMNumerics(; kw...); backend = be)
         initialize!(st, prob)
         st
     end
     nborn = 0
-    for k in 1:nsteps
+    for k in 1:prob.nsteps
         foreach(st -> step!(st, p, k), sts)
         nborn = max(nborn, born(sts[1]).n)
     end
-    on, off = sts
-    gaps = Dict{Symbol,Float64}()
-    for f in fieldnames(typeof(off.fields))
-        y = getfield(off.fields, f)
-        y isa AbstractArray || continue
-        m = Float64(maximum(absmax, y))
-        m > 0 && (gaps[f] = Float64(maximum(absdiff.(getfield(on.fields, f), y))) / (base_eps(T) * m))
-    end
-    return maximum(values(gaps)), gaps, window_shifts(on, nsteps), nborn
+    return sts, nborn, window_shifts(sts[1], prob.nsteps)
 end
 
-@testset "T-865 the step's deposition by nearest-node bins follows the cells' run to roundoff through the window's shifts and the births, and does not wrap the window's x axis [A2, A4, WP-041]" begin
-    C = emC("T-865")
-    for T in (Float32, Float64, D3)
-        worst, gaps, shifts, nborn = node_bins_gap(T)
+@testset "T-865 the step's fields and particles do not depend on the bins of its sort, bit for bit through the window's shifts and the births, and node bins do not wrap the window's x axis [A2, A4, WP-041, WP-116]" begin
+    for T in TYPES
+        (on, off), nborn, shifts = run_states(ion_window(T; nsteps = 150), ((; node_bins = true), (; node_bins = false)))
         @test shifts > 40 && nborn > 0                   # the run refills and gives births
-        @test haskey(gaps, :Jx) && haskey(gaps, :Ex)     # the plasma carries current and a wake
-        @test record!("T-865", T, worst) <= C
-        @test worst > 0                                  # the bins change the order of the sums
+        @test any(!iszero, off.fields.Jx) && same_state(on, off)
+        @test Array(on.ws[1].perm) != Array(off.ws[1].perm)      # another order
     end
     # On the window's x axis the bins are open (not wrapped). Before the window starts its front is a
     # fixed edge that the plasma reaches, and a particle past the middle of the last column keeps its
@@ -228,5 +202,66 @@ end
         @test all(w -> w.bins == want2, two_d.ws)
         @test all(w -> w.bins == wantw, (win.ws..., ion.electrons_ws))
         @test ion.atoms_ws.bins == CellBins()
+    end
+end
+
+# --- T-1492, T-1493: the sort period with a window and a dopant (WP-116) -----------------------
+
+# From a period of 2 on, the refills and the births between two sorts go behind the slots in use, among
+# slots that retired particles and births not taken leave free. In Reference() that changes neither the
+# particles nor the fields, not by a bit, at any period: the slots the state adds leave each species'
+# capacity between the same powers of two here (the scale of the integer sums). In Fast() the fields
+# agree with the run sorted in every step to the roundoff of the atomic adds. At N = 2 with births
+# every 2 steps and in every step, and at N = 3.
+function body_T1492(be)
+    C = emC("T-1492")
+    twod(T, every) = (ion_window(T; every, capacity = 5000 * (3 - every)), (1, 0, 2, 3, 4, 8))
+    threed(T) = (ion_window_3d_small(T; nsteps = 110, capacity = 20000), (1, 4))
+    for T in TYPES, (prob, periods) in (twod(T, 2), twod(T, 1), threed(T))
+        sts, nborn, shifts = run_states(prob, map(K -> (; sort_every = K), periods); be)
+        @test nborn > 0 && shifts > 10
+        @test allequal(map(st -> map(s -> nextpow(2, capacity(s)), depositing(st)[1]), sts))
+        @test all(st -> same_state(st, sts[1]), sts[2:end])
+        @test all(st -> ionization_lost(st) == 0 && all(==(0), window_lost(st)), sts)
+        T === D3 && continue                # Fast() is Reference() there
+        fast, _, _ = run_states(prob, map(K -> (; mode = Fast(), sort_every = K), periods); be)
+        for st in fast[2:end], (a, b) in zip(values(st.fields), values(fast[1].fields))
+            m = Float64(maximum(absmax, Array(b)))
+            worst = m == 0 ? 0.0 : Float64(maximum(absdiff.(Array(a), Array(b)))) / (base_eps(T) * m)
+            record!("T-1492", T, worst, be)
+            @test worst <= C
+        end
+    end
+end
+
+@testset "T-1492 with a window, its refills and a dopant's births, Reference() gives the same particles and fields bit for bit at every sort period, and Fast() the same fields to roundoff, in 2D and 3D [A2, A4, WP-116]" begin
+    body_T1492(CPU())
+end
+
+"The smallest integer in `lo:hi` for which the monotone `f` holds (`f(hi)` does)."
+function least(f, lo, hi)
+    while lo < hi
+        mid = (lo + hi) ÷ 2
+        f(mid) ? (hi = mid) : (lo = mid + 1)
+    end
+    return lo
+end
+
+# The slots a state adds for a sort period are enough: with the smallest buffers in which the run that
+# sorts in every step loses no birth and no fresh particle, no run with another period does either.
+@testset "T-1493 in the smallest buffers in which no birth and no refill is lost with a sort in every step, none is lost at any sort period [A2, WP-116]" begin
+    cells = 64 * 16 * 4                      # the plasma's particles in the window
+    lost(; capacity, slots, K, every) = (st = run_states(ion_window(Float32; every, capacity),
+                                                         ((; sort_every = K, headroom = slots / cells),))[1][1];
+                                         (; births = ionization_lost(st), refills = only(window_lost(st))))
+    for every in (1, 2, 3)
+        capacity = least(c -> lost(; capacity = c, slots = cells, K = 1, every).births == 0, 1, 10000)
+        slots = least(n -> lost(; capacity = 10000, slots = n, K = 1, every).refills == 0, 0, cells)
+        @test capacity > 500 && slots > 0
+        for K in (1, 2, 3, 4, 8)
+            @test lost(; capacity, slots, K, every) == (; births = 0, refills = 0)
+        end
+        @test lost(; capacity = capacity - 1, slots, K = 1, every).births > 0
+        @test lost(; capacity, slots = slots - 1, K = 1, every).refills > 0
     end
 end

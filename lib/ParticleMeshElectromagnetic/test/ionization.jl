@@ -610,7 +610,7 @@ function scramble_ionization!(st)
     fr = ionization_frame(st)
     ion_junk!((fr.flags, fr.electrons.extras))
     for ws in (fr.atoms_ws, fr.electrons_ws)
-        ion_junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, ws.flux_patch))
+        ion_junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, flux_scratch(ws)))
         fill!(ws.perm, 1)
     end
     return st
@@ -889,7 +889,7 @@ end
     more_atoms = ion_step_bytes(; ppc = (2, 2), capacity = 4 * 4096)
     larger_buffer = ion_step_bytes(; ppc = (1, 1), capacity = 4 * 4096)
     @info "T-781 bytes per four steps" small more_atoms larger_buffer threads = Threads.nthreads()
-    # each step's two sorts (the plasma's and the born electrons') may each add Base's radix count buffer
+    # the sorts of the plasma, the born electrons and, at a shift, the atoms, at most two a step, may each add Base's radix count buffer
     bound = small + 4 * 2 * SORT_COUNTS_BYTES
     @test_alloc more_atoms <= bound skip = sort_allocates()
     @test_alloc larger_buffer <= bound skip = sort_allocates()

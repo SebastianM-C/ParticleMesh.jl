@@ -9,17 +9,31 @@ import KernelAbstractions.KernelInterface as KI
 """
     flux2d_or_refusal(T, shape, st, wg) -> (; J, err)
 
-The unfolded 2D Reference flux (sort and deposition) of the 400-particle case of T-300 with the
+The unfolded 2D Reference flux of the 400-particle case of T-300 with the
 fixed `workgroupsize = wg`, or the exception its launch threw (`J = nothing` then).
 """
 function flux2d_or_refusal(::Type{T}, shape, st, wg) where {T}
     grid = grid2(T, flux_g2(shape, st))
     s = flux_species_2d(T, grid, 400)
     try
-        Jx, Jy, Jz, _ = flux2d(Reference(), s, shape, st, grid; workgroupsize = wg)
-        return (; J = (Jx, Jy, Jz), err = nothing)
+        return (; J = flux2d(Reference(), s, shape, st, grid; workgroupsize = wg), err = nothing)
     catch err
         return (; J = nothing, err)
+    end
+end
+
+"The exception of a launch of the 2D Reference flux kernel alone, for `T` with `workgroupsize = wg`, or `nothing`."
+function flux_kernel_error(::Type{T}, shape, st, wg) where {T}
+    grid = grid2(T, flux_g2(shape, st))
+    s = flux_species_2d(T, grid, 400)
+    ws = Workspace(s, grid; flux = true)
+    dims = size(ws.flux.q[1][1])
+    sums = ntuple(C -> ParticleMeshCore.integer_nodes(ws.flux, T, C, max(C - 2, 0), one(T), 9, dims), Val(3))
+    try
+        ParticleMeshCore.launch_flux!(sums, s, shape, st, grid, ws, (one(T), one(T)), (nothing, nothing, QZ2), wg)
+        return nothing
+    catch err
+        return err
     end
 end
 
@@ -32,12 +46,11 @@ engine_refusal(err, wg, kernel) =
     st = (Node(), Node())   # the stagger of the electromagnetic 2D step's current
     wmax = KI.max_work_group_size(backend)
     # #297: Dual{Float32,3}, Quadratic, 2D at 512 and 1024 (PoCL reported 983 work-items as the
-    # flux patch kernel's maximum at this stagger in #297; the maximum moves with the kernel's code
-    # and with the machine: since WP-061's change of it PoCL reported 3269 on one CPU and ran 4096
-    # on CI's runners). Not at the backend's maximum: PoCL accepts sizes at or near the maximum it
-    # reports for a kernel and then crashes the process in some of them (on a 4-thread Xeon the
-    # flux patch of main segfaulted at its reported 3276, and that of PR #582 on a CI runner at
-    # 4096), so no launch there can be part of a test. A size past the backend's limit is T-501's.
+    # maximum of the flux kernel of then at this stagger in #297; the maximum moves with the kernel's
+    # code and with the machine). Not at the backend's maximum: PoCL accepts sizes at or near the
+    # maximum it reports for a kernel and then crashes the process in some of them (a flux kernel on a
+    # 4-thread Xeon segfaulted at its reported 3276, and that of PR #582 on a CI runner at 4096), so
+    # no launch that runs there can be part of a test. A size past the backend's limit is T-501's.
     ref = flux2d_or_refusal(D3, Quadratic, st, 32)
     @test ref.err === nothing
     @test same_bits.(flux2d_or_refusal(D3, Quadratic, st, nothing).J, ref.J) == (true, true, true)
@@ -49,17 +62,16 @@ engine_refusal(err, wg, kernel) =
             @test same_bits.(r.J, ref.J) == (true, true, true)
         else
             outcomes[wg] = :refused
-            @test engine_refusal(r.err, wg, :flux_patch_kernel!)
+            @test engine_refusal(r.err, wg, :flux_kernel!)
         end
     end
-    # The per-kernel refusal of #297 needs a flux patch whose own maximum is below the backend's.
+    # The per-kernel refusal of #297 needs a flux kernel whose own maximum is below the backend's.
     # PoCL derives the maximum from the kernel's private memory, so Dual{Float64,8}, with 4.5 times
-    # the bytes per value of Dual{Float32,3}, is refused at the backend's limit (PoCL reported 727
-    # and 511 work-items for it on two CPUs, where it reported 3269 and 3276 for the former).
+    # the bytes per value of Dual{Float32,3}, is refused at the backend's limit.
     heavy = Dual{Nothing,Float64,8}
-    r = flux2d_or_refusal(heavy, Quadratic, st, wmax)
-    outcomes[heavy] = r.err === nothing ? :ran : :refused
-    @test r.err !== nothing && engine_refusal(r.err, wmax, :flux_patch_kernel!)
+    err = flux_kernel_error(heavy, Quadratic, st, wmax)
+    outcomes[heavy] = err === nothing ? :ran : :refused
+    @test err !== nothing && engine_refusal(err, wmax, :flux_kernel!)
     println("T-500 Dual{Float32,3} Quadratic 2D flux on $(nameof(typeof(backend))): ",
             join(("workgroupsize $wg $(outcomes[wg])" for wg in (512, 1024)), ", "),
             "; Dual{Float64,8} at workgroupsize $wmax $(outcomes[heavy])")
@@ -142,91 +154,17 @@ end
     @test o3 == out
 end
 
-@testset "T-502 the tuned workgroupsize runs the Dual{Float64,2} 2D quadratic flux over 1024 cells with the bits of a small one [A4, A8]" begin
+@testset "T-502 the tuned workgroupsize runs the Dual{Float64,2} 2D quadratic flux with the bits of a small one [A4, A8]" begin
     # #375: KernelAbstractions 0.10.4 and 0.10.5 tuned the CPU work-group without regard to the
-    # kernel's private memory, and the flux patch kernel's three NTuple{36,T} accumulators (2592 B
-    # per work-item at Dual{Float64,2}) times a work-group of 1024 overflowed the thread's stack:
-    # the process died with signal 11. 0.10.6 caps the tuned size; a regression kills this process.
+    # kernel's private memory, and a flux kernel with 2.6 kB of it per work item overflowed the
+    # thread's stack in work-groups of 1024: the process died with signal 11. 0.10.6 caps the tuned
+    # size; a regression kills this process.
     D2 = Dual{Nothing,Float64,2}
     st = (Node(), Node())
-    grid = grid2(D2, flux_g2(Quadratic, st); n = (32, 32))
-    tuned = flux2d(Reference(), flux_species_2d(D2, grid, 400), Quadratic, st, grid)
-    small = flux2d(Reference(), flux_species_2d(D2, grid, 400), Quadratic, st, grid; workgroupsize = 32)
-    @test same_bits.(tuned[1:3], small[1:3]) == (true, true, true)
+    grid = grid2(D2, flux_g2(Quadratic, st))
+    s = flux_species_2d(D2, grid, 4096)
+    tuned = flux2d(Reference(), s, Quadratic, st, grid)
+    small = flux2d(Reference(), s, Quadratic, st, grid; workgroupsize = 32)
+    @test same_bits.(tuned, small) == (true, true, true)
     @test any(!iszero, tuned[1])
-end
-
-"A backend that is not the CPU's, to build (never launch) a kernel on."
-struct OtherBackend <: KernelAbstractions.Backend end
-
-@testset "T-801 the flux patch launches in work-groups of one on the CPU backend, a fixed workgroupsize is kept, another backend chooses [A7, WP-061]" begin
-    # #442: with Dual elements the CPU backend's tuned work-group costs 4 to 11 times the
-    # work-group of one for this kernel (reports/wp-061-flux-deposition-cost.md).
-    k = ParticleMeshCore.flux_patch_kernel!
-    il = ParticleMeshCore.item_launcher
-    wg(kernel) = KernelAbstractions.workgroupsize(kernel)
-    @test wg(il(k, backend, nothing)) === KernelAbstractions.StaticSize{(1,)}
-    sized = il(k, backend, 64)
-    @test sized isa ParticleMeshCore.SizedLaunch && sized.workgroupsize == 64 && wg(sized.instance) === KernelAbstractions.StaticSize{(64,)}
-    @test wg(il(k, OtherBackend(), nothing)) === KernelAbstractions.DynamicSize
-    @test wg(ParticleMeshCore.launcher(k, backend, nothing)) === KernelAbstractions.DynamicSize
-    # The Reference deposit launches its patch kernel through item_launcher and its reduction through launcher.
-    function launches(f, types)
-        lowered = only(code_lowered(f, types))
-        refname(x) = x isa Core.SSAValue ? refname(lowered.code[x.id]) : x isa GlobalRef ? x.name : x isa Symbol ? x : nothing
-        return [(refname(e.args[1]), refname(e.args[2])) for e in lowered.code if e isa Expr && e.head === :call && length(e.args) >= 2]
-    end
-    @test (:item_launcher, :flux_patch_kernel!) in launches(ParticleMeshCore.launch_flux_patch!, Tuple{Val,Any,Any})
-    @test (:launcher, :flux_reduce_kernel!) in launches(ParticleMeshCore.launch_flux_reduce!, Tuple{Tuple,Val,Any})
-    # ... in the plan's order: a group's launches, then its one reduction, before the next group's (at N = 3 the patch holds one component at a time)
-    steps(plan) = [l[1] === :launch_flux_patch! ? :patch : :reduce
-                   for l in launches(ParticleMeshCore.run_flux_plan!, Tuple{Val{plan},Any,Any}) if l[1] in (:launch_flux_patch!, :launch_flux_reduce!)]
-    @test steps(ParticleMeshCore.default_flux_plan(Float32, Val(2), ((6, 6), (6, 6), (6, 6)))) == [:patch, :reduce]
-    @test steps(ParticleMeshCore.default_flux_plan(Float64, Val(3), ((5, 6, 6), (6, 5, 6), (6, 6, 5)))) ==
-          [:patch, :patch, :reduce, :patch, :patch, :reduce, :patch, :patch, :patch, :reduce]
-    @test any(l -> l[1] === :run_flux_plan!, launches(ParticleMeshCore._deposit_flux!, Tuple{Reference,Vararg{Any,11}}))
-    # The default launch of the Reference flux gives the bits of a fixed size, for the Dual of #442 too.
-    D2 = Dual{Nothing,Float64,2}
-    st = (Node(), Node())
-    for T in (TYPES..., D2)
-        grid = grid2(T, flux_g2(Quadratic, st))
-        tuned = flux2d(Reference(), flux_species_2d(T, grid, 400), Quadratic, st, grid)
-        fixed = flux2d(Reference(), flux_species_2d(T, grid, 400), Quadratic, st, grid; workgroupsize = 7)
-        @test same_bits.(tuned[1:3], fixed[1:3]) == (true, true, true)
-        @test any(!iszero, tuned[1])
-    end
-end
-
-@testset "T-803 the flux patch is stored one column per cell on the CPU backend and cell-major on another, and the Reference flux has the same bits either way [A4, A7, WP-061]" begin
-    SM, CM = ParticleMeshCore.StencilMajor(), ParticleMeshCore.CellMajor()
-    @test ParticleMeshCore.flux_patch_layout(backend) === SM
-    @test ParticleMeshCore.flux_patch_layout(OtherBackend()) === CM
-    D2 = Dual{Nothing,Float64,2}
-    for T in (TYPES..., D2), shape in SHAPES, st in ((Node(), Node()), (Center(), Node()))
-        grid = grid2(T, flux_g2(shape, st))
-        default = flux2d(Reference(), flux_species_2d(T, grid, 400), shape, st, grid)
-        @test default[4].flux_layout === SM
-        a = flux2d(Reference(), flux_species_2d(T, grid, 400), shape, st, grid; flux_layout = SM)
-        b = flux2d(Reference(), flux_species_2d(T, grid, 400), shape, st, grid; flux_layout = CM)
-        @test same_bits.(default[1:3], a[1:3]) == (true, true, true)
-        @test same_bits.(a[1:3], b[1:3]) == (true, true, true)
-        @test any(!iszero, a[1])
-    end
-    # A workspace of one layout whose patch array has the other's size is refused, either way.
-    T = Float64
-    st = (Node(), Node())
-    grid = grid2(T, flux_g2(Quadratic, st))
-    s = flux_species_2d(T, grid, 400)
-    good = Workspace(s, grid; flux = (Quadratic, st), flux_layout = SM)
-    other = Workspace(s, grid; flux = (Quadratic, st), flux_layout = CM)
-    # The constructor's own default, which the module's states get, is the backend's layout.
-    plain = Workspace(s, grid; flux = (Quadratic, st))
-    @test plain.flux_layout === SM && size(plain.flux_patch) == size(good.flux_patch) != size(other.flux_patch)
-    sort_by_cell!(s, grid, good)
-    Jx, Jy, Jz = fields3(T, grid)
-    for (layout, patch) in ((SM, other.flux_patch), (CM, good.flux_patch))
-        bad = Workspace(good.key, good.perm, good.ak, good.tmp_i32, good.tmp_T, good.tmp_u8, good.tmp_extras, good.spare, good.seg_start, good.seg_stop,
-                        patch, good.flux, layout, good.resort, good.bins, good.flags)
-        @test_throws "values per bin in the layout" deposit_flux!(Reference(), Jx, Jy, Jz, s, Quadratic, st, grid, bad; dt = T(1 // 4), quantity_z = QZ2)
-    end
 end

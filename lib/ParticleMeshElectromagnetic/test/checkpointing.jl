@@ -434,7 +434,7 @@ function body_T1470(be)
     # a store, into a state whose workspaces keep their last sort's order (resort): the slot holds
     # the evolved arrays' bits in new memory, and nothing of the state changes
     prob = window_plasma(Float64; cells = (24, 6), nsteps = 8, start = 0, drift = (1 // 2, 0, 0))
-    num = EMNumerics(; resort = true)
+    num = EMNumerics(; resort = true, sort_every = 1)
     _, _, p, run_bits = uninterrupted_bits(() -> (prob, num); be)
     for host in (false, true)
         st = EMState(prob, num; backend = be)

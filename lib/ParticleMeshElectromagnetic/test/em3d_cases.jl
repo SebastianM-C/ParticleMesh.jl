@@ -333,14 +333,6 @@ function window_state_3d(prob; mode = Reference(), workgroupsize = nothing, head
     return st
 end
 
-"The alive particles of a 3D species `s` as a sorted vector of (cell₁, cell₂, cell₃, bits of δ₁, δ₂, δ₃, u₁, u₂, u₃, w)."
-function particle_set_3d(s)
-    alive = Array(s.status) .== ParticleMeshCore.ALIVE
-    c = map(a -> Array(a)[alive], s.cell)
-    rest = map(a -> Array(a)[alive], (s.offset..., s.u..., s.w))
-    return sort([(c[1][i], c[2][i], c[3][i], map(a -> components(a[i]), rest)...) for i in eachindex(c[1])])
-end
-
 "The fresh cold load of the 3D window's plasma columns of species 1 at position `s_win`, of the parameters `p` (a scratch species)."
 function fresh_window_load_3d(st, p, s_win)
     T = eltype(st.ρ)

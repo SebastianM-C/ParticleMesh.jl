@@ -100,7 +100,7 @@ function body_T1031(be)
             else
                 fast = max(fast, Float64(maximum(absdiff.(Array(ρ), Array(ρ0))) / (base_eps(T) * maximum(absmax, Array(ρ)))))
             end
-            ok_set &= particle_set_3d(st.species[1]) == particle_set_3d(fresh_window_load_3d(st, p, s_win))
+            ok_set &= particle_set(st.species[1]) == particle_set(fresh_window_load_3d(st, p, s_win))
         end
         s_end = window_shifts(st, prob.nsteps)
         @test s_end >= n[1]
@@ -508,7 +508,7 @@ end
         run!(b, params(pz), pz.nsteps)
         @test window_shifts(a, pz.nsteps) > 0
         @test all(c -> bits(Array(getfield(a.fields, c))) == bits(Array(getfield(b.fields, c))), keys(a.fields))
-        @test particle_set_3d(a.species[1]) == particle_set_3d(b.species[1])
+        @test particle_set(a.species[1]) == particle_set(b.species[1])
     end
     # a snapshot after 30 steps, restored into a state that ran on, continues bit for bit
     p = params(prob)

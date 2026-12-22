@@ -26,9 +26,9 @@
 #   s(k) = max(0, floor((k·Δt − start)/Δx₁)) cells (c = 1), a host count fixed by k, Δt and Δx₁
 #   (static configuration, §0.4 rule 2). A shift copies every E and B component one column back
 #   (memory shift through the scratch ρ; the front column and the x-guards become zero), drops the
-#   particles of the back column, compacts the slots by the sort, and loads the fresh plasma of the
-#   injection column into the free slots behind the alive count (`s.count`, read on the
-#   device): the engine's quiet start (`quiet_particle`) at the global column (that column + s), so
+#   particles of the back column, compacts the slots by a sort where the buffers have no slots for
+#   the refills between two of the step's sorts (`sort_after_shift!`), and loads the fresh plasma of
+#   the injection column into the free slots behind those in use (`s.count`, read on the device): the engine's quiet start (`quiet_particle`) at the global column (that column + s), so
 #   its draws and weights are those of a static load of the whole domain (A3, A4). The loaded
 #   momenta are taken as those at the half step (the plasma ahead of the laser sees no field).
 # - The front columns are kept free of fresh plasma: it is loaded on the injection column
@@ -465,7 +465,7 @@ end
 
 Load the fresh plasma of `load` (a species' [`window_load`](@ref)) on the window
 columns `col0 … col0 + ncol − 1` at the window position `origin`, into the slots behind
-`s.count` (which must be the alive count, as after a sort), and advance the count; fresh particles
+`s.count` (behind which no slot may be alive), and advance the count; fresh particles
 beyond the capacity are counted in `lost` instead. A fresh particle whose drawn speed reaches c
 is loaded at the drift velocity and, with a device counter `fast`, counted there (through the
 scratch `flags` of at least one entry per fresh particle, allocated when `nothing`). All on the
@@ -511,8 +511,8 @@ end
 Move the window of `state` by one cell, to its position after `s_new` shifts: E and B one column back (through the scratch ρ, the
 x-guards and the front column zero but for Ex on the front face, which is carried along), a PML's
 convolution fields with them (front column zero), every particle one cell back with the back column's retired, the
-slots compacted by the sort, the fresh plasma of the [`injection_column`](@ref) loaded behind the
-alive count from the parameters ([`window_load`](@ref): the weights of the densities and the
+slots compacted by a sort unless the step sorts every few steps (`EMNumerics(; sort_every)`), the
+fresh plasma of the [`injection_column`](@ref) loaded behind the slots in use from the parameters ([`window_load`](@ref): the weights of the densities and the
 profile at the global column, A3). The kinetic-energy cache `K` is then stale and marked so:
 `step!`, which calls this at the end of a step, computes it after the shift where its observer
 reads it, and another caller uses [`refresh_caches!`](@ref). The window position it moves to is the caller's

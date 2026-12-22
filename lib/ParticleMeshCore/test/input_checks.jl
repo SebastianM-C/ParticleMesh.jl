@@ -109,26 +109,28 @@ end
         expect = sorted_reference(s, field(backend, D3, grid2), Quadratic, st, grid2)
         @test same_bits(deposit!(Fast(), field(backend, D3, grid2), s, Quadratic, st, grid2, Workspace(s, grid2)), expect)
     end
-    # deposit_flux!, never sorted
+    # deposit_flux! needs no sort in any mode: Fast() on a Dual species is Reference() on it, sorted or not, and leaves the
+    # particles where they are
     for shape in SHAPES
         grid = PeriodicGrid(10, 0.5f0, flux_guard_width(shape, Node()))
         s = moved_species(D3, grid, 300; seed = 5, dead = (40, 41))
         c = deepcopy(s)
-        wc = Workspace(c, grid; flux = (shape, Node()))
+        wc = Workspace(c, grid; flux = true)
         sort_by_cell!(c, grid, wc)
         J(mode, sp, ws) = deposit_flux!(mode, field(backend, D3, grid), field(backend, D3, grid), field(backend, D3, grid),
                                         sp, shape, Node(), grid, ws; dt = 0.25f0, quantity_y = ChargeUy(), quantity_z = ChargeUz())
-        @test all(same_bits.(J(Fast(), s, Workspace(s, grid; flux = (shape, Node()))), J(Reference(), c, wc)))
+        before = copy(s.cell[1])
+        @test all(same_bits.(J(Fast(), s, Workspace(s, grid; flux = true)), J(Reference(), c, wc)))
+        @test s.cell[1] == before != c.cell[1]
     end
-    # deposit_flux! at N = 2, never sorted: without the fallback sort it deposited zero, silently
     for shape in SHAPES, st in ((Node(), Node()), (Center(), Node()))
         g = PeriodicGrid((16, 12), (0.5f0, 0.25f0), maximum(flux_guard_width(shape, st)))
         s = flux_species_2d(D3, g, 300)
         c = deepcopy(s)
-        wc = Workspace(c, g; flux = (shape, st))
+        wc = Workspace(c, g; flux = true)
         sort_by_cell!(c, g, wc)
         J2(mode, sp, ws) = deposit_flux!(mode, fields3(D3, g)..., sp, shape, st, g, ws; dt = 0.25f0, quantity_z = QZ2)
-        got = J2(Fast(), s, Workspace(s, g; flux = (shape, st)))
+        got = J2(Fast(), s, Workspace(s, g; flux = true))
         @test all(same_bits.(got, J2(Reference(), c, wc)))
         @test all(J -> any(x -> !iszero(value_of(x)), J), got)
     end

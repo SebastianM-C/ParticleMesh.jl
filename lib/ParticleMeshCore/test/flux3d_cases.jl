@@ -63,48 +63,40 @@ function flux_species_3d(::Type{T}, grid, np; seed = 3, maxstep = 9 / 10, dead =
 end
 
 """
-    flux3d(mode, s, shape, st, grid; dt, workgroupsize, be, bins, planes, flux_layout) -> (Jx, Jy, Jz, ws)
+    flux3d(mode, s, shape, st, grid; dt, workgroupsize, be) -> (Jx, Jy, Jz)
 
-The 3D flux of `s` in `mode` on `be` into fresh fields, unfolded, with a flux workspace for
-(`shape`, `st`) by `bins`, sorting first when the mode needs it.
+The 3D flux of `s` in `mode` on `be` into fresh fields, unfolded, from the particles in the order
+they are in.
 """
-function flux3d(mode, s, shape, st, grid; dt = basetype(eltype(s))(1 // 4), workgroupsize = nothing, be = CPU(), bins = CellBins(),
-                planes = nothing, flux_layout = ParticleMeshCore.flux_patch_layout(get_backend(s)))
+function flux3d(mode, s, shape, st, grid; dt = basetype(eltype(s))(1 // 4), workgroupsize = nothing, be = CPU())
     T = eltype(s)
-    ws = Workspace(s, grid; flux = (shape, st), flux_layout, bins)
-    effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws; workgroupsize)
-    Jx, Jy, Jz = fields3(T, grid)
-    on(be, deposit_flux!, mode, Jx, Jy, Jz, s, shape, st, grid, ws; dt = T(dt), planes, workgroupsize)
-    return Jx, Jy, Jz, ws
+    return on(be, deposit_flux!, mode, fields3(T, grid)..., s, shape, st, grid, Workspace(s, grid; flux = true); dt = T(dt), workgroupsize)
 end
 
 """
-    continuity_case_3d(T, mode, shape, st; np, seed, workgroupsize, be, dt, bins, planes, g, J0)
+    continuity_case_3d(T, mode, shape, st; np, seed, workgroupsize, be, dt, bins, g, J0)
 
 One step of `flux_species_3d` on the 3D flux test grid (with `g` guard cells if given): ρ at the
 old positions, then, after a sort, ρ at the new positions in `mode` and the flux, added into
 fields of zeros or into copies of the fields `J0`. Unfolded host fields.
 """
 function continuity_case_3d(::Type{T}, mode, shape, st; np = 400, seed = 3, workgroupsize = nothing, be = CPU(),
-                            dt = basetype(T)(1 // 4), bins = CellBins(), planes = nothing, g = nothing, J0 = nothing,
+                            dt = basetype(T)(1 // 4), bins = CellBins(), g = nothing, J0 = nothing,
                             maxstep = 9 / 10) where {T}
     grid = g === nothing ? flux_grid3(T, shape, st) : grid3(T, g; n = N3F)
     s = flux_species_3d(T, grid, np; seed, maxstep)
     ρold = deposited_3d(Reference(), at_old_positions(s), shape, st, grid; be)
-    ws = Workspace(s, grid; flux = (shape, st), bins)
+    ws = Workspace(s, grid; flux = true, bins)
     on(be, sort_by_cell!, s, grid, ws; workgroupsize)
     ρnew = on(be, deposit!, mode, field(backend, T, grid), s, shape, st, grid, ws)
     Jx, Jy, Jz = J0 === nothing ? fields3(T, grid) : map(copy, J0)
-    on(be, deposit_flux!, mode, Jx, Jy, Jz, s, shape, st, grid, ws; dt = T(dt), planes, workgroupsize)
+    on(be, deposit_flux!, mode, Jx, Jy, Jz, s, shape, st, grid, ws; dt = T(dt), workgroupsize)
     return (; ρold, ρnew, Jx, Jy, Jz, grid, s, ws, dt = T(dt))
 end
 
 "Fields of `T` on `grid` holding a fixed pattern of values up to `scale[c]` in component `c`, guards included."
 pattern_fields_3d(::Type{T}, grid, scale) where {T} =
     ntuple(c -> T[T(scale[c] * sin(0.7 * k + 1.3 * c)) for k in reshape(1:prod(ncells(grid) .+ 2guards(grid)), ncells(grid) .+ 2guards(grid))], 3)
-
-"The Reference() flux of the 3D case `c` summed on the host in the order contract 13 states (`reference_by_hand`)."
-reference_by_hand_3d(c, shape, st, bins) = reference_by_hand(c, shape, st, bins, Q3)
 
 "Fold the guards of every field of a 3D case (in place, on `be`) and return it."
 function folded_3d(c; be = CPU())
@@ -136,82 +128,21 @@ function continuity_residual_3d(c)
     return worst / (base_eps(eltype(c.Jx)) * ρmax / value_of(dt))
 end
 
-"Per component, the engine's values of particle `i` of a 3D species on its nodes in `frame` (`particle_values`)."
-particle_values_3d(s, i, shape, st, n, sx, frame) = particle_values(s, i, shape, st, n, sx, Q3, frame)
-
-"""
-    flux_abs_3d(s, shape, st, grid, dt, bins) -> (Ax, Ay, Az)
-
-Per node and component, the scale of T-944's per-node bound, on the host from the engine's
-per-particle values: the sum over the particles whose bin frame holds the node of the particle's
-|value| there where the node is in the particle's own frame too, and of its `tail_scale` where it
-is not (the bin frame's roundoff tail along the component's axis, which Fast() leaves out).
-"""
-function flux_abs_3d(s, shape, st, grid, dt, bins)
-    T = eltype(s)
-    sz = ncells(grid) .+ 2guards(grid)
-    A = ntuple(_ -> zeros(basetype(T), sz), 3)
-    n, g = Int32.(ncells(grid)), guards(grid)
-    sx = cellsize(grid) ./ dt
-    for i in 1:capacity(s)
-        s.status[i] == ParticleMeshCore.ALIVE || continue
-        VB = particle_values_3d(s, i, shape, st, n, sx, bin_frame(bins))
-        VP = particle_values_3d(s, i, shape, st, n, sx, ParticleMeshCore.ParticleFrame())
-        c = ntuple(d -> s.cell[d][i], 3)
-        for C in 1:3
-            lo, D, v = VB[C]
-            lp, Dp, _ = VP[C]
-            m = tail_scale(s, i, sx, C, v)
-            for (k, K) in enumerate(CartesianIndices(D))
-                r = ntuple(d -> lo[d] + K[d] - 1 - lp[d], 3)              # the node in the particle's frame
-                shared = all(d -> 0 <= r[d] < Dp[d], 1:3)
-                A[C][ntuple(d -> c[d] + lo[d] + K[d] - 1 + g, 3)...] += shared ? absmax(v[k]) : m
-            end
-        end
-    end
-    return A
-end
-
-"""
-    flux_hits_3d(s, shape, st, grid, dt) -> (kx, ky, kz)
-
-Per node and component, how many particles' own frames (`ParticleFrame()`, Fast()'s atomics)
-hold the node, unfolded.
-"""
-function flux_hits_3d(s, shape, st, grid, dt)
-    k = ntuple(_ -> zeros(Int, ncells(grid) .+ 2guards(grid)), 3)
-    n, g = Int32.(ncells(grid)), guards(grid)
-    sx = cellsize(grid) ./ dt
-    for i in 1:capacity(s)
-        s.status[i] == ParticleMeshCore.ALIVE || continue
-        c = ntuple(d -> s.cell[d][i], 3)
-        for (C, (lo, D, _)) in enumerate(particle_values_3d(s, i, shape, st, n, sx, ParticleMeshCore.ParticleFrame())), K in CartesianIndices(D)
-            k[C][ntuple(d -> c[d] + lo[d] + K[d] - 1 + g, 3)...] += 1
-        end
-    end
-    return k
-end
-
 "The stagger triples of the 3D flux digests: ρ's nodes and the mixed triple."
 const FLUX3D_DIGEST_TRIPLES = ((Node(), Node(), Node()), (Center(), Node(), Center()))
 
 """
     flux3d_digests(be = CPU(); wgs = WG_SIZES) -> Vector{String}
 
-`"flux3d|type|order,stagger,bins|workgroupsize|digest"` of Jx, Jy and Jz of the Reference continuity
-case, for every element type, both orders, the triples of `FLUX3D_DIGEST_TRIPLES` by cell, and order
-2 on nodes by `NodeBins` of that shape and stagger, at the launch shapes `wgs`, on the backend `be`.
+`"flux3d|type|order,stagger|workgroupsize|digest"` of Jx, Jy and Jz of the Reference continuity
+case, for every element type, both orders and the triples of `FLUX3D_DIGEST_TRIPLES`, at the launch
+shapes `wgs`, on the backend `be`.
 """
 function flux3d_digests(be = CPU(); wgs = WG_SIZES)
     lines = String[]
-    for T in TYPES, wg in wgs
-        L = type_label(T)
-        for shape in SHAPES, st in FLUX3D_DIGEST_TRIPLES
-            c = continuity_case_3d(T, Reference(), shape, st; workgroupsize = wg, be)
-            push!(lines, "flux3d|$L|$(order(shape)),$(stagger_label(st)),cells|$wg|$(fnv_digest(c.Jx, c.Jy, c.Jz))")
-        end
-        c = continuity_case_3d(T, Reference(), Quadratic, NODES3; workgroupsize = wg, be, bins = NodeBins(Quadratic, NODES3))
-        push!(lines, "flux3d|$L|2,$(stagger_label(NODES3)),nodes|$wg|$(fnv_digest(c.Jx, c.Jy, c.Jz))")
+    for T in TYPES, wg in wgs, shape in SHAPES, st in FLUX3D_DIGEST_TRIPLES
+        c = continuity_case_3d(T, Reference(), shape, st; workgroupsize = wg, be)
+        push!(lines, "flux3d|$(type_label(T))|$(order(shape)),$(stagger_label(st))|$wg|$(fnv_digest(c.Jx, c.Jy, c.Jz))")
     end
     return lines
 end
@@ -280,7 +211,7 @@ function flux_functional_3d(Δ, mode, seed; shape, st, dir)
         end
     end
     fill!(s.count, Int32(np))
-    Jx, Jy, Jz, _ = flux3d(mode, s, shape, st, grid; dt = 1 / 4)
+    Jx, Jy, Jz = flux3d(mode, s, shape, st, grid; dt = 1 / 4)
     foreach(a -> fold_guards!(a, grid), (Jx, Jy, Jz))
     return sum((sin(0.9a[1] + 0.4a[2] - 0.2a[3]) + 1 / 3) * Jx[a] + (cos(0.7a[1] - 0.3a[2] + 0.5a[3]) + 1 / 5) * Jy[a] +
                (sin(0.5a[1]) * cos(0.6a[2] + 0.3a[3]) + 1 / 7) * Jz[a] for a in CartesianIndices(Jx))

@@ -23,8 +23,7 @@ end
 
 Gauss's law `Σ_d D⁻_d E_d − (ρ − ρ̄₀)` of the 3D layout on the nodes whose rows are off every
 open axis' layer (`free`) and its maximum on the other nodes (`layer`), ρ deposited now at the
-primal nodes (the species sorted first in Reference mode, since retired particles stay in their
-segments until the next sort), `scale = (n₁ + n₂ + n₃)·Σ_s max|ρ_s|` (T-950's species scale);
+primal nodes (`add_charge!`), `scale = (n₁ + n₂ + n₃)·Σ_s max|ρ_s|` (T-950's species scale);
 ∇·B on the cell centres off every layer with T-950's `bscale`; `ρbar` the current mean of ρ.
 """
 function open_residuals_3d(st, ρbar0)
@@ -39,9 +38,8 @@ function open_residuals_3d(st, ρbar0)
     ρ = zeros(T, size(st.ρ))
     species_scale = 0.0
     for (s, ws) in zip(st.species, st.ws)
-        numerics.mode isa Reference && sort_by_cell!(s, grid, ws)
         ρs = field(get_backend(st.ρ), T, grid)
-        deposit!(numerics.mode, ρs, s, numerics.shape, (Node(), Node(), Node()), grid, ws)
+        add_charge!(ρs, st, s, ws)
         fold_guards!(ρs, grid)
         a = Array(ρs)
         species_scale += Float64(maximum(absmax, a[I]))
@@ -441,21 +439,17 @@ function step_bytes_open_3d(mode, ab; ppc, cells)
     prob = open_plasma_3d(Float64; ppc, cells, nsteps = 4)
     st = open_state_3d(prob, ab; mode)
     p = params(prob)
-    step!(st, p, 1)
-    step!(st, p, 2)
-    bytes = @allocated step!(st, p, 3)
-    return bytes, count(s -> ParticleMeshElectromagnetic.sorts(st, s), st.species)
+    return step_bytes!(st, p)
 end
 
 @testset "T-1017 allocation per open 3D step does not grow with particle count or grid size [A7, WP-072]" begin
     for mode in (Reference(), Fast()), (label, ab) in OPEN3_ABSORBERS
-        small, sorts = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (6, 14, 12))
-        more_particles, _ = step_bytes_open_3d(mode, ab; ppc = (2, 2, 2), cells = (6, 14, 12))
-        larger_grid, _ = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (8, 20, 18))
-        @info "T-1017 bytes per open 3D step" label mode small more_particles larger_grid sorts threads = Threads.nthreads()
-        bound = small + sorts * SORT_COUNTS_BYTES
-        @test_alloc more_particles <= bound skip = sort_allocates(mode)
-        @test_alloc larger_grid <= bound skip = sort_allocates(mode)
+        small = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (6, 14, 12))
+        more_particles = step_bytes_open_3d(mode, ab; ppc = (2, 2, 2), cells = (6, 14, 12))
+        larger_grid = step_bytes_open_3d(mode, ab; ppc = (1, 1, 1), cells = (8, 20, 18))
+        @info "T-1017 bytes per open 3D step" label mode small more_particles larger_grid threads = Threads.nthreads()
+        @test_alloc more_particles <= small
+        @test_alloc larger_grid <= small
     end
 end
 

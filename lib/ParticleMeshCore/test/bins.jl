@@ -5,38 +5,36 @@
 node_bins(shape, st::ParticleMeshCore.Stagger) = NodeBins(shape, st)
 node_bins(shape, st::Tuple) = NodeBins(shape, st)
 
-# Per node of the folded fields, |bins - cells| against the folded per-node scale `A` (zero only where
-# both are zero): the bins' frames put a seam's contributions on the other side's guards, so only
-# the folded fields compare.
-function bins_vs_cells(b, c, A, T)
-    worst = 0.0
-    for (d, k) in enumerate((:Jx, :Jy, :Jz))
-        Jb, Jc = getfield(b, k), getfield(c, k)
-        worst = max(worst, maximum(a -> A[d][a] == 0 ? (Jb[a] == Jc[a] == 0 ? 0.0 : Inf) :
-                                         absdiff(Jb[a], Jc[a]) / (base_eps(T) * A[d][a]), eachindex(Jb)))
-    end
-    return max(worst, maximum(absdiff.(b.ρnew, c.ρnew)) / (base_eps(T) * maximum(absmax, c.ρnew)))
+"""
+    bins_vs_cells(b, c) -> ratio
+
+The case `b`, by bins, against `c`, by cells, both folded: the largest difference of ρ over
+`eps·max|ρ|`, and `Inf` unless the currents are the same bits, as the flux does not depend on the
+particles' order. (A bin puts a seam's contributions to ρ on the other side's guards, so only the
+folded ρ compares.)
+"""
+function bins_vs_cells(b, c)
+    all(k -> same_bits(getfield(b, k), getfield(c, k)), (:Jx, :Jy, :Jz)) || return Inf
+    return maximum(absdiff.(b.ρnew, c.ρnew)) / (base_eps(eltype(c.ρnew)) * maximum(absmax, c.ρnew))
 end
 
 @testset "T-860 the Reference deposits by nearest-node bins conserve charge and agree with the cells' to roundoff, N = 1 and 2, every type, order and stagger [A2, A4, WP-041]" begin
     C, Cc = tolC("T-860"), tolC("T-860", "C_cells")
     for T in TYPES, shape in SHAPES, st in (Node(), Center())
         c = continuity_case(T, Reference(), shape, st)
-        A = map(a -> (fold_guards!(a, c.grid); a), flux_abs(c, shape, st))
         b = folded(continuity_case(T, Reference(), shape, st; bins = node_bins(shape, st)))
         @test record!("T-860 1D", T, continuity_residual(b)) <= C
-        @test record!("T-860 1D cells", T, bins_vs_cells(b, folded(c), A, T)) <= Cc
+        @test record!("T-860 1D cells", T, bins_vs_cells(b, folded(c))) <= Cc
     end
     for T in TYPES, shape in SHAPES, st in STAGGER_PAIRS
         c = continuity_case_2d(T, Reference(), shape, st)
-        A = map(a -> (fold_guards!(a, c.grid); a), flux_abs_2d(c.s, shape, st, c.grid, c.dt))
         b = folded_2d(continuity_case_2d(T, Reference(), shape, st; bins = node_bins(shape, st)))
         @test record!("T-860", T, continuity_residual_2d(b)) <= C
-        @test record!("T-860 cells", T, bins_vs_cells(b, folded_2d(c), A, T)) <= Cc
+        @test record!("T-860 cells", T, bins_vs_cells(b, folded_2d(c))) <= Cc
     end
 end
 
-@testset "T-861 a nearest-node bin holds the particles whose stencil starts at its first node, wraps at the seam, and shrinks the flux patch [A4, WP-041]" begin
+@testset "T-861 a nearest-node bin holds the particles whose stencil starts at its first node and wraps at the seam [A4, WP-041]" begin
     n = Int32.((16, 12))
     for T in (Float32, Float64), shape in SHAPES, st in (Node(), Center())
         b = NodeBins(shape, (st, st))
@@ -59,18 +57,10 @@ end
         @test ParticleMeshCore.particle_bin(b, s, 2, n) == (Int32(3), Int32(5))
         @test ParticleMeshCore.particle_bin(CellBins(), s, 1, n) == (Int32(16), Int32(12))
     end
-    # the flux patch: 3·5·5 per bin at order 2 on nodes where a cell's is 3·6·6, 3·4·4 at order 1 at
-    # centres where a cell's is 3·5·5; the other two pairs keep theirs
-    PV = ParticleMeshCore.flux_patch_values
-    @test PV(Quadratic, (Node(), Node()), NodeBins(Quadratic, (Node(), Node()))) == 75 && PV(Quadratic, (Node(), Node())) == 108
-    @test PV(Linear, (Center(), Center()), NodeBins(Linear, (Center(), Center()))) == 48 && PV(Linear, (Center(), Center())) == 75
-    @test PV(Quadratic, (Center(), Center()), NodeBins(Quadratic, (Center(), Center()))) == PV(Quadratic, (Center(), Center())) == 75
-    @test PV(Linear, (Node(), Node()), NodeBins(Linear, (Node(), Node()))) == PV(Linear, (Node(), Node())) == 48
     # a workspace takes bins of its own number of axes only
     grid = grid2(Float64, 3)
     s = flux_species_2d(Float64, grid, 40)
     @test_throws ArgumentError Workspace(s, grid; bins = NodeBins(Quadratic, Node()))
-    @test size(Workspace(s, grid; flux = (Quadratic, (Node(), Node())), bins = NodeBins(Quadratic, (Node(), Node()))).flux_patch, 1) == 75
 end
 
 @testset "T-862 the sort and the sort from the last order by nearest-node bins give the same bits, N = 1, 2, 3, every particle lies in its bin's segment, and junk in free slots changes nothing [A4, WP-041]" begin
@@ -131,12 +121,12 @@ end
 end
 
 "The largest of ρ, Jx, Jy, Jz by `NodeBins(bshape, bst)` against by cells at N = 1, folded, in eps·max|field|."
-function bins_vs_cells_1d(bshape, bst, shape, st; g = 3)
-    grid = PeriodicGrid(10, 1 / 2, g)
+function bins_vs_cells_1d(bshape, bst, shape, st)
+    grid = PeriodicGrid(10, 1 / 2, 3)
     s = moved_species(Float64, grid, 400; seed = 3, dead = (40, 41, 300))
     out = map((CellBins(), NodeBins(bshape, bst))) do b
         x = deepcopy(s)
-        ws = Workspace(x, grid; bins = b, flux = (shape, st))
+        ws = Workspace(x, grid; bins = b, flux = true)
         sort_by_cell!(x, grid, ws)
         ρ = deposit!(Reference(), field(backend, Float64, grid), x, shape, st, grid, ws)
         J = (field(backend, Float64, grid), field(backend, Float64, grid), field(backend, Float64, grid))
@@ -148,18 +138,12 @@ function bins_vs_cells_1d(bshape, bst, shape, st; g = 3)
 end
 
 @testset "T-864 bins of another stagger than the deposit's still conserve charge at N = 2, agree with the cells' at N = 1, and need one more guard cell, which is checked at N = 1 and 2 [A2, WP-041]" begin
-    # bins of order 2 on nodes under a flux at centres: a bin holds the particles of two cells
+    # bins of order 2 on nodes under a deposit at centres: a bin holds the particles of two cells
     b = NodeBins(Quadratic, (Node(), Node()))
     st = (Center(), Center())
-    grid = grid2(Float64, flux_g2(Quadratic, st))                        # 2 guards: the cells' need
-    s = flux_species_2d(Float64, grid, 400)
-    ws = Workspace(s, grid; flux = (Quadratic, st), bins = b)
-    sort_by_cell!(s, grid, ws)
-    J = fields3(Float64, grid)
-    @test_throws "guard cells" deposit_flux!(Reference(), J..., s, Quadratic, st, grid, ws; dt = 0.25, quantity_z = QZ2)
     grid3 = grid2(Float64, 3)
     s = flux_species_2d(Float64, grid3, 400)
-    ws = Workspace(s, grid3; flux = (Quadratic, st), bins = b)
+    ws = Workspace(s, grid3; flux = true, bins = b)
     sort_by_cell!(s, grid3, ws)
     ρold = deposited_2d(Reference(), at_old_positions(s), Quadratic, st, grid3)
     ρnew = deposit!(Reference(), field(backend, Float64, grid3), s, Quadratic, st, grid3, ws)
@@ -167,7 +151,7 @@ end
     deposit_flux!(Reference(), Jx, Jy, Jz, s, Quadratic, st, grid3, ws; dt = 0.25, quantity_z = QZ2)
     c = folded_2d((; ρold, ρnew, Jx, Jy, Jz, grid = grid3, s, ws, dt = 0.25))
     @test record!("T-864", Float64, continuity_residual_2d(c)) <= tolC("T-860")
-    # the plain deposit refuses too few guard cells as well, at N = 2 and N = 1
+    # the plain deposit refuses too few guard cells, at N = 2 and N = 1
     g2 = grid2(Float64, 1)
     s2 = flux_species_2d(Float64, g2, 400)
     w2 = Workspace(s2, g2; bins = b)
@@ -179,12 +163,11 @@ end
     sort_by_cell!(s1, g1, w1)
     @test_throws "guard cells" deposit!(Reference(), field(backend, Float64, g1), s1, Quadratic, Center(), g1, w1)
     # at N = 1, bins of another shape or stagger than the deposit's: ρ and the flux by bins against
-    # by cells, folded, in eps·max|field| (a looser scale than T-860's per node), and too few guards refused
+    # by cells, folded, in eps·max|field|
     for (bshape, bst, shape, dst) in ((Quadratic, Node(), Quadratic, Center()), (Linear, Center(), Linear, Node()),
                                       (Quadratic, Center(), Quadratic, Node()))
         @test bins_vs_cells_1d(bshape, bst, shape, dst) <= tolC("T-860")
     end
-    @test_throws "guard cells" bins_vs_cells_1d(Quadratic, Node(), Quadratic, Center(); g = 2)
 end
 
 # WP-041's leftovers: open axes of `NodeBins` (the moving window's x axis), T-1194 to T-1197; the
@@ -211,16 +194,14 @@ end
         bc = NodeBins(Quadratic, (Center(), Center()); open = (true, true))
         @test ParticleMeshCore.particle_bin(bc, s, 1, NB(bc, n)) == (Int32(16), Int32(12))
     end
-    # the workspace's segments, flux patches and resort scratch are per bin
+    # the workspace's segments and resort scratch are per bin
     grid = grid2(Float64, 3)
     sp = flux_species_2d(Float64, grid, 40)
-    ws = Workspace(sp, grid; flux = (Quadratic, (Node(), Node())), bins = b, append = 4)
+    ws = Workspace(sp, grid; bins = b, append = 4)
     @test length(ws.seg_start) == length(ws.seg_stop) == 17 * 12
-    @test size(ws.flux_patch) == ParticleMeshCore.flux_patch_size(ws.flux_layout, 75, 17 * 12)
     @test length(ws.resort.cnt) == size(ws.resort.hist, 1) == 17 * 12
     # the plain deposit's bins with an open axis reach as far as the cells: one guard more than its
     # periodic bins where the stencil shifts within a cell (order 2 on nodes), checked at N = 1 and 2
-    # (the flux needs `flux_guard_width`, the cells' guards, with any bins)
     for N in (1, 2)
         st = N == 1 ? Node() : (Node(), Node())
         per = N == 1 ? NodeBins(Quadratic, Node()) : NodeBins(Quadratic, st)
@@ -257,19 +238,17 @@ end
     past = 0
     for T in TYPES, shape in SHAPES, st in (Node(), Center())
         c = continuity_case(T, Reference(), shape, st)
-        A = map(a -> (fold_guards!(a, c.grid); a), flux_abs(c, shape, st))
         b = continuity_case(T, Reference(), shape, st; bins = open_bins(shape, st, true))
         past += past_last(b)
         @test record!("T-1195 1D", T, continuity_residual(folded(b))) <= C
-        @test record!("T-1195 1D cells", T, bins_vs_cells(b, folded(c), A, T)) <= Cc
+        @test record!("T-1195 1D cells", T, bins_vs_cells(b, folded(c))) <= Cc
     end
     for T in TYPES, shape in SHAPES, st in STAGGER_PAIRS, open in ((true, false), (true, true))
         c = continuity_case_2d(T, Reference(), shape, st)
-        A = map(a -> (fold_guards!(a, c.grid); a), flux_abs_2d(c.s, shape, st, c.grid, c.dt))
         b = continuity_case_2d(T, Reference(), shape, st; bins = open_bins(shape, st, open))
         past += past_last(b)
         @test record!("T-1195", T, continuity_residual_2d(folded_2d(b))) <= C
-        @test record!("T-1195 cells", T, bins_vs_cells(b, folded_2d(c), A, T)) <= Cc
+        @test record!("T-1195 cells", T, bins_vs_cells(b, folded_2d(c))) <= Cc
     end
     for T in TYPES
         b = continuity_case_3d(T, Reference(), Quadratic, NODES3; bins = NodeBins(Quadratic, NODES3; open = (true, false, false)))

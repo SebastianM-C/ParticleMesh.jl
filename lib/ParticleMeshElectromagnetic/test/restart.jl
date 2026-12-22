@@ -279,13 +279,13 @@ junk!(x::Union{Tuple,NamedTuple}) = foreach(junk!, x)
 """
 Overwrite what a state holds besides its evolved arrays and its configuration: the cache `K`, the
 scratch field `ρ`, every workspace buffer (the sort's keys, permutation, temporaries and segment
-bounds, the flux patches), and at N = 2 the potential, the spectral buffers, the refill's flags,
+bounds, the integer sums of the current), and at N = 2 the potential, the spectral buffers, the refill's flags,
 the PMLs' shift scratch and the recorder's partial sums.
 """
 function scramble_scratch!(st::EMState)
     junk!((st.K, st.ρ))
     for ws in st.ws
-        junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, ws.flux_patch))
+        junk!((ws.key, ws.tmp_i32, ws.tmp_T, ws.tmp_u8, ws.tmp_extras, flux_scratch(ws)))
         fill!(ws.perm, 1)
         fill!(ws.seg_start, Int32(1))
         fill!(ws.seg_stop, Int32(2))
