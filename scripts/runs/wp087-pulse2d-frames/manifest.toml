@@ -1,0 +1,32 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "16061041d31f460291ce09fea2215da3992f7e5f"
+cpu = "AMD EPYC 7V13 64-Core Processor"
+cudacore = "6.5.1"
+dirty = false
+gpu = "NVIDIA GeForce RTX 5090"
+gpu_total_memory_bytes = 33670758400
+julia = "1.13.5"
+run_id = "wp087-pulse2d-frames"
+script = "scripts/optim/pulse2d_frames.jl"
+threads = 4
+updated = "2026-12-22T01:23:22.822Z"
+work_package = "WP-087"
+
+[changed]
+
+[inputs]
+
+[parameters]
+backend = "cuda"
+float = 64
+frames = 70
+gather = "compensated"
+ny = 2
+phases = 1
+ppl = 32
+run = "none"
+sample = 1500
+
+    [parameters.points]
+    f110r1 = [110.0, -0.0058053959097951234, -0.11848669587809205, 10.477399863393817, -30.0]
+    reference = [80.0, 0.0, 0.0, 0.0, 0.0]
