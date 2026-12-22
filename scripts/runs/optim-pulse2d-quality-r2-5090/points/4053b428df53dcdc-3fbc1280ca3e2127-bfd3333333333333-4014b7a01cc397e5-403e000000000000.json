@@ -1,0 +1,84 @@
+{
+  "J": 0.2769747534417393,
+  "J_born": 0.13997179901350482,
+  "J_plasma": 0.0,
+  "J_trapped": 0.13997179901350482,
+  "a0": 1.8976211123533206,
+  "cells": [
+    448,
+    256
+  ],
+  "dark_energy": 0.0,
+  "dark_weight": 0.0,
+  "eltype": "ForwardDiff.Dual{Nothing, Float64, 5}",
+  "envelope_centroid": 0.41666666666666663,
+  "envelope_duration": 7.340423667326675,
+  "fast_born_window": 0.007383385785415326,
+  "fast_plasma_window": 0.0,
+  "free": [
+    78.8149946516964,
+    0.10965733468595272,
+    -0.3,
+    5.179321717680044,
+    30.0
+  ],
+  "gather": "compensated",
+  "gradient": [
+    8.075397777969985e-6,
+    0.0002730821222251714,
+    -0.11700526111474975,
+    1.2433643576339508e-5,
+    0.0019722121540146197
+  ],
+  "ion_ppc": [
+    1,
+    1
+  ],
+  "key": "4053b428df53dcdc-3fbc1280ca3e2127-bfd3333333333333-4014b7a01cc397e5-403e000000000000",
+  "launched_box": 0.9984820773051515,
+  "launched_interior": 0.9895628908054762,
+  "law": "adk",
+  "mean_energy_born": 18.776338924831887,
+  "mean_energy_plasma": 0.0,
+  "names": [
+    "focus",
+    "aberration3",
+    "aberration4",
+    "gdd",
+    "tod"
+  ],
+  "ny": 2,
+  "objective": "quality",
+  "particles": 512070,
+  "ppc": [
+    2,
+    2
+  ],
+  "ppl": 32,
+  "quality": 0.2769747534417393,
+  "quality_born": 0.2769747534417393,
+  "quality_charge": 0.007454690692038497,
+  "quality_electrons": 11787.340756428614,
+  "quality_energy": 19.46813206798872,
+  "quality_width": 6.06874533728921,
+  "scale": [
+    80.0,
+    0.25,
+    0.25,
+    10.0,
+    25.0
+  ],
+  "seconds": 56.346756924,
+  "strehl": 0.726883443418007,
+  "ux_max_born": 25.421289878909086,
+  "ux_max_plasma": 0.6834435009417144,
+  "weight_born": 0.007454690692038519,
+  "weight_plasma": 0.0,
+  "z": [
+    0.9851874331462049,
+    0.4386293387438109,
+    -1.2,
+    0.5179321717680044,
+    1.2
+  ]
+}
