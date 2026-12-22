@@ -1,0 +1,140 @@
+# WP-118: what optimizing the beam metric √Q·E/ΔE in 2D gives, next to WP-087's optimum of J.
+#
+#   julia +1.13 --project=scripts -t 4 scripts/optim/pulse2d_quality.jl phases <dir> <label>=<point> ... [key=value ...]
+#       plain runs of the 2D pulse case at each point and at the carrier phases kπ/n, recorded as
+#       <dir>/<label>-p<k>.json (`pulse_run_point`, J and the metric with its parts); a point is
+#       `reference` (the unaberrated, transform-limited pulse), five numbers f,p3,p4,gdd,tod, or
+#       <run dir>:<start> (the optimum of a start of a pulse2d_opt.jl run); keys phases=4 ppl=32
+#       ny=2 float=64 backend=cpu (or cuda) gather=compensated; a run already recorded is kept
+#   julia +1.13 --project=scripts scripts/optim/pulse2d_quality.jl report <out dir> <phases dir> <run dir> ...
+#       the figure (pulse2d_quality.png with its JSON sidecar) and tables.md, from the starts of
+#       the run directories and the runs at several carrier phases
+
+const QUALITY_ARGS = copy(ARGS)
+empty!(ARGS)  # the included scripts read ARGS as their own command
+include(joinpath(@__DIR__, "pulse2d_frames.jl"))
+include(joinpath(@__DIR__, "pulse2d_opt_report.jl"))
+
+const QUALITY_PHASE_DEFAULTS = (phases = 4, ppl = 32, ny = 2, float = 64, backend = "cpu", gather = "compensated")
+
+"The five parameters a point names: `reference`, five numbers, or `<run dir>:<start>`."
+function quality_point(at)
+    at == "reference" && return collect(Float64, PCASE.x0)
+    i = findlast(':', at)
+    i === nothing || return Float64.(load_results(at[1:prevind(at, i)])[at[nextind(at, i):end]]["free"])
+    x = parse.(Float64, split(at, ","))
+    length(x) == length(PCASE.x0) || error("a point is $(length(PCASE.x0)) numbers, got $at")
+    return x
+end
+
+"Runs every `label => x` of `points` at the carrier phases kπ/n into `dir`; `point` runs one."
+function quality_phases(dir, points, o; point = pulse_run_point)
+    d = run_dir("pulse2d-quality-phases", @__FILE__; prefix = "optim", work_package = "WP-118", dir, backend = opt_backend(o["backend"]),
+                params = merge(Dict{String,Any}(o), Dict{String,Any}("points" => Dict(points))),
+                extra_inputs = [joinpath(@__DIR__, f) for f in ("pulse2d_opt.jl", "pulse2d_case.jl")])
+    for (label, x) in points, k in 0:(o["phases"] - 1)
+        f = joinpath(d, "$label-p$k.json")
+        if isfile(f)
+            JSON.parsefile(f)["free"] == x || error("$f is a run at another point; take another label or directory")
+            continue
+        end
+        r = point(x; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]),
+                  gather = opt_gather(o["gather"]), objective = "quality", grad = false, phase = π * k / o["phases"])
+        r["label"] = label
+        open(io -> JSON.print(io, r, 2), f, "w")
+        println("$label-p$k: S = $(r["quality"]), J = $(r["J_trapped"]) in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
+    end
+    return d
+end
+
+"The records of [`quality_phases`](@ref) in `dir`, per label in the order of their phases."
+function phase_records(dir)
+    recs = [JSON.parsefile(f) for f in readdir(dir; join = true) if occursin(r"-p\d+\.json$", f)]
+    out = Dict{String,Vector{Any}}()
+    for r in sort(recs; by = r -> r["phase"])
+        push!(get!(out, r["label"], Any[]), r)
+    end
+    return out
+end
+
+"Mean and range of `key` over records, as text."
+function spread(rs, key)
+    v = [r[key] for r in rs]
+    return "$(pfmt(sum(v) / length(v); d = 3)) ($(pfmt(minimum(v); d = 3)) to $(pfmt(maximum(v); d = 3)))"
+end
+
+"""
+    quality_report(out, phasedir, dirs)
+
+`tables.md` and the figure of WP-118's report. The first table has one row per start of the run
+directories `dirs`: the optimum, S, J, the metric's parts (in the case's units: energies in mₑc²)
+and the x of the vacuum beam's brightest point (`vacuum_peak`), which joins the focus and the
+wavefront. The second has the points of `phasedir` over the carrier phase.
+"""
+function quality_report(out, phasedir, dirs)
+    mkpath(out)
+    starts = Tuple{String,Dict,Any,Vector}[]
+    all_points = Dict{String,Any}()
+    for d in dirs
+        points = pulse_points(d)
+        merge!(all_points, points)
+        for (n, r) in load_results(d)
+            all(p -> p["objective"] == "quality", values(points)) || error("$d holds runs of another objective")
+            push!(starts, (n, r, points[r["key"]], pulse_path(r, points)))
+        end
+    end
+    allunique(first.(starts)) || error("two run directories hold the same start: $(first.(starts))")
+    sort!(starts; by = first)
+    phases = phase_records(phasedir)
+
+    open(joinpath(out, "tables.md"), "w") do io
+        println(io, "| start | start x | optimum x | S | J | charge | E (mₑc²) | ΔE (mₑc²) | macro-electrons | brightest at x | on bounds | retcode | points run |")
+        println(io, "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for (n, r, q, _) in starts
+            println(io, "| $n | ", join(pfmt.(r["start"]; d = 3), ", "), " | ", join(pfmt.(r["free"]; d = 4), ", "), " | ",
+                    join(pfmt.((q["quality"], q["J_trapped"], q["quality_charge"], q["quality_energy"], q["quality_width"])), " | "),
+                    " | $(pfmt(q["quality_electrons"]; d = 3)) | $(pfmt(vacuum_peak(Float64.(r["free"])).x)) | $(pulse_on_bounds(r["free"])) | $(r["retcode"]) | $(r["points_run"]) |")
+        end
+        println(io, "\n| point | x | S, mean over the carrier phases (range) | J | charge | E (mₑc²) | ΔE (mₑc²) | S of the dopant's electrons |")
+        println(io, "|---|---|---|---|---|---|---|---|")
+        for l in sort(collect(keys(phases)))
+            rs = phases[l]
+            println(io, "| $l | ", join(pfmt.(rs[1]["free"]), ", "), " | ",
+                    join((spread(rs, k) for k in ("quality", "J_trapped", "quality_charge", "quality_energy", "quality_width", "quality_born")), " | "), " |")
+        end
+    end
+
+    colors = Makie.wong_colors()
+    fig = Figure(; size = (1500, 460))
+    a1 = Axis(fig[1, 1]; xlabel = "point of the solver", ylabel = "S = √Q·E/ΔE", title = "the metric along each start")
+    a2 = Axis(fig[1, 2]; xlabel = "J", ylabel = "S", title = "every point run: the metric against J")
+    a3 = Axis(fig[1, 3]; xlabel = "x of the vacuum beam's brightest point (c/ω₀)", ylabel = "S", title = "every point run: where the light is focused (gray: the dopant)")
+    sidecar = Dict{String,Any}("runs" => basename.(normpath.(dirs)), "starts" => Dict{String,Any}())
+    vspan!(a3, BCASE.section.start, BCASE.section.stop; color = (:gray, 0.2))
+    for (k, (n, r, _, path)) in enumerate(starts)
+        c = colors[mod1(k, length(colors))]
+        S, J = [p["quality"] for p in path], [p["J_trapped"] for p in path]
+        x = [vacuum_peak(Float64.(p["free"])).x for p in path]
+        lines!(a1, eachindex(S), S; color = c, label = n)
+        scatter!(a2, J, S; color = c, markersize = 7)
+        scatter!(a3, x, S; color = c, markersize = 7)
+        sidecar["starts"][n] = Dict{String,Any}("S" => S, "J" => J, "brightest_x" => x, "free" => [p["free"] for p in path])
+    end
+    axislegend(a1; position = :rb)
+    save_plot(out, "pulse2d_quality", fig, sidecar)
+    println("report written to $out")
+    return nothing
+end
+
+if abspath(PROGRAM_FILE) == (@__FILE__)
+    if length(QUALITY_ARGS) >= 3 && QUALITY_ARGS[1] == "phases"
+        iskey(a) = any(k -> startswith(a, string(k) * "="), keys(QUALITY_PHASE_DEFAULTS))
+        o, _ = parse_options(filter(iskey, QUALITY_ARGS[3:end]), QUALITY_PHASE_DEFAULTS)
+        named = [split(a, "="; limit = 2) for a in QUALITY_ARGS[3:end] if !iskey(a)]
+        quality_phases(QUALITY_ARGS[2], [string(l) => quality_point(string(at)) for (l, at) in named], o)
+    elseif length(QUALITY_ARGS) >= 4 && QUALITY_ARGS[1] == "report"
+        quality_report(QUALITY_ARGS[2], QUALITY_ARGS[3], QUALITY_ARGS[4:end])
+    else
+        error("usage: pulse2d_quality.jl phases <dir> <label>=<point> ... [key=value ...] | report <out dir> <phases dir> <run dir> ...")
+    end
+end

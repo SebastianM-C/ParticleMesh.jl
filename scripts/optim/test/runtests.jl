@@ -953,6 +953,44 @@ end
     @test length(asked) == 11 && all(==("quality"), asked)
 end
 
+module QualityReport  # its own module: pulse2d_quality.jl brings the frames' script with it
+include(joinpath(@__DIR__, "..", "pulse2d_quality.jl"))
+end
+
+@testset "T-1526 the beam metric's runs over the carrier phase and its report, on a stand-in for the case [WP-118]" begin
+    Q = QualityReport
+    @test Q.quality_point("reference") == collect(PCASE.x0) && Q.quality_point("110,0,-0.1,8,-20") == [110.0, 0.0, -0.1, 8.0, -20.0]
+    @test_throws ErrorException Q.quality_point("110,0")
+    seen = Any[]
+    function point(x; objective, grad, phase = nothing, kw...)
+        push!(seen, (; x, objective, grad, phase))
+        S = 3.0 - sum(abs2, (x .- [90.0, 0.05, -0.1, 3.0, -5.0]) ./ PULSE_BOX.scale) + (phase === nothing ? 0.0 : cos(2phase))
+        return Dict{String,Any}("J" => S, "quality" => S, "J_trapped" => 0.1S, "gradient" => grad ? -2 .* (x .- [90.0, 0.05, -0.1, 3.0, -5.0]) ./ PULSE_BOX.scale .^ 2 : nothing,
+                                "quality_charge" => 0.01, "quality_energy" => 20.0, "quality_width" => 5.0, "quality_electrons" => 80.0, "quality_born" => S,
+                                "free" => collect(Float64, x), "phase" => phase, "objective" => objective, "a0" => 1.9, "seconds" => 0.0)
+    end
+    dir = joinpath(mktempdir(), "run")
+    main_pulse_opt(dir, first(parse_options(["backend=cpu", "maxiters=3", "objective=quality", "starts=r2", "from=100,0,-0.1,8,-20"], PULSE_OPT_DEFAULTS)); point)
+    best = Q.quality_point("$dir:x1")
+    @test best == load_results(dir)["x1"]["free"]
+    empty!(seen)
+    pdir, o = joinpath(mktempdir(), "phases"), first(parse_options(String[], Q.QUALITY_PHASE_DEFAULTS))
+    points = ["reference" => collect(PCASE.x0), "x1" => best]
+    Q.quality_phases(pdir, points, o; point)
+    @test [s.phase for s in seen] == repeat([0, π / 4, π / 2, 3π / 4], 2) && all(s -> s.objective == "quality" && !s.grad, seen)
+    Q.quality_phases(pdir, points, o; point)                               # nothing runs twice, and a label keeps its point
+    @test length(seen) == 8
+    @test_throws ErrorException Q.quality_phases(pdir, ["x1" => collect(PCASE.x0)], o; point)
+    out = mktempdir()
+    Q.quality_report(out, pdir, [dir])
+    t = read(joinpath(out, "tables.md"), String)
+    S0 = point(best; objective = "quality", grad = false)["quality"]
+    @test occursin("| x1 | 100.0, 0.0, -0.1, 8.0, -20.0 |", t) && occursin("| r2 |", t)
+    @test occursin("$(round(S0; sigdigits = 3)) ($(round(S0 - 1; sigdigits = 3)) to $(round(S0 + 1; sigdigits = 3)))", t)   # cos 2φ averages out over the four phases
+    side = JSON.parsefile(joinpath(out, "pulse2d_quality.json"))
+    @test isfile(joinpath(out, "pulse2d_quality.png")) && maximum(side["starts"]["x1"]["S"]) ≈ S0
+end
+
 @testset "T-1186 the report's tables, figures and central differences from records [WP-087]" begin
     dir = mktempdir()
     fake(x) = Dict{String,Any}("J" => 1.0 + x[3], "gradient" => [0.1, 0.2, 0.3, 0.4, 0.5], "free" => x, "a0" => 1.68, "strehl" => 0.9, "launched_interior" => 0.99,
