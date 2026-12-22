@@ -292,7 +292,7 @@ function inner3(J̄, J)
 end
 
 function flux_loss(mode, s, ws, J, J̄, shape, st, grid, sorts, overwrite)
-    sorts && sort_by_cell!(s, grid, ws)
+    sorts && resort_by_cell!(s, grid, ws; workgroupsize = nothing, check = false)       # with the keywords a module's step gives it
     foreach(a -> fill!(a, 0.0), J)
     deposit_flux!(mode, J..., s, shape, st, grid, ws; dt = 0.25, quantity_z = QZ2)
     overwrite && overwrite_species!(s)

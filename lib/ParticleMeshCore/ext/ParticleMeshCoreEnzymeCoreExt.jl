@@ -141,6 +141,8 @@ end
 
 # --- sort_by_cell!, resort_by_cell! ------------------------------------------------------------
 
+# `check` (`resort_by_cell!`'s) concerns the primal alone; the reverse takes every keyword the primal took.
+
 for f in (:sort_by_cell!, :resort_by_cell!)
     @eval begin
         function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, func::Const{typeof($f)}, ::Type{RT}, s::SpeciesArg{N},
@@ -152,7 +154,7 @@ for f in (:sort_by_cell!, :resort_by_cell!)
 
         function EnzymeRules.reverse(config::RevConfigWidth{1}, func::Const{typeof($f)}, ::Type{RT}, tape, s::SpeciesArg{N},
                                      grid::Annotation{<:PeriodicGrid{N}}, ws::Annotation{<:Workspace};
-                                     workgroupsize = nothing) where {RT,N}
+                                     workgroupsize = nothing, check = false) where {RT,N}
             s isa Const || sort_pullback!(shadow(s), tape; workgroupsize)
             return map(no_adjoint, (s, grid, ws))
         end
