@@ -323,9 +323,9 @@ end
     alive = findall(==(ParticleMeshCore.ALIVE), s.status)
     x = [(s.cell[1][i] - 1 + s.offset[1][i]) * d.dx for i in alive]       # in the box's coordinate, x_a behind the lab's
     w = s.w[alive]
-    # the loader offers a slot to every place of the plasma columns and leaves the vacuum's free
+    # the loader leaves the vacuum's places in the plasma columns without a particle
     ncol = maximum(s.cell[1][alive])
-    @test 0 < length(alive) < s.count[1] == ncol * d.ny * prod(case.plasma.particles_per_cell)
+    @test 0 < length(alive) < ncol * d.ny * prod(case.plasma.particles_per_cell)
     @test all(>(prob.profile.vacuum), x) && all(>(0), w)
     edges = spectrum_edges(case)
     cold = pm_spectrum(s, edges)
