@@ -433,6 +433,11 @@ if LONG3
         @test all(!iszero, rec["gradient"][[1, 13]]) && all(iszero, rec["gradient"][setdiff(1:14, [1, 13])])
         @test rec["J_trapped"] ≈ value_of(trapped_energy3(st; SMALL3_READ...)) rtol = 64eps()
         @test rec["quality_charge"] ≈ rec["weight_born"] + rec["weight_plasma"] rtol = 1e-12     # both in n_c(c/ω₀)³
+        born = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], objective = "quality_born")
+        qb = beam_quality(st; SMALL3_READ..., plasma = false)
+        @test born["J"] == born["quality_born"] == rec["quality_born"] == ForwardDiff.value(qb.S) && born["quality"] == rec["quality"]
+        @test born["gradient"][[1, 13]] ≈ collect(ForwardDiff.partials(qb.S)) rtol = 64eps()
+        @test born["quality_born_charge"] ≈ born["weight_born"] rtol = 1e-12
         @test_throws ArgumentError pulse3_run_point(x; kw..., objective = "emittance")
     end
 else
@@ -533,6 +538,7 @@ end
     t = sprint(pulse3_chirpmap_table, recs)
     @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("J's mean over the 2 carrier phases", t)
     @test occursin("S's mean over the 2 carrier phases", sprint(pulse3_chirpmap_table, [merge(r, Dict("objective" => "quality")) for r in recs]))
+    @test occursin("S_born's mean over the 2 carrier phases", sprint(pulse3_chirpmap_table, [merge(r, Dict("objective" => "quality_born")) for r in recs]))
 end
 
 @testset "T-1552 a run directory of the 3D case before its trims is refused, a new one's manifest states them [WP-121]" begin

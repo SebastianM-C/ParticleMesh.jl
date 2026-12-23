@@ -12,7 +12,8 @@
 #       the reference point's gradient; default 2⁻⁶), starts=r1,r2,r3,r4, seed=873,
 #       spread=0.05 (the modes' start, uniform in ±spread waves), from=<points> (more starts,
 #       fourteen numbers each, separated by semicolons, named x1, x2, …), objective=trapped (J, or
-#       quality: WP-118's beam metric √Q·E/ΔE, `beam_quality`), free=all (or a list of names such
+#       quality: WP-118's beam metric √Q·E/ΔE, `beam_quality`, or quality_born: the metric of the
+#       dopant's electrons alone, for shapes at which the plasma injects itself), free=all (or a list of names such
 #       as focus,z12,gdd,tod: the others stay at the reference point, and the gradient takes only
 #       the chunks of these), focus_hi=110 (the focus's upper bound, up to 140 as in 2D),
 #       gdd=-12:12 and tod=-30:30 (the chirp's bounds), wait=0, tail=1e-2 and
@@ -134,9 +135,10 @@ One point of the case at the fourteen parameters `x` on `backend` in `float`: J 
 one run with duals per chunk of `chunk` of the `directions` ([`gradient_chunks`](@ref); the
 partials of the others are left zero, which only the tests use; J is the first run's
 value, and `J_chunks` every run's, which agree to roundoff), or one plain run. With
-`objective = "quality"` WP-118's beam metric ([`beam_quality`](@ref)) stands in J's place, and J is
-kept as `J_trapped`; every record holds the metric and its parts (`quality_*`), and the metric of
-the dopant's electrons alone (`quality_born`), as in 2D ([`pulse_run_point`](@ref)). Then a₀, the vacuum
+`objective = "quality"` WP-118's beam metric ([`beam_quality`](@ref)) stands in J's place, with
+`"quality_born"` the metric of the dopant's electrons alone, and J is kept as `J_trapped`; every
+record holds both metrics (`quality`, `quality_born`) and their parts (`quality_*`,
+`quality_born_*`). Then a₀, the vacuum
 focus's Strehl ratio, the share of the energy the antenna launches ([`launched_share3`](@ref)),
 the envelope's centroid and duration, the seconds, [`trapped_summary`](@ref) and, of a plain run,
 [`beam_spectrum`](@ref). `read` holds
@@ -145,7 +147,7 @@ the envelope's centroid and duration, the seconds, [`trapped_summary`](@ref) and
 function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:AbstractFloat} = Float32, backend = CPU(),
                           gather = CompensatedGather(; k = 1), grad::Bool = true, chunk::Integer = 4, directions = 1:pulse3_nparams(),
                           energy = budget3(PCASE3.a0_energy), read = (;), objective::AbstractString = "trapped", kw...)
-    objective in ("trapped", "quality") || throw(ArgumentError("the objective is trapped or quality, got $objective"))
+    objective in ("trapped", "quality", "quality_born") || throw(ArgumentError("the objective is trapped, quality or quality_born, got $objective"))
     F = float
     n = length(x)
     n == pulse3_nparams() || throw(ArgumentError("pulse3_run_point takes the $(pulse3_nparams()) parameters, got $n"))
@@ -160,15 +162,15 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
             st, p, prob = pulse3_start(xs; energy = F(energy), ppl, nt, float = F, backend, gather, kw...)
             launched === nothing && (launched = launched_share3(p.lasers[1]))
             run_to_end((st, p, prob))
-            q = beam_quality(st; read...)
-            J = objective == "quality" ? q.S : trapped_energy3(st; read...)
+            q, qborn = beam_quality(st; read...), beam_quality(st; read..., plasma = false)
+            J = objective == "quality" ? q.S : objective == "quality_born" ? qborn.S : trapped_energy3(st; read...)
         end
         push!(Js, Float64(value_of(J)))
         grad && (gradient[c] .= Float64.(ForwardDiff.partials(J)))
         push!(seconds, t)
         if summary === nothing
             summary, state_eltype = trapped_summary3(st; read...), string(eltype(st.ρ))
-            quality, born = map(value_of, q), value_of(beam_quality(st; read..., plasma = false).S)
+            quality, born = map(value_of, q), map(value_of, qborn)
         end
         grad || (spectrum = beam_spectrum(st; read...))
         cells = collect(ncells(st.grid))
@@ -179,9 +181,9 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
     out = Dict{String,Any}(string(k) => v for (k, v) in pairs(summary))
     out["J_trapped"] = out["J"]
     out["objective"], out["J"] = objective, Js[1]
-    out["quality"], out["quality_born"] = Float64(quality.S), Float64(born)
+    out["quality"], out["quality_born"] = Float64(quality.S), Float64(born.S)
     for k in (:charge, :energy, :width, :electrons)
-        out["quality_$k"] = Float64(quality[k])
+        out["quality_$k"], out["quality_born_$k"] = Float64(quality[k]), Float64(born[k])
     end
     out["J_chunks"] = Js
     out["free"] = collect(Float64, x)
@@ -247,7 +249,7 @@ function pulse3_config(o)
 end
 
 "The work package a run belongs to: WP-118 for its metric, WP-087 for J."
-pulse3_package(o) = get(o, "objective", "trapped") == "quality" ? "WP-118" : "WP-087"
+pulse3_package(o) = get(o, "objective", "trapped") == "trapped" ? "WP-087" : "WP-118"
 
 nt_dict(t) = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(t))
 

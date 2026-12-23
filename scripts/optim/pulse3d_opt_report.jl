@@ -31,10 +31,13 @@ p3range(v; d = 4) = length(v) == 1 ? p3fmt(only(v); d) : "$(p3fmt(sum(v) / lengt
 "The carrier phases a table of `n` of them averages over, in words."
 p3over(n) = n == 1 ? "at the carrier phase 0" : "means over the $n carrier phases kπ/$n, with the range of J and S"
 
-"The chirp map's table: the mean and range of the objective (J, or S for a run with objective=quality) over the carrier phases, the GDDs down and the TODs across, with a dash for a pair without runs (`points=` need not fill the grid)."
+"The objective's symbol in the report: J, S (objective=quality) or S_born (objective=quality_born)."
+pulse3_symbol(o) = Dict("trapped" => "J", "quality" => "S", "quality_born" => "S_born")[get(o, "objective", "trapped")]
+
+"The chirp map's table: the mean and range of the objective ([`pulse3_symbol`](@ref)) over the carrier phases, the GDDs down and the TODs across, with a dash for a pair without runs (`points=` need not fill the grid)."
 function pulse3_chirpmap_table(io, recs)
     gdds, tods, n = sort(unique(r["gdd"] for r in recs)), sort(unique(r["tod"] for r in recs)), phase_count(recs, r -> (r["gdd"], r["tod"]))
-    what = get(recs[1], "objective", "trapped") == "quality" ? "S" : "J"
+    what = pulse3_symbol(recs[1])
     println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): $what's mean over the $n carrier phases kπ/$n with its range:\n")
     println(io, "| GDD | ", join(("TOD $(p3fmt(t))" for t in tods), " | "), " |")
     println(io, "|---|", repeat("---|", length(tods)))
@@ -137,8 +140,8 @@ function pulse3_report(out, dir)
     names = sort(collect(keys(results)); by = n -> (n[1], parse(Int, n[2:end])))
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))
     box = pulse3_box(m["parameters"])
-    quality = get(m["parameters"], "objective", "trapped") == "quality"
-    what = quality ? "S" : "J"                  # what the optimization maximized
+    what = pulse3_symbol(m["parameters"])       # what the optimization maximized
+    quality = what != "J"
     paths = Dict(n => [points[p["key"]] for p in results[n]["path"]] for n in names)
     own = pulse3_start_points(results, names, points)
     ref = points[point_key(collect(PCASE3.x0))]
