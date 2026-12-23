@@ -162,9 +162,8 @@ function check_from(st, from)
 end
 
 # The alive particles of non-zero weight of a plasma species ahead of `from`, as plain numbers:
-# window x, kinetic energy, weight. The particles loaded in the vacuum and at the ramp's foot have
-# the weight zero (the profile enters through weights, A3) and move as test particles; they carry
-# nothing.
+# window x, kinetic energy, weight. A particle of weight zero (a plasma of density zero) is a test
+# particle: it carries nothing.
 function plasma_arrays(s, h1, from)
     f(a) = Float64.(ForwardDiff.value.(Array(a)))
     x = (Array(s.cell[1]) .- 1 .+ f(s.offset[1])) .* h1

@@ -248,10 +248,12 @@ function least(f, lo, hi)
 end
 
 # The slots a state adds for a sort period are enough: with the smallest buffers in which the run that
-# sorts in every step loses no birth and no fresh particle, no run with another period does either.
+# sorts in every step loses no birth and no fresh particle, no run with another period does either. The
+# plasma begins at 8, close ahead of the antenna, so that the vacuum, whose slots stay free (WP-120),
+# has left the window well before the end.
 @testset "T-1493 in the smallest buffers in which no birth and no refill is lost with a sort in every step, none is lost at any sort period [A2, WP-116]" begin
     cells = 64 * 16 * 4                      # the plasma's particles in the window
-    lost(; capacity, slots, K, every) = (st = run_states(ion_window(Float32; every, capacity),
+    lost(; capacity, slots, K, every) = (st = run_states(ion_window(Float32; every, capacity, vacuum = 8),
                                                          ((; sort_every = K, headroom = slots / cells),))[1][1];
                                          (; births = ionization_lost(st), refills = only(window_lost(st))))
     for every in (1, 2, 3)

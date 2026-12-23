@@ -78,7 +78,7 @@ public WAKE_CASE, WAKE_BOX, wake_state, axis_Ex, wake_observe, SlabWindow, SLAB_
 public WITNESS_CASE, WITNESS_BOX, lattice_x
 export crosscode_layout, ionization_layout, pm_output, pm_ion_output, electron_measures
 public output_steps, PM_FRONT_FREE, pm_window_back, running_envelope, envelope_halfwidth, spectrum_edges, pm_spectrum, ekin_histogram, pm_particles
-public focal_fwhm, focal_fwhm3, spherical_balance, check_pulse_time, check_pulse3_time, BoundedEnvelope, launched_fraction, launched_share3, strehl, strehl3
+public focal_fwhm, focal_fwhm3, spherical_balance, check_pulse_time, check_pulse3_time, pulse3_ahead, PULSE3_TAIL, BoundedEnvelope, launched_fraction, launched_share3, strehl, strehl3
 
 include("atomic.jl")
 include("case.jl")

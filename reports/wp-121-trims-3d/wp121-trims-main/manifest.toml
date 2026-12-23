@@ -1,0 +1,17 @@
+args = "run cuda /w/out/wp121-trims-main variants=file"
+backend = "cuda"
+commit = "7a9d6d6d6fc37832d4dc206cf52fa8326d1f3cbf"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trims.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "wp121-trims-main"
+updated = "2026-12-22T23:14:07.677Z"
+work_package = "WP-121"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:54b1a1199d1cc2c2690f89cdc0471b471e6b5178ac622851faae6dee5ab84abc"

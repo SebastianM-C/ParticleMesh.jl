@@ -31,12 +31,13 @@ skip_long(id) = println("$id not run: PM_TEST_LONG=0 (it runs the 3D box)")
 
 """
 The 3D half's sizes for the CPU tests: λ₀/8, a cross-section of 48 cells, one plasma electron per
-cell, read at t = 190, in Float64, with a pupil sum of 24 × 96 samples (enough for this box's half
+cell, read at t = 160, in Float64, with a pupil sum of 24 × 96 samples (enough for this box's half
 diagonal at the tests' aberrations, up to 0.05 waves per mode). A run takes about 4 minutes on four threads. Most of the
 beam's cross-section lies in the absorbers of this box, so it is a test of the derivatives, not of
 the physics: the plasma's electrons in the first bucket with u_x from 0.2 to 1 carry J.
 """
-const SMALL3 = (; ppl = 8, rows = 48, ppc = (1, 1, 1), t_end = 190.0, float = Float64, quadrature = (24, 96))
+const SMALL3 = (; ppl = 8, rows = 48, ppc = (1, 1, 1), t_end = 160.0, float = Float64, quadrature = (24, 96))
+const TAIL8 = 0.02             # what the corners of the chirp's box need at λ₀/8, where the front cuts 1.8 % of the longest pulses' peak (T-1550)
 const SMALL3_READ = (; rise = (0.2, 1.0), fade = BCASE.fade)
 
 "WP-087's 3D objective on the small box of `SMALL3`, with the weight `SMALL3_READ`; `phase` the laser's carrier phase."
@@ -120,31 +121,36 @@ end
     xd = [ForwardDiff.Dual{Nothing}(Float32(v), ntuple(j -> Float32(j == i), 14)) for (i, v) in enumerate(x)]
     shd = pulse3_shape(xd)
     @test shd.profile.na isa ForwardDiff.Dual{Nothing,Float32,14} && shd.envelope.tod === xd[14] && shd.profile.aberrations[14] === xd[12]
-    # every corner of the spectral box starts after t = 0 and ends before the window passes the antenna; twice the GDD does not
+    # the run holds every corner of the spectral box; at 2.5 times the GDD it would cut the pulse's front
     for gdd in (-12.0, 12.0), tod in (-30.0, 30.0)
         shape = pulse3_shape([80.0; zeros(11); gdd; tod])
         @test check_pulse3_time(shape) === shape.envelope
     end
     @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 30.0; 0.0]; ppl = 8)
-    # with a wait the pulse, the window and the end move by the same time, and a pulse with a long front fits
+    # with a wait the pulse, the window and the end move by the same time, and with a window as long a pulse with a long front fits
     front = [80.0; zeros(11); 12.0; -75.0]                                    # a slow front of ≈ 90 and a tail that ends before 54
-    p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, wait = 42.0, tail = 1.0e-5)
-    @test pw.lasers[1].delay == p0.lasers[1].delay + 42 && pw.window.start == p0.window.start + 42
-    @test pw.nsteps > p0.nsteps
+    LONG_FRONT = (; wait = 72.0, tail = 1.0e-5, length_wavelengths = 24)
+    p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, LONG_FRONT...)
+    @test pw.lasers[1].delay == p0.lasers[1].delay + 72 && pw.window.start == p0.window.start + 72 && pw.cells[1] == 2 * p0.cells[1]
+    @test abs((pw.nsteps - p0.nsteps) * p0.dt - 72) <= p0.dt
     # the engine takes that pulse too: the same field and energy, the extent the interval it was checked on
     ew, ef = pw.lasers[1].envelope, pulse3_shape(front).envelope
-    @test ew isa BoundedEnvelope && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
+    @test ew isa BoundedEnvelope && ew.first ≈ -96 && ew.last ≈ 54 && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
     @test all(s -> PulseShapes.envelope(ew, s) == PulseShapes.envelope(PulseShapes.convert_eltype(Float32, ef), s), -96.0f0:8.0f0:54.0f0)
     @test ParticleMeshElectromagnetic.pulse_end(pw.lasers[1]) ≈ pw.window.start
-    @test first(pulse3_start(front; SMALL3..., wait = 42.0, tail = 1.0e-5)) isa EMState
-    for kw in ((; wait = 42.0), (; tail = 1.0e-5), (; wait = 42.0, tail = 1.0e-9))
-        @test_throws ArgumentError pulse3_problem(front; ppl = 8, kw...)
+    @test first(pulse3_start(front; SMALL3..., LONG_FRONT...)) isa EMState
+    for kw in ((; wait = 0.0), (; length_wavelengths = 12), (; tail = 1.0e-9))        # not launched yet, cut by the window's front, cut above the tail
+        @test_throws ArgumentError pulse3_problem(front; ppl = 8, LONG_FRONT..., kw...)
     end
-    @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 12.0; 75.0]; ppl = 8, wait = 42.0, tail = 1.0e-5)   # the wait leaves no more room behind
-    s0 = pulse3_shape(collect(PCASE3.x0))                                     # the transform-limited pulse spans ±36
-    @test check_pulse3_time(s0; delay = 36.0, start = 72.0) === s0.envelope
-    @test_throws ArgumentError check_pulse3_time(s0; delay = 35.5, start = 108.0)   # not started at t = 0
-    @test_throws ArgumentError check_pulse3_time(s0; delay = 54.0, start = 89.5)    # not ended when the window passes
+    @test_throws ArgumentError pulse3_problem([80.0; zeros(11); 12.0; 75.0]; ppl = 8, LONG_FRONT...)   # the wait leaves no more room behind
+    # the transform-limited pulse exp(−(s/6)²) is 0.01 of its peak at s = ±12.88: a cut nearer than that is refused, by each of the three
+    s0 = pulse3_shape(collect(PCASE3.x0))
+    @test check_pulse3_time(s0; delay = 13.0, start = 67.0, ahead = 67.0) === s0.envelope
+    @test_throws "launches from t = 0 on" check_pulse3_time(s0; delay = 12.7, start = 67.0, ahead = 67.0)             # launched from t = 0 on
+    @test_throws "ahead of what the window holds" check_pulse3_time(s0; delay = 24.0, start = 78.0, ahead = 66.7)     # out through the window's front
+    @test_throws "the window holds" check_pulse3_time(s0; delay = 24.0, start = 78.0, ahead = 30.0)                   # the cut itself far ahead of the peak or behind it
+    @test check_pulse3_time(s0; delay = 24.0, start = 37.0) isa BoundedEnvelope
+    @test_throws "after the window passes" check_pulse3_time(s0; delay = 24.0, start = 36.7)                                      # still on when the window passes the antenna
 end
 
 if LONG3
@@ -153,7 +159,7 @@ if LONG3
         a0 = pulse3_a0(pulse3_shape(collect(PCASE3.x0)))
         @test a0 ≈ 1.9434 rtol = 1e-4                                       # the round flat-top of the Gaussian's FWHM: 2.3 % above the Gaussian's 1.9
         for x in [collect(PCASE3.x0), PULSE3_BOX.lo, PULSE3_BOX.hi, pulse3_corner(), random_start3(1), random_start3(2)]
-            l = pulse3_problem(x; ppl = 8, float = Float64).lasers[1]
+            l = pulse3_problem(x; ppl = 8, float = Float64, tail = TAIL8).lasers[1]
             @test l isa ShapedLaser && l.profile isa ZernikeBeam
             @test laser_energy(l) ≈ E rtol = 8eps()
             @test l.a0 == a0
@@ -169,7 +175,7 @@ if LONG3
         # the table's share on the case's 128 × 128 plane against the direct pupil sum, unaberrated and at the worst corner tried
         prob = pulse3_problem(collect(PCASE3.x0); ppl = 8, float = Float64, capacity = 1000)
         st = EMState(prob, trapped3d_numerics(8, 1); record = (), backend = CPU())
-        share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000))); (launched_share3(p.lasers[1]), p.lasers[1]))
+        share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000, tail = TAIL8))); (launched_share3(p.lasers[1]), p.lasers[1]))
         plane = only(antenna_planes(st))
         k, n = BCASE.pml_y, BCASE.rows
         for x in (collect(PCASE3.x0), pulse3_corner())
@@ -189,7 +195,8 @@ end
 @testset "T-1232 the 3D shaped problem is WP-084's case with the ShapedLaser in place of the Gaussian, and the shape's duals reach the table [WP-084, WP-085, WP-087]" begin
     x = random_start3(2)
     s = pulse3_problem(x; ppl = 8, float = Float64)
-    g = trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], PCASE3.delay, PCASE3.density; ppl = 8, float = Float64)
+    g = trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], PCASE3.delay, PCASE3.density; ppl = 8, float = Float64,
+                          PCASE3.window_start, PCASE3.t_end, PCASE3.length_wavelengths)
     @test s.cells == g.cells && s.length == g.length && s.dt == g.dt && s.nsteps == g.nsteps
     @test s.species == g.species && s.ionization == g.ionization && s.window == g.window && s.profile == g.profile
     ls, lg = s.lasers[1], g.lasers[1]
@@ -292,7 +299,7 @@ end
     @test isfile(joinpath(dir, "result.json")) && ran[] == store.made
     if LONG3
         # the 3D summary's sums are the 2D summary's times Δz, and J is trapped_energy3's
-        st = pulse3_state(random_start3(1); SMALL3..., t_end = 120.0)
+        st = pulse3_state(random_start3(1); SMALL3..., t_end = 90.0)
         s3, s2 = trapped_summary3(st; SMALL3_READ...), trapped_summary(st; SMALL3_READ...)
         hz = Float64(cellsize(st.grid)[3])
         scaled = (:J, :J_born, :J_plasma, :weight_born, :weight_plasma, :fast_born_window, :fast_plasma_window, :dark_weight, :dark_energy)
@@ -310,9 +317,9 @@ if LONG3
         # the record of a run point at t = 150 with chunks of 2 over three directions only (the
         # others' partials are the same computation), against one run with duals in the three
         x = random_start3(2)
-        kw = (; SMALL3..., t_end = 150.0, read = SMALL3_READ)
+        kw = (; SMALL3..., t_end = 120.0, read = SMALL3_READ)
         rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 5, 13])
-        Jd = pulse3_objective(duals3(x, (1, 5, 13)); SMALL3..., t_end = 150.0, SMALL3_READ...)
+        Jd = pulse3_objective(duals3(x, (1, 5, 13)); SMALL3..., t_end = 120.0, SMALL3_READ...)
         @test rec["J"] == ForwardDiff.value(Jd) && length(rec["J_chunks"]) == 2
         @test rec["J_chunks"][2] ≈ rec["J"] rtol = 64eps()
         @test rec["gradient"][[1, 5, 13]] ≈ collect(ForwardDiff.partials(Jd)) rtol = 64eps()
@@ -321,7 +328,7 @@ if LONG3
         @test rec["J"] ≈ pulse3_run_point(x; kw..., grad = false)["J"] rtol = 64eps()
         @test rec["a0"] == pulse3_a0(pulse3_shape(x)) && 0 < rec["strehl"] < 1 && rec["z"] == x ./ PULSE3_BOX.scale
         @test 0 < rec["launched_interior"] < rec["launched_box"] < 1 && rec["envelope_duration"] > PCASE3.duration
-        @test rec["cells"] == [112, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
+        @test rec["cells"] == [96, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
         @test rec["state_eltype"] == string(ForwardDiff.Dual{Nothing,Float64,2})        # the run's own element type, the partials of a chunk
     end
 else
@@ -336,33 +343,36 @@ end
         @test pulse3_box(o) == (; lo = PULSE3_BOX.lo, hi = PULSE3_BOX.hi, scale = PULSE3_BOX.scale)
         @test opt_starts3(o) == pulse3_starts(PULSE3_OPT_DEFAULTS.starts)
         c = pulse3_config(o)
-        @test (c.objective, c.wait, c.tail) == ("trapped", 0.0, 0.0) && pulse3_package(o) == "WP-087"
+        @test (c.objective, c.wait, c.tail, c.length_wavelengths) == ("trapped", 0.0, PULSE3_TAIL, PCASE3.length_wavelengths) && pulse3_package(o) == "WP-087"
     end
     x1 = [100.0; zeros(9); 0.02; 0.0; 20.0; -50.0]
     x1[10], x1[11] = 0.02, 0.0                                             # z12 is the tenth
     free = [1, 10, 13, 14]
     @test string.(collect(PCASE3.names))[free] == ["focus", "z12", "gdd", "tod"]
-    o = options("objective=quality", "free=focus,z12,gdd,tod", "gdd=-12:30", "tod=-90:30", "wait=42", "tail=2e-5", "starts=r2", "from=" * join(x1, ","))
+    o = options("objective=quality", "free=focus,z12,gdd,tod", "gdd=-12:30", "tod=-90:30", "wait=36", "tail=1e-3", "length_wavelengths=18", "starts=r2", "from=" * join(x1, ","))
     b = pulse3_box(o)
     held = setdiff(1:14, free)
     @test b.lo[held] == b.hi[held] == collect(PCASE3.x0)[held] && (b.lo[free], b.hi[free]) == ([64.0, -0.1, -12.0, -90.0], [110.0, 0.1, 30.0, 30.0])
     @test pulse3_free("tod,focus") == [1, 14] && pulse3_free("all") == 1:14
     @test_throws "some of" pulse3_free("focus,z4")
     @test_throws "lo:hi" pulse3_box(merge(o, Dict("gdd" => "30:-12")))
+    f = pulse3_box(merge(o, Dict("focus_hi" => 140.0)))
+    @test f.hi == [140.0; b.hi[2:end]] && f.lo == b.lo && f.scale == b.scale
+    @test_throws "upper bound" pulse3_box(merge(o, Dict("focus_hi" => 150.0)))
     s = opt_starts3(o)
     @test keys(s) == (:r2, :x1) && s.x1 == x1 && s.r2[held] == collect(PCASE3.x0)[held] && 0 < abs(s.r2[10]) <= 0.05
     @test all(b.lo[free] .< s.r2[free] .< b.hi[free])
     @test_throws "outside the box" opt_starts3(merge(o, Dict("tod" => "-30:30")))
     # every corner of the wider chirp fits the case's time with this wait and tail, and not without them
     corner(g, t) = (x = collect(Float64, PCASE3.x0); x[13] = g; x[14] = t; pulse3_shape(x))
-    w = (; delay = PCASE3.delay + 42, start = BCASE.start + 42, tail = 2e-5)
+    w = (; delay = PCASE3.delay + 36, start = PCASE3.window_start + 36, ahead = pulse3_ahead(; length_wavelengths = 18), tail = 1e-3)
     @test all(check_pulse3_time(corner(g, t); w...) isa PulseShapes.TemporalEnvelope for g in (-12, 0, 30), t in (-90, 0, 30))
     @test_throws ArgumentError check_pulse3_time(corner(30, -90))
     # the driver on a quadratic whose maximum lies in the wider box: the held parameters stay, and the point is asked for the free ones' partials
     m = collect(Float64, PCASE3.x0); m[free] = [92.0, -0.04, 21.0, -55.0]
-    asked = Any[]
-    function point(x; objective, directions, grad, wait, tail, kw...)
-        push!(asked, (; objective, directions, grad, wait, tail))
+    asked, held_time = Any[], (; wait = 36.0, tail = 1e-3, length_wavelengths = 18)
+    function point(x; objective, directions, grad, wait, tail, length_wavelengths, kw...)
+        push!(asked, (; objective, directions, grad, wait, tail, length_wavelengths))
         g = zeros(14); g[directions] = (-2 .* (x .- m) ./ PULSE3_BOX.scale .^ 2)[directions]
         S = 3.0 - sum(abs2, (x .- m) ./ PULSE3_BOX.scale)
         return Dict{String,Any}("J" => S, "free" => x, "gradient" => g, "a0" => 1.94, "seconds" => 0.0, "quality" => S, "quality_born" => S, "quality_charge" => 0.25, "quality_energy" => 14.0,
@@ -371,7 +381,7 @@ end
     end
     dir = joinpath(mktempdir(), "run")
     main_pulse3_opt(dir, o; point)
-    @test all(==((; objective = "quality", directions = free, grad = true, wait = 42.0, tail = 2e-5)), asked)
+    @test all(==((; objective = "quality", directions = free, grad = true, held_time...)), asked)
     res = load_results(dir)
     @test sort(collect(keys(res))) == ["r2", "x1"] && all(r -> isapprox(r["free"], m; rtol = 1e-3) && r["free"][held] == m[held], values(res))
     mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
@@ -387,22 +397,23 @@ end
     n = length(asked)
     main_pulse3_opt(dir, o; point)
     @test length(asked) == n                                                # done starts are not run again
-    for (k, v) in ("objective" => "trapped", "free" => "all", "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "ppl" => 32)
+    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "ppl" => 32)
         @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
     end
     @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
     # the ablations of an optimum whose flipped TOD the run's time does not hold: that one is left out at every phase, and the report says so
-    ab = pulse3_ablation_plan(["x1" => (m, 3.0)], ablation_phases(2); wait = 42.0, tail = 2e-5)
+    corner_x = [m[1:12]; 30.0; -90.0]
+    ab = pulse3_ablation_plan(["x1" => (corner_x, 3.0)], ablation_phases(2); ppl = 16, held_time...)
     @test ab.left_out == [("x1", "todflip")] && length(ab.plan) == 12 && length(unique(q.id for q in ab.plan)) == 12
-    @test all(q -> pulse3_problem(q.x; ppl = 8, wait = 42.0, tail = 2e-5) !== nothing, ab.plan[1:6])
-    @test_throws ArgumentError pulse3_problem([m[1:13]; -m[14]]; ppl = 8, wait = 42.0, tail = 2e-5)
-    @test isempty(pulse3_ablation_plan(["x1" => ([m[1:12]; 10.0; 25.0], 3.0)], [0.0]; wait = 0.0, tail = 0).left_out)
+    @test all(q -> pulse3_problem(q.x; ppl = 16, held_time...) !== nothing, ab.plan[1:6])
+    @test_throws ArgumentError pulse3_problem([corner_x[1:13]; 90.0]; ppl = 16, held_time...)
+    @test isempty(pulse3_ablation_plan(["x1" => ([m[1:12]; 10.0; 25.0], 3.0)], [0.0]; ppl = 16, wait = 0.0, tail = PULSE3_TAIL, length_wavelengths = PCASE3.length_wavelengths).left_out)
     mkpath(joinpath(dir, "ablate"))
     for q in ab.plan
-        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, wait = 42.0, tail = 2e-5), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
+        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, held_time...), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
     end
     pulse3_report(out, dir)
-    @test occursin(r"\| x1 \| mean \| 3\.0 [^\n]* \| – \|\n", read(joinpath(out, "tables.md"), String))
+    @test occursin(r"\| x1 \| mean \| -?[0-9][^\n]* \| – \|\n", read(joinpath(out, "tables.md"), String))
     # the check's random directions stay in the parameters whose partials the records have
     d = random_direction(1; free)
     @test all(iszero, d[held]) && all(!iszero, d[free]) && sum(abs2, d) ≈ 1
@@ -413,9 +424,9 @@ end
 if LONG3
     @testset "T-1528 a 3D point's record under objective = quality: J and the gradient are the metric's, with the cell's volume in its charge, and WP-087's J beside it [WP-087, WP-118]" begin
         x = random_start3(2)
-        kw = (; SMALL3..., t_end = 150.0, read = SMALL3_READ)
+        kw = (; SMALL3..., t_end = 120.0, read = SMALL3_READ)
         rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], objective = "quality")
-        st = pulse3_state(duals3(x, (1, 13)); SMALL3..., t_end = 150.0)
+        st = pulse3_state(duals3(x, (1, 13)); SMALL3..., t_end = 120.0)
         q = beam_quality(st; SMALL3_READ...)
         @test rec["J"] == rec["quality"] == ForwardDiff.value(q.S) > 0 && rec["objective"] == "quality"
         @test rec["gradient"][[1, 13]] ≈ collect(ForwardDiff.partials(q.S)) rtol = 64eps()
@@ -476,8 +487,10 @@ end
         d = joinpath(dir, "chirpmap")
         base = pulse3_config(first(parse_options(["backend=cpu"], PULSE3_OPT_DEFAULTS)))
         n = Ref(0)
-        function stub(x; phase, ppl, nt, float, kw...)
+        ran = Any[]
+        function stub(x; phase, ppl, nt, float, wait, tail, length_wavelengths, kw...)
             n[] += 1
+            push!(ran, (wait, tail, length_wavelengths))
             return Dict{String,Any}("J" => 1.0, "free" => x, "ppl" => ppl, "nt" => nt, "eltype" => string(float), "seconds" => 0.0)
         end
         series(gdds; phases = 2, cfg = base, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
@@ -486,7 +499,7 @@ end
         redirect_stdout(devnull) do
             series([4.0, 8.0])
         end
-        @test n[] == 4
+        @test n[] == 4 && all(==((0.0, PULSE3_TAIL, 12)), ran)               # what the runs get is what their records state
         manifest = read(joinpath(d, "manifest.toml"))
         @test_throws "not one of the runs" series([16.0, 20.0])            # the same names, other chirps
         @test_throws "not one of the runs" series([4.0])                   # a record the manifest would no longer cover
@@ -494,6 +507,7 @@ end
         @test_throws "not one of the runs" series([4.0, 8.0]; wait = 42.0)
         @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
         @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; objective = "quality")))
+        @test_throws "not one of the runs" series([4.0, 8.0]; length_wavelengths = 24)
         @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
         rm(joinpath(d, "g2t1-p1.json"))
         redirect_stdout(devnull) do
@@ -501,6 +515,10 @@ end
         end
         @test n[] == 5 && length(filter(endswith(".json"), readdir(d))) == 4
         @test JSON.parsefile(joinpath(d, "g2t1-p1.json"))["phase"] == π / 2
+        f = joinpath(d, "g1t1-p0.json")                                    # a record of the untrimmed case states no window
+        old = JSON.parsefile(f)
+        open(io -> JSON.print(io, delete!(copy(old), "length_wavelengths")), f, "w")
+        @test_throws "not one of the runs" series([4.0, 8.0])
         @test_throws "holds runs already" refuse_records(d)
         @test refuse_records(joinpath(dir, "new")) === nothing === refuse_records(d; but = readdir(d))
     end
@@ -515,6 +533,30 @@ end
     t = sprint(pulse3_chirpmap_table, recs)
     @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("J's mean over the 2 carrier phases", t)
     @test occursin("S's mean over the 2 carrier phases", sprint(pulse3_chirpmap_table, [merge(r, Dict("objective" => "quality")) for r in recs]))
+end
+
+@testset "T-1552 a run directory of the 3D case before its trims is refused, a new one's manifest states them [WP-121]" begin
+    o = Dict{String,Any}(string(k) => v for (k, v) in pairs(PULSE3_OPT_DEFAULTS))
+    o["backend"] = "cpu"
+    mktempdir() do dir
+        d = pulse3_manifest(joinpath(dir, "new"), o)
+        m = TOML.parsefile(joinpath(d, "manifest.toml"))
+        @test [m["parameters"]["pulse"][k] for k in ("delay", "window_start", "t_end", "length_wavelengths")] == [24.0, 78.0, 270.0, 12]
+        @test pulse3_config(m["parameters"]).ppl == 16 && pulse3_manifest(d, o) == d
+        for k in ("delay", "window_start", "t_end", "length_wavelengths")   # each alone
+            other = deepcopy(m["parameters"])
+            other["pulse"][k] += 2
+            @test_throws k pulse3_config(other)
+        end
+        # the manifests of WP-087's runs hold the delay alone, 54
+        foreach(k -> delete!(m["parameters"]["pulse"], k), ("window_start", "t_end", "length_wavelengths"))
+        m["parameters"]["pulse"]["delay"] = 54.0
+        open(io -> TOML.print(io, m), joinpath(d, "manifest.toml"), "w")
+        @test_throws "at the commit its manifest names" pulse3_config(m["parameters"])
+        @test_throws "at the commit its manifest names" pulse3_manifest(d, o)
+        m["parameters"]["pulse"]["delay"] = 24.0
+        @test_throws "window_start" pulse3_config(m["parameters"])
+    end
 end
 
 @testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin

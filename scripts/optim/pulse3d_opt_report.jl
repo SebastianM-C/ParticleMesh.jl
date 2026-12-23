@@ -137,7 +137,7 @@ function pulse3_report(out, dir)
     names = sort(collect(keys(results)); by = n -> (n[1], parse(Int, n[2:end])))
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))
     box = pulse3_box(m["parameters"])
-    quality = pulse3_config(m["parameters"]).objective == "quality"
+    quality = get(m["parameters"], "objective", "trapped") == "quality"
     what = quality ? "S" : "J"                  # what the optimization maximized
     paths = Dict(n => [points[p["key"]] for p in results[n]["path"]] for n in names)
     own = pulse3_start_points(results, names, points)
