@@ -1,5 +1,5 @@
-# WP-051: a wake objective that does not depend on when it is read, and the 1D cold-fluid wake
-# it is compared with. Include after wake2d_case.jl.
+# WP-051: an objective of the wake case (wake.jl) that does not depend on when it is read, and the
+# 1D cold-fluid wake it is compared with.
 #
 # Behind the pulse the cold plasma oscillates in place: at a fixed lab position x the on-axis E_x
 # rings at ω_p with the amplitude the pulse left there. So the objective samples each plasma column
@@ -9,8 +9,6 @@
 # column, more steps add nothing, so J is the same at every read-out time by construction. The
 # Hann window of 1.5 plasma periods has a spectral zero at 2ω_p, the frequency of E_x²'s ripple,
 # so the time average needs no whole number of periods.
-
-using ParticleMeshElectromagnetic: window_shifts
 
 """
 A lab-frame read-out: plasma columns x ∈ [x1, x2] (c/ω₀), each sampled at delays s = t − x ∈ [s1, s2]
@@ -31,7 +29,7 @@ band, which reaches s = 108 − band). The others test the read-out: `early` a q
 earlier, `short` one plasma period long (its Hann weight also has a zero at 2ω_p, at the second
 node), `half` the first half of the slab.
 """
-const WINDOWS = (main = SlabWindow(72, 152, 72, 102), early = SlabWindow(72, 152, 67, 97),
+const SLAB_WINDOWS = (main = SlabWindow(72, 152, 72, 102), early = SlabWindow(72, 152, 67, 97),
                  short = SlabWindow(72, 152, 72, 92), half = SlabWindow(72, 112, 72, 102))
 
 hann(u) = 0 < u < 1 ? sinpi(u)^2 : 0.0
@@ -115,7 +113,7 @@ function slab_values(sums::SlabSums, windows, dt, dx, E0)
 end
 
 """
-    wake_observe(duration, focus; windows = WINDOWS, box_times = (), kw...) -> (; slab, osc, coverage, box, nsteps, dt, dx)
+    wake_observe(duration, focus; windows = SLAB_WINDOWS, box_times = (), kw...) -> (; slab, osc, coverage, box, nsteps, dt, dx)
 
 One run of the case (`kw` go to [`wake_problem`](@ref)), long enough for every window and box
 time. `slab` holds, per window, J = √(2·Σw E_x²/Σw)/E₀ over the window's samples, `osc` the
@@ -125,25 +123,25 @@ band or the run's end cut short shows as a ratio below 1; the run refuses a rati
 than 1 %). `box` holds WP-045's objective, the RMS over the whole window past its back band, at
 each time in `box_times`, linearly interpolated between the two steps around it (exact at a step).
 """
-function wake_observe(duration, focus; windows = WINDOWS, box_times = (), kw...)
+function wake_observe(duration, focus; windows = SLAB_WINDOWS, box_times = (), kw...)
     T = promote_type(typeof(duration), typeof(focus))
     p0 = wake_problem(duration, focus; nsteps = 1, kw...)
-    dt = Float64(value_of(p0.dt))
+    dt = plain_value(p0.dt)
     tend = max(last_sample(windows), isempty(box_times) ? 0.0 : maximum(box_times))
     nsteps = ceil(Int, tend / dt - 1e-9) + 1
     prob = wake_problem(duration, focus; nsteps, kw...)
-    st = EMState(prob, EMNumerics(; mode = Reference()))
+    st = EMState(prob, EMNumerics(WAKE_CASE))
     initialize!(st, prob)
     p = params(prob)
     g, n = guards(st.grid), ncells(st.grid)
-    dx = Float64(value_of(cellsize(st.grid)[1]))
+    dx = plain_value(cellsize(st.grid)[1])
     band = window_back_band(st)
     row = g + 1 + n[2] ÷ 2
-    E0 = sqrt(T(CASE.density))
+    E0 = sqrt(T(WAKE_CASE.plasma.density))
     ks = box_weights(box_times, dt)
     sums = SlabSums{T}(length(windows))
     box = [zero(T) for _ in box_times]
-    ωp = sqrt(CASE.density)
+    ωp = sqrt(WAKE_CASE.plasma.density)
     tfirst = minimum(w -> w.x1 + w.s1, windows) - 2dt
     prev, shprev = nothing, 0
     for k in 1:nsteps
@@ -166,7 +164,7 @@ function wake_observe(duration, focus; windows = WINDOWS, box_times = (), kw...)
     for (iw, c) in enumerate(v.coverage)
         abs(c[1] - 1) < 0.01 && abs(c[2] - 1) < 0.01 ||
             error("window $(windows[iw]) is not fully sampled: column weight ratios $(c) (back band $band columns, $nsteps steps)")
-        r = value_of(v.osc[iw]) / value_of(v.slab[iw])
+        r = ForwardDiff.value(v.osc[iw]) / ForwardDiff.value(v.slab[iw])
         abs(r - 1) < 0.15 || error("window $(windows[iw]): the oscillator amplitude is $(r) times J; a sampling error, not a wake")
     end
     names = keys(windows) isa Tuple ? keys(windows) : Tuple(1:length(windows))
@@ -179,10 +177,10 @@ The resolution at which WP-051 found the optimum converged: Δx = λ₀/32, Δy 
 (keywords of [`wake_problem`](@ref)). The optimum moves by an estimated 0.05 in τ and 0.5 in focus
 under further refinement; J itself is about 1.7 % below its limit (reports/wp-051-converged-optimization.md).
 """
-const CONVERGED = (; ppl = 32, dy_cells = 2)
+const WAKE_CONVERGED = (; ppl = 32, dy_cells = 2)
 
 "The objective of WP-051: J over the `main` window."
-slab_amplitude(duration, focus; kw...) = wake_observe(duration, focus; windows = (main = WINDOWS.main,), kw...).slab.main
+slab_amplitude(duration, focus; kw...) = wake_observe(duration, focus; windows = (main = SLAB_WINDOWS.main,), kw...).slab.main
 
 # --- 1D theory ---------------------------------------------------------------------------------
 
@@ -202,7 +200,7 @@ Hann weight over times t1 … t2 after the peak, `Emax` the largest |E| behind t
 linear limit J = (√(2π)/8)·a0²·k_pτ·exp(−k_p²τ²/8)/β² (derived here), largest at k_pτ = 2 for
 every β: the time profile at a fixed x does not depend on β.
 """
-function wake1d(a0, τ; kp = sqrt(CASE.density), β = sqrt(1 - CASE.density), t1 = 72 - (CASE.delay - 6 * 2π / 16), t2 = t1 + 30, du = 0.01)
+function wake1d(a0, τ; kp = sqrt(WAKE_CASE.plasma.density), β = sqrt(1 - WAKE_CASE.plasma.density), t1 = 72 - (WAKE_CASE.laser.delay - 6 * 2π / 16), t2 = t1 + 30, du = 0.01)
     gain = β < 1 ? 1 / β : 1.0
     a2(u) = a0^2 / 2 * gain * exp(-2 * u^2 / (β * τ)^2)
     γ2 = β < 1 ? 1 / (1 - β^2) : Inf
@@ -258,7 +256,7 @@ function golden_max(f, lo, hi; tol = 1e-4)
 end
 
 """
-    wake1d_dispersive(a0, τ; x1 = 72, x2 = 152, start = 68, n0 = CASE.density) -> J
+    wake1d_dispersive(a0, τ; x1 = 72, x2 = 152, start = 68, n0 = WAKE_CASE.plasma.density) -> J
 
 The linear 1D wake with the plasma's full dispersion k(ω) = √(ω² − n₀): the pulse of
 [`wake1d`](@ref) enters a uniform plasma at `start` (the ramp's middle) with the WKB transmission
@@ -269,7 +267,7 @@ E/E₀ = (1/8π)·|∫ Â(ω + ω_p)·Â(ω)·(η(ω + ω_p)·η(ω))^(-1/2)·Δ
 and J is its RMS over the slab x1 … x2, as the slab objective averages. Without dispersion
 (k linear in ω) it is the linear limit of [`wake1d`](@ref) at every z.
 """
-function wake1d_dispersive(a0, τ; x1 = 72.0, x2 = 152.0, start = 68.0, n0 = CASE.density, nz = 41, dω = 0.002)
+function wake1d_dispersive(a0, τ; x1 = 72.0, x2 = 152.0, start = 68.0, n0 = WAKE_CASE.plasma.density, nz = 41, dω = 0.002)
     ωp = sqrt(n0)
     k(ω) = sqrt(ω^2 - n0)
     Â(ω) = a0 * τ * sqrt(π) * exp(-(ω - 1)^2 * τ^2 / 4)
