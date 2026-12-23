@@ -1,11 +1,10 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1239) and of WP-118's metric on it (T-1527, T-1528), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1239) and of WP-118's metric on it (T-1527 to T-1529), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
 # times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
 using Test
 using ForwardDiff: ForwardDiff
-include(joinpath(@__DIR__, "..", "pulse3d_opt.jl"))
-include(joinpath(@__DIR__, "..", "pulse3d_opt_report.jl"))
+include(joinpath(@__DIR__, "..", "pulse3d_quality.jl"))     # with pulse3d_opt.jl and pulse3d_opt_report.jl
 using ParticleMeshElectromagnetic: ParticleMeshElectromagnetic, PulseShapes, EMState, PlaneTable, antenna_planes
 using Wakefields: BoundedEnvelope
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
@@ -444,6 +443,27 @@ if LONG3
     end
 else
     skip_long("T-1528")
+end
+
+@testset "T-1529 the comparison of optima: every carrier phase of one shape under its label, means with their range, in the figure's data and the table [WP-118]" begin
+    mktempdir() do dir
+        record(k; tod = -20.0) = Dict{String,Any}("phase" => k * π / 4, "free" => [140.0; zeros(11); 12.0; tod], "quality" => 2.0 - k, "quality_born" => 0.5, "J_trapped" => 1.0, "quality_energy" => 10.0,
+                                                  "quality_width" => 5.0, "quality_electrons" => 100.0 + k, "dark_weight" => 0.0, "spectrum" => Dict("de" => 0.5, "born" => [0.0, 1.0, 4.0, 1.0], "plasma" => [0.0, 0.0, 8.0]))
+        put(name, r) = open(io -> JSON.print(io, r), joinpath(dir, name), "w")
+        foreach(k -> put("x1-p$k.json", record(k)), 1:-1:0)
+        put("x10-p0.json", record(3)); put("manifest.json", 1)              # neither is one of x1's
+        recs = quality3_records(joinpath(dir, "x1-"))
+        @test [r["phase"] for r in recs] == [0, π / 4]
+        @test_throws "no records" quality3_records(joinpath(dir, "x2-"))
+        main_quality3([joinpath(dir, "out"), "a=$(joinpath(dir, "x1-"))"])
+        row = split(readlines(joinpath(dir, "out", "compare.md"))[end], " | ")
+        @test row[1:4] == ["| a", "140.0, 0.0, 12.0, -20.0", "1.5 (1.0–2.0)", "0.5 (0.5–0.5)"] && row[end] == "100.0 |"
+        side = JSON.parsefile(joinpath(dir, "out", "pulse3d_quality.json"))["a"]
+        width = 0.5 * MC2_MEV
+        @test side["S"] == [2.0, 1.0] && sum(side["dQdE_pC_per_MeV"]) * width ≈ 14WEIGHT3_PC && sum(side["dQdE_dopant_pC_per_MeV"]) * width ≈ 6WEIGHT3_PC
+        put("x1-p1.json", record(1; tod = 0.0))
+        @test_throws "several shapes" quality3_records(joinpath(dir, "x1-"))
+    end
 end
 
 @testset "T-1237 the 3D check's directions and central differences from records [WP-087]" begin
