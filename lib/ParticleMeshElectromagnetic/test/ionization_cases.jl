@@ -49,7 +49,7 @@ physical result (`every = 2` at 8 cells per wavelength is a sixth of a laser per
 births): its born charge and energy are quantities for tests.
 """
 function ion_window(::Type{T}; nsteps = 110, a0 = 1, density = T(1) / 200, prefactor = T(1) / 5, start = 28, stop = 34, ramp = 3,
-                    every = 2, ppc = (1, 1), rows = (3.2, 9.4), capacity = 4096, plasma = true, cutoff = 64, cells = (64, 16), seed = 1,
+                    every = 2, ppc = (1, 1), rows = (3.2, 9.4), capacity = 4096, plasma = true, cutoff = 64, cells = (64, 16), seed = 1, vacuum = 24,
                     levels = (ADKLevel(T(prefactor), T(3), one(T); cutoff = T(cutoff)),)) where {T}
     h = 2 * T(π) / 8
     dt = T(95) / 100 * h / sqrt(T(2))
@@ -59,7 +59,7 @@ function ion_window(::Type{T}; nsteps = 110, a0 = 1, density = T(1) / 200, prefa
                           section = DopantSection(; start = T(start), stop = T(stop), ramp = T(ramp)))
     return EMProblem("ion-window", (cells[1] * h, cells[2] * h), cells, dt, nsteps, plasma ? (e,) : (), seed, (1, 0); lasers = (pulse,),
                      boundaries = (:window, :periodic), window = MovingWindow(; start = T(33)),
-                     profile = DensityRamp(; vacuum = T(24), ramp = T(8)), ionization = ion)
+                     profile = DensityRamp(; vacuum = T(vacuum), ramp = T(8)), ionization = ion)
 end
 
 "The initialized state of an ionization problem with the charge-conserving current (`current = NoCurrent()` for prescribed fields; `absorber` for an open edge; `gather` the particles' gather)."

@@ -45,9 +45,8 @@ spectrum_edges(case) = (s = case.diagnostics.spectrum_ekin; collect(range(Float6
 
 The kinetic-energy histogram of the alive electrons, weighted by the particle weights, and the
 largest kinetic energy among the electrons of positive weight. The density enters through the
-weights (A3), so the loader fills the window's vacuum and the foot of the ramp with particles of
-zero weight; the laser makes them quiver, and they are no electrons (#362). `alive` counts the
-slots, those included. With `columns = (lo, hi)` only the particles of the window's cell columns
+weights (A3), so a particle can have the weight zero, as in a species of density zero; the laser
+makes it quiver, and it is no electron (#362). `alive` counts the slots, those included. With `columns = (lo, hi)` only the particles of the window's cell columns
 lo ≤ i < hi enter the histogram and the maximum.
 """
 function pm_spectrum(s, edges; columns = nothing)

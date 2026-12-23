@@ -10,7 +10,9 @@
 #
 # The problem is `trapped-3d.toml`'s, as `pulse3_problem` builds it (`trapped3d_problem` with the
 # shaped pulse at its a₀): every value not named in a comment here is trapped-3d.toml's (a test
-# checks that). Units of A1.
+# checks that). The run is trimmed (WP-121): the pulse, the window and the end come 30 earlier and the
+# window is 2 λ₀ shorter at its front, since that case launches a pulse of duration 6 nine durations
+# after t = 0 into a window that reaches five durations ahead of it. Units of A1.
 
 schema = "wakefields-1"
 name = "pulse3d"
@@ -21,7 +23,7 @@ dimensions = 3
 cells_per_wavelength = 16
 y_cells_per_wavelength = 8
 z_cells_per_wavelength = 8
-length_wavelengths = 14
+length_wavelengths = 12         # trapped-3d.toml has 14; the front is cut, so the wake's place in the window is that case's
 rows = 128
 z_rows = 128
 y_refine = 1
@@ -30,7 +32,7 @@ transverse = "open"
 
 [time]
 courant = 0.95
-t_end = 300.0
+t_end = 270.0                   # trapped-3d.toml's 300, 30 earlier with the pulse
 
 [laser]
 # The energy budget, trapped-3d.toml's; the shaped pulse's a₀ follows from its own energy
@@ -38,13 +40,13 @@ t_end = 300.0
 energy = 2132.1034464021723
 duration = 6.0
 waist = 10.0
-delay = 54.0
+delay = 24.0                    # trapped-3d.toml's 54, 30 earlier
 focus = 80.0
 wavelength = 0.8e-6
 antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
 
 [window]
-start = 108.0
+start = 78.0                    # trapped-3d.toml's 108, 30 earlier
 
 [plasma]
 density = 0.072
@@ -61,7 +63,7 @@ section = {start = 108.0, stop = 132.0, ramp = 4.0}
 half_rows = 18
 cutoff = 24.0
 particles_per_cell = [1, 1, 1]
-capacity = 2_032_128
+capacity = 1_741_824            # `trapped3d_capacity` of the shorter window
 every = 1
 
 [objective]
