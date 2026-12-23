@@ -1,0 +1,76 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "8d21563b030aa5080472671a61c4903222e7def9"
+cpu = "AMD EPYC 7V13 64-Core Processor"
+cudacore = "6.5.1"
+dirty = false
+gpu = "NVIDIA GeForce RTX 5090"
+gpu_total_memory_bytes = 33670758400
+julia = "1.13.5"
+run_id = "wp118-pulse3d-quality-polish"
+script = "scripts/optim/pulse3d_opt.jl"
+threads = 2
+updated = "2026-12-23T00:44:30.274Z"
+work_package = "WP-118"
+
+[changed]
+
+[inputs]
+
+[parameters]
+backend = "cuda"
+chunk = 4
+energy = 2132.1034464021723
+float = 32
+free = "all"
+from = "110.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.1,0.0,0.0,21.58106000595214,-73.15217238335244"
+gather = "CompensatedGather(k = 1)"
+gdd = "-12:30"
+maxiters = 15
+mode = "Reference"
+na = 0.371536
+nt = 1
+objective = "quality"
+pgtol = 0.015625
+ppl = 16
+seed = 873
+solver = "Yee"
+spread = 0.05
+starts = ""
+tail = 2.0e-5
+tod = "-90:30"
+wait = 42.0
+
+    [parameters.box]
+    hi = [110.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 30.0, 30.0]
+    lo = [64.0, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -12.0, -90.0]
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+
+    [parameters.pulse]
+    a0_energy = 1.9
+    angular = 256
+    delay = 54.0
+    density = 0.072
+    duration = 6.0
+    modes = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    na = 0.371536
+    names = ["focus", "z3", "z5", "z6", "z7", "z8", "z9", "z10", "z11", "z12", "z13", "z14", "gdd", "tod"]
+    order = 4
+    radial = 64
+    radius = 0.75
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+    spectral_samples = 512
+    x0 = [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    [parameters.start_points]
+    x1 = [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 21.58106000595214, -73.15217238335244]
+
+    [parameters.trapped]
+    a0_energy = 1.9
+    budgets = [1.9, 2.175, 2.4]
+    dopant_fraction = 0.01
+    fade = [12.0, 24.0]
+    free = [1, 2, 3, 5]
+    names = ["duration", "waist", "focus", "delay", "density"]
+    rise = [3.0, 5.0]
+    scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+    x0 = [6.0, 10.0, 80.0, 54.0, 0.072]
