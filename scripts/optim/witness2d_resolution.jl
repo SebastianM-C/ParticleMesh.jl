@@ -9,7 +9,7 @@
 # not asserted.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "witness2d_case.jl"))
+using Wakefields: WITNESS_CASE, witness_problem, witness_state, gain_at_centers
 
 "The best of the objective over centres 30 to 50 (0.25 apart) from one run at (τ, n₀)."
 function best_center(τ, n; kw...)
@@ -26,9 +26,9 @@ vertex(x, y) = (c = hcat(x .^ 2, x, ones(3)) \ y; -c[2] / (2c[1]))
 function main(τb = 4.9356, nb = 0.0720)
     dir = run_dir("witness2d-resolution", @__FILE__; work_package = "WP-052",
                   params = Dict{String,Any}("tau" => τb, "density" => nb))
-    tend = WCASE.nsteps * Float64(witness_problem(τb, nb, 40.0).dt)
+    tend = WITNESS_CASE.time.steps * Float64(witness_problem(τb, nb, 40.0).dt)
     variants = (("dx = lambda/16, dy = lambda/4 (base)", (;)),
-                ("dx = lambda/32, dy = lambda/16", (; ppl = 32, dy_cells = 2, cells = (2WCASE.cells[1], 4WCASE.cells[2]), t_end = tend)))
+                ("dx = lambda/32, dy = lambda/16", (; ppl = 32, dy_cells = 2, t_end = tend)))
     τs, ns = [4.0, τb, 6.0], [0.064, nb, 0.080]
     out = Dict{String,Any}("tau_star" => τb, "density_star" => nb, "t_end" => tend)
     t0 = time()

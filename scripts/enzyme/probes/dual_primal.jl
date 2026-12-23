@@ -20,7 +20,7 @@ function allarr!(out, path, x)
     foreach(f -> isdefined(x, f) && allarr!(out, "$path.$f", getfield(x, f)), fieldnames(typeof(x)))
     return out
 end
-scratch(k) = occursin(".ws.", k) || occursin("_ws.", k) || occursin("flux_patch", k) || occursin(".scratch", k) || k == "st.ρ"
+scratch(k) = occursin(".ws.", k) || occursin("_ws.", k) || occursin(".scratch", k) || k == "st.ρ"
 A, Ad = allarr!(Dict{String,Any}(), "st", st), allarr!(Dict{String,Any}(), "st", std)
 L = leaves(st)
 rng = Xoshiro(11)

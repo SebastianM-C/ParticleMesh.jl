@@ -27,7 +27,7 @@ function body_T1355(be)
     T = Float64
     prob = plasma_step_2d(T; cells = (12, 10), nsteps = 12)
     p = params(prob)
-    state(checks) = (st = EMState(prob, EMNumerics(; current = Esirkepov(), resort = true, checks); backend = be); initialize!(st, p); st)
+    state(checks) = (st = EMState(prob, EMNumerics(; current = Esirkepov(), resort = true, sort_every = 1, checks); backend = be); initialize!(st, p); st)
     # a run within every precondition: nothing flagged, the same bits with every setting
     runs = map(c -> run!(state(c), p, 6), (:run, :step, :off))
     @test allequal(map(state_digest, runs))
@@ -40,14 +40,13 @@ function body_T1355(be)
     @test e isa PreconditionError && occursin("species electron", e.msg) && occursin("resort_by_cell!", e.msg)
     st = displace!(state(:run), 2)
     foreach(k -> step!(st, p, k), 1:2)
-    # (with :sorted: the broken sort left a slot out of its bin's segment, which the Reference current then read)
-    @test flagged(st.ws[1]) == (:sorted, :resort) && thrown(() -> check_preconditions(st)) isa PreconditionError
+    @test flagged(st.ws[1]) == (:resort,) && thrown(() -> check_preconditions(st)) isa PreconditionError
     # initialize! starts a run with the flags clear
     initialize!(st, p)
     @test flagged(st.ws[1]) == () && run!(st, p, 2) === st
     # a flag of the second species (set from outside, as its kernels would) is named by that species
     st = state(:run)
-    copyto!(st.ws[2].flags, Int32[0, 1, 0])
+    copyto!(st.ws[2].flags, Int32[0, 1, 0, 0])
     e = thrown(() -> check_preconditions(st))
     @test e isa PreconditionError && occursin("species positive: ", e.msg) && !occursin("species electron", e.msg)
     # `:step` stops in the step: the sort's own full-sort comparison (resort_by_cell!'s check) refuses first
@@ -100,9 +99,9 @@ function body_T1356(be)
         # a flag of the dopant's atoms or electrons is named by them, and clearing the state clears it
         fr = ParticleMeshElectromagnetic.ionization_frame(st)
         for (ws, name) in ((fr.atoms_ws, "the dopant's atoms: "), (fr.electrons_ws, "the dopant's electrons: "))
-            copyto!(ws.flags, Int32[1, 0, 0])
+            copyto!(ws.flags, Int32[1, 0, 0, 0])
             e = thrown(() -> check_preconditions(st))
-            @test e isa PreconditionError && occursin(name, e.msg) && occursin("segment", e.msg)
+            @test e isa PreconditionError && occursin(name, e.msg) && occursin("not finite", e.msg)
             clear_preconditions!(st)
             @test check_preconditions(st) === nothing
         end

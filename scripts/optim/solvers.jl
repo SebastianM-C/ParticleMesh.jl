@@ -1,4 +1,4 @@
-# WP-058: the WP-045 problem (wake2d_case.jl through CaseOptimization) given to two solvers of
+# WP-058: the WP-045 problem (`wake_amplitude` of Wakefields through CaseOptimization) given to two solvers of
 # Optimization.jl from WP-045's two starts: the bound-constrained L-BFGS-B, and MadNLP's
 # interior-point method with a limited-memory Hessian. What each costs is the number of runs of the
 # case, counted by the problem's timer: plain runs for values, runs with duals for gradients.
@@ -9,7 +9,7 @@
 # every solve succeeds and that all of them end at the same value.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using Wakefields: WAKE_BOX, wake_amplitude, case_file
 using CaseOptimization: case_problem, runs
 using Optimization: solve
 using OptimizationLBFGSB: LBFGSB
@@ -24,7 +24,7 @@ const STARTS = ("start A" => (4.5, 70.0), "start B" => (8.5, 125.0))
 
 function main()
     dir = run_dir("solvers", @__FILE__; work_package = "WP-058",
-                  params = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
+                  params = Dict{String,Any}("case" => TOML.parsefile(case_file("wake-2d")),
                                             "solvers" => Dict(name => Dict(string(k) => v for (k, v) in pairs(kw)) for (name, (_, kw)) in SOLVERS)))
     rows = Dict{String,Any}[]
     for (start, x0) in STARTS, (name, (alg, kw)) in SOLVERS

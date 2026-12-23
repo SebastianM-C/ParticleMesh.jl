@@ -1,5 +1,5 @@
 # WP-052: the 2D optimization at a fixed laser energy. Maximize the witness bunch's mean energy
-# gain (WP-047) of a small 2D LWFA run (witness2d_case.jl) over the pulse duration τ, the plasma
+# gain (WP-047) of a small 2D LWFA run (`cases/witness-2d.toml` of Wakefields) over the pulse duration τ, the plasma
 # density n₀ and the witness centre x_c, with a₀ coupled to τ so that the laser energy stays fixed;
 # ForwardDiff gradients (Float64, Reference) and the bound-constrained L-BFGS-B, through
 # Optimization.jl (CaseOptimization, WP-058). Checks: the launched energy against τ, AD against finite differences, two
@@ -13,8 +13,9 @@
 # results.json.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "witness2d_case.jl"))
-using CaseOptimization: case_problem, value_gradient, Record, path
+using ParticleMeshElectromagnetic
+using Wakefields: WITNESS_CASE, WITNESS_BOX, a0_for_energy, case_file, witness_problem, witness_state, witness_gain, gain_at_centers
+using CaseOptimization: case_problem, value_gradient, Record, path, is_interior_max
 using Optimization: solve
 using OptimizationLBFGSB: LBFGSB
 
@@ -39,8 +40,11 @@ function optimize(prob)
     return sol, rec, value_gradient(prob, sol.u)[2]
 end
 
+"The a₀ of a pulse of duration `τ` at the case's waist and energy."
+a0_at_energy(τ) = a0_for_energy(τ, WITNESS_CASE.laser.waist; energy = WITNESS_CASE.laser.energy)
+
 "The energy of a pulse of amplitude `a0` and duration `τ`: the energy keyword that holds a₀ fixed."
-energy_at_a0(a0, τ) = WCASE.energy * (a0 / a0_at_energy(τ))^2
+energy_at_a0(a0, τ) = WITNESS_CASE.laser.energy * (a0 / a0_at_energy(τ))^2
 
 "The best of the objective over the centre box at (τ, n₀) from one run (the centre is free: weights only), on a 0.25 grid."
 function best_over_center(τ, n; kw...)
@@ -68,10 +72,8 @@ function linear_density_optimum(τ, L)
 end
 
 function main()
-    cfg = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(WCASE))
-    dir = run_dir("witness2d", @__FILE__; work_package = "WP-052",
-                  params = cfg)
-    out = Dict{String,Any}("case" => cfg, "scale" => collect(SCALE), "box" => [collect(b) for b in BOX])
+    dir = run_dir("witness2d", @__FILE__; work_package = "WP-052", case = case_file("witness-2d"))
+    out = Dict{String,Any}("case" => TOML.parsefile(case_file("witness-2d")), "scale" => collect(SCALE), "box" => [collect(b) for b in BOX])
     checks = Dict{String,Any}[]
     check(name, ok, detail) = (push!(checks, Dict("check" => name, "pass" => ok, "detail" => detail)); println(ok ? "PASS " : "FAIL ", name, ": ", detail); flush(stdout))
     t0 = time()
@@ -91,10 +93,10 @@ function main()
     end
     out["launched_energy"] = vac
     Ws = [v["W"] for v in vac]
-    check("laser_energy is the case's energy at every τ", all(v -> isapprox(v["laser_energy"], WCASE.energy; rtol = 1e-14), vac),
-          "laser_energy = $([v["laser_energy"] for v in vac]), energy = $(WCASE.energy)")
+    check("laser_energy is the case's energy at every τ", all(v -> isapprox(v["laser_energy"], WITNESS_CASE.laser.energy; rtol = 1e-14), vac),
+          "laser_energy = $([v["laser_energy"] for v in vac]), energy = $(WITNESS_CASE.laser.energy)")
     spread = (maximum(Ws) - minimum(Ws)) / minimum(Ws)
-    check("the launched energy is the same at every τ", spread < 2e-3, "relative spread $spread over τ = 4, 6.5, 9; W/energy = $(Ws ./ WCASE.energy)")
+    check("the launched energy is the same at every τ", spread < 2e-3, "relative spread $spread over τ = 4, 6.5, 9; W/energy = $(Ws ./ WITNESS_CASE.laser.energy)")
 
     # 1. The gradient at the first start against central differences in z at three steps.
     starts = (("start A", (4.5, 0.05, 36.0)), ("start B", (8.5, 0.095, 47.0)))
@@ -190,8 +192,8 @@ function main()
     check("at fixed a₀ the gain grows with τ", issorted([q.J for q in fixed_a0]), "J at τ = $τf: $([q.J for q in fixed_a0])")
     check("at fixed a₀ the optimizer ends with τ on its upper bound", sol.u[1] == HI[1] && g[1] > 0, "τ = $(sol.u[1] * SCALE[1]), ∂J/∂z₁ = $(g[1])")
     τl = [4.0, 5.0, 6.0, 7.0]
-    low = [best_over_center(τ, nb; energy = WCASE.energy / 2.25) for τ in τl]
-    out["low_energy"] = Dict("energy" => WCASE.energy / 2.25, "tau" => τl, "J" => [r.J for r in low], "center" => [r.center for r in low])
+    low = [best_over_center(τ, nb; energy = WITNESS_CASE.laser.energy / 2.25) for τ in τl]
+    out["low_energy"] = Dict("energy" => WITNESS_CASE.laser.energy / 2.25, "tau" => τl, "J" => [r.J for r in low], "center" => [r.center for r in low])
     println("lower energy: J at τ = $τl: $([r.J for r in low])")
 
     # 5b. Resolution: the best-centre objective at τ = 4, the optimum's τ and 6 (n₀ of the optimum)
@@ -199,10 +201,10 @@ function main()
     #     the vertex of the parabola through the three. Recorded, not asserted.
     τr = [4.0, τb, 6.0]
     res = Dict{String,Any}()
-    tend = WCASE.nsteps * Float64(witness_problem(τb, nb, cb).dt)
+    tend = WITNESS_CASE.time.steps * Float64(witness_problem(τb, nb, cb).dt)
     for (name, kw) in (("base", (;)), ("ppc 4x4", (; ppc = (4, 4))),
-                       ("dy = 2dx", (; dy_cells = 2, cells = (WCASE.cells[1], 2WCASE.cells[2]), t_end = tend)),
-                       ("dx = lambda/32", (; ppl = 32, dy_cells = 8, cells = (2WCASE.cells[1], WCASE.cells[2]), t_end = tend)))
+                       ("dy = 2dx", (; dy_cells = 2, t_end = tend)),
+                       ("dx = lambda/32", (; ppl = 32, dy_cells = 8, t_end = tend)))
         vals = [best_over_center(τ, nb; kw...) for τ in τr]
         Jr = [v.J for v in vals]
         # vertex of the parabola through (τr, Jr)
@@ -217,7 +219,7 @@ function main()
     #    (from its injection to the last step), recorded, not asserted.
     prob = witness_problem(τb, nb, cb)
     dt = Float64(prob.dt)
-    L = (prob.nsteps - ParticleMeshElectromagnetic.witness_step(WCASE.inject, dt) + 1) * dt
+    L = (prob.nsteps - ParticleMeshElectromagnetic.witness_step(WITNESS_CASE.witness.inject, dt) + 1) * dt
     out["theory"] = Dict("distance" => L, "density_1d_linear" => linear_density_optimum(τb, L),
                          "note" => "1D linear, a witness at c, derived in the docstring of linear_density_optimum; at fixed energy 1D linear theory puts the duration optimum at τ → 0")
     out["seconds"] = time() - t0

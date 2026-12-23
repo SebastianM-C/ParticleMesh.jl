@@ -35,12 +35,17 @@ file's tables (arrays become tuples, inline tables named tuples):
   `every`.
 - `objective`, or `nothing`: the position weight `fade`, the momentum `u_fast` of the tables, and
   for an objective over trapped electrons the trapping weight `rise`.
+- `witness`, or `nothing`: a bunch of test particles on the axis ([`WitnessBunch`](@ref), 2D
+  only): the time `inject`, the lattice's `region` along x and its `half_rows` around the axis (at
+  the run's own Δy) with `particles_per_cell`, the `momentum` along x, and the averaging
+  weights' `center` and rms `length` along x. Both places are from the window's back edge, so the
+  case has `extend_wavelengths = 0`.
 - `numerics`: `mode` (`"reference"`), the PMLs it names: `pml_cells` at the y edges (times
   `y_refine`), and at the window's back `back_pml_wavelengths`, at least `back_pml_min_cells`;
   and the particles' `gather` ([`case_gather`](@ref): `"compensated"`, the default, or
   `"plain"`, the default of a case with `codes`, whose other codes gather the grid's fields).
 - `optimization`, or `nothing`: the `parameters` an optimizer sees, their `scale`, the `free`
-  ones with their box `lo` and `hi`, and the study's `budgets` (a₀ at the base pulse).
+  ones with their box `lo` and `hi`, and optionally the study's `budgets` (a₀ at the base pulse).
 - `diagnostics`, `comparison` and `codes`, or `nothing`: what a cross-code run writes
   (`spectrum_ekin`, `map_stride`, `map_outputs`, `wake_outputs`), the measured ratios of the
   other codes' launched fields to ParticleMesh's (`smilei_field_ratio`,
@@ -62,7 +67,7 @@ A study changes a case with Accessors' `@set`
 carries through to the problem (A3). [`EMProblem`](@ref) and [`EMNumerics`](@ref) of a case build
 its run.
 """
-struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K,S}
+struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K,S,B}
     dimensions::Val{N}
     name::String
     description::String
@@ -79,6 +84,7 @@ struct LWFACase{N,G,Ti,L,W,P,D,O,M,Z,X,C,K,S}
     comparison::C
     codes::K
     pulse::S
+    witness::B
 end
 
 const CASE_SCHEMA = "wakefields-1"
@@ -99,14 +105,15 @@ const CASE_TABLES = (
     objective = (need = ("fade", "u_fast"), may = (rise = nothing,), one = ()),
     numerics = (need = ("mode",), may = (pml_cells = nothing, back_pml_wavelengths = nothing, back_pml_min_cells = nothing, gather = nothing),
                 one = ()),
-    optimization = (need = ("parameters", "scale", "free", "lo", "hi", "budgets"), may = (;), one = ()),
+    optimization = (need = ("parameters", "scale", "free", "lo", "hi"), may = (budgets = nothing,), one = ()),
     diagnostics = (need = (), may = (spectrum_ekin = nothing, map_stride = nothing, map_outputs = nothing, wake_outputs = nothing), one = ()),
     comparison = (need = (), may = (smilei_field_ratio = nothing, picongpu_field_ratio = nothing), one = ()),
     codes = (need = (), may = (smilei_patches = nothing, picongpu_devices = nothing, mc_particles_per_cell = nothing), one = ()),
     pulse = (need = ("profile", "na", "radius", "order", "spectral_samples", "modes", "aberrations", "gdd", "tod"),
              may = (samples = nothing, radial = nothing, angular = nothing, balance = nothing), one = ()),
+    witness = (need = ("inject", "region", "half_rows", "particles_per_cell", "momentum", "center", "length"), may = (;), one = ()),
 )
-const OPTIONAL_TABLES = (:dopant, :objective, :optimization, :diagnostics, :comparison, :codes, :pulse)
+const OPTIONAL_TABLES = (:dopant, :objective, :optimization, :diagnostics, :comparison, :codes, :pulse, :witness)
 
 # A TOML value as the case holds it: an array as a tuple, a table as a named tuple in key order.
 case_value(v::AbstractVector) = Tuple(map(case_value, v))
@@ -262,7 +269,7 @@ end
 
 const CASES_DIR = joinpath(dirname(@__DIR__), "cases")
 
-"The path of the package's case file `name` (`\"born-2d\"`, `\"trapped-2d\"`, `\"trapped-3d\"`), for [`read_case`](@ref) and a run's manifest."
+"The path of the package's case file `name` (`\"born-2d\"`, `\"trapped-2d\"`, `\"wake-2d\"`, ...), for [`read_case`](@ref) and a run's manifest."
 case_file(name) = joinpath(CASES_DIR, name * ".toml")
 
 # A copy of a case with one part replaced.
@@ -278,20 +285,24 @@ const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration 
                        ppc = (:plasma, :particles_per_cell), dopant = (:dopant, :density), section = (:dopant, :section),
                        capacity = (:dopant, :capacity), law = (:dopant, :law), every = (:dopant, :every), ion_ppc = (:dopant, :particles_per_cell),
                        ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine), rows = (:grid, :rows), z_rows = (:grid, :z_rows),
-                       extend = (:grid, :extend_wavelengths), courant = (:time, :courant), t_end = (:time, :t_end), window_start = (:window, :start))
+                       extend = (:grid, :extend_wavelengths), y_cells = (:grid, :y_cells_per_wavelength), wavelengths = (:grid, :length_wavelengths),
+                       courant = (:time, :courant), t_end = (:time, :t_end), steps = (:time, :steps), window_start = (:window, :start),
+                       center = (:witness, :center), inject = (:witness, :inject))
 
-# The laser's a₀ and its energy are alternatives: setting one drops the other.
-const CASE_ALTERNATIVES = (a0 = :energy, energy = :a0)
+# The laser's a₀ and its energy are alternatives, and so are the read-out time and the run's steps: setting one drops the other.
+const CASE_ALTERNATIVES = (a0 = :energy, energy = :a0, t_end = :steps, steps = :t_end)
 
 """
     case_with(c; kw...) -> LWFACase
 
 The case `c` with the values of the keywords of [`born_problem`](@ref) and
 [`trapped3d_problem`](@ref) (`ppl`, `ny`, `a0`, `dopant`, `ppc`, `courant`, ...) in their places.
-`a0` and `energy` are alternatives: setting one drops the other, and a call takes at most one.
+`a0` and `energy` are alternatives, and so are `t_end` and `steps`: setting one drops the other, and
+a call takes at most one of each pair.
 """
 function case_with(c::LWFACase; kw...)
     haskey(kw, :a0) && haskey(kw, :energy) && throw(ArgumentError("a0 follows from the energy: pass one of a0 and energy"))
+    haskey(kw, :t_end) && haskey(kw, :steps) && throw(ArgumentError("the steps follow from t_end: pass one of t_end and steps"))
     for (k, v) in pairs(kw)
         haskey(CASE_KEYWORDS, k) || throw(ArgumentError("no case keyword $k; the keywords are $(join(keys(CASE_KEYWORDS), ", "))"))
         part, key = CASE_KEYWORDS[k]
@@ -308,6 +319,19 @@ function case_a0(L)
     haskey(L, :a0) && haskey(L, :energy) && throw(ArgumentError("the laser has both a0 and energy; a0 follows from the energy"))
     return haskey(L, :energy) ? a0_for_energy(L.duration, L.waist; energy = L.energy) : L.a0
 end
+
+# A number's value in Float64, without the derivatives of a dual, nested ones too (a Hessian's).
+plain_value(x::ForwardDiff.Dual) = plain_value(ForwardDiff.value(x))
+plain_value(x::Real) = Float64(x)
+
+# The steps of a run at the time step `dt`: the case's, or those that reach its read-out time.
+function case_steps(Ti, dt)
+    haskey(Ti, :steps) && haskey(Ti, :t_end) && throw(ArgumentError("the run has both steps and t_end; the steps follow from t_end"))
+    return haskey(Ti, :steps) ? Int(Ti.steps) : ceil(Int, Ti.t_end / plain_value(dt))
+end
+
+"The box of a case's optimizer over its free parameters, in physical units, with their scales: `(; lo, hi, scale)` from its `optimization`."
+case_box(case) = (o = case.optimization; (lo = collect(o.lo), hi = collect(o.hi), scale = [o.scale[findfirst(==(n), o.parameters)] for n in o.free]))
 
 # The dopant's density: the case's, or its fraction of the plasma's (the fraction in the
 # density's own precision, so that a dual of Float32 stays one).
@@ -333,7 +357,7 @@ with `shape` the case must have none. A 3D case likewise, with Δz and `z_rows` 
 (`trapped-3d.toml`, WP-084), and without a carrier phase.
 """
 function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
-    G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
+    G, L, P, D, W = case.grid, case.laser, case.plasma, case.dopant, case.witness
     ppl, ycpl, ny, extend = G.cells_per_wavelength, G.y_cells_per_wavelength, G.y_refine, G.extend_wavelengths
     for (k, v) in pairs((; ppl, y_cells_per_wavelength = ycpl, ny, extend, rows = G.rows))
         v isa Integer || throw(ArgumentError("$k must be an integer, got $(repr(v))"))
@@ -341,6 +365,8 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     ppl % ycpl == 0 || throw(ArgumentError("ppl must be a multiple of $ycpl to keep Δy = λ₀/$ycpl, got $ppl"))
     ny >= 1 || throw(ArgumentError("ny must be at least 1, got $ny"))
     extend >= 0 || throw(ArgumentError("extend must be at least 0, got $extend"))
+    # the witness's places are measured from the back edge, which `extend` moves away from the pulse
+    W === nothing || extend == 0 || throw(ArgumentError("the case $(case.name): a case with a witness bunch has extend_wavelengths = 0"))
     a0 = case_a0(L)
     dopant = D === nothing ? nothing : case_dopant_density(D, P)
     base(x) = x isa AbstractFloat ? float : typeof(x)
@@ -349,14 +375,15 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     phase = get(L, :phase, 0.0)
     shape === nothing || !haskey(L, :phase) ||
         throw(ArgumentError("a shaped laser takes its carrier phase from `shape.phase`, not from the case's laser `phase`"))
-    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase), map(base, shaped)..., float)
+    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase),
+                     map(base, shaped)..., (W === nothing ? () : (base(W.center),))..., float)
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl
     hy = (ppl ÷ ycpl) * h / ny
     cells = ((G.length_wavelengths + extend) * ppl, G.rows * ny)
     dt = T(case.time.courant) / sqrt(1 / h^2 + 1 / hy^2)
-    nsteps = ceil(Int, case.time.t_end / Float64(ForwardDiff.value(dt)))
-    hy64 = Float64(ForwardDiff.value(hy))
+    nsteps = case_steps(case.time, dt)
+    hy64 = plain_value(hy)
     yc = cells[2] * hy64 / 2
     A = L.antenna
     position, center = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength), cells[2] * hy / 2
@@ -373,9 +400,12 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
                               rows = (yc - D.half_rows * ny * hy64, yc + D.half_rows * ny * hy64),
                               section = DopantSection(; start = T(s.start), stop = T(s.stop), ramp = T(s.ramp)))
     end
+    witness = W === nothing ? nothing :
+              WitnessBunch(; inject = W.inject, region = (W.region, (yc - W.half_rows * hy64, yc + W.half_rows * hy64)), ppc = W.particles_per_cell,
+                           momentum = T(W.momentum), center = (T(W.center), T(yc)), length = T(W.length))
     return EMProblem(case.name, (cells[1] * h, cells[2] * hy), cells, dt, nsteps, (e,), 1, (1, 0);
                      lasers = (pulse,), boundaries = (:window, Symbol(G.transverse)), window = MovingWindow(; start = T(case.window.start) + extend * 2 * T(π)),
-                     profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion)
+                     profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion, witness)
 end
 
 """
@@ -412,8 +442,8 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     hy, hz = 2 * T(π) / ycpl / nt, 2 * T(π) / zcpl / nt
     cells = (G.length_wavelengths * ppl, G.rows * nt, G.z_rows * nt)
     dt = T(case.time.courant) / sqrt(1 / h^2 + (1 / hy^2 + 1 / hz^2))
-    nsteps = ceil(Int, case.time.t_end / Float64(ForwardDiff.value(dt)))
-    yc, zc = cells[2] * Float64(ForwardDiff.value(hy)) / 2, cells[3] * Float64(ForwardDiff.value(hz)) / 2
+    nsteps = case_steps(case.time, dt)
+    yc, zc = cells[2] * plain_value(hy) / 2, cells[3] * plain_value(hz) / 2
     A = L.antenna
     position = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength)
     center = (cells[2] * hy / 2, cells[3] * hz / 2)
@@ -501,7 +531,7 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
         plasma && dopant && levels === nothing && envelope === nothing ||
             throw(ArgumentError("the case $(case.name): `plasma`, `dopant`, `levels` and `envelope` are for a case run in other codes too (one with [codes])"))
         G, Ti, L = case.grid, case.time, case.laser
-        for (part, k) in ((G, :origin), (G, :columns), (Ti, :steps), (Ti, :outputs), (Ti, :fields_every),
+        for (part, k) in ((G, :origin), (G, :columns), (Ti, :outputs), (Ti, :fields_every),
                           (L, :polarization), (L, :envelope), (case.plasma, :seed))
             haskey(part, k) && throw(ArgumentError("the case $(case.name): `$k` is for a case run in other codes too (one with [codes])"))
         end
@@ -509,10 +539,13 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
             for k in (:z_cells_per_wavelength, :z_rows)
                 haskey(G, k) && throw(ArgumentError("the case $(case.name): `$k` is for a 3D case"))
             end
+        else
+            case.witness === nothing || throw(ArgumentError("the case $(case.name): a 3D case has no witness bunch"))
         end
         return resolution_problem(case; float, shape)
     end
     shape === nothing || throw(ArgumentError("the case $(case.name): `shape` is for a case of ParticleMesh alone"))
+    case.witness === nothing || throw(ArgumentError("the case $(case.name): a case run in other codes too has no witness bunch"))
     G = case.grid
     G.y_refine == 1 && G.extend_wavelengths == 0 ||
         throw(ArgumentError("the case $(case.name): a case run in other codes too has y_refine = 1 and extend_wavelengths = 0"))

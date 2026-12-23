@@ -331,8 +331,8 @@ function open_plasma_2d(::Type{T}; cells = (10, 16), ppc = (3, 3), nsteps = 40, 
 end
 
 "The initialized state of `open_plasma_2d` in `mode` with the `Esirkepov()` current."
-function open_state(prob, absorber; mode = Reference(), workgroupsize = nothing, be = CPU(), solver = Yee())
-    st = EMState(prob, EMNumerics(; mode, workgroupsize, current = Esirkepov(), absorber, solver); backend = be)
+function open_state(prob, absorber; mode = Reference(), sort_every = 4, workgroupsize = nothing, be = CPU(), solver = Yee())
+    st = EMState(prob, EMNumerics(; mode, sort_every, workgroupsize, current = Esirkepov(), absorber, solver); backend = be)
     initialize!(st, prob)
     return st
 end
@@ -360,8 +360,7 @@ end
     open_residuals(st, ρ̄₀) -> (; free, layer, scale, divB, bscale, ρbar)
 
 Gauss's law `D⁻ₓEx + D⁻_yEy − (ρ − ρ̄₀)` on the free node rows and its maximum on the layer rows,
-ρ deposited now (the species sorted first in Reference mode, since retired particles stay in
-their segments until the next sort), `scale = (n₁ + n₂)·max|ρ|`; ∇·B on the free centre rows
+ρ deposited now (`add_charge!`), `scale = (n₁ + n₂)·max|ρ|`; ∇·B on the free centre rows
 j₀ = cells … n₂ − cells − 1 with T-360's `bscale`; `ρbar` the current mean of ρ.
 """
 function open_residuals(st, ρbar0; edge = 1)
@@ -369,8 +368,7 @@ function open_residuals(st, ρbar0; edge = 1)
     T = eltype(st.ρ)
     ρd = field(get_backend(st.ρ), T, grid)
     for (s, ws) in zip(st.species, st.ws)
-        numerics.mode isa Reference && sort_by_cell!(s, grid, ws)
-        deposit!(numerics.mode, ρd, s, numerics.shape, RHO_STAGGER_2D, grid, ws)
+        add_charge!(ρd, st, s, ws)
     end
     fold_guards!(ρd, grid)
     g, n, h = guards(grid), ncells(grid), cellsize(grid)

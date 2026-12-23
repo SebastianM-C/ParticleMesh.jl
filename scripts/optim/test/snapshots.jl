@@ -38,6 +38,7 @@ end
     opt = JSON.parsefile(joinpath(@__DIR__, "..", "..", "..", "reports", "wp-052-fixed-energy-optimization", "witness2d.json"))["optimizer"][1]
     @test (τ, n0, xc) == Tuple(opt["phys"])                              # WP-052's recorded optimum, as recorded
     @test SENS_P0[1] == a0_at_energy(τ)
+    @test energy_of(1.5, 6.0) == WITNESS_CASE.laser.energy
     @test SENS_P0[1] ≈ opt["a0"] rtol = 1e-12
     J = gain_of(ones(length(SENS_NAMES)); nsteps)
     @test J === witness_gain(τ, n0, xc; nsteps)

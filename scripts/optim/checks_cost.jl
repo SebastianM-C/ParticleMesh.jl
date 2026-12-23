@@ -5,15 +5,15 @@
 #   julia +1.13 -t 4 --project=scripts scripts/optim/checks_cost.jl [cpu|cuda] [small]
 #
 # The cases: the 1D Landau case of the cross-code set (tiled along x), the WP-045 wake case in 2D
-# (`wake2d_case.jl`, with the full sort of every step and with the sort from the last order,
-# `resort = true`, whose own checks the flags add to) and the WP-084 trapped-beam case in 3D
+# (`wake_problem` of Wakefields, with the full sort of every fourth step and with a sort in every step from the last
+# order, `resort = true`, whose own checks the flags add to) and the WP-084 trapped-beam case in 3D
 # (`trapped3d_case.jl`, with its field ionization, whose past-peak flag is one of the checks).
 # Every setting of a case has its own state from the same start; the states advance together, in
 # blocks of `STEPS` steps taken in turn (the order rotated each round), so that each setting is
 # timed over the same steps of the run. The table gives the median milliseconds per step over the
 # rounds and each setting's ratio to `:off`. `small` shrinks every case (a smoke run).
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using Wakefields: wake_problem
 include(joinpath(@__DIR__, "trapped3d_case.jl"))
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: problem_from_case, numerics_from_case
@@ -47,8 +47,8 @@ function cases(T)
     rows3 = BACKEND_NAME == "cuda" && !SMALL ? 96 : 48
     p3 = trapped3d_problem(TCASE.x0...; float = T, ppl = ppl3, rows = rows3)
     return (("1D Landau ×$f", p1, n1, 5),
-            ("2D wake, full sort", p2, EMNumerics(; mode = Reference()), 5),
-            ("2D wake, resort", p2, EMNumerics(; mode = Reference(), resort = true), 5),
+            ("2D wake", p2, EMNumerics(; mode = Reference()), 5),
+            ("2D wake, resort", p2, EMNumerics(; mode = Reference(), resort = true, sort_every = 1), 5),
             ("3D trapped beam (ppl $ppl3, $rows3 rows)", p3, trapped3d_numerics(ppl3), 5))
 end
 

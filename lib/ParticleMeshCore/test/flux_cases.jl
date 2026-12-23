@@ -84,7 +84,7 @@ function continuity_case(::Type{T}, mode, shape, stagger; n = 10, np = 400, seed
     grid = PeriodicGrid(n, basetype(T)(1 // 2), flux_guard_width(shape, stagger))
     s = moved_species(T, grid, np; seed, dead, maxstep)
     ρold = charge(Reference(), at_old_positions(s), shape, stagger, grid; be)
-    ws = Workspace(s, grid; bins, flux = (shape, stagger))
+    ws = Workspace(s, grid; bins, flux = true)
     (sort_between || effective_mode(mode, T) isa Reference) && on(be, sort_by_cell!, s, grid, ws; workgroupsize)
     ρnew = on(be, deposit!, mode, field(backend, T, grid), s, shape, stagger, grid, ws)
     Jx, Jy, Jz = field(backend, T, grid), field(backend, T, grid), field(backend, T, grid)
@@ -114,48 +114,108 @@ function continuity_residual(c)
     return maximum(absdiff((c.ρnew[g + j] - c.ρold[g + j]) / dt, -div[j]) for j in 1:n) / (ε * ρmax / value_of(dt))
 end
 
-"""
-    flux_abs(c, shape, stagger) -> (Ax, Ay, Az)
+"The type of the exact sums of values of type `T`."
+exact_type(::Type{<:AbstractFloat}) = BigFloat
+exact_type(::Type{Dual{Tag,V,P}}) where {Tag,V,P} = Dual{Tag,BigFloat,P}
 
-Per face and node, the scale of T-113's bound, on the host from the engine's per-particle stencil
-(`ParticleMeshCore.flux_stencil`): the sum over the particles of the particle's |contribution|
-there, and of its `tail_scale` on a face past its own frame where its cell frame holds the prefix
-sum of all its weight changes. `Fast()` adds in the particle's frame and leaves that face out, and
-the value there is roundoff of `q·w·Δx/Δt` whatever the size of the move (`flux_abs_2d` at `N = 2`
-and `flux_abs_3d` at `N = 3` count every node outside the particle's frame so).
 """
-function flux_abs(c, shape, stagger)
-    (; grid, s, dt) = c
-    T = eltype(s)
-    A = ntuple(_ -> zeros(basetype(T), length(c.Jx)), 3)
-    n, g = Int32(ncells(grid)), guards(grid)
-    sx = (cellsize(grid) / dt,)
+    flux_by_hand(s::Species{N}, shape, st, grid, dt, quantities) -> (; J, A, M, K, zeros_ok, tail, skipped, full_ok)
+
+The flux of the alive particles summed on the host from the engine's per-particle values
+(`ParticleMeshCore.flux_stencil`), per component and node, unfolded: `J` the exact sum (`BigFloat`)
+of the values the deposit adds (`flux_kept`), `A` the sum of their magnitudes, `M` the sum over the
+particles whose frame holds the node of the particle's largest |value| of the component (the scale of
+the values' own roundoff on a device: near a cancellation of the prefix sum a value carries the
+roundoff of the particle's scale, not its own), `K` the number of adds. Of the values it leaves out:
+`skipped` their number, `zeros_ok` whether those on the last node across the component are exact
+zeros, `tail` the largest one along the component's own axis in units of `eps·|q·w·Δx_C/Δt|`.
+`full_ok`: whether `particle_full` is, for every particle, the axes along which the old and the new
+stencil start on different nodes, the nodes taken here as whole indices modulo the cells.
+"""
+function flux_by_hand(s::Species{N}, shape, st, grid, dt, quantities) where {N}
+    T, F, PM = eltype(s), basetype(eltype(s)), ParticleMeshCore
+    n, g = Int32.(grid.n), guards(grid)
+    sx = map(h -> h / dt, grid.dx)
+    sz = grid.n .+ 2g
+    J = ntuple(_ -> zeros(exact_type(T), sz), 3)
+    A, M = ntuple(_ -> zeros(F, sz), 3), ntuple(_ -> zeros(F, sz), 3)
+    K = ntuple(_ -> zeros(Int, sz), 3)
+    zeros_ok, full_ok, tail, skipped = true, true, 0.0, 0
     for i in 1:capacity(s)
-        s.status[i] == ParticleMeshCore.ALIVE || continue
-        lo, _, J = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1)
-        lp, ext, _ = ParticleMeshCore.flux_stencil(s, i, shape, (stagger,), (n,), sx, Q1, ParticleMeshCore.ParticleFrame())
-        for (d, j) in enumerate(J)
-            m = tail_scale(s, i, sx, d, j)
-            for k in eachindex(j)
-                shared = 0 <= lo[1] + k - 1 - lp[1] < ext[d][1]      # the node is in the particle's own frame too
-                A[d][s.cell[1][i] + lo[1] + k - 1 + g] += shared ? absmax(j[k]) : iszero(j[k]) ? zero(m) : m
+        s.status[i] == PM.ALIVE || continue
+        lo, dims, vals = PM.flux_stencil(s, i, shape, st, n, sx, quantities)
+        full = full_by_hand(s, i, shape, st, n)
+        full_ok &= PM.particle_full(s, i, shape, st, n) == full
+        c = PM.particle_cell(s, i, Val(N))
+        for C in 1:3
+            kept = PM.flux_kept(dims[C], full)
+            largest = maximum(absmax, vals[C])
+            for (k, m) in enumerate(CartesianIndices(dims[C]))
+                I = CartesianIndex(ntuple(d -> Int(c[d] + lo[d] + g) + m[d] - 1, N))
+                v = vals[C][k]
+                M[C][I] += largest
+                if kept[k]
+                    J[C][I] += v
+                    A[C][I] += absmax(v)
+                    K[C][I] += 1
+                    continue
+                end
+                skipped += 1
+                if all(d -> d == C || full[d] || m[d] != dims[C][d], 1:N)     # left out along the component's own axis alone
+                    tail = max(tail, absmax(v) / (eps(F) * absmax(s.q * s.w[i] * sx[C])))
+                else
+                    zeros_ok &= iszero(v)
+                end
             end
         end
     end
-    return A
+    return (; J, A, M, K, zeros_ok, tail, skipped, full_ok)
+end
+
+"The axes along which particle `i`'s old and new stencils start on different nodes, compared as whole indices modulo the cells `n`."
+function full_by_hand(s::Species{N}, i, shape, st, n) where {N}
+    PM = ParticleMeshCore
+    c, δ = PM.particle_cell(s, i, Val(N)), PM.particle_offset(s, i, Val(N))
+    c0, δ0 = PM.old_position(s, i)
+    return ntuple(Val(N)) do d
+        f1, _ = PM.shape_weights(shape, st[d], δ[d])
+        fo, _ = PM.shape_weights(shape, st[d], δ0[d])
+        mod((Int(c[d]) + Int(f1)) - (Int(c0[d]) + Int(fo)), Int(n[d])) != 0
+    end
 end
 
 """
-    tail_scale(s, i, sx, C, values) -> scale
+    integer_step(s, grid, dt, quantities) -> (hx, hy, hz)
 
-What a node of a bin's frame outside particle `i`'s own frame counts with in a per-node roundoff
-bound of component `C`: the particle's largest |value|, and for a component along a resolved axis
-at least `|q·w·Δx_C/Δt|`. There the frame holds the prefix sum of all the particle's weight
-changes times that factor, roundoff of it however small the move is, while the particle's values
-shrink with the move (at a move of 10⁻⁶ cells the tail measured 5·10⁵ eps of the largest value).
+Per component, at most the value of one unit of the integers that `Reference()` adds for the species `s`:
+with `2^h ≥ capacity`, `2^(h - 60)` times the largest bound `2|x|` of a particle, `x` the scale of its
+values (`q·w·Δx_C/Δt`, or the module's quantity). For `Float64` a second integer resolves `2^(h - 62)`
+of that.
 """
-tail_scale(s::Species{N}, i, sx, C, values) where {N} =
-    C <= N ? max(maximum(absmax, values), absmax(s.q * s.w[i] * sx[C])) : maximum(absmax, values)
+function integer_step(s::Species{N}, grid, dt, quantities) where {N}
+    h = ceil(Int, log2(capacity(s)))
+    sx = map(d -> value_of(d / dt), grid.dx)
+    alive = [i for i in 1:capacity(s) if s.status[i] == ParticleMeshCore.ALIVE]
+    largest = ntuple(C -> maximum(i -> Float64(abs(value_of(C <= N ? s.q * s.w[i] * sx[C] : quantities[C](s, i)))), alive), 3)
+    return map(x -> 2x * exp2(h - 60) * (basetype(eltype(s)) === Float64 ? exp2(h - 62) : 1.0), largest)
+end
+
+"""
+    mode_difference(cR, cF, shape, st, quantities) -> ratio
+
+The largest per-node difference of the unfolded `Reference()` and `Fast()` flux of two runs of one case, in
+units of `eps·A + K·u/2`: `A` the sum of the magnitudes added there and `K` their number (`flux_by_hand`), `u`
+the unit of `Reference()`'s integers (`integer_step`), which tells where a node holds only values far below
+the largest particle's. `Inf` where a node that no particle adds to is not zero in both.
+"""
+function mode_difference(cR, cF, shape, st, quantities)
+    H = flux_by_hand(cR.s, shape, st, cR.grid, cR.dt, quantities)
+    u = integer_step(cR.s, cR.grid, cR.dt, quantities)
+    return maximum(zip((cR.Jx, cR.Jy, cR.Jz), (cF.Jx, cF.Jy, cF.Jz), H.A, H.K, u)) do (jr, jf, a, k, u)
+        maximum(I -> k[I] == 0 ? (iszero(jr[I]) && iszero(jf[I]) ? 0.0 : Inf) :
+                     iszero(jr[I]) && iszero(jf[I]) ? 0.0 : absdiff(jr[I], jf[I]) / (eps(eltype(a)) * Float64(a[I]) + k[I] * u / 2), eachindex(a))
+    end
+end
 
 "The function a statically dispatched call of optimized code goes to, by name."
 invoked_name(x::Core.MethodInstance) = x.def isa Method ? x.def.name : Symbol(x.def)
@@ -168,17 +228,17 @@ called(f::Core.BindingPartition) = f.restriction
 called(f) = f
 
 """
-    stencil_calls(T, shape, st::NTuple{N}, frame, quantities) -> Vector{Symbol}
+    stencil_calls(T, shape, st::NTuple{N}, quantities) -> Vector{Symbol}
 
-The calls the optimized code of `flux_stencil` for a species of `N` axes in `frame` (the cell's, Reference(), or the
-particle's, Fast()) leaves out of line for the element type `T`: the callees of its `:invoke` statements, and `:dynamic` for every call that is not a
+The calls the optimized code of `flux_stencil` for a species of `N` axes leaves out of line for the
+element type `T`: the callees of its `:invoke` statements, and `:dynamic` for every call that is not a
 builtin. The error paths are left out, which are the invocations that never return (the throw of
 a checked index, whose name differs between Julia versions) and the `InexactError` of a
 conversion to `Int32`; the kernels call the stencil under `@inbounds`.
 """
-function stencil_calls(::Type{T}, shape, st::NTuple{N,Any}, frame, quantities) where {T,N}
+function stencil_calls(::Type{T}, shape, st::NTuple{N,Any}, quantities) where {T,N}
     s = Species(backend, T, 4; q = -1, m = 1, N, extras = flux_extras(T, N))
-    types = typeof.((s, 1, shape, st, ntuple(_ -> Int32(8), N), ntuple(_ -> one(T), N), quantities, frame))
+    types = typeof.((s, 1, shape, st, ntuple(_ -> Int32(8), N), ntuple(_ -> one(T), N), quantities))
     ci, _ = only(code_typed(ParticleMeshCore.flux_stencil, types; optimize = true))
     calls = Symbol[]
     for (i, stmt) in enumerate(ci.code)
@@ -193,86 +253,6 @@ function stencil_calls(::Type{T}, shape, st::NTuple{N,Any}, frame, quantities) w
         end
     end
     return calls
-end
-
-"The shift of particle `i`'s bin from its cell per axis, in which `frame` places its first node."
-frame_shift(::Any, s::Species{N}, i) where {N} = ntuple(_ -> 0, N)
-frame_shift(fr::ParticleMeshCore.BinFrame, s::Species{N}, i) where {N} = ntuple(d -> Int(ParticleMeshCore.bin_shift(fr.bins, d, s.offset[d][i])), N)
-
-"The frame of `bins` for the engine's patch (`CellFrame()` for cells)."
-bin_frame(bins) = ParticleMeshCore.bin_frame(bins)
-
-"""
-    particle_values(s, i, shape, st, n, sx, quantities, frame) -> ((lo, D, v), (lo, D, v), (lo, D, v))
-
-Per component, the engine's values of particle `i` on its nodes in `frame` (`flux_stencil`): the
-first node relative to the particle's cell, the node counts per axis and the values, axis 1
-fastest. The engine gives a bin frame's first node relative to the bin, the cell shifted by
-`bin_shift`.
-"""
-function particle_values(s, i, shape, st, n, sx, quantities, frame)
-    h = frame_shift(frame, s, i)
-    lo, D, v = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, frame)
-    return ntuple(C -> (Int.(lo) .+ h, D[C], v[C]), 3)
-end
-
-"""
-    bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v) -> (ax, ay, az)
-
-Per component, the magnitudes that particle `i`'s values `v` in `frame` (first node `lo` relative
-to its bin, `D` nodes per axis) add to the scale of a per-node roundoff bound: the |value| on a
-node of the particle's own frame, and the particle's `tail_scale` on every other node of `frame`,
-where the value is zero or roundoff (the prefix sum of all its weight changes along the
-component's own axis). `flux_abs_2d` and `flux_abs_3d` count the same.
-"""
-function bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v)
-    h = frame_shift(frame, s, i)
-    lp, Dp, _ = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, ParticleMeshCore.ParticleFrame())
-    return ntuple(3) do C
-        m = tail_scale(s, i, sx, C, v[C])
-        ci = CartesianIndices(D[C])
-        return ntuple(length(v[C])) do k
-            shared = all(d -> 0 <= lo[d] + h[d] + ci[k][d] - 1 - lp[d] < Dp[C][d], eachindex(h))
-            return shared ? absmax(v[C][k]) : m
-        end
-    end
-end
-
-"""
-    reference_by_hand(c, shape, st::NTuple{N}, bins, quantities; bound = false) -> (Jx, Jy, Jz)
-
-The Reference() flux of the case `c` (a species sorted by `bins` in the workspace `c.ws`, deposited
-into fields of zeros) summed on the host in the order contract 13 states, from the engine's own
-per-particle values (`flux_stencil` in the frame of `bins`): per bin, its particles' values in slot
-order from zero; per node, the bins' sums in increasing column-major linear bin index from zero.
-The engine's bits on the CPU backend. With `bound = true`, the sums of the particles'
-`bound_values` on the same nodes instead, in the base type: the scale of a roundoff bound per node.
-"""
-function reference_by_hand(c, shape, st::NTuple{N,Any}, bins, quantities; bound = false) where {N}
-    (; s, grid, ws, dt) = c
-    T = bound ? basetype(eltype(s)) : eltype(s)
-    n, g = Int32.(grid.n), guards(grid)
-    sx = map(h -> h / dt, grid.dx)
-    frame = bin_frame(bins)
-    seg_start, seg_stop = Array(ws.seg_start), Array(ws.seg_stop)
-    J = ntuple(_ -> field(backend, T, grid), 3)
-    nb = ParticleMeshCore.nbins(bins, n)
-    bins_ci = CartesianIndices(Int.(nb))
-    for L in 1:prod(nb)
-        seg_stop[L] >= seg_start[L] || continue
-        b = Tuple(bins_ci[L])
-        patch, lo, D = nothing, nothing, nothing
-        for i in seg_start[L]:seg_stop[L]
-            l, D, v = ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, quantities, frame)
-            lo = Int.(l)
-            bound && (v = bound_values(s, i, shape, st, n, sx, quantities, frame, lo, D, v))
-            patch = patch === nothing ? map(vC -> map(x -> zero(T) + x, vC), v) : map((p, vC) -> map(+, p, vC), patch, v)
-        end
-        for C in 1:3, (k, K) in enumerate(CartesianIndices(D[C]))
-            J[C][ntuple(d -> b[d] + lo[d] + K[d] - 1 + g, N)...] += patch[C][k]
-        end
-    end
-    return J
 end
 
 """
@@ -319,7 +299,7 @@ function flux_functional(Δ, mode, seed; shape, stagger)
         s.offset[1][i] = δ
     end
     fill!(s.count, Int32(np))
-    ws = Workspace(s, grid; flux = (shape, stagger))
+    ws = Workspace(s, grid; flux = true)
     effective_mode(mode, T) isa Reference && sort_by_cell!(s, grid, ws)
     Jx, Jy, Jz = field(backend, T, grid), field(backend, T, grid), field(backend, T, grid)
     deposit_flux!(mode, Jx, Jy, Jz, s, shape, stagger, grid, ws; dt = T(1 / 4), quantity_y = ChargeUy(), quantity_z = ChargeUz())

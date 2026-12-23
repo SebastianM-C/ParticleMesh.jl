@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "1c92c9774b118cdf91da0f3d27abf5da4c7223f6"
+project_hash = "74c2b9f482e6405227653bd5ef0413aee426b807"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1608,10 +1608,11 @@ deps = ["AcceleratedKernels", "Adapt", "Atomix", "KernelAbstractions", "UnsafeAt
 path = "lib/ParticleMeshCore"
 uuid = "5afebaaa-41db-49a8-b96f-38d33e49b288"
 version = "0.1.0-DEV"
-weakdeps = ["EnzymeCore"]
+weakdeps = ["EnzymeCore", "ForwardDiff"]
 
     [deps.ParticleMeshCore.extensions]
     ParticleMeshCoreEnzymeCoreExt = "EnzymeCore"
+    ParticleMeshCoreForwardDiffExt = "ForwardDiff"
 
 [[deps.ParticleMeshElectromagnetic]]
 deps = ["Adapt", "KernelAbstractions", "ParticleMeshCore"]

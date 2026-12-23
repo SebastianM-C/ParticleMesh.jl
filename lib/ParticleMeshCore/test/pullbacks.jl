@@ -184,7 +184,7 @@ end
             v = direction(s, k)
             sD = dualize(s, v)
             JD = ntuple(_ -> field(backend, DP1, grid), 3)
-            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = (shape, st)); dt = DP1(0.125), quantity_y = ChargeUy(),
+            deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = true); dt = DP1(0.125), quantity_y = ChargeUy(),
                           quantity_z = ChargeUz())
             rhs, scale = jvp_pair(J̄, JD)
             r = chain_ratio("T-1062", pair(x̄, v), rhs, scale)
@@ -209,7 +209,7 @@ end
         for k in eachindex(float_arrays(s))
             v = direction(s, k)
             sD = dualize(s, v)
-            JD = flux2d(Reference(), sD, shape, st, grid; dt = 0.125)[1:3]
+            JD = flux2d(Reference(), sD, shape, st, grid; dt = 0.125)
             rhs, scale = jvp_pair(J̄, JD)
             r = chain_ratio("T-1062", pair(x̄, v), rhs, scale)
             r <= C || @info "T-1062 N = 2" shape st float_arrays(s)[k][1] r
@@ -221,24 +221,6 @@ end
         flux_pullback!(x̄32, map(a -> Float32.(a), J̄)..., s32, shape, st, g32; dt = 0.125f0, quantity_z = QZ2)
         for ((_, a32), (_, a64)) in zip(float_arrays(x̄32), float_arrays(x̄))
             @test record!("T-1062 Float32", Float32, maximum(abs.(a32 .- a64)) / (eps(Float32) * max(maximum(abs, a64), 1))) <= C32
-        end
-    end
-    # nearest-node bins: a Reference deposit writes some contributions into the guard on the other
-    # side, so the pullback is its transpose for an adjoint equal on a guard and its periodic image,
-    # as fold_guards!'s adjoint (fill_guards!) gives it
-    for (shape, st) in ((Linear, (Center(), Center())), (Quadratic, (Node(), Node())))
-        grid = grid2(Float64, flux_g2(shape, st) + 1)
-        s = flux_species_2d(Float64, grid, 300; seed = 9)
-        J̄ = ntuple(k -> fill_guards!(lcg_field(field(backend, Float64, grid), 30 + k), grid), 3)
-        x̄ = zero_like(s)
-        flux_pullback!(x̄, J̄..., s, shape, st, grid; dt = 0.125, quantity_z = QZ2)
-        for k in eachindex(float_arrays(s))
-            v = direction(s, k)
-            JD = flux2d(Reference(), dualize(s, v), shape, st, grid; dt = 0.125, bins = NodeBins(shape, st))[1:3]
-            rhs, scale = jvp_pair(J̄, JD)
-            r = chain_ratio("T-1062", pair(x̄, v), rhs, scale)
-            r <= C || @info "T-1062 NodeBins" shape st float_arrays(s)[k][1] r
-            @test r <= C
         end
     end
     # a quantity the deposit takes but that has no pullback_quantity! method is refused by name before any launch
@@ -364,14 +346,14 @@ end
     J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 30 + k), 3)
     for mode in (Fast(), Reference()), overwrite in (false, true)
         s = deepcopy(s0)
-        ws = Workspace(s, grid; flux = (shape, st))
+        ws = Workspace(s, grid; flux = true)
         J = fields3(Float64, grid)
         x̄ = zero_like(s)
         autodiff(Reverse, flux_loss, Active, Const(mode), Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄),
                  Const(shape), Const(st), Const(grid), Const(mode isa Reference), Const(overwrite))
         for k in eachindex(float_arrays(s0))
             v = direction(s0, k)
-            JD = flux2d(Reference(), dualize(s0, v), shape, st, grid)[1:3]
+            JD = flux2d(Reference(), dualize(s0, v), shape, st, grid)
             rhs, scale = jvp_pair(J̄, JD)
             # with the overwrite, the loss also sees nothing of the doubled weights: J was deposited before
             r = chain_ratio("T-1064", pair(x̄, v), rhs, scale)
@@ -382,26 +364,26 @@ end
     # dt read from a differentiated structure, as a step reads it from its state: a constant
     # keyword (inactive_kwarg), the same gradient, and no adjoint for dt
     sh = deepcopy(s0)
-    h = FluxHolder(sh, Workspace(sh, grid; flux = (shape, st)), 0.25)
+    h = FluxHolder(sh, Workspace(sh, grid; flux = true), 0.25)
     dh = Enzyme.make_zero(h)
     J = fields3(Float64, grid)
     autodiff(Reverse, holder_loss, Active, Duplicated(h, dh), Duplicated(J, map(zero, J)), Const(J̄), Const(shape), Const(st), Const(grid))
     @test dh.dt == 0
     for k in eachindex(float_arrays(s0))
         v = direction(s0, k)
-        rhs, scale = jvp_pair(J̄, flux2d(Reference(), dualize(s0, v), shape, st, grid)[1:3])
+        rhs, scale = jvp_pair(J̄, flux2d(Reference(), dualize(s0, v), shape, st, grid))
         @test chain_ratio("T-1064", pair(dh.s, v), rhs, scale) <= C
     end
     # a constant Jz: its adjoint is zero, so only Jx and Jy reach the species
     sc = deepcopy(s0)
     x̄ = zero_like(sc)
     J = fields3(Float64, grid)
-    autodiff(Reverse, flux_loss_xy, Active, Duplicated(sc, x̄), Const(Workspace(sc, grid; flux = (shape, st))), Duplicated(J[1], zero(J[1])),
+    autodiff(Reverse, flux_loss_xy, Active, Duplicated(sc, x̄), Const(Workspace(sc, grid; flux = true)), Duplicated(J[1], zero(J[1])),
              Duplicated(J[2], zero(J[2])), Const(J[3]), Const(J̄), Const(shape), Const(st), Const(grid))
     J̄xy = (J̄[1], J̄[2], zero(J̄[3]))
     for k in eachindex(float_arrays(s0))
         v = direction(s0, k)
-        rhs, scale = jvp_pair(J̄xy, flux2d(Reference(), dualize(s0, v), shape, st, grid)[1:3])
+        rhs, scale = jvp_pair(J̄xy, flux2d(Reference(), dualize(s0, v), shape, st, grid))
         @test chain_ratio("T-1064", pair(x̄, v), rhs, scale) <= C
     end
     # deposit! and gather! at N = 2, ρ's own stagger
@@ -471,7 +453,7 @@ end
         end
         for k in eachindex(float_arrays(s))
             v = direction(s, k)
-            JD = flux3d(Reference(), dualize(s, v), shape, st, grid; dt = 0.125)[1:3]
+            JD = flux3d(Reference(), dualize(s, v), shape, st, grid; dt = 0.125)
             rhs, scale = jvp_pair(J̄, JD)
             r = chain_ratio("T-1110", pair(x̄, v), rhs, scale)
             r <= C || @info "T-1110" shape st float_arrays(s)[k][1] r
@@ -507,14 +489,14 @@ end
         J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
         for mode in (Fast(), Reference()), overwrite in (false, true)
             s = deepcopy(s0)
-            ws = Workspace(s, grid; flux = (shape, st))
+            ws = Workspace(s, grid; flux = true)
             J = fields3(Float64, grid)
             x̄ = zero_like(s)
             autodiff(Reverse, flux_loss_3d, Active, Const(mode), Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄),
                      Const(shape), Const(st), Const(grid), Const(overwrite))
             for k in eachindex(float_arrays(s0))
                 v = direction(s0, k)
-                JD = flux3d(Reference(), dualize(s0, v), shape, st, grid)[1:3]
+                JD = flux3d(Reference(), dualize(s0, v), shape, st, grid)
                 rhs, scale = jvp_pair(J̄, JD)
                 r = chain_ratio("T-1111", pair(x̄, v), rhs, scale)
                 r <= C || @info "T-1111" shape st mode overwrite float_arrays(s0)[k][1] r
@@ -643,10 +625,10 @@ end
         b = ntuple(_ -> 2, N)
         for i in 1:capacity(s)
             s.status[i] == PMC.ALIVE || continue
-            ax = PMC.particle_axes(PMC.ParticleFrame(), s, i, shape, sts, Int32.(g.n))
+            ax = PMC.particle_axes(s, i, shape, sts, Int32.(g.n))
             for C3 in 1:3
                 kind = PMC.flux_kind(Val(C3), Val(N))
-                parts = PMC.flux_parts(kind, s, i, ax, map(x -> x / 0.125, g.dx), q[C3], Val(false))
+                parts = PMC.flux_parts(kind, s, i, ax, map(x -> x / 0.125, g.dx), q[C3])
                 dims = PMC.flux_dims(kind, parts)
                 vals = reshape(collect(PMC.flux_values(kind, parts)), dims)
                 fs = PMC.term_factors(kind, parts, Val(N))
@@ -683,7 +665,7 @@ end
         J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 80 + k), 3)
         for mode in (Fast(), Reference()), overwrite in (false, true)
             s = deepcopy(s0)
-            ws = Workspace(s, grid; flux = (shape, st))
+            ws = Workspace(s, grid; flux = true)
             J = fields3(Float64, grid)
             x̄ = zero_like(s)
             autodiff(Reverse, flux_loss_1d, Active, Const(mode), Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄),
@@ -692,7 +674,7 @@ end
                 v = direction(s0, k)
                 sD = dualize(s0, v)
                 JD = ntuple(_ -> field(backend, DP1, grid), 3)
-                deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = (shape, st)); dt = DP1(0.25),
+                deposit_flux!(Fast(), JD..., sD, shape, st, grid, Workspace(sD, grid; flux = true); dt = DP1(0.25),
                               quantity_y = ChargeUy(), quantity_z = ChargeUz())
                 rhs, scale = jvp_pair(J̄, JD)
                 r = chain_ratio("T-1432", pair(x̄, v), rhs, scale)

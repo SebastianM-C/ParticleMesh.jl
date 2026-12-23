@@ -85,21 +85,18 @@ const E3D_RECORDED = String[
     "psolve3d|Dual{Float32,3}|n=5x7x4|4155450022843091785",
 ]
 
-# The 3D flux digests (`flux3d_digests`, checked by T-945), recorded as E3D_RECORDED was.
+# The 3D flux digests (`flux3d_digests`, checked by T-945), of WP-116's integer sums, recorded as E3D_RECORDED was.
 const F3D_RECORDED = String[
-    "flux3d|Float32|1,Node,Node,Node,cells|8131901521509755689",
-    "flux3d|Float32|1,Center,Node,Center,cells|2504975187242835876",
-    "flux3d|Float32|2,Node,Node,Node,cells|14215050339344196552",
-    "flux3d|Float32|2,Center,Node,Center,cells|6660766563520897496",
-    "flux3d|Float32|2,Node,Node,Node,nodes|8962193270139364576",
-    "flux3d|Float64|1,Node,Node,Node,cells|3301038764799266248",
-    "flux3d|Float64|1,Center,Node,Center,cells|6434012951685651611",
-    "flux3d|Float64|2,Node,Node,Node,cells|8275375284228554054",
-    "flux3d|Float64|2,Center,Node,Center,cells|12558727329197389102",
-    "flux3d|Float64|2,Node,Node,Node,nodes|9604373842436504884",
-    "flux3d|Dual{Float32,3}|1,Node,Node,Node,cells|2108261306257912826",
-    "flux3d|Dual{Float32,3}|1,Center,Node,Center,cells|17064059982034923574",
-    "flux3d|Dual{Float32,3}|2,Node,Node,Node,cells|6428616049704803787",
-    "flux3d|Dual{Float32,3}|2,Center,Node,Center,cells|6884893137500053254",
-    "flux3d|Dual{Float32,3}|2,Node,Node,Node,nodes|17280255104068578412",
+    "flux3d|Float32|1,Node,Node,Node|11359234744193514227",
+    "flux3d|Float32|1,Center,Node,Center|15583943609222001950",
+    "flux3d|Float32|2,Node,Node,Node|59469404207475374",
+    "flux3d|Float32|2,Center,Node,Center|1662697983085198378",
+    "flux3d|Float64|1,Node,Node,Node|9536832411286503086",
+    "flux3d|Float64|1,Center,Node,Center|14943347470666702860",
+    "flux3d|Float64|2,Node,Node,Node|4428293601745294083",
+    "flux3d|Float64|2,Center,Node,Center|17554831764625315372",
+    "flux3d|Dual{Float32,3}|1,Node,Node,Node|6481088522976776448",
+    "flux3d|Dual{Float32,3}|1,Center,Node,Center|13922957194148148301",
+    "flux3d|Dual{Float32,3}|2,Node,Node,Node|16296944677749974426",
+    "flux3d|Dual{Float32,3}|2,Center,Node,Center|6209556505502367496",
 ]

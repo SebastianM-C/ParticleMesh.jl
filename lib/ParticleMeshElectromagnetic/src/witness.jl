@@ -169,6 +169,7 @@ end
 witness_species(::Nothing) = ()
 witness_species(w::WitnessFrame) = (w.species,)
 witness_species(st::EMState) = witness_species(witness_frame(st))
+"The buffer of a state's witness bunch (`WitnessFrame`: its lattice and its test particles), or `nothing` without one."
 witness_frame(st::EMState) = haskey(st.aux, :witness) ? st.aux.witness : nothing
 
 "Empty the bunch's buffer (`initialize!`)."

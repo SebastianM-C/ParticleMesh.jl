@@ -39,7 +39,7 @@ function transpose_case(::Type{T}, N, mode, shape, st; bins = CellBins(), be = C
     if N == 1
         grid = PeriodicGrid(10, basetype(T)(1 // 2), g)
         s = moved_species(T, grid, 400; seed, maxstep, dead = (40, 41, 300))
-        ws = Workspace(s, grid; bins, flux = (shape, dep_st))
+        ws = Workspace(s, grid; bins, flux = true)
         effective_mode(mode, T) isa Reference && on(be, sort_by_cell!, s, grid, ws)
         J = fields3(T, grid)
         on(be, deposit_flux!, mode, J..., s, shape, dep_st, grid, ws; dt = T(dt), quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -48,13 +48,13 @@ function transpose_case(::Type{T}, N, mode, shape, st; bins = CellBins(), be = C
     elseif N == 2
         grid = grid2(T, g)
         s = flux_species_2d(T, grid, 400; seed, maxstep)
-        J = flux2d(mode, s, shape, dep_st, grid; dt, be, bins)[1:3]
+        J = flux2d(mode, s, shape, dep_st, grid; dt, be)
         quantities = (ChargeWeight(), ChargeWeight(), QZ2)
         space = (true, true, false)
     else
         grid = grid3(T, g; n = N3F)
         s = flux_species_3d(T, grid, 400; seed, maxstep)
-        J = flux3d(mode, s, shape, dep_st, grid; dt, be, bins)[1:3]
+        J = flux3d(mode, s, shape, dep_st, grid; dt, be)
         quantities = (ChargeWeight(), ChargeWeight(), ChargeWeight())
         space = (true, true, true)
     end

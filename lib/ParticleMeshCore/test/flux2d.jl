@@ -29,7 +29,7 @@ end
     @test flux_guard_width(Linear, (Center(), Node())) == (2, 2)
     @test flux_guard_width(Quadratic, (Node(), Node())) == (flux_guard_width(Quadratic, Node()), flux_guard_width(Quadratic, Node()))
     # Argument errors, before any launch: too few guards, missing extras, a quantity_y, a
-    # Reference workspace without flux scratch (or with too little), fewer than 3 cells.
+    # Reference workspace without integer sums, fewer than 3 cells.
     st = (Node(), Node())
     s = flux_species_2d(Float64, grid2(Float64, 2), 50)
     J = fields3(Float64, grid2(Float64, 2))
@@ -43,11 +43,6 @@ end
     @test_throws ArgumentError deposit_flux!(Fast(), J..., s, Quadratic, st, g3, Workspace(s, g3); dt = 0.25, quantity_y = QZ2,
                                              quantity_z = QZ2)
     @test_throws ArgumentError deposit_flux!(Reference(), J..., s, Quadratic, st, g3, Workspace(s, g3); dt = 0.25, quantity_z = QZ2)
-    @test_throws ArgumentError deposit_flux!(Reference(), J..., s, Quadratic, st, g3, Workspace(s, g3; flux = (Linear, st));
-                                             dt = 0.25, quantity_z = QZ2)
-    # A workspace built for another stagger pair with the same patch size (90 values per cell at order 2).
-    @test_throws ArgumentError deposit_flux!(Reference(), J..., s, Quadratic, (Node(), Center()), g3,
-                                             Workspace(s, g3; flux = (Quadratic, (Center(), Node()))); dt = 0.25, quantity_z = QZ2)
     @test deposit_flux!(Fast(), J..., s, Quadratic, st, g3, Workspace(s, g3); dt = 0.25, quantity_z = QZ2) isa Tuple
     small = PeriodicGrid((16, 2), (0.25, 0.375), 1)
     s = flux_species_2d(Float64, small, 20)
@@ -68,7 +63,7 @@ end
         s.w[1], s.u[2][1], s.status[1] = seeded(T, 0.8), seeded(T, -0.6), ParticleMeshCore.ALIVE
         fill!(s.count, Int32(1))
         store_old!(s)
-        Jx, Jy, Jz, _ = flux2d(mode, s, shape, st, grid)
+        Jx, Jy, Jz = flux2d(mode, s, shape, st, grid)
         (f1, f2), W = tensor_weights(shape, st, (s.offset[1][1], s.offset[2][1]))
         expect = zero(Jz)
         P1 = order(shape) + 1
@@ -106,7 +101,7 @@ end
         s.offset[1][1], s.offset[2][1] = δ
         s.w[1], s.u[2][1], s.status[1] = 0.8, -0.6, ParticleMeshCore.ALIVE
         fill!(s.count, Int32(1))
-        Jx, Jy, Jz, _ = flux2d(mode, s, shape, st, grid; dt = 0.25)
+        Jx, Jy, Jz = flux2d(mode, s, shape, st, grid; dt = 0.25)
         sx = cellsize(grid) ./ 0.25
         nodes = (1:12, 0:9)
         X0, X1 = c0 .+ δ0, c .+ δ
@@ -138,7 +133,7 @@ end
         s.cell[1][1], s.offset[1][1] = c, δ
         s.w[1], s.u[2][1], s.u[3][1], s.status[1] = 0.7, 0.4, -0.9, ParticleMeshCore.ALIVE
         fill!(s.count, Int32(1))
-        ws = Workspace(s, grid; flux = (shape, stagger))
+        ws = Workspace(s, grid; flux = true)
         sort_by_cell!(s, grid, ws)
         Jx, Jy, Jz = field(backend, Float64, grid), field(backend, Float64, grid), field(backend, Float64, grid)
         deposit_flux!(mode, Jx, Jy, Jz, s, shape, stagger, grid, ws; dt = 0.25, quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -159,18 +154,13 @@ end
 "T-302's per-node agreement of the two modes on `be` (gpu.jl reruns it on CUDA, T-1192)."
 function body_T302(be)
     C = tolC("T-302")
-    # moves of up to 9/10 of a cell, and for one stagger pair of at most 10⁻⁶ cells, where Reference's roundoff tail past a
-    # particle's frame is far larger than the particle's own values (`tail_scale`)
+    # moves of up to 9/10 of a cell, and for one stagger pair of at most 10⁻⁶ cells, whose Jx and Jy are far below the bound
+    # that Reference()'s integers are scaled by
     for T in (Float32, Float64), shape in SHAPES, st in STAGGER_PAIRS, maxstep in (9 / 10, 1e-6)
         maxstep < 1 / 2 && st != first(STAGGER_PAIRS) && continue
         cR = continuity_case_2d(T, Reference(), shape, st; np = 192 * 20, seed = 11, be, maxstep)
         cF = continuity_case_2d(T, Fast(), shape, st; np = 192 * 20, seed = 11, be, maxstep)
-        A = flux_abs_2d(cR.s, shape, st, cR.grid, cR.dt)
-        worst = 0.0
-        for (d, (JR, JF)) in enumerate(((cR.Jx, cF.Jx), (cR.Jy, cF.Jy), (cR.Jz, cF.Jz))), a in eachindex(JR)
-            A[d][a] == 0 && (@test JR[a] == 0 && JF[a] == 0; continue)
-            worst = max(worst, abs(JR[a] - JF[a]) / (eps(T) * A[d][a]))
-        end
+        worst = mode_difference(cR, cF, shape, st, Q2)
         record!("T-302", T, worst, be)
         @test worst <= C
     end
@@ -220,9 +210,9 @@ end
         copyto!(s1.extras.old_cell_1, s2.extras.old_cell_1); copyto!(s1.extras.old_offset_1, s2.extras.old_offset_1)
         copyto!(s1.u[2], s2.u[2]); copyto!(s1.u[3], s2.u[2])
         fill!(s1.count, Int32(np))
-        Jx2, Jy2, Jz2, _ = flux2d(mode, s2, shape, st, grid)
+        Jx2, Jy2, Jz2 = flux2d(mode, s2, shape, st, grid)
         foreach(a -> fold_guards!(a, grid), (Jx2, Jy2, Jz2))
-        ws1 = Workspace(s1, g1; flux = (shape, st[1]))
+        ws1 = Workspace(s1, g1; flux = true)
         effective_mode(mode, T) isa Reference && sort_by_cell!(s1, g1, ws1)
         Jx1, Jy1, Jz1 = field(backend, T, g1), field(backend, T, g1), field(backend, T, g1)
         deposit_flux!(mode, Jx1, Jy1, Jz1, s1, shape, st[1], g1, ws1; dt = T(1 // 4), quantity_y = ChargeUy(), quantity_z = ChargeUz())
@@ -259,15 +249,15 @@ end
             sD
         end
         wdual(i) = mkdual(s32.w[i], cos(0.3i), s32.w[i]^2, 0)
-        JD = flux2d(Reference(), makeD(wdual, D3), shape, st, grid)[1:3]
-        J32 = flux2d(Reference(), makeD(i -> s32.w[i], Float32), shape, st, grid)[1:3]
+        JD = flux2d(Reference(), makeD(wdual, D3), shape, st, grid)
+        J32 = flux2d(Reference(), makeD(i -> s32.w[i], Float32), shape, st, grid)
         primal_bitwise = all(same_bits(value.(a), b) for (a, b) in zip(JD, J32))
         MEASURED["T-305 primal bitwise"] = merge(get(MEASURED, "T-305 primal bitwise", Dict{String,Float64}()),
                                                  Dict("$(order(shape)),$(stagger_label(st))" => Float64(primal_bitwise)))
         @test primal_bitwise
         g64 = PeriodicGrid(N2, Float64.(dx2(Float32)), flux_g2(shape, st))
         for dir in 1:3
-            J64 = flux2d(Reference(), makeD(i -> Float64(partials(wdual(i))[dir]), Float64), shape, st, g64; dt = 0.25)[1:3]
+            J64 = flux2d(Reference(), makeD(i -> Float64(partials(wdual(i))[dir]), Float64), shape, st, g64; dt = 0.25)
             for (JDd, J64d) in zip(JD, J64)
                 ∂ = [partials(x)[dir] for x in JDd]
                 if dir == 3
@@ -287,7 +277,7 @@ end
         for (n, np) in (((16, 12), 500), ((16, 12), 8000), ((32, 24), 500))
             grid = grid2(T, flux_g2(Quadratic, st); n)
             s = flux_species_2d(T, grid, np; dead = ())
-            ws = Workspace(s, grid; flux = (Quadratic, st))
+            ws = Workspace(s, grid; flux = true)
             sort_by_cell!(s, grid, ws)
             J = fields3(T, grid)
             run() = deposit_flux!(mode, J..., s, Quadratic, st, grid, ws; dt = T(1 // 4), quantity_z = QZ2)
@@ -327,7 +317,7 @@ end
     for T in TYPES, shape in SHAPES, st in STAGGER_PAIRS, mode in MODES
         grid = grid2(T, flux_g2(shape, st))
         s = flux_species_2d(T, grid, 400; seed = 2, maxstep = 0)
-        Jx, Jy, Jz, _ = flux2d(mode, s, shape, st, grid)
+        Jx, Jy, Jz = flux2d(mode, s, shape, st, grid)
         @test all(iszero, Jx) && all(iszero, Jy)
         @test any(!iszero, Jz)
     end
@@ -360,160 +350,10 @@ end
     end
 end
 
-# WP-061, the cost of the 2D flux deposition: T-800 and T-802 here, T-801 in launch.jl.
-
 @testset "T-800 the 2D flux stencil compiles to straight-line code, with no call left out of line, for every element type [A7, A8, WP-061]" begin
     # #442: left to the compiler's cost model, the closures of the stencil's outer products stayed
     # out of line (36 calls per particle at order 2 for Float32 and Float64, 108 for a Dual).
-    for T in (TYPES..., Dual{Nothing,Float64,2}), shape in SHAPES, st in STAGGER_PAIRS,
-        frame in (ParticleMeshCore.CellFrame(), ParticleMeshCore.ParticleFrame())
-        @test isempty(stencil_calls(T, shape, st, frame, Q2))
+    for T in (TYPES..., Dual{Nothing,Float64,2}), shape in SHAPES, st in STAGGER_PAIRS
+        @test isempty(stencil_calls(T, shape, st, Q2))
     end
-end
-
-@testset "T-802 the flux patch holds, per cell, its particles' stencils summed in slot order from zero: one contiguous column per cell stencil-major, one row cell-major [A4, WP-061]" begin
-    SM, CM = ParticleMeshCore.StencilMajor(), ParticleMeshCore.CellMajor()
-    for T in TYPES, st in ((Node(), Node()), (Center(), Node())), layout in (SM, CM)
-        grid = grid2(T, flux_g2(Quadratic, st))
-        s = flux_species_2d(T, grid, 400)
-        dt = T(basetype(T)(1 // 4))
-        J..., ws = flux2d(Reference(), s, Quadratic, st, grid; dt, flux_layout = layout)
-        n = ncells(grid)
-        K = prod(ParticleMeshCore.flux_widths(Quadratic, st))
-        @test size(ws.flux_patch) == (layout === SM ? (3K, prod(n)) : (prod(n), 3K))
-        sx = map(h -> h / dt, cellsize(grid))
-        same, filled = true, 0
-        for L in 1:prod(n)
-            acc = zeros(T, 3K)
-            for i in ws.seg_start[L]:ws.seg_stop[L]
-                _, _, j = ParticleMeshCore.flux_stencil(s, i, Quadratic, st, Int32.(n), sx, Q2)
-                for c in 1:3, k in 1:K
-                    acc[(c - 1) * K + k] += j[c][k]
-                end
-            end
-            filled += ws.seg_stop[L] >= ws.seg_start[L]
-            same &= same_bits(layout === SM ? ws.flux_patch[:, L] : ws.flux_patch[L, :], acc)
-        end
-        @test same
-        @test 100 < filled < prod(n)          # cells with particles, and empty ones (zeros)
-        # A workspace is reused every step: a deposit overwrites the whole patch, the empty cells'
-        # entries included, whatever the patch held.
-        patch = copy(ws.flux_patch)
-        fill!(ws.flux_patch, one(T))
-        J2 = fields3(T, grid)
-        deposit_flux!(Reference(), J2..., s, Quadratic, st, grid, ws; dt, quantity_z = QZ2)
-        @test same_bits(ws.flux_patch, patch)
-        @test same_bits.(J2, J) == (true, true, true)
-    end
-end
-
-# One work item per slot: particle `i`'s 2D flux stencil in the cell frame and in its own frame.
-@kernel function stencil_frames_kernel!(out, s, shape, st, n, sx, q)
-    i = @index(Global, Linear)
-    @inbounds out[i] = (ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, q),
-                        ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, q, ParticleMeshCore.ParticleFrame()))
-end
-
-"Per slot of the host species `s`, its flux stencils in the cell frame and in its own frame, evaluated on `be`."
-function stencil_frames(be, s, shape, st, n, sx)
-    host(i) = (ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2),
-               ParticleMeshCore.flux_stencil(s, i, shape, st, n, sx, Q2, ParticleMeshCore.ParticleFrame()))
-    be isa CPU && return map(host, 1:capacity(s))
-    out = KernelAbstractions.allocate(be, typeof(host(1)), capacity(s))
-    stencil_frames_kernel!(be)(out, todev(be, s), shape, st, n, sx, Q2; ndrange = capacity(s))
-    KernelAbstractions.synchronize(be)
-    return Array(out)
-end
-
-"""
-T-840's frames on `be`, both evaluated there (gpu.jl reruns it on CUDA, T-1192). On the CPU the
-shared nodes hold the same bits in both frames. On CUDA (RTX 5090) Float32 and Float64 do too, and
-`Dual{Float32,3}` differs in every case, by at most 1.03 eps·scale, so on another backend the
-difference is bounded by `tolC("T-840", "device_frames")` and printed per case instead.
-"""
-function body_T840(be)
-    C = tolC("T-840")
-    Cdev = tolC("T-840", "device_frames")
-    for T in TYPES, shape in SHAPES, st in STAGGER_PAIRS
-        P = order(shape)
-        grid = grid2(T, flux_g2(shape, st))
-        s = flux_species_2d(T, grid, 400)
-        n = Int32.(ncells(grid))
-        sx = map(h -> h / T(basetype(T)(1 // 4)), cellsize(grid))
-        frames = stencil_frames(be, s, shape, st, n, sx)
-        zeros_ok, tails, worst = true, 0, 0.0
-        differ, apart = 0, 0.0   # nodes whose two values are not the same bits, and their largest gap in eps·scale
-        same!(v, w, scale) = same_bits([v], [w]) ||
-                             (differ += 1; apart = max(apart, absmax(v - w) / (base_eps(T) * scale)); false)
-        for i in 1:capacity(s)
-            s.status[i] == ParticleMeshCore.ALIVE || continue
-            (lo, D, JC), (f, DP, JP) = frames[i]
-            M = D[1]                                           # the cell frame keeps every column at N = 2
-            @test D == (M, M, M) && map(length, JC) == map(prod, D)
-            @test DP == ((P + 1, P + 2), (P + 2, P + 1), (P + 2, P + 2)) && map(length, JP) == map(prod, DP)
-            @test all(d -> lo[d] <= f[d] && f[d] + P + 1 <= lo[d] + M[d] - 1, 1:2)
-            for c in 1:3
-                R = (P + 2 - (c == 1), P + 2 - (c == 2))      # the particle frame's rows of this component
-                scale = c == 3 ? absmax(QZ2(s, i)) : absmax(s.q * s.w[i] * sx[c])
-                for k2 in 1:M[2], k1 in 1:M[1]
-                    v = JC[c][k1 + (k2 - 1) * M[1]]
-                    m = (k1 + lo[1] - f[1], k2 + lo[2] - f[2])  # the node in the particle's frame
-                    if all(d -> 1 <= m[d] <= R[d], 1:2)
-                        same!(v, JP[c][m[1] + (m[2] - 1) * R[1]], scale)
-                    elseif c != 3 && m[c] > R[c] && all(d -> d == c || 1 <= m[d] <= R[d], 1:2)
-                        # past the frame along the component's own axis: the prefix sum of all ΔS
-                        # times the transverse average, the same value on every such node
-                        kk = c == 1 ? (M[1], k2) : (k1, M[2])
-                        same!(v, JC[c][kk[1] + (kk[2] - 1) * M[1]], scale)
-                        tails += 1
-                        worst = max(worst, absmax(v) / (base_eps(T) * scale))
-                    else
-                        zeros_ok &= iszero(v)
-                    end
-                end
-            end
-        end
-        if be isa CPU
-            @test differ == 0
-        else
-            differ == 0 || println("T-840 on $(nameof(typeof(be))): $(type_label(T)), order $P, $(map(x -> nameof(typeof(x)), st)): ",
-                                   "$differ nodes differ between the frames, by at most $(round(apart; sigdigits = 3)) eps·scale")
-            @test record!("T-840 device frames", T, apart, be) <= Cdev
-        end
-        @test zeros_ok
-        @test tails > 0
-        @test record!("T-840", T, worst, be) <= C
-    end
-end
-
-@testset "T-840 Fast's particle-frame stencil is the cell frame's on its nodes, bit for bit; the cell frame's other nodes hold zeros and, along the component's axis, the roundoff sum of all weight changes [A2, A4, WP-041]" begin
-    body_T840(CPU())
-end
-
-"T-1191's bits on `be` (gpu.jl reruns it on CUDA, T-1192): the 2D Reference flux with 1, 2 or 3 components per launch against the default."
-function body_T1191(be)
-    for T in TYPES, shape in SHAPES, st in STAGGER_PAIRS, bins in (CellBins(), NodeBins(shape, st))
-        grid = grid2(T, flux_g2(shape, st))
-        J = map((nothing, 1, 2, 3)) do components
-            s = flux_species_2d(T, grid, 400)
-            Jx, Jy, Jz, _ = flux2d(Reference(), s, shape, st, grid; be, bins, components)
-            (Jx, Jy, Jz)
-        end
-        @test all(j -> all(same_bits.(j, J[1])), J)
-        @test any(!iszero, J[1][1]) && any(!iszero, J[1][2]) && any(!iszero, J[1][3])
-    end
-end
-
-@testset "T-1191 the 2D Reference flux gives the same bits with one, two or three components per launch of its patch kernel, and the default takes all three [A4, WP-041]" begin
-    body_T1191(CPU())
-    @test ParticleMeshCore.flux_components(nothing) == ((1, 2, 3),)
-    for c in (1, 2, 3)
-        @test ParticleMeshCore.flux_components(c) == (((1,), (2,), (3,)), ((1, 2), (3,)), ((1, 2, 3),))[c]
-    end
-    for c in (0, 4, true, 2.0, :x)
-        @test_throws ArgumentError ParticleMeshCore.flux_components(c)
-    end
-    # the keyword reaches the patch launches: deposit_flux! refuses a fourth component per launch
-    grid = grid2(Float64, flux_g2(Quadratic, (Node(), Node())))
-    @test_throws ArgumentError flux2d(Reference(), flux_species_2d(Float64, grid, 50), Quadratic, (Node(), Node()), grid; components = 4)
 end

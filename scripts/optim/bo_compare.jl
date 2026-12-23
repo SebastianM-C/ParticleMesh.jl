@@ -1,6 +1,6 @@
 # WP-048: how many points, and how much CPU time, Bayesian optimization (`BayesianEI`) and
 # the gradient-based L-BFGS-B need to reach the optimum of the WP-045 problem: the wake amplitude of
-# the small 2D LWFA case (wake2d_case.jl) over the pulse duration τ and the focus, at fixed a₀ and
+# the small 2D LWFA case (`wake_amplitude` of Wakefields) over the pulse duration τ and the focus, at fixed a₀ and
 # density, in the WP-045 box. Both are solvers of the same Optimization.jl problem (`case_problem` of CaseOptimization).
 #
 #   julia +1.13 --project=scripts -t 4 scripts/optim/bo_compare.jl [nstarts] [budget]
@@ -15,7 +15,7 @@
 # Writes scripts/runs/optim-bo_compare-<stamp>/: manifest.toml, results.json, bo_compare.png + .json.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using Wakefields: WAKE_BOX, wake_amplitude, case_file
 using CaseOptimization: case_problem, runs, Record, BayesianEI, latin_hypercube, reach
 using Optimization: solve
 using OptimizationLBFGSB: LBFGSB
@@ -41,7 +41,7 @@ end
 
 function main(; nstarts = 3, budget = 30)
     dir = run_dir("bo_compare", @__FILE__; work_package = "WP-048",
-                  params = Dict{String,Any}("nstarts" => nstarts, "budget" => budget, "case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE))))
+                  params = Dict{String,Any}("nstarts" => nstarts, "budget" => budget, "case" => TOML.parsefile(case_file("wake-2d"))))
     # Compile both kinds of run before timing any (the first of each costs 15 to 20 s more).
     warm = case_problem(wake_amplitude, WAKE_BOX, (WAKE_BOX.lo .+ WAKE_BOX.hi) ./ 2)
     solve(warm, LBFGSB(); maxiters = 1)

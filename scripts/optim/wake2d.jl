@@ -1,5 +1,5 @@
 # WP-045: the first 2D optimization. Maximize the wake amplitude of a small 2D LWFA run
-# (wake2d_case.jl) over the pulse duration τ and the focus, at fixed a₀ and density, with
+# (`cases/wake-2d.toml` of Wakefields) over the pulse duration τ and the focus, at fixed a₀ and density, with
 # ForwardDiff gradients (Float64, Reference) and the bound-constrained L-BFGS-B, through
 # Optimization.jl (CaseOptimization, WP-058); check the optimum against a brute-force grid scan, a finite-difference check of
 # the gradient, slices through the optimum, and the 1D linear-theory duration 2/ω_p.
@@ -11,7 +11,7 @@
 # results.json, so a wrong gradient or a disagreeing optimizer cannot finish quietly.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using Wakefields: WAKE_CASE, WAKE_BOX, wake_amplitude, case_file
 using CaseOptimization: case_problem, value_gradient, Record, path
 using Optimization: solve
 using OptimizationLBFGSB: LBFGSB
@@ -23,9 +23,8 @@ const TAU, FOCUS = (WAKE_BOX.lo[1], WAKE_BOX.hi[1]), (WAKE_BOX.lo[2], WAKE_BOX.h
 const SOLVE = (; maxiters = 25, reltol = 1e-4)
 
 function main()
-    dir = run_dir("wake2d", @__FILE__; work_package = "WP-045",
-                  params = Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)))
-    out = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
+    dir = run_dir("wake2d", @__FILE__; work_package = "WP-045", case = case_file("wake-2d"))
+    out = Dict{String,Any}("case" => TOML.parsefile(case_file("wake-2d")),
                            "scale" => collect(SCALE), "box_tau" => collect(TAU), "box_focus" => collect(FOCUS))
     t0 = time()
 
@@ -98,8 +97,8 @@ function main()
     #     with Δy = 2Δx (128 rows, the same box), and with a box twice as wide (128 rows of Δy = 4Δx;
     #     the periodic images of the beam). Recorded, not asserted: the case is not converged in Δy.
     res = Dict{String,Any}()
-    for (name, kw) in (("ppc 4x4", (; ppc = (4, 4))), ("dy = 2dx", (; dy_cells = 2, cells = (CASE.cells[1], 2CASE.cells[2]))),
-                     ("box width x2", (; cells = (CASE.cells[1], 2CASE.cells[2]))))
+    for (name, kw) in (("ppc 4x4", (; ppc = (4, 4))), ("dy = 2dx", (; dy_cells = 2, cells = (224, 128))),
+                     ("box width x2", (; cells = (224, 128))))
         vals = [wake_amplitude(τbest * (1 + d), fbest; kw...) for d in (-0.05, 0.0, 0.05)]
         res[name] = Dict("tau" => [τbest * (1 + d) for d in (-0.05, 0.0, 0.05)], "J" => vals)
         println("resolution $name: J at τ·(0.95, 1, 1.05) = $vals")
@@ -108,7 +107,7 @@ function main()
 
     # 5. The 1D linear-theory duration: the ponderomotive drive a² ∝ exp(−2t²/τ²) excites a wake
     #    ∝ τ·exp(−ω_p²τ²/8), largest at ω_p·τ = 2 (derived here; 1D, linear, no diffraction).
-    out["theory_tau_1d"] = 2 / sqrt(CASE.density)
+    out["theory_tau_1d"] = 2 / sqrt(WAKE_CASE.plasma.density)
     out["seconds"] = time() - t0
 
     out["checks"] = checks

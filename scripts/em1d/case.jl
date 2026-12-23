@@ -52,13 +52,10 @@ end
 
 "Discrete Gauss residual max|D⁻Ex − (ρ − mean ρ)| and its scale n·max|ρ| (host check, between steps)."
 function gauss_check(st)
-    (; grid, numerics) = st
+    (; grid) = st
     T = eltype(st.ρ)
     ρ = field(CPU(), T, grid)
-    for (s, ws) in zip(st.species, st.ws)
-        deposit!(numerics.mode, ρ, s, numerics.shape, RHO_STAGGER, grid, ws)
-    end
-    fold_guards!(ρ, grid)
+    window_charge!(ρ, st)
     g, n, dx = guards(grid), ncells(grid), cellsize(grid)
     r = ρ[(g + 1):(g + n)]
     E = Array(st.fields.Ex)

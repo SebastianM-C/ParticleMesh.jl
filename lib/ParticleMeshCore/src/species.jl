@@ -124,8 +124,8 @@ capacity(s::Species) = length(s.w)
 Base.eltype(::Species{N,T}) where {N,T} = T
 KernelAbstractions.get_backend(s::Species) = get_backend(s.w)
 
-"Host copy of the alive count (a device read; never call it inside a step)."
-alive_count(s::Species) = Int(Array(s.count)[1])
+"The particles of a species, its `ALIVE` slots (a device read; never call it inside a step)."
+alive_count(s::Species) = count(==(ALIVE), s.status)
 
 "The status of a slot that holds a particle (a free slot's is `FREE`)."
 const ALIVE = 0x01

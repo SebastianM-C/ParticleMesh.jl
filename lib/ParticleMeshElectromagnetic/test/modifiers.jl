@@ -263,8 +263,7 @@ function solve_bytes(f, grid, dt, ms, p)
     return @allocated solve_fields!(Yee(), f, grid, dt, ms, p, 3)
 end
 function state_step_bytes(st, p)
-    step!(st, p, 31; observer = nothing)
-    step!(st, p, 32; observer = nothing)
+    foreach(k -> step!(st, p, k; observer = nothing), 29:32)          # a sort among them, as in step 33
     return @allocated step!(st, p, 33; observer = nothing)
 end
 
