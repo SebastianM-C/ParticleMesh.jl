@@ -10,6 +10,7 @@ const BACKEND, ENGINE, CASE = ARGS[1], ARGS[2], ARGS[3]
 const V, NP, SMALL = ARGS[4] == "64" ? Float64 : Float32, parse(Int, ARGS[5]), length(ARGS) > 5
 append!(empty!(ARGS), ["run", BACKEND])
 include(joinpath(ENGINE, "scripts", "fast3d", "trapped.jl"))
+using Wakefields: budget
 const UA, Adapt = PMC.UnsafeAtomics, PMC.Adapt
 const BE = BACKEND == "cuda" ? CUDABackend() : CPU()
 const T = NP == 0 ? V : Dual{StepTag,V,NP}
@@ -38,7 +39,13 @@ function uniform_state(cells::NTuple{N,Int}, ppc) where {N}
 end
 function trapped_state2()
     θ = [NP == 0 ? V(TCASE.x0[i]) : Dual{StepTag}(V(TCASE.x0[i]), ntuple(m -> V(m == j), NP)...) for (j, i) in enumerate(TCASE.free)]
-    st, p, _ = start(θ, parse_step("reference-sort4"); N = 2, V, ppl = SMALL ? 8 : 32, rows = 128, ny = SMALL ? 1 : 2, t_end = 300.0, backend = BE)
+    # the energy in V too: with a Float64 one, Float32 duals run as Float64 duals
+    ppl, ny = SMALL ? (8, 1) : (32, 2)
+    prob = trapped_problem(trapped_point(θ)...; energy = V(budget()), ppl, ny, t_end = 300.0, float = V)
+    st = EMState(prob, with_step(born_numerics(ppl, ny), parse_step("reference-sort4")); record = (), backend = BE)
+    eltype(st.ρ) === T || error("the state is in $(eltype(st.ρ))")
+    p = params(prob)
+    initialize!(st, p)
     return st, p, SMALL ? 280 : 1200
 end
 function half!(st, p, k; sorts = true)                   # step k up to its current
