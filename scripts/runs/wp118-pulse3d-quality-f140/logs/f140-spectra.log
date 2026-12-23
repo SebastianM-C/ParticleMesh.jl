@@ -1,0 +1,11 @@
+03:02:41
+reference-p0: J = 0.07577260556835602 in 59.3 s
+x1-p0: J = 2.2984242499495395 in 5.6 s
+reference-p1: J = 0.06893812390783262 in 5.5 s
+x1-p1: J = 1.88616255537336 in 5.5 s
+reference-p2: J = 0.0510162789191466 in 5.5 s
+x1-p2: J = 1.4509029079850255 in 5.6 s
+reference-p3: J = 0.0626945313105141 in 5.5 s
+x1-p3: J = 1.6385079983288195 in 5.6 s
+spectra done: /w/pm3/scripts/runs/wp118-pulse3d-quality-f140/spectra
+# finished: 0 03:06:14

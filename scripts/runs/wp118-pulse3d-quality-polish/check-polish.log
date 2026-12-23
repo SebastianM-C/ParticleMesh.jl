@@ -1,0 +1,27 @@
+01:44:02
+best-d1-s5-p: J = 0.44864599524665855 in 59.2 s
+best-d1-s5-m: J = 0.39245624167371695 in 9.4 s
+best-d1-s7-p: J = 0.4276374607668342 in 9.8 s
+best-d1-s7-m: J = 0.413789412851702 in 12.4 s
+best-d2-s5-p: J = 0.42825233426725146 in 12.7 s
+best-d2-s5-m: J = 0.4125534143076273 in 12.0 s
+best-d2-s7-p: J = 0.42286853324838075 in 5.6 s
+best-d2-s7-m: J = 0.41910836704687815 in 5.6 s
+best-d3-s5-p: J = 0.427709953423316 in 5.6 s
+best-d3-s5-m: J = 0.4136821651564216 in 5.6 s
+best-d3-s7-p: J = 0.42280272324051416 in 5.6 s
+best-d3-s7-m: J = 0.419274733009168 in 5.6 s
+reference-d1-s5-p: J = 0.09008810088235351 in 10.7 s
+reference-d1-s5-m: J = 0.062253951851397614 in 10.1 s
+reference-d1-s7-p: J = 0.07955281740668797 in 9.6 s
+reference-d1-s7-m: J = 0.07259007632577424 in 9.2 s
+reference-d2-s5-p: J = 0.0803505852795762 in 8.8 s
+reference-d2-s5-m: J = 0.07138317094990264 in 5.5 s
+reference-d2-s7-p: J = 0.07717594244416554 in 5.5 s
+reference-d2-s7-m: J = 0.07496534359002992 in 5.5 s
+reference-d3-s5-p: J = 0.0793959245314595 in 5.5 s
+reference-d3-s5-m: J = 0.07279966475404578 in 5.5 s
+reference-d3-s7-p: J = 0.07690868499105534 in 5.5 s
+reference-d3-s7-m: J = 0.07522892953258055 in 5.5 s
+check done: /w/pm/scripts/runs/wp118-pulse3d-quality-polish/check
+# finished: 0 01:52:17

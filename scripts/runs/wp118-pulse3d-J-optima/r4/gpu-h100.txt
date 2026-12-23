@@ -1,0 +1,3 @@
+NVIDIA H100 NVL (RunPod Secure Cloud), driver 570.195.03, power limit 310 W (host-set; max 400 W)
+CUDA driver 12.8.0, CUDA runtime 12.9.0, Julia 1.13.4
+commit 353d6bd96433bd9c3ef49865258ea17bde9e0867

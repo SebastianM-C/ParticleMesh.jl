@@ -1,0 +1,204 @@
+03:15:04
+reference point: J = 0.07577262931994079 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.42632890707323545, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.04408590394711498, 0.0, 0.0, 0.021646569776437304, 0.01021436250948274], pgtol 0.006661389173019304
+start x1 from [140.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0412, 0.0, 0.0, 20.69, -74.94]
+  point 1: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.412, 0.0, 0.0, 2.069, -2.9976]  objective = 0.6846392853766124  75.4 s
+  point 2: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44428, 0.0, 0.0, 2.14823, -3.01595]  objective = 0.6895058091215553  149.0 s
+  point 3: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.41922, 0.0, 0.0, 2.08672, -3.0017]  objective = 0.6855012678196322  187.3 s
+  point 4: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.43175, 0.0, 0.0, 2.11747, -3.00883]  objective = 0.688021785591009  221.7 s
+  point 5: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.4417, 0.0, 0.0, 2.1419, -3.01448]  objective = 0.6890611091597362  256.9 s
+  point 6: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44428, 0.0, 0.0, 2.14823, -3.01595]  objective = 0.6895058091215553  256.9 s
+  point 7: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.41346, 0.0, 0.0, 2.07826, -2.99996]  objective = 0.6849660829673857  299.5 s
+  point 8: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.43688, 0.0, 0.0, 2.13144, -3.01211]  objective = 0.6882593400021901  341.9 s
+  point 9: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44323, 0.0, 0.0, 2.14586, -3.01541]  objective = 0.6893791826628086  384.2 s
+  point 10: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.444, 0.0, 0.0, 2.14761, -3.01581]  objective = 0.689483413193701  427.2 s
+  point 11: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.4442, 0.0, 0.0, 2.14807, -3.01591]  objective = 0.6895144205930323  473.4 s
+  point 12: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44419, 0.0, 0.0, 2.14811, -3.01592]  objective = 0.6895177305312452  521.8 s
+  point 13: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44415, 0.0, 0.0, 2.14827, -3.01597]  objective = 0.6895161403149644  572.3 s
+  point 14: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.44417, 0.0, 0.0, 2.14819, -3.01595]  objective = 0.6895235465355752  623.0 s
+  point 15: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.43834, 0.0, 0.0, 2.17302, -3.02355]  objective = 0.6907768336960054  671.5 s
+  point 16: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.43332, 0.0, 0.0, 2.19441, -3.0301]  objective = 0.6917103227555762  718.4 s
+  point 17: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.41321, 0.0, 0.0, 2.27998, -3.0563]  objective = 0.6942363122618401  760.4 s
+  point 18: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.33277, 0.0, 0.0, 2.62225, -3.16111]  objective = 0.677485669878385  793.4 s
+  point 19: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.39205, 0.0, 0.0, 2.37001, -3.08387]  objective = 0.6936060034541898  827.6 s
+  point 20: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.39317, 0.0, 0.0, 2.36534, -3.08342]  objective = 0.6936744409112408  862.0 s
+  point 21: u = [1.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.39351, 0.0, 0.0, 2.36396, -3.08416]  objective = 0.69371355351431  895.5 s
+
+[16506] signal 15: Terminated
+in expression starting at /w/pm3/scripts/optim/pulse3d_opt.jl:559
+unknown function (ip: 0x75ea2055ed6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+#wait#392 at ./condition.jl:141
+wait at ./condition.jl:136 [inlined]
+wait at ./lock.jl:653
+wait_worker_loop at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:169
+julia_wait_worker_loop_28570_gfthunk at /root/.julia/compiled/v1.13/CUDACore/mcKyc_sq10V.so (unknown line)
+jlcapi_wait_worker_loop_18370 at /root/.julia/compiled/v1.13/CUDACore/mcKyc_sq10V.so (unknown line)
+unknown function (ip: 0x75ea20562aa3) at /lib/x86_64-linux-gnu/libc.so.6
+__clone at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x75ea2055ed6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+jl_parallel_gc_threadfun at /cache/build/linux-amdci5-3/julialang/julia-ci/src/gc-stock.c:3744
+unknown function (ip: 0x75ea20562aa3) at /lib/x86_64-linux-gnu/libc.so.6
+__clone at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x75ea2055ed6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+wait_forever at ./task.jl:1196
+jfptr_wait_forever_33189.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+start_task at /cache/build/linux-amdci5-3/julialang/julia-ci/src/task.c:1287
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x75ea2055ed6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+#wait#392 at ./condition.jl:141
+wait at ./condition.jl:136 [inlined]
+_trywait at ./asyncevent.jl:186
+profile_printing_listener at ./Base.jl:335
+#start_profile_listener##0 at ./Base.jl:355
+jfptr_YY.start_profile_listenerYY.YY.0_10816.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+start_task at /cache/build/linux-amdci5-3/julialang/julia-ci/src/task.c:1287
+unknown function (ip: (nil)) at (unknown file)
+epoll_pwait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv__io_poll at /workspace/srcdir/libuv/src/unix/linux.c:1404
+uv_run at /workspace/srcdir/libuv/src/unix/core.c:430
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:547
+wait at ./task.jl:1297
+#wait#392 at ./condition.jl:141
+wait at ./condition.jl:136 [inlined]
+wait at ./lock.jl:653
+wait_cooperatively at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:406
+#21 at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:549 [inlined]
+#wait_uninterrupted##0 at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:583
+shielded at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:416 [inlined]
+wait_uninterrupted at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:578 [inlined]
+#cooperative_wait#10 at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:550
+cooperative_wait at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:497 [inlined]
+#synchronize_object#675 at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/synchronization.jl:57
+synchronize_object at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/synchronization.jl:30 [inlined]
+#synchronize#681 at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/synchronization.jl:168
+synchronize at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/synchronization.jl:166 [inlined]
+#synchronize##0 at /root/.julia/packages/CUDACore/gfTex/src/resources/managed.jl:123 [inlined]
+context! at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/state.jl:189 [inlined]
+macro expansion at /root/.julia/packages/CUDACore/gfTex/src/resources/managed.jl:117 [inlined]
+macro expansion at ./lock.jl:376 [inlined]
+synchronize at /root/.julia/packages/CUDACore/gfTex/src/resources/managed.jl:115
+synchronize at /root/.julia/packages/CUDACore/gfTex/src/array.jl:582 [inlined]
+#922 at /root/.julia/packages/CUDACore/gfTex/src/array.jl:739
+context! at /root/.julia/packages/CUDACore/gfTex/lib/cudadrv/state.jl:189 [inlined]
+unsafe_copyto! at /root/.julia/packages/CUDACore/gfTex/src/array.jl:734
+copyto! at /root/.julia/packages/CUDACore/gfTex/src/array.jl:674 [inlined]
+getindex at /root/.julia/packages/GPUArrays/zDfQ9/src/host/indexing.jl:52 [inlined]
+macro expansion at /root/.julia/packages/GPUArraysCore/AR5EZ/src/GPUArraysCore.jl:206 [inlined]
+#mapreduce_1d_gpu#177 at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/mapreduce_1d_gpu.jl:114
+mapreduce_1d_gpu at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/mapreduce_1d_gpu.jl:61 [inlined]
+#mapreduce_whole#216 at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/reduce.jl:424 [inlined]
+mapreduce_whole at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/reduce.jl:407 [inlined]
+mapreduce_run at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/reduce.jl:233 [inlined]
+#mapreduce_run##0 at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/reduce.jl:228 [inlined]
+with_flag_layout at /root/.julia/packages/AcceleratedKernels/BjycZ/src/accumulator.jl:268 [inlined]
+mapreduce_run at /root/.julia/packages/AcceleratedKernels/BjycZ/src/reduce/reduce.jl:226 [inlined]
+radix_key_range at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/radix_sort.jl:410
+#radix_sort!#123 at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/radix_sort.jl:487
+radix_sort! at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/radix_sort.jl:459 [inlined]
+sort_run! at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/sort.jl:124 [inlined]
+#sort!#125 at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/sort.jl:70
+sort! at /root/.julia/packages/AcceleratedKernels/BjycZ/src/sort/sort.jl:57 [inlined]
+sort_keys! at /w/pm3/lib/ParticleMeshCore/src/sort.jl:148 [inlined]
+#sort_by_cell!#69 at /w/pm3/lib/ParticleMeshCore/src/sort.jl:310
+sort_by_cell! at /w/pm3/lib/ParticleMeshCore/src/sort.jl:300 [inlined]
+#resort_by_cell!#82 at /w/pm3/lib/ParticleMeshCore/src/resort.jl:355 [inlined]
+resort_by_cell! at /w/pm3/lib/ParticleMeshCore/src/resort.jl:353 [inlined]
+#sort_species!##0 at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:638 [inlined]
+map at ./tuple.jl:382 [inlined]
+sort_species! at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:637 [inlined]
+#step!#134 at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:742
+step! at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:723 [inlined]
+#run!#138 at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:765 [inlined]
+run! at /w/pm3/lib/ParticleMeshElectromagnetic/src/step.jl:763 [inlined]
+run_to_end at /w/pm3/lib/Wakefields/src/cases2d.jl:89
+unknown function (ip: 0x75e9bab894ef) at (unknown file)
+macro expansion at /w/pm3/scripts/optim/pulse3d_opt.jl:164 [inlined]
+macro expansion at ./timing.jl:463 [inlined]
+#pulse3_run_point#170 at /w/pm3/scripts/optim/pulse3d_opt.jl:161
+unknown function (ip: 0x75e9fc15581b) at (unknown file)
+pulse3_run_point at /w/pm3/scripts/optim/pulse3d_opt.jl:147
+#192 at /w/pm3/scripts/optim/pulse3d_opt.jl:281
+unknown function (ip: 0x75e9fc14d96f) at (unknown file)
+record! at /w/pm3/lib/CaseOptimization/src/store.jl:76
+#stored_objective##0 at /w/pm3/lib/CaseOptimization/src/store.jl:97
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+jl_f__apply_iterate at /cache/build/linux-amdci5-3/julialang/julia-ci/src/builtins.c:876
+#23 at /w/pm3/lib/CaseOptimization/src/store.jl:124
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+jl_f__apply_iterate at /cache/build/linux-amdci5-3/julialang/julia-ci/src/builtins.c:876
+macro expansion at /root/.julia/packages/TimerOutputs/yLvLd/src/macros.jl:205 [inlined]
+f at /w/pm3/lib/CaseOptimization/src/problem.jl:31
+#apply_sense##0 at /root/.julia/packages/OptimizationBase/oet0r/src/utils.jl:15
+macro expansion at ./none (unknown line) [inlined]
+#invoke_with_despecialized_parameters#34 at ./none:0 [inlined]
+invoke_with_despecialized_parameters at ./none (unknown line) [inlined]
+OptimizationFunction at /root/.julia/packages/SciMLBase/MyZcV/src/scimlfunctions.jl:4938 [inlined]
+#27 at /root/.julia/packages/OptimizationLBFGSB/tcxZH/src/OptimizationLBFGSB.jl:221
+#_#1 at /root/.julia/packages/LBFGSB/UZibA/src/wrapper.jl:61
+unknown function (ip: 0x75e9bab56406) at (unknown file)
+L_BFGS_B at /root/.julia/packages/LBFGSB/UZibA/src/wrapper.jl:31
+unknown function (ip: 0x75e9bab5438a) at (unknown file)
+__solve at /root/.julia/packages/OptimizationLBFGSB/tcxZH/src/OptimizationLBFGSB.jl:263
+solve! at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:253
+unknown function (ip: 0x75e9bab4c763) at (unknown file)
+#solve_call#9 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:299
+solve_call at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:286 [inlined]
+#solve_up#8 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:282 [inlined]
+solve_up at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:273 [inlined]
+#solve#2 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:74 [inlined]
+solve at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:61
+unknown function (ip: 0x75e9bab4967f) at (unknown file)
+macro expansion at ./timing.jl:463 [inlined]
+#optimize_start#19 at /w/pm3/lib/CaseOptimization/src/store.jl:127
+optimize_start at /w/pm3/lib/CaseOptimization/src/store.jl:120
+unknown function (ip: 0x75e9bab40e3c) at (unknown file)
+#optimize_starts#29 at /w/pm3/lib/CaseOptimization/src/store.jl:158
+optimize_starts at /w/pm3/lib/CaseOptimization/src/store.jl:149
+unknown function (ip: 0x75e9fc142dba) at (unknown file)
+#main_pulse3_opt#190 at /w/pm3/scripts/optim/pulse3d_opt.jl:283
+main_pulse3_opt at /w/pm3/scripts/optim/pulse3d_opt.jl:275
+unknown function (ip: 0x75e9fc121586) at (unknown file)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+do_call at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:123
+eval_value at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:243
+eval_stmt_value at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:194 [inlined]
+eval_body at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:679
+jl_interpret_toplevel_thunk at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:884
+jl_toplevel_eval_flex at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:742
+jl_eval_toplevel_stmts at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:585
+jl_toplevel_eval_flex at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:683
+ijl_toplevel_eval at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:754
+ijl_toplevel_eval_in at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:799
+eval at ./boot.jl:489
+include_string at ./loading.jl:3091
+_include at ./loading.jl:3151
+include at ./Base.jl:309
+exec_options at ./client.jl:344
+_start at ./client.jl:577
+jfptr__start_41293.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+true_main at /cache/build/linux-amdci5-3/julialang/julia-ci/src/jlapi.c:985
+jl_repl_entrypoint at /cache/build/linux-amdci5-3/julialang/julia-ci/src/jlapi.c:1152
+main at /cache/build/linux-amdci5-3/julialang/julia-ci/cli/loader_exe.c:58
+unknown function (ip: 0x75ea204f01c9) at /lib/x86_64-linux-gnu/libc.so.6
+__libc_start_main at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: 0x4010b8) at /workspace/srcdir/glibc-2.17/csu/../sysdeps/x86_64/start.S
+unknown function (ip: (nil)) at (unknown file)
+Allocations: 255654974 (Pool: 255650617; Big: 4357); GC: 619

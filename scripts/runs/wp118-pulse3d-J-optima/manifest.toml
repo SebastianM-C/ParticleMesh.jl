@@ -1,0 +1,132 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "353d6bd96433bd9c3ef49865258ea17bde9e0867"
+cpu = "AMD Ryzen 9 9950X 16-Core Processor"
+dirty = false
+gpu = "NVIDIA GeForce RTX 5090"
+julia = "1.13.4"
+run_id = "optim-pulse3d-opt-5090"
+threads = 2
+updated = "2026-11-29T15:52:10.538Z"
+work_package = "WP-087"
+
+[inputs]
+"Manifest.toml" = "sha256:0916f64b796fea92d365af99d01acc1014b6e44edc1c427212daedff716c2722"
+"lib/ParticleMeshCore/src/ParticleMeshCore.jl" = "sha256:c876688e8da95e0bcbc02c80a02936712615dbabe7d231a52d0619d2f7b4269e"
+"lib/ParticleMeshCore/src/bins.jl" = "sha256:96a702c10e7f1bcdd51da9d2c46640de7226d303b90258fd01eb93ddeee5bbab"
+"lib/ParticleMeshCore/src/flux.jl" = "sha256:ee7498538ea7fdedc34475da455c1ae6999636090292f4dfc22221a9eba29f70"
+"lib/ParticleMeshCore/src/flux2d.jl" = "sha256:97b107d5bf841d8c5ae85d24fd8cc7f9c1cee891e2b5493c1cf9e8035520d933"
+"lib/ParticleMeshCore/src/flux3d.jl" = "sha256:e40c3578b958496b832cd62ff5ef6dd2b3889d66d45bcedb39c182124d74a899"
+"lib/ParticleMeshCore/src/flux_gather.jl" = "sha256:7166d367db83c3a4b63733594e9120b8e6961c36b067ae6dcc2cf12db24ba4a8"
+"lib/ParticleMeshCore/src/grid.jl" = "sha256:a1018bcc0946f11e0d0ed33fc270bf25eba2442ae90e6678dcd012917c2faa5b"
+"lib/ParticleMeshCore/src/guards.jl" = "sha256:add7cfb704c3a56f76fa6bcd1b2e8da3853bcfff90a6189588ccdaeae9c3e62a"
+"lib/ParticleMeshCore/src/launch.jl" = "sha256:99255fee7b06fe7bbe1fee45ac69ae69b2b6c49fe62342e14aa4b001cc6482dd"
+"lib/ParticleMeshCore/src/loading.jl" = "sha256:beda8ba4c74fde74f5e0efaebc5e5ff97e14a127f9e99979122506f809b4a2e8"
+"lib/ParticleMeshCore/src/mesh_ops.jl" = "sha256:3ab1ce08ed29719a048fc92707b9a22a335906449da4c46efac97eed2371a563"
+"lib/ParticleMeshCore/src/momenta.jl" = "sha256:76a7367e8c2e62653e60b9fe321995213cb7cf100d6cc22ceb2a1a46fec6d0be"
+"lib/ParticleMeshCore/src/philox.jl" = "sha256:1e1a94494624b5ff8f12961d30a4594239b6a7c4b173b77d115ccf91feaabeed"
+"lib/ParticleMeshCore/src/pullbacks.jl" = "sha256:d20b478d4d71897b1c52ca10dd94b1e9d6fc52f469eb3b3c0a4c2b5309981dc9"
+"lib/ParticleMeshCore/src/resort.jl" = "sha256:fb0df83d54e4a778ae1cf2ec7f275effe6cfb529a0a56a85a5d6117cfafb3074"
+"lib/ParticleMeshCore/src/shapes.jl" = "sha256:e30634b5d8e5303d5a4405678e7888f84276ec384abfaab721df7ce0a50419d9"
+"lib/ParticleMeshCore/src/sort.jl" = "sha256:102c2a01bc8e9f65289759e8ebfcbb6a27cb0cebe11d6a3f79ab239c5fbf98e6"
+"lib/ParticleMeshCore/src/species.jl" = "sha256:e189e1cca1ed5cc0efb1d5bbbd74dd666d3ee698f18058d438606c1f4a2d380e"
+"lib/ParticleMeshCore/src/spectral.jl" = "sha256:1ad67c026b15f161743182954704ab5d238b80da83289790d1115f485b22bff6"
+"lib/ParticleMeshCore/src/transfers.jl" = "sha256:bd0c6da7a73c02e8bdf3a803e0567e5fdef97169af640d14a0baef0bebec3463"
+"lib/ParticleMeshElectromagnetic/src/ParticleMeshElectromagnetic.jl" = "sha256:e84648b406eb10a6041596d80f727f390abc1eaf79178d1101fbe52b3cc9bc5e"
+"lib/ParticleMeshElectromagnetic/src/PulseShapes/PulseShapes.jl" = "sha256:a7ea75c61c211823bc5197dcffcdbbc5ea5dc7597cb83102be898dd6cb7beaf8"
+"lib/ParticleMeshElectromagnetic/src/PulseShapes/beams.jl" = "sha256:fca48b2c1af3842872aeed058c7b7e461a649fd5dba840681b2aeaea5ba23499"
+"lib/ParticleMeshElectromagnetic/src/PulseShapes/envelopes.jl" = "sha256:7fe30c7569fabebb118a2a38c538c460fec028d7e1f8cd2424ade576b65e3714"
+"lib/ParticleMeshElectromagnetic/src/PulseShapes/parameters.jl" = "sha256:627972cc01734c983ce10d9a446bc72ed3b94a8908620e4a1be011d585dfd84f"
+"lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl" = "sha256:ca3613f146301394f4e434e37934b25ef63c207ede1acad6c20684f8cf72fbc8"
+"lib/ParticleMeshElectromagnetic/src/antenna.jl" = "sha256:51efd6cd680c9d44c1b62db065e012934af3b552d49e2dc2d745bd01af4d046b"
+"lib/ParticleMeshElectromagnetic/src/boundaries.jl" = "sha256:62c573c291380f6f8555f7f395d66b02514cfe7f6adc126b99a9d545c0715762"
+"lib/ParticleMeshElectromagnetic/src/checkpointing.jl" = "sha256:96102e199dfe62930b6157699a9614b204b8a785434b89e07b1a56aab11a655e"
+"lib/ParticleMeshElectromagnetic/src/diagnostics.jl" = "sha256:b741c159b9f938ef7494261e5e29ee6ea5b57742439903fdf01bea4c2fd9f052"
+"lib/ParticleMeshElectromagnetic/src/filter.jl" = "sha256:aae4e6e28a48e9e6846beb277d70b5c3092012111c7acbbb9be2b8d21e7aa1e3"
+"lib/ParticleMeshElectromagnetic/src/gather.jl" = "sha256:9a4b222c9f4f48d0dba9b29c19d1c64c578b976dfd449d8acc12cce0ce1a6b83"
+"lib/ParticleMeshElectromagnetic/src/harness.jl" = "sha256:c1beb256d8f85ecc03894c36c0ca2629826e4f5ba5629a41576c8330cfb21dad"
+"lib/ParticleMeshElectromagnetic/src/ionization.jl" = "sha256:1ffb30c1ae16085484d61490a3f3d424fc3fc84bc6cfeb2ece0b8dcbf479cc60"
+"lib/ParticleMeshElectromagnetic/src/layout.jl" = "sha256:9f99edfc1cddac18892e2db6ba0134057fe10441d7cf046dc22fab9af2cda01c"
+"lib/ParticleMeshElectromagnetic/src/m4.jl" = "sha256:368299ed49bda89ebc07e50faec85fc563cd3d4c28c0879b158f8733df187aea"
+"lib/ParticleMeshElectromagnetic/src/m4_antenna.jl" = "sha256:bd7279885af84999922ce7521daef3f1a8839b3f366c3c91bf6b97c5a540a7ba"
+"lib/ParticleMeshElectromagnetic/src/modifiers.jl" = "sha256:4f839599f58f85c988c9f43ae4c95ec72c5378cf45b6f4d2b656de82781a27a8"
+"lib/ParticleMeshElectromagnetic/src/pml.jl" = "sha256:4e20bb4fb854ff1ea1d56d0d5664875776d43b8331f7e39e6094375cc47c6ac7"
+"lib/ParticleMeshElectromagnetic/src/problem.jl" = "sha256:3f019c1558fb3293dc9bf50aaf473b786d0e6a5e07925167dc8b796c1b98fab6"
+"lib/ParticleMeshElectromagnetic/src/pushers.jl" = "sha256:1b29eb7c0b826f74bd99e980445be361f2d4669a1a9934356a45a365bbee5e94"
+"lib/ParticleMeshElectromagnetic/src/restart.jl" = "sha256:896f4a20cef8c58870902d569ce1e8a0ffbe91c80171ca7549b76aae0069bce5"
+"lib/ParticleMeshElectromagnetic/src/shaped.jl" = "sha256:3fd5c5156425c790755c704e01a0631360d8b9a2ad921aad6ba4541c29b0e3bc"
+"lib/ParticleMeshElectromagnetic/src/step.jl" = "sha256:28c6e2d504022362b9b97818c8eacf09aee15471fc045fd2830301f5f3b8a143"
+"lib/ParticleMeshElectromagnetic/src/step2d.jl" = "sha256:262a978b9b4673caa52efb832b3cb17479be91e73aa7c8c0805f2715e1968220"
+"lib/ParticleMeshElectromagnetic/src/step3d.jl" = "sha256:fdc665ecc29de2d0148773f7847d3c940e79eb840a801b802a8ea92a3a1bac3e"
+"lib/ParticleMeshElectromagnetic/src/test_particles.jl" = "sha256:e096696b918c7aeeb26146a6fea8173e5bb9027e6f0e6642fe2013e196f8e555"
+"lib/ParticleMeshElectromagnetic/src/tunables.jl" = "sha256:1de3f93c20793332e08dc0f724f60cc595d4f7a1a4903f167d472de35d8bc6a7"
+"lib/ParticleMeshElectromagnetic/src/window.jl" = "sha256:ce1d28bb6c70e2d92eb392c687bcea50d79191f28d5e8aff37cf1ea101c5a5b4"
+"lib/ParticleMeshElectromagnetic/src/witness.jl" = "sha256:416295153d77b0c9d6a6cf0555bcb7abc2b3d7e52391a076cca8ab2067789bfa"
+"lib/ParticleMeshElectromagnetic/src/yee.jl" = "sha256:9bc008c82eafa74d9bf66bd31f78f73db5f24f0a1c43f3861372b849240d2fca"
+"lib/ParticleMeshElectromagnetic/src/zernike_antenna.jl" = "sha256:7b82cb8000ffc491e81e28b255b6497014d094f74c257df5d17d5d8e376e1265"
+"scripts/Manifest.toml" = "sha256:d33191b57295651f8848aca833334c9206985284c4365beb3ea4dc443c66d84e"
+"scripts/engine2d/common.jl" = "sha256:63e5bf627c2ce2522290ed1d64574a2383b32fdabf532f30c7cd45a35c294753"
+"scripts/ionization/atomic.jl" = "sha256:c59bacf600257b7694a1bc00ce570c04d05bc43ba18b8bd3c8dbba8238662931"
+"scripts/optim/born2d_case.jl" = "sha256:0efe58b1af8536cedb312b4162f3d367a974bf1cf8d8f564c30e92a7b4b9040f"
+"scripts/optim/problem.jl" = "sha256:18af1f0cd9854804d42d561dfd3efd2516986a6303c460b3e26cd0c5c985b43a"
+"scripts/optim/pulse2d_opt.jl" = "sha256:1c8cfaf996bcaa14e559912c6270cb08cdb77ac104b5b55f41d636cd136fe877"
+"scripts/optim/pulse3d_case.jl" = "sha256:b51eac6223ba270cca9dd76776441614056c37d6710300b70478a8b1743421bb"
+"scripts/optim/pulse3d_opt.jl" = "sha256:3e38bd3dbb9d50ccd6ecc864b11bf883ebff7998413304992afe35935f5c2edd"
+"scripts/optim/trapped2d_case.jl" = "sha256:f90819fe49c4b8b27510864ab734c754fc3c1d394a04c7b11556e3169509cb39"
+"scripts/optim/trapped2d_opt.jl" = "sha256:d201ed0b646069c8324be13fd48da34c1006a90db11bffd6bac5d1575cfd9eae"
+"scripts/optim/trapped3d_case.jl" = "sha256:2d2e32b2f9e9bf45a2583a4a9adfcc635e7a5f1ec1e9cef5ac2dfe071da914a9"
+
+[parameters]
+backend = "cuda"
+chunk = 4
+energy = 2132.1034464021723
+float = 32
+gather = "CompensatedGather(k = 1)"
+maxiters = 20
+mode = "Reference"
+na = 0.371536
+nt = 1
+pgtol = 0.015625
+ppl = 16
+seed = 873
+solver = "Yee"
+spread = 0.05
+starts = "r1,r2,r3,r4,r5"
+
+    [parameters.box]
+    hi = [110.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 12.0, 30.0]
+    lo = [64.0, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -12.0, -30.0]
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+
+    [parameters.pulse]
+    a0_energy = 1.9
+    angular = 256
+    delay = 54.0
+    density = 0.072
+    duration = 6.0
+    modes = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    na = 0.371536
+    names = ["focus", "z3", "z5", "z6", "z7", "z8", "z9", "z10", "z11", "z12", "z13", "z14", "gdd", "tod"]
+    order = 4
+    radial = 64
+    radius = 0.75
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+    spectral_samples = 512
+    x0 = [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    [parameters.start_points]
+    r1 = [90.79786838114762, 0.0026880555531562547, -0.03565481669173877, -0.03991334510743521, 0.04807670108116198, 0.0182748215422599, -0.013503919487839156, -0.027182819844238905, 0.041168287873377646, -0.019901034159987674, -0.0219397275387918, 0.01774854596957397, -0.17586252761020305, 8.515180422878437]
+    r2 = [88.08545499078457, -0.049037075170413, 0.04720172088140631, -0.049931551900397775, -0.030194906653517574, -0.03883820244131764, -0.02136355007085188, 0.04017471630061675, -0.04254844699940966, 0.00801839665158387, -0.03491255610937789, -0.03331981578254089, 7.056298133668609, -22.766856088008332]
+    r3 = [69.18765647655258, -0.0053882693117032095, 0.02285895842639292, -0.030809698324803958, -0.005869440016014038, 5.446949980425497e-5, 0.024482194348604117, 0.021569579564206944, 0.015742667896242023, 0.031470691975603426, 0.021189912521563325, 0.013216307806622486, 0.7626143015719045, 23.87503377259842]
+    r4 = [102.48244089362134, 0.04404495146088725, -0.0011078969295990726, -0.04436344039182734, -0.049247191481439946, -0.03745521235949546, 0.011767769470540446, 0.04246924699929764, -0.008058956440812814, 0.012610557274546463, 0.047410554913170935, 0.014197060554892749, -5.885280726285554, -14.734116763377184]
+    r5 = [73.42037287907844, -0.03377400959974919, 0.025591262535870796, 0.008590852588342213, 0.013706169279217662, 0.010251496223977575, -0.02528616374195565, 0.011341667618009, 0.021666221540587918, 0.012449740259358234, -0.017013116496686177, 0.024094775659079627, 7.049439147529775, 15.711503859551279]
+
+    [parameters.trapped]
+    a0_energy = 1.9
+    budgets = [1.9, 2.175, 2.4]
+    dopant_fraction = 0.01
+    fade = [12.0, 24.0]
+    free = [1, 2, 3, 5]
+    names = ["duration", "waist", "focus", "delay", "density"]
+    rise = [3.0, 5.0]
+    scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+    x0 = [6.0, 10.0, 80.0, 54.0, 0.072]

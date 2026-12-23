@@ -1,0 +1,240 @@
+22:47:19
+reference point: J = 0.07606151554291116 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.4488419236530301, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.05248211076707311, 0.0, 0.0, 0.02370456568877681, 0.009792350688932104], pgtol 0.007013155057078595
+start r1 from [90.79786838114762, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.019901034159987674, 0.0, 0.0, 8.692240576682146, -12.969639154243126]
+  point 1: u = [1.13497, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.19901, 0.0, 0.0, 0.86922, -0.51879]  objective = 0.15865998502429604  35.9 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.30261, 0.0, 0.0, 0.91884, -0.49656]  objective = 0.28773204869504804  70.4 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.4172, 0.0, 0.0, 1.06064, -0.45031]  objective = 0.3048889014272854  104.4 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.8756, 0.0, 0.0, 1.62786, -0.26532]  objective = 0.3467744523695728  139.0 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.76173, -0.32721]  objective = 0.34958068398463427  173.5 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99705, 0.0, 0.0, 1.75734, -0.50072]  objective = 0.3556163152009075  207.2 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.95761, 0.0, 0.0, 1.77929, -1.29899]  objective = 0.38211376692820787  243.2 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.92633, -2.21134]  objective = 0.41155401026916033  277.2 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.15294, -3.6]  objective = 0.407934921484894  311.3 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.01409, -2.74916]  objective = 0.4181286622518564  345.4 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.09982, -2.80069]  objective = 0.4204786279350045  379.0 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.05781, -2.77544]  objective = 0.41932193876138346  412.6 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.92419, 0.0, 0.0, 2.2548, -3.04142]  objective = 0.41538443563533883  446.3 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99068, 0.0, 0.0, 2.08203, -2.80815]  objective = 0.4194693795441175  480.2 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74121, 0.0, 0.0, 2.59623, -3.6]  objective = 0.38954899332027515  513.7 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.96941, 0.0, 0.0, 2.12588, -2.87567]  objective = 0.4186351298324699  548.1 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.98915, 0.0, 0.0, 2.08518, -2.81298]  objective = 0.41945610956380586  582.2 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99043, 0.0, 0.0, 2.08255, -2.80894]  objective = 0.4194605291382166  616.0 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99058, 0.0, 0.0, 2.08223, -2.80845]  objective = 0.41947332831746975  649.9 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.97945, 0.0, 0.0, 2.11156, -2.87769]  objective = 0.4192524025694607  683.8 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.98667, 0.0, 0.0, 2.09255, -2.8328]  objective = 0.4194489124845339  718.2 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99002, 0.0, 0.0, 2.0837, -2.81192]  objective = 0.4194650963764939  752.3 s
+  point 23: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99051, 0.0, 0.0, 2.08241, -2.80888]  objective = 0.4194729911531297  786.3 s
+  point 24: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.99055, 0.0, 0.0, 2.08232, -2.80867]  objective = 0.41947426829913786  820.5 s
+  point 25: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.98693, 0.0, 0.0, 2.09444, -2.79583]  objective = 0.419567120278255  854.4 s
+  point 26: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.97883, 0.0, 0.0, 2.12077, -2.76984]  objective = 0.4195472080357041  888.4 s
+  point 27: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.98455, 0.0, 0.0, 2.10219, -2.78818]  objective = 0.41959746052686425  922.5 s
+  point 28: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.97828, 0.0, 0.0, 2.12297, -2.76814]  objective = 0.4195521067427321  956.2 s
+  point 29: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.9834, 0.0, 0.0, 2.10598, -2.78452]  objective = 0.4196110438759084  990.3 s
+start r1: J = 0.4196110438759084 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.09834032898172741, 0.0, 0.0, 21.059818429957097, -69.61311056359942], Success after 14 iterations, 29 points run in 990.3 s
+start r2 from [88.08545499078457, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00801839665158387, 0.0, 0.0, 21.348521733920066, -75.53371217601666]
+  point 1: u = [1.10107, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.08018, 0.0, 0.0, 2.13485, -3.02135]  objective = 0.13070593864009486  33.9 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05443, 0.0, 0.0, 2.14029, -3.01472]  objective = 0.32171128838460106  67.9 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.02267, 0.0, 0.0, 2.16587, -3.01311]  objective = 0.32586381783844437  101.8 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.10434, 0.0, 0.0, 2.26817, -3.00669]  objective = 0.3426267646307257  135.9 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6124, 0.0, 0.0, 2.67736, -2.98098]  objective = 0.37826526292316276  169.8 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.98953, -2.96137]  objective = 0.3501738180810205  203.9 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72416, 0.0, 0.0, 2.76737, -2.97532]  objective = 0.3760951840854779  237.9 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.66272, 0.0, 0.0, 2.71789, -2.97843]  objective = 0.37802705771111733  272.2 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6124, 0.0, 0.0, 2.67736, -2.98098]  objective = 0.37826526292316276  272.2 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74387, 0.0, 0.0, 2.6155, -2.98393]  objective = 0.39074711246344856  306.9 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.75207, 0.0, 0.0, 2.59114, -2.98654]  objective = 0.39298891597387586  341.1 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.2, -3.57883]  objective = 0.11066571875260883  376.7 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79355, 0.0, 0.0, 1.95684, -3.08564]  objective = 0.3976400338463441  410.8 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73159, 0.0, 0.0, 2.21303, -3.0581]  objective = 0.40227575857243475  444.8 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.05773, 0.0, 0.0, 3.0, -2.95557]  objective = 0.3150711272820485  479.1 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.63201, 0.0, 0.0, 2.32933, -3.04295]  objective = 0.39452064467604336  513.2 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7185, 0.0, 0.0, 2.22832, -3.05611]  objective = 0.4016203810126667  547.4 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72899, 0.0, 0.0, 2.21607, -3.0577]  objective = 0.4020214731876074  581.5 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73116, 0.0, 0.0, 2.21354, -3.05803]  objective = 0.40224647342529546  615.6 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73151, 0.0, 0.0, 2.21313, -3.05809]  objective = 0.4022893730292205  649.5 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.75025, 0.0, 0.0, 2.14461, -3.06192]  objective = 0.4023700809169738  683.4 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73584, 0.0, 0.0, 2.19729, -3.05897]  objective = 0.4023692917980921  717.4 s
+  point 23: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74643, 0.0, 0.0, 2.15857, -3.06114]  objective = 0.40239991193357877  751.3 s
+  point 24: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74165, 0.0, 0.0, 2.17611, -3.05992]  objective = 0.4023554032897993  785.0 s
+  point 25: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74517, 0.0, 0.0, 2.16319, -3.06082]  objective = 0.4024075945716698  818.9 s
+  point 26: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74, 0.0, 0.0, 2.18185, -3.05952]  objective = 0.40236447407150955  852.8 s
+  point 27: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74492, 0.0, 0.0, 2.16409, -3.06075]  objective = 0.4024076323727163  886.7 s
+  point 28: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7441, 0.0, 0.0, 2.16696, -3.06018]  objective = 0.40241783206220233  921.6 s
+  point 29: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74082, 0.0, 0.0, 2.17845, -3.05789]  objective = 0.4023765414071741  955.4 s
+  point 30: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74372, 0.0, 0.0, 2.16831, -3.05991]  objective = 0.4024220499207805  989.2 s
+  point 31: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73723, 0.0, 0.0, 2.19084, -3.0544]  objective = 0.40239422119009705  1023.7 s
+  point 32: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74255, 0.0, 0.0, 2.17237, -3.05892]  objective = 0.40237822828604225  1057.7 s
+  point 33: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74359, 0.0, 0.0, 2.16874, -3.05981]  objective = 0.402423839051917  1091.4 s
+  point 34: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74289, 0.0, 0.0, 2.17108, -3.05864]  objective = 0.40243923970611856  1125.3 s
+  point 35: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74137, 0.0, 0.0, 2.17574, -3.05307]  objective = 0.40244772691848923  1159.3 s
+  point 36: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7403, 0.0, 0.0, 2.17909, -3.04946]  objective = 0.4024772868767551  1193.1 s
+  point 37: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73602, 0.0, 0.0, 2.19246, -3.03503]  objective = 0.40262175986302906  1226.9 s
+  point 38: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71892, 0.0, 0.0, 2.24593, -2.97731]  objective = 0.4021774396521789  1260.8 s
+  point 39: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73297, 0.0, 0.0, 2.20199, -3.02474]  objective = 0.40260628284546945  1294.8 s
+  point 40: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73475, 0.0, 0.0, 2.19643, -3.03074]  objective = 0.4026520350404997  1329.0 s
+  point 41: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72661, 0.0, 0.0, 2.22125, -2.9981]  objective = 0.40257188451039905  1363.0 s
+  point 42: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73319, 0.0, 0.0, 2.20119, -3.02448]  objective = 0.4026124408007928  1397.3 s
+  point 43: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73453, 0.0, 0.0, 2.19711, -3.02984]  objective = 0.4026547019880524  1431.3 s
+  point 44: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73516, 0.0, 0.0, 2.1947, -3.02872]  objective = 0.4026702349966752  1465.3 s
+  point 45: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73536, 0.0, 0.0, 2.19395, -3.0284]  objective = 0.4026787770142408  1499.1 s
+  point 46: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73615, 0.0, 0.0, 2.19095, -3.02709]  objective = 0.40269318324517156  1533.4 s
+  point 47: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73933, 0.0, 0.0, 2.17895, -3.02187]  objective = 0.4028175019358884  1567.5 s
+  point 48: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74329, 0.0, 0.0, 2.16367, -3.01313]  objective = 0.4028578531378971  1601.6 s
+  point 49: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74093, 0.0, 0.0, 2.17276, -3.01832]  objective = 0.4028154204870893  1635.8 s
+  point 50: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74289, 0.0, 0.0, 2.16519, -3.014]  objective = 0.40286173953579324  1670.0 s
+  point 51: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7416, 0.0, 0.0, 2.17019, -3.01685]  objective = 0.40281999512677197  1704.3 s
+  point 52: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74284, 0.0, 0.0, 2.16539, -3.01411]  objective = 0.40286188269101236  1738.5 s
+  point 53: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74274, 0.0, 0.0, 2.16577, -3.01433]  objective = 0.4028632346164739  1772.8 s
+  point 54: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74217, 0.0, 0.0, 2.16798, -3.01559]  objective = 0.402867822079685  1807.1 s
+  point 55: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74179, 0.0, 0.0, 2.16944, -3.01642]  objective = 0.4028400111191862  1841.3 s
+  point 56: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74211, 0.0, 0.0, 2.1682, -3.01572]  objective = 0.40286823733982696  1875.7 s
+  point 57: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7419, 0.0, 0.0, 2.16902, -3.01618]  objective = 0.40286553965173827  1910.1 s
+  point 58: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74211, 0.0, 0.0, 2.1682, -3.01572]  objective = 0.40286823733982696  1910.1 s
+  point 59: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74071, 0.0, 0.0, 2.1736, -3.01776]  objective = 0.40282245940612416  1944.3 s
+  point 60: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74203, 0.0, 0.0, 2.16851, -3.01583]  objective = 0.4028688883141468  1978.4 s
+  point 61: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74116, 0.0, 0.0, 2.17187, -3.0171]  objective = 0.4028257796505415  2012.8 s
+  point 62: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74201, 0.0, 0.0, 2.16861, -3.01587]  objective = 0.4028691067197477  2047.0 s
+  point 63: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74145, 0.0, 0.0, 2.17076, -3.01668]  objective = 0.402821663599753  2081.1 s
+  point 64: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.742, 0.0, 0.0, 2.16864, -3.01588]  objective = 0.40286929208196115  2115.1 s
+  point 65: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74199, 0.0, 0.0, 2.16868, -3.0159]  objective = 0.4028693514201116  2149.3 s
+  point 66: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74172, 0.0, 0.0, 2.16972, -3.01629]  objective = 0.40284538248685037  2183.4 s
+  point 67: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74197, 0.0, 0.0, 2.16874, -3.01592]  objective = 0.40286949355742296  2217.9 s
+  point 68: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74181, 0.0, 0.0, 2.16939, -3.01616]  objective = 0.40286170047203107  2252.1 s
+
+[13083] signal 15: Terminated
+in expression starting at /w/pm/scripts/optim/pulse3d_opt.jl:499
+unknown function (ip: 0x7505ef1d1d6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+#wait#392 at ./condition.jl:141
+wait at ./condition.jl:136 [inlined]
+wait at ./lock.jl:653
+wait_worker_loop at /root/.julia/packages/GPUToolbox/ym8ep/src/synchronization.jl:169
+julia_wait_worker_loop_28570_gfthunk at /root/.julia/compiled/v1.13/CUDACore/mcKyc_sq10V.so (unknown line)
+jlcapi_wait_worker_loop_18370 at /root/.julia/compiled/v1.13/CUDACore/mcKyc_sq10V.so (unknown line)
+unknown function (ip: 0x7505ef1d5aa3) at /lib/x86_64-linux-gnu/libc.so.6
+__clone at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x7505ef1d1d6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+jl_parallel_gc_threadfun at /cache/build/linux-amdci5-3/julialang/julia-ci/src/gc-stock.c:3744
+unknown function (ip: 0x7505ef1d5aa3) at /lib/x86_64-linux-gnu/libc.so.6
+__clone at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x7505ef1d1d6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+wait_forever at ./task.jl:1196
+jfptr_wait_forever_33189.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+start_task at /cache/build/linux-amdci5-3/julialang/julia-ci/src/task.c:1287
+unknown function (ip: (nil)) at (unknown file)
+unknown function (ip: 0x7505ef1d1d6f) at /lib/x86_64-linux-gnu/libc.so.6
+pthread_cond_wait at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+uv_cond_wait at /workspace/srcdir/libuv/src/unix/thread.c:822
+ijl_task_get_next at /cache/build/linux-amdci5-3/julialang/julia-ci/src/scheduler.c:630
+wait at ./task.jl:1297
+#wait#392 at ./condition.jl:141
+wait at ./condition.jl:136 [inlined]
+_trywait at ./asyncevent.jl:186
+profile_printing_listener at ./Base.jl:335
+#start_profile_listener##0 at ./Base.jl:355
+jfptr_YY.start_profile_listenerYY.YY.0_10816.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+start_task at /cache/build/linux-amdci5-3/julialang/julia-ci/src/task.c:1287
+unknown function (ip: (nil)) at (unknown file)
+* at ./int.jl:88 [inlined]
+zernike_index at /w/pm/lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl:20 [inlined]
+zernike at /w/pm/lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl:59 [inlined]
+wavefront at /w/pm/lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl:134 [inlined]
+pupil_sample at /w/pm/lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl:177 [inlined]
+profile at /w/pm/lib/ParticleMeshElectromagnetic/src/PulseShapes/zernike.jl:209 [inlined]
+I at /w/pm/lib/Wakefields/src/pulses.jl:452
+#strehl3##1 at /w/pm/lib/Wakefields/src/pulses.jl:455 [inlined]
+#argmax##0 at ./reduce.jl:965 [inlined]
+MappingRF at ./reduce.jl:98 [inlined]
+MappingRF at ./reduce.jl:98 [inlined]
+_foldl_impl at ./reduce.jl:60
+foldl_impl at ./reduce.jl:46 [inlined]
+mapfoldl_impl at ./reduce.jl:42 [inlined]
+#mapfoldl#271 at ./reduce.jl:173 [inlined]
+mapfoldl at ./reduce.jl:173 [inlined]
+argmax at ./reduce.jl:965 [inlined]
+strehl3 at /w/pm/lib/Wakefields/src/pulses.jl:455
+unknown function (ip: 0x750589720016) at (unknown file)
+#pulse3_run_point#170 at /w/pm/scripts/optim/pulse3d_opt.jl:187
+unknown function (ip: 0x7505d055634b) at (unknown file)
+pulse3_run_point at /w/pm/scripts/optim/pulse3d_opt.jl:141
+#192 at /w/pm/scripts/optim/pulse3d_opt.jl:252
+unknown function (ip: 0x7505d054e73f) at (unknown file)
+record! at /w/pm/lib/CaseOptimization/src/store.jl:76
+#stored_objective##0 at /w/pm/lib/CaseOptimization/src/store.jl:97
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+jl_f__apply_iterate at /cache/build/linux-amdci5-3/julialang/julia-ci/src/builtins.c:876
+#16 at /w/pm/lib/CaseOptimization/src/store.jl:124
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+jl_f__apply_iterate at /cache/build/linux-amdci5-3/julialang/julia-ci/src/builtins.c:876
+macro expansion at /root/.julia/packages/TimerOutputs/yLvLd/src/macros.jl:205 [inlined]
+f at /w/pm/lib/CaseOptimization/src/problem.jl:30
+#apply_sense##0 at /root/.julia/packages/OptimizationBase/oet0r/src/utils.jl:15
+macro expansion at ./none (unknown line) [inlined]
+#invoke_with_despecialized_parameters#34 at ./none:0 [inlined]
+invoke_with_despecialized_parameters at ./none (unknown line) [inlined]
+OptimizationFunction at /root/.julia/packages/SciMLBase/MyZcV/src/scimlfunctions.jl:4938 [inlined]
+#27 at /root/.julia/packages/OptimizationLBFGSB/tcxZH/src/OptimizationLBFGSB.jl:221
+#_#1 at /root/.julia/packages/LBFGSB/UZibA/src/wrapper.jl:61
+unknown function (ip: 0x7505897572f6) at (unknown file)
+L_BFGS_B at /root/.julia/packages/LBFGSB/UZibA/src/wrapper.jl:31
+unknown function (ip: 0x75058975565a) at (unknown file)
+__solve at /root/.julia/packages/OptimizationLBFGSB/tcxZH/src/OptimizationLBFGSB.jl:263
+solve! at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:253
+unknown function (ip: 0x750589751c93) at (unknown file)
+#solve_call#9 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:299
+solve_call at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:286 [inlined]
+#solve_up#8 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:282 [inlined]
+solve_up at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:273 [inlined]
+#solve#2 at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:74 [inlined]
+solve at /root/.julia/packages/OptimizationBase/oet0r/src/solve.jl:61
+unknown function (ip: 0x750589749b32) at (unknown file)
+macro expansion at ./timing.jl:463 [inlined]
+#optimize_start#12 at /w/pm/lib/CaseOptimization/src/store.jl:127
+optimize_start at /w/pm/lib/CaseOptimization/src/store.jl:120
+unknown function (ip: 0x75058974363c) at (unknown file)
+#optimize_starts#22 at /w/pm/lib/CaseOptimization/src/store.jl:158
+optimize_starts at /w/pm/lib/CaseOptimization/src/store.jl:149
+unknown function (ip: 0x7505d054260a) at (unknown file)
+#main_pulse3_opt#190 at /w/pm/scripts/optim/pulse3d_opt.jl:254
+main_pulse3_opt at /w/pm/scripts/optim/pulse3d_opt.jl:246
+unknown function (ip: 0x7505d0523336) at (unknown file)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+do_call at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:123
+eval_value at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:243
+eval_stmt_value at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:194 [inlined]
+eval_body at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:679
+jl_interpret_toplevel_thunk at /cache/build/linux-amdci5-3/julialang/julia-ci/src/interpreter.c:884
+jl_toplevel_eval_flex at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:742
+jl_eval_toplevel_stmts at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:585
+jl_toplevel_eval_flex at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:683
+ijl_toplevel_eval at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:754
+ijl_toplevel_eval_in at /cache/build/linux-amdci5-3/julialang/julia-ci/src/toplevel.c:799
+eval at ./boot.jl:489
+include_string at ./loading.jl:3091
+_include at ./loading.jl:3151
+include at ./Base.jl:309
+exec_options at ./client.jl:344
+_start at ./client.jl:577
+jfptr__start_41293.1 at /root/.julia/juliaup/julia-1.13.5+0.x64.linux.gnu/lib/julia/sys.so (unknown line)
+jl_apply at /cache/build/linux-amdci5-3/julialang/julia-ci/src/julia.h:2319 [inlined]
+true_main at /cache/build/linux-amdci5-3/julialang/julia-ci/src/jlapi.c:985
+jl_repl_entrypoint at /cache/build/linux-amdci5-3/julialang/julia-ci/src/jlapi.c:1152
+main at /cache/build/linux-amdci5-3/julialang/julia-ci/cli/loader_exe.c:58
+unknown function (ip: 0x7505ef1631c9) at /lib/x86_64-linux-gnu/libc.so.6
+__libc_start_main at /lib/x86_64-linux-gnu/libc.so.6 (unknown line)
+unknown function (ip: 0x4010b8) at /workspace/srcdir/glibc-2.17/csu/../sysdeps/x86_64/start.S
+unknown function (ip: (nil)) at (unknown file)
+Allocations: 450769994 (Pool: 450765110; Big: 4884); GC: 2186
