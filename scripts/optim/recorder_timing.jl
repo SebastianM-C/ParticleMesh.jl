@@ -1,4 +1,4 @@
-# What the recorder's options save: milliseconds per step of the WP-045 case (wake2d_case.jl) in
+# What the recorder's options save: milliseconds per step of the WP-045 case (`wake_problem` of Wakefields) in
 # Reference mode, per element type, at its own size (S) and at 448 × 128 cells with 16 particles
 # per cell (M), under the default recorder, a recorder of every 16th step, one of the field
 # energies only at every 16th step, and one that records nothing (WP-062).
@@ -9,7 +9,8 @@
 # no compilation is in the numbers. In a tree without the options (copy this file into it) only
 # the default recorder runs: that is the comparison with the tree before WP-062.
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
+using ParticleMeshElectromagnetic
+using Wakefields: wake_problem
 using ForwardDiff: Dual
 
 const BACKEND_NAME = isempty(ARGS) ? "cpu" : ARGS[1]

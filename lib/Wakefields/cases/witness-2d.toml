@@ -1,0 +1,72 @@
+# The WP-052 case: the run of `wake-2d.toml` at a fixed laser energy, longer, with a WP-047 witness
+# bunch on the axis whose energy gain is the objective. Its three parameters are the pulse's
+# duration, the plasma's density and the witness bunch's centre; a₀ follows from the duration so
+# that the pulse carries the same energy at every point. Units of A1. `witness_problem` builds it
+# with the three parameters as arguments.
+
+schema = "wakefields-1"
+name = "witness2d"
+description = "2D LWFA at fixed laser energy with a witness bunch (WP-052): wake2d's grid and plasma, a0 from the energy of a0 = 1.5 at tau = 6, w0 = 10, 830 steps; the witness's mean energy gain over the duration, the density and the bunch's centre"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 16
+y_cells_per_wavelength = 4
+length_wavelengths = 14
+rows = 64
+transverse = "periodic"
+
+[time]
+courant = 0.95
+steps = 830                     # t ≈ 300
+
+[laser]
+# The energy per unit length in z of a₀ = 1.5 at τ = 6, π·a₀²·w·τ/4·(1 + 1/(2w²)) (`pulse_energy(1.5, 6.0, 10.0)`, to the last bit).
+energy = 106.5588958189488
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 80.0                    # 8 c/ω₀ into the plasma
+wavelength = 0.8e-6
+antenna = {cells = 6, cells_per_wavelength = 16, min_cells = 6}     # 6 cells from the back edge; `witness_problem` keeps it 6 cells there at every resolution
+
+[window]
+start = 108.0
+
+[plasma]
+density = 0.07
+vacuum = 64.0
+ramp = 8.0
+particles_per_cell = [2, 2]
+
+[witness]
+# Injected once the laser is about 40 c/ω₀ into the plasma, and accelerated over about 150 c/ω₀,
+# about half the 1D linear dephasing length π/(k_p·(1 − √(1 − n₀))) ≈ 320 at n₀ = 0.072. The
+# injection time and the horizon are part of the objective: the duration optimum moves with them
+# (reports/wp-052-fixed-energy-optimization.md §4).
+inject = 150.0
+# The lattice: 2 × 1 points per cell on the two rows at the axis, over window x from 24 to 56: the
+# first wake bucket behind the laser (at x ≈ 56) and the decelerating phase behind it, so that the
+# Gaussian weights are not cut off by the lattice's end for centres x_c ≥ 30. The best phase is at
+# the bucket's rear (x ≈ 33 to 37).
+region = [24.0, 56.0]
+half_rows = 1
+particles_per_cell = [2, 1]
+# u₀ along x. At u₀ = 10 the decelerated electrons behind the bucket fall behind the window's back
+# edge (from x ≲ 34.5 at n₀ = 0.1), which `witness_energy_gain` refuses; at 30 none is lost over
+# the box (n₀ ≤ 0.1, τ = 4 to 6).
+momentum = 30.0
+center = 40.0
+length = 2.0                    # the weights' rms length
+
+[numerics]
+mode = "reference"
+gather = "plain"
+
+[optimization]
+# The box of reports/wp-052-fixed-energy-optimization.md; the optimizers work in z = (τ/6, n₀/0.07, x_c/40).
+parameters = ["duration", "density", "center"]
+scale = [6.0, 0.07, 40.0]
+free = ["duration", "density", "center"]
+lo = [4.0, 0.04, 30.0]          # x_c: 3 bunch lengths inside the lattice
+hi = [9.0, 0.10, 50.0]

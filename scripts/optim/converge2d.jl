@@ -1,5 +1,5 @@
 # WP-051: the convergence study of WP-045's 2D optimization, with the read-out-free slab objective
-# of slab.jl. One subcommand per run, each writing scripts/runs/optim-converge2d-<cmd>-<stamp>/
+# of Wakefields (`slab_amplitude`). One subcommand per run, each writing scripts/runs/optim-converge2d-<cmd>-<stamp>/
 # (manifest.toml, results.json):
 #
 #   julia +1.13 --project=scripts -t 16 scripts/optim/converge2d.jl theory
@@ -19,8 +19,7 @@
 # The resolution is ppl cells per λ₀ along x and Δy = dy_cells·Δx; the box stays 14 λ₀ × 16 λ₀.
 
 include(joinpath(@__DIR__, "..", "common.jl"))
-include(joinpath(@__DIR__, "wake2d_case.jl"))
-include(joinpath(@__DIR__, "slab.jl"))
+using Wakefields: WAKE_CASE, WAKE_BOX, SLAB_WINDOWS, wake_observe, slab_amplitude, wake1d, wake1d_dispersive, golden_max
 using CaseOptimization: case_problem, value_gradient, Record, path
 using Optimization: solve
 using OptimizationLBFGSB: LBFGSB
@@ -46,7 +45,7 @@ save_results(dir, out) = (open(io -> JSON.print(io, out, 2), joinpath(dir, "resu
 function theory()
     dir = newdir("theory", Dict{String,Any}())
     a0s = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.4]
-    kp, β = sqrt(CASE.density), sqrt(1 - CASE.density)
+    kp, β = sqrt(WAKE_CASE.plasma.density), sqrt(1 - WAKE_CASE.plasma.density)
     out = Dict{String,Any}("tau_linear" => 2 / kp, "beta" => β)
     τs = collect(3.0:0.1:12.0)
     out["tau"] = τs
@@ -80,7 +79,7 @@ end
 
 function probe(τ, f, ress, fd)
     dir = newdir("probe", Dict{String,Any}("tau" => τ, "focus" => f, "resolutions" => [collect(r) for r in ress]))
-    out = Dict{String,Any}("tau" => τ, "focus" => f, "windows" => windows_dict(WINDOWS), "box_times" => collect(BOX_TIMES), "runs" => Any[])
+    out = Dict{String,Any}("tau" => τ, "focus" => f, "windows" => windows_dict(SLAB_WINDOWS), "box_times" => collect(BOX_TIMES), "runs" => Any[])
     for (i, r) in enumerate(ress)
         push!(out["runs"], observe_dual(τ, f, r))
         if fd && i == 1
@@ -121,7 +120,7 @@ function tauscan(r, a0, waist, f, τs, nrows)
     end
     # The optimum of each window's J(τ): a parabola through the best sample and its neighbours.
     opt = Dict{String,Any}()
-    for k in keys(WINDOWS)
+    for k in keys(SLAB_WINDOWS)
         J = [row["J"][string(k)] for row in rows]
         i = argmax(J)
         if 1 < i < length(J)
@@ -135,7 +134,7 @@ function tauscan(r, a0, waist, f, τs, nrows)
     end
     println("optimum: ", opt)
     save_results(dir, Dict{String,Any}("resolution" => collect(r), "a0" => a0, "waist" => waist, "focus" => f, "rows" => nrows, "scan" => rows,
-                                       "optimum" => opt, "windows" => windows_dict(WINDOWS)))
+                                       "optimum" => opt, "windows" => windows_dict(SLAB_WINDOWS)))
 end
 
 # --- figures -----------------------------------------------------------------------------------
@@ -231,7 +230,7 @@ function plots(dirs)
         scatter!(a, [1 / r["resolution"][1]], [r["phys"][1]]; marker = :star5, markersize = 16, label = "2D optimum, a₀ = 1 ($(r["resolution"][1])x$(r["resolution"][2]))")
         side["2D optimum $(r["resolution"])"] = r["phys"]
     end
-    kp = sqrt(CASE.density)
+    kp = sqrt(WAKE_CASE.plasma.density)
     lines_th = Dict("1D linear 2/ω_p" => 2 / kp, "1D linear with dispersion" => golden_max(τ -> wake1d_dispersive(0.3, τ), 5.0, 9.0; tol = 1e-3)[1])
     if !isempty(th)
         lines_th["1D nonlinear (fixed driver), a₀ = 1"] = only(o["tau_J"] for o in th[1]["group_velocity"]["optimum"] if o["a0"] == 1.0)
