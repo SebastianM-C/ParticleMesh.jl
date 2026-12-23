@@ -1565,5 +1565,5 @@ status = "proposed"
 quantity = "per field array, max |a - b| at the end of ion_window (2D, births every step, 110 steps) and ion_window_3d_small (110 steps) between a run with tiles and the run without, the largest over the arrays; on the CPU backend the same bits"
 scale = "eps(T) times max |b| of the array; on a device the two kernels' multiply-adds may be fused in different ways, and the run carries that roundoff"
 C = 400
-measured = { Float32 = 0.0, Float64 = 0.0 }
-status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s adds; to be measured on a device"
+measured = { Float32 = 0.0, Float64 = 0.0, "Float32 on CUDABackend" = 0.0, "Float64 on CUDABackend" = 0.0, "Dual{Float32,3} on CUDABackend" = 0.0 }
+status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s adds; measured on an RTX 5090 (T-1569)"

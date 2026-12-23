@@ -1,0 +1,17 @@
+args = "run cuda /w/out2/trap2d-f32 axes=2 ppl=32 ny=2 at=1200 steps=reference-sort4,reference-sort4-tile8"
+backend = "cuda"
+commit = "901ddf789ca441df2ac1dcbdaf9a2d9e98a8044f"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "trap2d-f32"
+updated = "2026-12-23T03:01:26.951Z"
+work_package = "WP-122"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:d5c6ccf6073a810c2c0e073f87dacc617a5ee0b60d3e3048b5f3bbf99a2f4915"

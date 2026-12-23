@@ -1,0 +1,17 @@
+args = "run cuda /w/out2/uni2d16-f64-p4 axes=2 cells=1024 ppc=4 at=21 float=64 partials=4 steps=reference-sort4,reference-sort4-tile8"
+backend = "cuda"
+commit = "901ddf789ca441df2ac1dcbdaf9a2d9e98a8044f"
+dirty = false
+float = "Dual{Float64,4}"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA GeForce RTX 5090"
+run_id = "uni2d16-f64-p4"
+updated = "2026-12-23T03:17:35.663Z"
+work_package = "WP-122"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:2d3909429e34832218f8966b1070ef06e1a0ae0bb2df6b547e1071760ae8d126"
