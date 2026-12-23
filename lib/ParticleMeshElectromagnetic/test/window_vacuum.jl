@@ -34,7 +34,7 @@ weightless(w) = all(iszero, components(w))
 # advances by every slot offered. A species of density zero whose derivative by the density is
 # asked keeps its particles past the vacuum's end: the place decides, not the weight.
 function body_T1540(be)
-    for T in TYPES, N in (2, 3), vacuum in (43 // 10, 17 // 4), density in (1, 0)
+    for T in TYPES, N in (2, 3), vacuum in (43 // 10, 33 // 8), density in (1, 0)
         ε = one(T) / 20
         kw = (; vacuum = seeded(T, vacuum), ramp = seeded(T, 4), density = seeded(T, density), thermal = (ε, ε, ε))
         prob = N == 2 ? window_plasma(T; kw...) : window_plasma_3d(T; kw...)
@@ -53,6 +53,7 @@ function body_T1540(be)
         past = x .> value_of(T(vacuum))
         alive = Array(sc.status) .== ParticleMeshCore.ALIVE
         @test 0 < count(alive) < ncol * per_column
+        @test all(==(ParticleMeshCore.FREE), Array(sc.status)[.!alive])
         @test placed(sc, alive) == placed(sb, there .& past, origin)
         @test all(weightless, Array(sb.w)[there .& .!past])
         @test density == 0 && T !== D3 || !any(weightless, Array(sc.w)[alive])

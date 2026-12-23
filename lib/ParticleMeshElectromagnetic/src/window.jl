@@ -456,8 +456,9 @@ end
         c = (c1 + origin, ct...)
         δ, v0, w = quiet_particle(c, k, ppc, dx, density, p, vdrift, vth, key)
         vacuum = in_vacuum(density, quiet_lattice(eltype(vth), c, k, ppc, dx, Val(:particle))[2], p)
-        fast = !vacuum & !(v0[1] * v0[1] + v0[2] * v0[2] + v0[3] * v0[3] < one(v0[1]))
-        u = velocity_momentum(ifelse(fast, vdrift, v0))
+        over = !(v0[1] * v0[1] + v0[2] * v0[2] + v0[3] * v0[3] < one(v0[1]))
+        fast = over & !vacuum
+        u = velocity_momentum(ifelse(over, vdrift, v0))      # in the vacuum too: a momentum past c is a device error
         @inbounds begin
             s.cell[1][slot] = c1
             ntuple(d -> (@inbounds s.cell[d + 1][slot] = ct[d]; nothing), Val(M))
