@@ -60,7 +60,7 @@ function trapped3d_problem(duration, waist, focus, delay, density; float::Type{<
     ppl % 8 == 0 || throw(ArgumentError("ppl must be a multiple of 8, got $ppl"))
     (shape === nothing) == (a0 === nothing) || throw(ArgumentError("a shaped pulse takes its a0, a Gaussian one takes it from the energy: pass both or neither"))
     c = case_with(TRAPPED_3D_CASE; duration, waist, focus, delay, density, ppl, ny = nt, rows, z_rows = rows, ppc = Tuple(ppc), ion_ppc = Tuple(ion_ppc),
-                  courant = cfl / 100, every, capacity, t_end, window_start, length_wavelengths)
+                  courant = cfl / 100, every, capacity, t_end, window_start, wavelengths = length_wavelengths)
     c = a0 === nothing ? case_with(c; energy) : case_with(c; a0)
     return EMProblem(c; float, shape)
 end

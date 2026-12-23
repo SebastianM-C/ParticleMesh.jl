@@ -22,7 +22,7 @@
 using ParticleMesh, KernelAbstractions
 using ParticleMeshElectromagnetic
 using ParticleMeshElectromagnetic: window_shifts, window_charge!, window_back_band, witness_frame
-using ForwardDiff: ForwardDiff
+using ForwardDiff: ForwardDiff, value as value_of
 using JSON, Dates, Base64, TOML
 
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
@@ -32,9 +32,8 @@ using RunManifests: write_manifest, backend_named, hardware
 if get(ARGS, 1, "") == "backend" && get(ARGS, 2, "") == "cuda"
     using CUDACore: CUDACore
 end
-include(joinpath(@__DIR__, "wake2d_case.jl"))
-include(joinpath(@__DIR__, "slab.jl"))
-include(joinpath(@__DIR__, "witness2d_case.jl"))
+using Wakefields: WAKE_CASE, WITNESS_CASE, a0_for_energy, pulse_energy, case_file, wake_problem, wake_amplitude, wake_observe, axis_Ex,
+                  witness_problem, witness_state, witness_gain, gain_at_centers, lattice_x
 
 function out_dir(tag, mode, params; backend = CPU())
     dir = joinpath(REPO, "scripts", "runs", "optim-snapshots-$tag")
@@ -95,7 +94,7 @@ window J at its read-out time), then the same run again with snapshots: axis lin
 one row every `2π/16·1.84` in t from 100 on; the columns the window does not cover are missing).
 """
 function wake_point(τ, focus; ppl, dy_cells, times = 120.0:15.0:255.0, map_times = (BOX_TIME, 240.0), with_maps = true, lab = true)
-    n0 = CASE.density
+    n0 = WAKE_CASE.plasma.density
     t0 = time()
     obs = wake_observe(τ, focus; box_times = (BOX_TIME,), ppl, dy_cells)
     prob = wake_problem(τ, focus; nsteps = obs.nsteps, ppl, dy_cells)
@@ -146,7 +145,7 @@ function wake_mode(ppl, dy_cells, tag, taus, focuses)
     dir = out_dir(tag, "wake", Dict{String,Any}("ppl" => ppl, "dy_cells" => dy_cells, "taus" => taus, "focuses" => focuses))
     focus0 = (ppl, dy_cells) == (32, 2) ? 118.03939032920552 : 115.82783875101673      # WP-051's optima at the two grids
     tau0 = (ppl, dy_cells) == (32, 2) ? 8.219217151454469 : 7.894091418703013
-    out = Dict{String,Any}("ppl" => ppl, "dy_cells" => dy_cells, "focus0" => focus0, "tau0" => tau0, "case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(CASE)),
+    out = Dict{String,Any}("ppl" => ppl, "dy_cells" => dy_cells, "focus0" => focus0, "tau0" => tau0, "case" => TOML.parsefile(case_file("wake-2d")),
                            "tau_scan" => Any[], "focus_scan" => Any[])
     save() = open(io -> JSON.print(io, out), joinpath(dir, "wake.json"), "w")
     for τ in taus
@@ -164,7 +163,8 @@ end
 
 # --- the witness case (WP-047, WP-052) ------------------------------------------------------------
 
-energy_of(a0, τ) = π * a0^2 * WCASE.waist * τ / 4 * (1 + 1 / (2 * WCASE.waist^2))
+energy_of(a0, τ) = pulse_energy(a0, τ, WITNESS_CASE.laser.waist)
+a0_at_energy(τ; energy = WITNESS_CASE.laser.energy) = a0_for_energy(τ, WITNESS_CASE.laser.waist; energy)
 
 """
 One point of the witness case, stepped as `witness_state` steps it, with read-only snapshots (so
@@ -172,7 +172,7 @@ the gains are the driver's): the gain of every lattice point at the end, the row
 profile and the witnesses' window positions at `times`, the axis lineouts there, and the objective
 over the centres 30:0.25:50 from this one run.
 """
-function witness_point(τ, n0; energy = WCASE.energy, times = (150.5, 175.0, 200.0, 225.0, 250.0, 275.0))
+function witness_point(τ, n0; energy = WITNESS_CASE.laser.energy, times = (150.5, 175.0, 200.0, 225.0, 250.0, 275.0))
     t0 = time()
     prob = witness_problem(τ, n0, 36.5; energy)
     st = EMState(prob, EMNumerics(; mode = Reference()))
@@ -205,7 +205,7 @@ function witness_mode(tag)
     taus = [4.0, 4.5, 4.9356, 5.5, 6.0, 7.0, 8.0, 9.0]
     dens = [0.05, 0.06, 0.072, 0.085, 0.095]
     dir = out_dir(tag, "witness", Dict{String,Any}("taus" => taus, "densities" => dens))
-    out = Dict{String,Any}("case" => Dict(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(WCASE)), "fixed_energy" => Any[], "fixed_a0" => Any[])
+    out = Dict{String,Any}("case" => TOML.parsefile(case_file("witness-2d")), "fixed_energy" => Any[], "fixed_a0" => Any[])
     save() = open(io -> JSON.print(io, out), joinpath(dir, "witness.json"), "w")
     for n0 in dens, τ in taus
         push!(out["fixed_energy"], witness_point(τ, n0))
@@ -225,8 +225,8 @@ end
 
 const SENS_NAMES = (:a0, :duration, :waist, :focus, :delay, :chirp, :density, :ramp, :vacuum, :u0, :center, :length)
 "WP-052's optimum, with a₀ as its own parameter; `chirp` is 0 there, so its entry is the scale of z − 1 instead."
-const SENS_P0 = (a0_at_energy(4.935566813273559), 4.935566813273559, WCASE.waist, WCASE.focus, WCASE.delay, 0.01, 0.07200235514790519,
-                 WCASE.ramp, WCASE.vacuum, WCASE.u0, 36.55596361907769, WCASE.length)
+const SENS_P0 = (a0_at_energy(4.935566813273559), 4.935566813273559, WITNESS_CASE.laser.waist, WITNESS_CASE.laser.focus, WITNESS_CASE.laser.delay, 0.01, 0.07200235514790519,
+                 WITNESS_CASE.plasma.ramp, WITNESS_CASE.plasma.vacuum, WITNESS_CASE.witness.momentum, 36.55596361907769, WITNESS_CASE.witness.length)
 
 """
 The witness gain as a function of z, every parameter of `SENS_NAMES` at `SENS_P0·z` (the chirp at
@@ -234,23 +234,23 @@ The witness gain as a function of z, every parameter of `SENS_NAMES` at `SENS_P0
 them an argument, run for `nsteps`. At z = 1 it is WP-052's optimum, and the gain the case gives
 there bit for bit (T-1307).
 """
-function gain_of(z; nsteps = WCASE.nsteps)
+function gain_of(z; nsteps = WITNESS_CASE.time.steps)
     T = eltype(z)
     q = NamedTuple{SENS_NAMES}(ntuple(i -> SENS_NAMES[i] == :chirp ? SENS_P0[i] * (z[i] - 1) : SENS_P0[i] * z[i], length(z)))
     z3 = (zero(T), zero(T), zero(T))
-    cells, ppl = WCASE.cells, 16
+    cells, ppl = (224, 64), 16
     h = 2 * T(π) / ppl
-    hy = WCASE.dy_cells * h
+    hy = 4h
     dt = T(95) / 100 / sqrt(1 / h^2 + 1 / hy^2)
     pulse = GaussianLaser(; a0 = T(q.a0), waist = T(q.waist), duration = T(q.duration), delay = T(q.delay), focus = T(q.focus), chirp = T(q.chirp),
                           position = 6h, center = cells[2] * hy / 2)
-    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(q.density), zero(T), (1, 0), WCASE.ppc, z3, z3, 1)
+    e = SpeciesDescription{T}(:electron, -one(T), one(T), T(q.density), zero(T), (1, 0), WITNESS_CASE.plasma.particles_per_cell, z3, z3, 1)
     hy64 = Float64(value_of(hy))
     yc = cells[2] * hy64 / 2
-    wb = WitnessBunch(; inject = WCASE.inject, region = (WCASE.region, (yc - hy64, yc + hy64)), ppc = (2, 1), momentum = T(q.u0),
+    wb = WitnessBunch(; inject = WITNESS_CASE.witness.inject, region = (WITNESS_CASE.witness.region, (yc - hy64, yc + hy64)), ppc = (2, 1), momentum = T(q.u0),
                       center = (T(q.center), T(yc)), length = T(q.length))
     prob = EMProblem("witness2d", (cells[1] * h, cells[2] * hy), cells, dt, nsteps, (e,), 1, (1, 0);
-                     lasers = (pulse,), boundaries = (:window, :periodic), window = MovingWindow(; start = T(WCASE.start)),
+                     lasers = (pulse,), boundaries = (:window, :periodic), window = MovingWindow(; start = T(WITNESS_CASE.window.start)),
                      profile = DensityRamp(; vacuum = T(q.vacuum), ramp = T(q.ramp)), witness = wb)
     st = EMState(prob, EMNumerics(; mode = Reference()))
     p = params(prob)
@@ -294,7 +294,7 @@ function wake_amplitude_on(be, τ, focus; mode = Reference(), kw...)
     initialize!(st, prob)
     run!(st, params(prob), prob.nsteps)
     v = axis_Ex(st)
-    return sqrt(2 * sum(abs2, v) / length(v)) / sqrt(CASE.density)
+    return sqrt(2 * sum(abs2, v) / length(v)) / sqrt(WAKE_CASE.plasma.density)
 end
 
 function backend_mode(name, tag)
@@ -307,7 +307,7 @@ function backend_mode(name, tag)
     τ, focus = 7.742271854441553, 112.96457420993261         # WP-045's optimum
     grids = name == "cuda" ? ((16, 4), (32, 2), (48, 3), (64, 4)) : ((16, 4), (32, 2))
     for (ppl, dy_cells) in grids, T in (Float64, Float32), kind in ("value", "gradient"), mode in (Reference(), Fast())
-        nsteps = CASE.nsteps * ppl ÷ 16
+        nsteps = WAKE_CASE.time.steps * ppl ÷ 16
         f = if kind == "value"
             () -> wake_amplitude_on(be, T(τ), T(focus); mode, ppl, dy_cells, nsteps)
         else
@@ -405,7 +405,7 @@ function record_frames(prob, n0, times; sx, sy, half, exr, eyr, ppl, with_ey = t
         put_maps!(b, st, ρbuf, n0; sx, sy, half, exr, eyr, with_ey)
         push!(shifts, put_lines!(b, st, k, n0; ρbuf, stride = sx, ppl))
         push!(ts, k * dt)
-        if witness && k * dt > WCASE.inject + 2dt
+        if witness && k * dt > WITNESS_CASE.witness.inject + 2dt
             w = witness_gains(st, p)
             put16!(b, "wx", nrow(Float64.(w.x)), 500)
             put16!(b, "wg", nrow(Float64.(w.gain)), 400)
@@ -430,8 +430,8 @@ function frames_mode(which, tag)
         dt = 0.95 / sqrt(1 / h^2 + 1 / (dy_cells * h)^2)
         dir = out_dir(tag, "frames-wake", Dict{String,Any}("tau" => τ, "focus" => focus, "ppl" => ppl, "dy_cells" => dy_cells))
         prob = wake_problem(τ, focus; nsteps = ceil(Int, 255 / dt), ppl, dy_cells)
-        st, p, b, meta = record_frames(prob, CASE.density, 60.0:3.0:255.0; sx = 2, sy = 2, half = 24, exr = 0.6, eyr = 1.3, ppl)
-        merge!(meta, Dict{String,Any}("tau" => τ, "focus" => focus, "density" => CASE.density, "dx" => 2h, "dy" => 2 * dy_cells * h))
+        st, p, b, meta = record_frames(prob, WAKE_CASE.plasma.density, 60.0:3.0:255.0; sx = 2, sy = 2, half = 24, exr = 0.6, eyr = 1.3, ppl)
+        merge!(meta, Dict{String,Any}("tau" => τ, "focus" => focus, "density" => WAKE_CASE.plasma.density, "dx" => 2h, "dy" => 2 * dy_cells * h))
     elseif which == "witness"
         τ, n0, c = SENS_P0[2], SENS_P0[7], SENS_P0[11]                # WP-052's optimum
         dir = out_dir(tag, "frames-witness", Dict{String,Any}("tau" => τ, "density" => n0, "center" => c))
@@ -441,7 +441,7 @@ function frames_mode(which, tag)
                                        witness = true)
         h = 2π / 16
         nrow(v) = (m = length(v) ÷ 2; (v[1:m] .+ v[(m + 1):end]) ./ 2)
-        merge!(meta, Dict{String,Any}("tau" => τ, "density" => n0, "center" => c, "a0" => a0_at_energy(τ), "dx" => h, "dy" => WCASE.dy_cells * h,
+        merge!(meta, Dict{String,Any}("tau" => τ, "density" => n0, "center" => c, "a0" => a0_at_energy(τ), "dx" => h, "dy" => 4h,
                                       "J" => witness_energy_gain(st, p), "x0" => nrow(lattice_x(st))))
     else
         error("frames $which: wake or witness")
@@ -456,7 +456,7 @@ WP-045's run at its optimum, continued to t = 215: the on-axis E_x of every step
 and the window objective read at that step, so the read-out time can be moved after the fact.
 """
 function readout_mode(tag)
-    τ, focus, n0 = 7.742271854441553, 112.96457420993261, CASE.density
+    τ, focus, n0 = 7.742271854441553, 112.96457420993261, WAKE_CASE.plasma.density
     dt = Float64(wake_problem(τ, focus).dt)
     dir = out_dir(tag, "readout", Dict{String,Any}("tau" => τ, "focus" => focus))
     prob = wake_problem(τ, focus; nsteps = round(Int, 215 / dt))
@@ -476,7 +476,7 @@ function readout_mode(tag)
         push!(ts, k * dt)
         push!(Js, sqrt(2 * sum(abs2, v) / length(v)) / sqrt(n0))
         push!(shifts, window_shifts(st, k))
-        k == CASE.nsteps && println("readout at step $k: J = ", Js[end])
+        k == WAKE_CASE.time.steps && println("readout at step $k: J = ", Js[end])
     end
     meta = Dict{String,Any}("tau" => τ, "focus" => focus, "t" => ts, "J" => Js, "shifts" => shifts, "band" => band, "dx" => 2π / 16, "dt" => dt,
                             "blobs" => save_blobs(b, dir, "readout"))
@@ -497,7 +497,7 @@ function grid_mode(tag)
     end
     haskey(ENV, "PM_SNAPSHOT_LIMIT") && (pts = pts[1:parse(Int, ENV["PM_SNAPSHOT_LIMIT"])])
     dir = out_dir(tag, "grid", Dict{String,Any}("points" => length(pts)))
-    n0 = CASE.density
+    n0 = WAKE_CASE.plasma.density
     b = Blobs()
     rows = Any[]
     for (τ, f, kind) in pts
@@ -518,7 +518,7 @@ function grid_mode(tag)
         push!(rows, r)
         println("grid ", kind, " τ = $τ, focus = $f: J = ", r["J"], haskey(r, "grad") ? ", ∇J = $(r["grad"])" : ""); flush(stdout)
     end
-    meta = Dict{String,Any}("points" => rows, "band" => 0, "dx" => 2π / 16, "dy" => CASE.dy_cells * 2π / 16, "blobs" => save_blobs(b, dir, "grid"))
+    meta = Dict{String,Any}("points" => rows, "band" => 0, "dx" => 2π / 16, "dy" => 4 * 2π / 16, "blobs" => save_blobs(b, dir, "grid"))
     open(io -> JSON.print(io, meta), joinpath(dir, "grid.json"), "w")
     println("DONE grid")
 end
@@ -533,7 +533,7 @@ function scan_mode(tag, taus)
     meta = Dict{String,Any}("taus" => taus, "focus" => focus, "dx" => 2h, "dy" => 2 * dy_cells * h, "runs" => Any[])
     for τ in taus
         prob = wake_problem(τ, focus; nsteps = ceil(Int, 241 / dt), ppl, dy_cells)
-        _, _, _, m = record_frames(prob, CASE.density, 120.0:15.0:240.0; sx = 2, sy = 2, half = 24, exr = 0.6, eyr = 1.3, ppl, with_ey = false, b)
+        _, _, _, m = record_frames(prob, WAKE_CASE.plasma.density, 120.0:15.0:240.0; sx = 2, sy = 2, half = 24, exr = 0.6, eyr = 1.3, ppl, with_ey = false, b)
         push!(meta["runs"], m)
         println("scan τ = $τ: ", length(m["t"]), " frames"); flush(stdout)
     end

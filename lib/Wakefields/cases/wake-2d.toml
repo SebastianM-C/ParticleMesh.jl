@@ -1,0 +1,52 @@
+# The WP-045 case: a small 2D LWFA run with the wake's amplitude on the axis as the objective, the
+# pulse's duration and focus free, a₀ and the density fixed. Units of A1. `wake_problem` builds it
+# with the two parameters as arguments.
+#
+# WP-051 found its optimum converged at Δx = λ₀/32, Δy = λ₀/16 (`WAKE_CONVERGED`), not at the grid
+# below (reports/wp-051-converged-optimization.md).
+
+schema = "wakefields-1"
+name = "wake2d"
+description = "small 2D LWFA run (WP-045): a0 = 1, w0 = 10, n0 = 0.1 n_c, 224 x 64 cells periodic in y, 512 steps; the wake amplitude over the pulse duration and the focus"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 16
+y_cells_per_wavelength = 4      # Δy = 4Δx
+length_wavelengths = 14         # 88 c/ω₀
+rows = 64                       # 101 c/ω₀, 5 waists either side of the axis: at 32 rows the beam's radius at the antenna reached the half-box and set the focus optimum
+transverse = "periodic"
+
+[time]
+courant = 0.95
+steps = 512
+
+[laser]
+a0 = 1.0
+duration = 6.0
+waist = 10.0
+delay = 54.0
+focus = 90.0
+wavelength = 0.8e-6
+antenna = {cells = 6, cells_per_wavelength = 16, min_cells = 3}     # 3λ₀/8 from the back edge, a cell edge at every multiple of 8 cells per λ₀
+
+[window]
+start = 108.0                   # delay + 6·9: after the antenna has finished, for durations up to 9
+
+[plasma]
+density = 0.1
+vacuum = 64.0
+ramp = 8.0
+particles_per_cell = [2, 2]
+
+[numerics]
+mode = "reference"
+gather = "plain"
+
+[optimization]
+# The box of reports/wp-045-wake-optimization.md; the optimizers work in z = (τ/6, x_f/90).
+parameters = ["duration", "focus"]
+scale = [6.0, 90.0]
+free = ["duration", "focus"]
+lo = [4.0, 60.0]
+hi = [9.0, 130.0]

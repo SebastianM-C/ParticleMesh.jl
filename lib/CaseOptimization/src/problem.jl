@@ -5,6 +5,7 @@
 # (A1), to be maximized (`MaxSense`) with ForwardDiff gradients (`AutoForwardDiff`). Any solver of
 # Optimization.jl that takes bounds solves it:
 #
+#     using Wakefields: wake_amplitude, WAKE_BOX
 #     prob = case_problem(wake_amplitude, WAKE_BOX, (4.5, 70.0))
 #     rec = Record(prob, LBFGSB())
 #     sol = solve(prob, LBFGSB(); callback = rec, maxiters = 25, reltol = 1e-4)
@@ -83,3 +84,18 @@ end
 The record's points for a results file: the scaled point, the physical one, and the objective.
 """
 path(rec::Record, scale) = [Dict("z" => u, "phys" => u .* scale, "J" => J) for (u, J) in zip(rec.u, rec.objective)]
+
+"""
+    is_interior_max(xs, Js, x0, J0; rtol = 1e-9) -> Bool
+
+Whether a slice `Js` at `xs` through the point `(x0, J0)` shows a maximum there: `xs` holds `x0`
+once, with `J0` there, at least one point strictly on each side of it, and every other `J` below
+`J0` by more than `rtol`. A slice cut short by a bound, with points on one side only, fails.
+"""
+function is_interior_max(xs, Js, x0, J0; rtol = 1e-9)
+    at = [isapprox(x, x0; rtol = 1e-12) for x in xs]
+    count(at) == 1 || return false
+    isapprox(Js[findfirst(at)], J0; rtol) || return false
+    any(<(x0), xs[.!at]) && any(>(x0), xs[.!at]) || return false
+    return all(J -> J < J0 * (1 - rtol), Js[.!at])
+end

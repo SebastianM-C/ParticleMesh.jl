@@ -26,6 +26,13 @@ trapped case (`TRAPPED_3D_CASE`, [`trapped3d_problem`](@ref), [`trapped3d_numeri
 `PULSE_3D_CASE`, [`pulse_problem`](@ref), [`pulse3_problem`](@ref) and their objectives). The published beam
 metric √Q·E/ΔE of the same electrons is [`beam_quality`](@ref) (WP-118).
 
+It holds the two earlier 2D cases without a dopant: WP-045's (`WAKE_CASE`, [`wake_problem`](@ref)),
+whose objective is the wake's amplitude, read at one time ([`wake_amplitude`](@ref)) or over a
+slab of the plasma at any time ([`slab_amplitude`](@ref), WP-051, with the 1D cold-fluid wake
+[`wake1d`](@ref) it is compared with), and WP-052's (`WITNESS_CASE`, [`witness_problem`](@ref)),
+whose objective is the energy gain of a witness bunch at a fixed laser energy
+([`witness_gain`](@ref), [`gain_at_centers`](@ref)).
+
 For the cases also run in Smilei and PIConGPU, it holds the numbers every part of their
 comparison derives from a case ([`crosscode_layout`](@ref), [`ionization_layout`](@ref)) and the
 read-outs of a ParticleMesh state in their common format ([`pm_output`](@ref),
@@ -46,7 +53,7 @@ using KernelAbstractions: CPU
 using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
-using ParticleMeshElectromagnetic: level_as, ionization_frame
+using ParticleMeshElectromagnetic: level_as, ionization_frame, witness_frame
 using ParticleMeshElectromagnetic.PulseShapes: radial_node, zernike
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
@@ -65,6 +72,10 @@ public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_
 public slot_energy, slot_trapped, species_trapped, TRAPPED_3D_CASE, budget3
 export pulse_shape, pulse_a0, pulse_problem, pulse_state, pulse_objective, pulse3_shape, pulse3_a0, pulse3_problem, pulse3_start, pulse3_state, pulse3_objective
 public PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, PULSE3_BALANCE, pulse_na, pulse3_na, pulse3_nparams, pulse3_unit
+export wake_problem, wake_amplitude, slab_amplitude, wake1d, wake1d_dispersive
+export witness_problem, witness_state, witness_gain, gain_at_centers
+public WAKE_CASE, WAKE_BOX, wake_state, axis_Ex, wake_observe, SlabWindow, SLAB_WINDOWS, WAKE_CONVERGED, golden_max
+public WITNESS_CASE, WITNESS_BOX, lattice_x
 export crosscode_layout, ionization_layout, pm_output, pm_ion_output, electron_measures
 public output_steps, PM_FRONT_FREE, pm_window_back, running_envelope, envelope_halfwidth, spectrum_edges, pm_spectrum, ekin_histogram, pm_particles
 public focal_fwhm, focal_fwhm3, spherical_balance, check_pulse_time, check_pulse3_time, pulse3_ahead, PULSE3_TAIL, BoundedEnvelope, launched_fraction, launched_share3, strehl, strehl3
@@ -75,6 +86,9 @@ include("cases2d.jl")
 include("cases3d.jl")
 include("pulses.jl")
 include("readouts.jl")
+include("wake.jl")
+include("slab.jl")
+include("witness.jl")
 include("quality.jl")
 
 end

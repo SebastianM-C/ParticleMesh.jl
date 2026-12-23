@@ -287,7 +287,7 @@ pulse_energy(a0, duration, waist) = π * a0^2 * waist * duration / 4 * (1 + 1 / 
 The optimizer's box over the free parameters `TCASE.free` (duration, waist, focus, density), in
 physical units, with their scales (WP-068), from [`TRAPPED_CASE`](@ref)'s `optimization`.
 """
-const TRAPPED_BOX = (lo = collect(TRAPPED_CASE.optimization.lo), hi = collect(TRAPPED_CASE.optimization.hi), scale = [TCASE.scale[i] for i in TCASE.free])
+const TRAPPED_BOX = case_box(TRAPPED_CASE)
 
 """
     trapped_point(free) -> (duration, waist, focus, delay, density)

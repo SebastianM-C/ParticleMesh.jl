@@ -130,7 +130,7 @@ end
         shape = pulse_shape(x)
         n = PCASE.density
         c = case_with(BORN_CASE; a0 = pulse_a0(shape), dopant = TCASE.dopant_fraction * n, focus = x[1], delay = PCASE.delay - early, density = n, ppl,
-                      ny = 1, capacity = trapped_capacity(ppl, 1), window_start = BCASE.start - early, t_end = BCASE.t_end - early, length_wavelengths)
+                      ny = 1, capacity = trapped_capacity(ppl, 1), window_start = BCASE.start - early, t_end = BCASE.t_end - early, wavelengths = length_wavelengths)
         return trapped_energy(run_to_end(start_of(EMProblem(c; float = Float32, shape); ppl, ny = 1)))
     end
     steps = round(Int, 30 / Float64(born_problem(; ppl = 16).dt))
