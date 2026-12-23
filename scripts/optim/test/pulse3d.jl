@@ -37,6 +37,7 @@ beam's cross-section lies in the absorbers of this box, so it is a test of the d
 the physics: the plasma's electrons in the first bucket with u_x from 0.2 to 1 carry J.
 """
 const SMALL3 = (; ppl = 8, rows = 48, ppc = (1, 1, 1), t_end = 160.0, float = Float64, quadrature = (24, 96))
+const TAIL8 = 0.02             # what the corners of the chirp's box need at λ₀/8, where the front cuts 1.8 % of the longest pulses' peak (T-1550)
 const SMALL3_READ = (; rise = (0.2, 1.0), fade = BCASE.fade)
 
 "WP-087's 3D objective on the small box of `SMALL3`, with the weight `SMALL3_READ`; `phase` the laser's carrier phase."
@@ -131,10 +132,10 @@ end
     LONG_FRONT = (; wait = 72.0, tail = 1.0e-5, length_wavelengths = 24)
     p0, pw = pulse3_problem(collect(PCASE3.x0); ppl = 8), pulse3_problem(front; ppl = 8, LONG_FRONT...)
     @test pw.lasers[1].delay == p0.lasers[1].delay + 72 && pw.window.start == p0.window.start + 72 && pw.cells[1] == 2 * p0.cells[1]
-    @test pw.nsteps > p0.nsteps
+    @test abs((pw.nsteps - p0.nsteps) * p0.dt - 72) <= p0.dt
     # the engine takes that pulse too: the same field and energy, the extent the interval it was checked on
     ew, ef = pw.lasers[1].envelope, pulse3_shape(front).envelope
-    @test ew isa BoundedEnvelope && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
+    @test ew isa BoundedEnvelope && ew.first ≈ -96 && ew.last ≈ 54 && PulseShapes.envelope_energy(ew) ≈ PulseShapes.envelope_energy(ef)
     @test all(s -> PulseShapes.envelope(ew, s) == PulseShapes.envelope(PulseShapes.convert_eltype(Float32, ef), s), -96.0f0:8.0f0:54.0f0)
     @test ParticleMeshElectromagnetic.pulse_end(pw.lasers[1]) ≈ pw.window.start
     @test first(pulse3_start(front; SMALL3..., LONG_FRONT...)) isa EMState
@@ -145,10 +146,11 @@ end
     # the transform-limited pulse exp(−(s/6)²) is 0.01 of its peak at s = ±12.88: a cut nearer than that is refused, by each of the three
     s0 = pulse3_shape(collect(PCASE3.x0))
     @test check_pulse3_time(s0; delay = 13.0, start = 67.0, ahead = 67.0) === s0.envelope
-    @test_throws "ahead of what the window holds" check_pulse3_time(s0; delay = 12.7, start = 67.0, ahead = 67.0)     # launched from t = 0 on
+    @test_throws "launches from t = 0 on" check_pulse3_time(s0; delay = 12.7, start = 67.0, ahead = 67.0)             # launched from t = 0 on
     @test_throws "ahead of what the window holds" check_pulse3_time(s0; delay = 24.0, start = 78.0, ahead = 66.7)     # out through the window's front
+    @test_throws "the window holds" check_pulse3_time(s0; delay = 24.0, start = 78.0, ahead = 30.0)                   # the cut itself far ahead of the peak or behind it
     @test check_pulse3_time(s0; delay = 24.0, start = 37.0) isa BoundedEnvelope
-    @test_throws ArgumentError check_pulse3_time(s0; delay = 24.0, start = 36.7)                                      # still on when the window passes the antenna
+    @test_throws "after the window passes" check_pulse3_time(s0; delay = 24.0, start = 36.7)                                      # still on when the window passes the antenna
 end
 
 if LONG3
@@ -157,7 +159,7 @@ if LONG3
         a0 = pulse3_a0(pulse3_shape(collect(PCASE3.x0)))
         @test a0 ≈ 1.9434 rtol = 1e-4                                       # the round flat-top of the Gaussian's FWHM: 2.3 % above the Gaussian's 1.9
         for x in [collect(PCASE3.x0), PULSE3_BOX.lo, PULSE3_BOX.hi, pulse3_corner(), random_start3(1), random_start3(2)]
-            l = pulse3_problem(x; ppl = 8, float = Float64).lasers[1]
+            l = pulse3_problem(x; ppl = 8, float = Float64, tail = TAIL8).lasers[1]
             @test l isa ShapedLaser && l.profile isa ZernikeBeam
             @test laser_energy(l) ≈ E rtol = 8eps()
             @test l.a0 == a0
@@ -173,7 +175,7 @@ if LONG3
         # the table's share on the case's 128 × 128 plane against the direct pupil sum, unaberrated and at the worst corner tried
         prob = pulse3_problem(collect(PCASE3.x0); ppl = 8, float = Float64, capacity = 1000)
         st = EMState(prob, trapped3d_numerics(8, 1); record = (), backend = CPU())
-        share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000))); (launched_share3(p.lasers[1]), p.lasers[1]))
+        share(x) = (p = tabulate(st, params(pulse3_problem(x; ppl = 8, float = Float64, capacity = 1000, tail = TAIL8))); (launched_share3(p.lasers[1]), p.lasers[1]))
         plane = only(antenna_planes(st))
         k, n = BCASE.pml_y, BCASE.rows
         for x in (collect(PCASE3.x0), pulse3_corner())
@@ -381,8 +383,10 @@ end
         d = joinpath(dir, "chirpmap")
         cfg = (; ppl = 16, nt = 1, float = Float32, backend = opt_backend("cpu"), chunk = 4)
         n = Ref(0)
-        function stub(x; phase, ppl, nt, float, kw...)
+        ran = Any[]
+        function stub(x; phase, ppl, nt, float, wait, tail, length_wavelengths, kw...)
             n[] += 1
+            push!(ran, (wait, tail, length_wavelengths))
             return Dict{String,Any}("J" => 1.0, "free" => x, "ppl" => ppl, "nt" => nt, "eltype" => string(float), "seconds" => 0.0)
         end
         series(gdds; phases = 2, kw...) = pulse3_plain_runs("chirpmap", d, Dict{String,Any}("gdd" => gdds), cfg,
@@ -391,13 +395,14 @@ end
         redirect_stdout(devnull) do
             series([4.0, 8.0])
         end
-        @test n[] == 4
+        @test n[] == 4 && all(==((0.0, PULSE3_TAIL, 12)), ran)               # what the runs get is what their records state
         manifest = read(joinpath(d, "manifest.toml"))
         @test_throws "not one of the runs" series([16.0, 20.0])            # the same names, other chirps
         @test_throws "not one of the runs" series([4.0])                   # a record the manifest would no longer cover
         @test_throws "not one of the runs" series([4.0, 8.0]; phases = 4)  # p1 is π/2 in the records and π/4 here
         @test_throws "not one of the runs" series([4.0, 8.0]; wait = 42.0)
         @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
+        @test_throws "not one of the runs" series([4.0, 8.0]; length_wavelengths = 24)
         @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
         rm(joinpath(d, "g2t1-p1.json"))
         redirect_stdout(devnull) do
@@ -405,6 +410,10 @@ end
         end
         @test n[] == 5 && length(filter(endswith(".json"), readdir(d))) == 4
         @test JSON.parsefile(joinpath(d, "g2t1-p1.json"))["phase"] == π / 2
+        f = joinpath(d, "g1t1-p0.json")                                    # a record of the untrimmed case states no window
+        old = JSON.parsefile(f)
+        open(io -> JSON.print(io, delete!(copy(old), "length_wavelengths")), f, "w")
+        @test_throws "not one of the runs" series([4.0, 8.0])
         @test_throws "holds runs already" refuse_records(d)
         @test refuse_records(joinpath(dir, "new")) === nothing === refuse_records(d; but = readdir(d))
     end
@@ -428,6 +437,11 @@ end
         m = TOML.parsefile(joinpath(d, "manifest.toml"))
         @test [m["parameters"]["pulse"][k] for k in ("delay", "window_start", "t_end", "length_wavelengths")] == [24.0, 78.0, 270.0, 12]
         @test pulse3_config(m["parameters"]).ppl == 16 && pulse3_manifest(d, o) == d
+        for k in ("delay", "window_start", "t_end", "length_wavelengths")   # each alone
+            other = deepcopy(m["parameters"])
+            other["pulse"][k] += 2
+            @test_throws k pulse3_config(other)
+        end
         # the manifests of WP-087's runs hold the delay alone, 54
         foreach(k -> delete!(m["parameters"]["pulse"], k), ("window_start", "t_end", "length_wavelengths"))
         m["parameters"]["pulse"]["delay"] = 54.0

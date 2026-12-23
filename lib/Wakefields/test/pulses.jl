@@ -4,7 +4,7 @@
 # Included by runtests.jl after cases3d.jl.
 using Wakefields: PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, budget, budget3, case_gather, parse_case,
                   TRAPPED_CASE, TRAPPED_3D_CASE, BORN_CASE, BCASE, TCASE, case_with, pulse_shape, pulse_a0, pulse3_shape, pulse3_problem, pulse3_ahead,
-                  check_pulse3_time, trapped_energy, trapped_capacity, born_problem, run_to_end, start_of
+                  check_pulse3_time, BoundedEnvelope, trapped_energy, trapped_capacity, born_problem, run_to_end, start_of
 using ParticleMeshElectromagnetic: EMProblem, PulseShapes
 
 # The constants as they were before the case files (scripts/optim/pulse2d_case.jl and
@@ -85,7 +85,10 @@ end
     prob = pulse3_problem(collect(PCASE3.x0))
     @test prob.cells[1] == 12 * 16 && prob.length[1] ≈ 24π && prob.lasers[1].delay == 24 && prob.window.start == 78
     @test prob.ionization.capacity == Wakefields.trapped3d_capacity(16; length_wavelengths = 12)
-    @test pulse3_ahead() ≈ prob.length[1] - prob.lasers[1].position rtol = 1e-6
+    for ppl in (8, 16, 32)
+        q = pulse3_problem(collect(PCASE3.x0); ppl)
+        @test pulse3_ahead(; ppl) ≈ q.length[1] - q.lasers[1].position rtol = 1e-6
+    end
     # every corner of the optimizer's spectral box passes as it is
     spectral(gdd, tod) = pulse3_shape([80.0; zeros(11); gdd; tod])
     for gdd in (-12.0, 0.0, 12.0), tod in (-30.0, 0.0, 30.0)
@@ -103,15 +106,24 @@ end
         @test_throws ArgumentError check_pulse3_time(shape; tail = 0.999 * cut)
     end
     @test_throws ArgumentError check_pulse3_time(spectral(24.0, 0.0))       # 0.02 at the front
-    @test check_pulse3_time(spectral(24.0, 0.0); ahead = pulse3_ahead(; length_wavelengths = 14)) isa PulseShapes.TemporalEnvelope
+    @test check_pulse3_time(spectral(24.0, 0.0); ahead = pulse3_ahead(; length_wavelengths = 14)) isa BoundedEnvelope
+    # the problem checks at its own resolution (the corner's cut is 1.8 % at λ₀/8), window start and default tail
+    x(gdd, tod) = [80.0; zeros(11); gdd; tod]
+    @test pulse3_problem(x(12.0, -30.0)) isa EMProblem
+    @test_throws r"reaches 0\.017\d* of .* ahead of what the window holds.*lengthen the window" pulse3_problem(x(12.0, -30.0); ppl = 8)
+    @test_throws r"reaches 0\.01[34]\d* of" pulse3_problem(x(22.0, 0.0))
+    @test_throws r"ahead of what the window holds" pulse3_problem(x(0.0, 0.0); window_start = 100.0)
+    @test_throws r"before the pulse's peak has left" pulse3_problem(x(0.0, 0.0); window_start = 10.0)
 end
 
 # The trims on the 2D pulse case, whose longitudinal geometry is the 3D case's before them: the run
 # 30 earlier in a window of 12 λ₀ gives the untrimmed run's J, at the transform-limited pulse and
 # at the corner of the spectral box with the longest front. "30" is the nearest whole number of steps
 # here: a shift by a part of a step moves the run's last step against the pulse, and J grows with time.
-# At the case's λ₀/16: at λ₀/8 the antenna stands further in, the front cuts 1.8 % of that corner's
-# peak instead of 0.7 %, more than the guard lets through, and J falls by 8 %.
+# The case itself moves by exactly 30, which leaves its last step 0.15 later against the pulse than
+# the untrimmed run's (WP-121 has what that does to J). At the case's λ₀/16: at λ₀/8 the antenna
+# stands further in, the front cuts 1.8 % of that corner's peak instead of 0.7 %, which the guard
+# refuses, and J falls by 8 %.
 @testset "T-1551 the 3D pulse case's trims do not move J in 2D, at the base pulse and at the corner of the chirp box with the longest front [A2, WP-121]" begin
     function J2(x; steps = 0, length_wavelengths = 14, ppl = 16)
         early = steps * Float64(born_problem(; ppl).dt)

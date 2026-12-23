@@ -362,26 +362,28 @@ PulseShapes.with_parameter_values(e::BoundedEnvelope, v::Tuple) = BoundedEnvelop
 """
 The most that the envelope of a 3D pulse may reach, in units of the transform-limited peak, where the
 run cuts it ([`check_pulse3_time`](@ref)). Every corner of the optimizer's box stays below it, the
-largest cut being the front's at GDD ±12 with TOD −30, 0.7 % (T-1550); what such cuts do to J is in
-WP-121.
+largest cut being the front's at GDD ±12 with TOD −30, 0.7 % at λ₀/16 (T-1550) and 1.8 % at the tests'
+λ₀/8, where that corner is refused; what such cuts do to J is in WP-121.
 """
 const PULSE3_TAIL = 1.0e-2
 
 """
 How far the front of the 3D pulse-shape case's window lies ahead of the antenna plane at its start,
-at λ₀/16 and finer. At the tests' λ₀/8 the plane stands six cells in, 2.4 further, and the front
-cuts the pulse that much nearer to its peak.
+at Δx = λ₀/`ppl`. At the tests' λ₀/8 the plane stands its least number of cells in, 2.4 further than
+at λ₀/16 and finer, and the front cuts the pulse that much nearer to its peak.
 """
-pulse3_ahead(; length_wavelengths = PCASE3.length_wavelengths) =
-    2π * length_wavelengths - 2π * PULSE_3D_CASE.laser.antenna.cells / PULSE_3D_CASE.laser.antenna.cells_per_wavelength
+function pulse3_ahead(; ppl::Integer = 16, length_wavelengths = PCASE3.length_wavelengths)
+    A = PULSE_3D_CASE.laser.antenna
+    return 2π * (length_wavelengths - max(A.cells / A.cells_per_wavelength, A.min_cells / ppl))
+end
 
 """
     check_pulse3_time(shape; delay, start, ahead, tail = PULSE3_TAIL)
 
 Refuses a pulse that the 3D run would cut where its envelope is not small. The run launches it from
 t = 0, its peak at `delay`; the window starts at `start` with its front `ahead` of the antenna plane
-([`pulse3_ahead`](@ref)), so what was launched before `start − ahead` has left through the front by then;
-and the antenna is passed soon after `start`. The envelope (sampled at 256 times over a further
+([`pulse3_ahead`](@ref)), a hard edge until then, which reflects what was launched before `start − ahead`;
+and the antenna is passed soon after `start`, which has to come after the peak. The envelope (sampled at 256 times over a further
 `delay` ahead of the cut, and over a further `start − delay` behind it) must stay below `tail` of the
 transform-limited peak outside the time in between. Returns the envelope to run: the shape's own, or, where six of its durations after the
 centroid reach past `start` (a TOD stretches the pulse on one side only, which the duration counts on
@@ -390,18 +392,21 @@ both), its [`BoundedEnvelope`](@ref) on the run's interval, which the engine's o
 function check_pulse3_time(shape; delay = PCASE3.delay, start = PCASE3.window_start, ahead = pulse3_ahead(), tail = PULSE3_TAIL)
     c, h = map(v -> Float64(ForwardDiff.value(v)), PulseShapes.envelope_extent(shape.envelope))
     outside(s) = (z = PulseShapes.envelope(shape.envelope, s); hypot(ForwardDiff.value(real(z)), ForwardDiff.value(imag(z))))
+    start > delay || throw(ArgumentError("the window starts at $start, before the pulse's peak has left the antenna at $delay"))
     first, last = max(0, start - ahead) - delay, start - delay
     before, after = maximum(outside, range(first - delay, first; length = 256)), maximum(outside, range(last, 2 * last; length = 256))
-    max(before, after) < tail ||
-        throw(ArgumentError("the pulse's envelope reaches $before of its transform-limited peak ahead of what the window holds when it starts, and $after " *
-                            "after the window passes the antenna; at most $tail is let through. Start the run earlier before the pulse (`wait`) or lengthen the window (`length_wavelengths`)"))
+    before < tail ||
+        throw(ArgumentError("the pulse's envelope reaches $before of its transform-limited peak ahead of what " *
+                            (start > ahead ? "the window holds when it starts, and at most $tail is let through: lengthen the window (`length_wavelengths`)" :
+                             "the antenna launches from t = 0 on, and at most $tail is let through: start the run earlier before the pulse (`wait`)")))
+    after < tail || throw(ArgumentError("the pulse's envelope still reaches $after of its transform-limited peak after the window passes the antenna, and at most $tail is let through"))
     c + 6h <= last && return shape.envelope
     T = typeof(ForwardDiff.value(shape.envelope.duration))
     return BoundedEnvelope(shape.envelope, T(-delay), T(last))
 end
 
 """
-    pulse3_problem(x; energy, phase, wait, tail, length_wavelengths, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
+    pulse3_problem(x; energy, phase, wait, tail, length_wavelengths, window_start, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
 
 The 3D case at the fourteen parameters `x`: [`trapped3d_problem`](@ref) at the base density and
 delay with the [`ShapedLaser`](@ref) of [`pulse3_shape`](@ref) at [`pulse3_a0`](@ref) and the
@@ -413,10 +418,10 @@ hold it. `tail` goes to [`check_pulse3_time`](@ref).
 """
 function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, wait = 0.0, tail = PULSE3_TAIL, quadrature = (PCASE3.radial, PCASE3.angular), ppl::Integer = 16,
                         nt::Integer = 1, rows::Integer = BCASE.rows, float::Type{<:AbstractFloat} = Float32,
-                        t_end = PCASE3.t_end + wait, length_wavelengths::Integer = PCASE3.length_wavelengths, kw...)
+                        t_end = PCASE3.t_end + wait, length_wavelengths::Integer = PCASE3.length_wavelengths, window_start = PCASE3.window_start + wait, kw...)
     shape = pulse3_shape(x; quadrature)
-    delay, window_start = PCASE3.delay + wait, PCASE3.window_start + wait
-    envelope = check_pulse3_time(shape; delay, start = window_start, ahead = pulse3_ahead(; length_wavelengths), tail)
+    delay = PCASE3.delay + wait
+    envelope = check_pulse3_time(shape; delay, start = window_start, ahead = pulse3_ahead(; ppl, length_wavelengths), tail)
     a0 = pulse3_a0(shape; energy)
     return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], delay, PCASE3.density; float, ppl, nt, rows, t_end, window_start, length_wavelengths,
                              shape = (; shape..., envelope, phase), a0, kw...)
