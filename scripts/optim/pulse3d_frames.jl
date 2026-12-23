@@ -115,7 +115,7 @@ function pulse3_frames(dir, label, free, o)
     res = Dict{String,Any}("label" => label, "free" => free, "phase" => o["phase"], "a0" => Float64(pulse3_a0(pulse3_shape(free))),
                            "J" => Float64(value_of(trapped_energy3(st))), "L" => collect(L), "dx" => collect(h), "bin" => collect(d), "dt" => dt,
                            "nsteps" => prob.nsteps, "density" => PCASE3.density, "fade" => collect(TCASE.fade), "rise" => collect(TCASE.rise),
-                           "window_start" => BCASE.start, "vacuum" => BCASE.vacuum, "ramp" => BCASE.ramp,
+                           "window_start" => PCASE3.window_start, "vacuum" => BCASE.vacuum, "ramp" => BCASE.ramp,
                            "section" => Dict(string(k) => v for (k, v) in pairs(BCASE.section)), "seconds" => time() - t0, "frames" => frames,
                            "spectrum" => beam_spectrum(st), "summary" => Dict{String,Any}(string(k) => v for (k, v) in pairs(trapped_summary3(st))))
     open(io -> JSON.print(io, res), joinpath(dir, "$label.json"), "w")

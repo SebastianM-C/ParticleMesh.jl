@@ -203,7 +203,8 @@ Fixed parameters of the 3D case beyond [`TCASE`](@ref), [`BCASE`](@ref) and the 
 [`trapped3d_problem`](@ref) (A1 units).
 
 - The plasma is the 3D case's at its base density `density` (n_c), with the dopant at
-  `TCASE.dopant_fraction` of it; the delay is the base point's `delay`; the energy is the round
+  `TCASE.dopant_fraction` of it; the delay, the window's start and length and the end are the case's
+  own, trimmed (WP-121); the energy is the round
   Gaussian's budget of a₀ = `a0_energy` at the base pulse (waist 10, duration 6), [`budget3`](@ref).
 - The near field is `SuperGaussianPupil(; radius, order)` across a lens of numerical aperture
   `na`, the 2D pilot's near field made round: its amplitude at the rim is ≈ 5·10⁻⁵, and `na` puts
@@ -223,7 +224,8 @@ Fixed parameters of the 3D case beyond [`TCASE`](@ref), [`BCASE`](@ref) and the 
   `scale` name each parameter and give the scale of z = x ./ scale in the optimizer's problem.
 """
 const PCASE3 = let c = PULSE_3D_CASE, u = c.pulse, o = c.optimization
-    (a0_energy = first(o.budgets), density = c.plasma.density, delay = c.laser.delay, duration = c.laser.duration, na = u.na, radius = u.radius,
+    (a0_energy = first(o.budgets), density = c.plasma.density, delay = c.laser.delay, window_start = c.window.start, t_end = c.time.t_end,
+     length_wavelengths = c.grid.length_wavelengths, duration = c.laser.duration, na = u.na, radius = u.radius,
      order = u.order, radial = u.radial, angular = u.angular, spectral_samples = u.spectral_samples, modes = u.modes,
      x0 = (c.laser.focus, u.aberrations..., u.gdd, u.tod), names = o.parameters, scale = o.scale)
 end
@@ -358,45 +360,70 @@ PulseShapes.parameter_values(e::BoundedEnvelope) = PulseShapes.parameter_values(
 PulseShapes.with_parameter_values(e::BoundedEnvelope, v::Tuple) = BoundedEnvelope(PulseShapes.with_parameter_values(e.inner, v), e.first, e.last)
 
 """
-    check_pulse3_time(shape; delay, start, tail = 0)
-
-Refuses a pulse that has not started at t = 0 or has not ended when the window passes the antenna
-plane: [`check_pulse_time`](@ref)'s condition, centroid ± six durations within [−delay, start − delay].
-A TOD stretches the pulse on one side only, which the duration counts on both; with a `tail` above
-0 a pulse passes too when its envelope outside that interval (sampled at 256 times over as much
-again on either side) stays below `tail` of the transform-limited peak. Returns the envelope to
-run: the shape's own, or in that second case its [`BoundedEnvelope`](@ref) on the interval, which
-the engine's own check of the same condition reads.
+The most that the envelope of a 3D pulse may reach, in units of the transform-limited peak, where the
+run cuts it ([`check_pulse3_time`](@ref)). Every corner of the optimizer's box stays below it, the
+largest cut being the front's at GDD ±12 with TOD −30, 0.7 % at λ₀/16 (T-1550) and 1.8 % at the tests'
+λ₀/8, where that corner is refused; what such cuts do to J is in WP-121.
 """
-function check_pulse3_time(shape; delay = PCASE3.delay, start = BCASE.start, tail = 0)
-    c, h = map(v -> Float64(ForwardDiff.value(v)), PulseShapes.envelope_extent(shape.envelope))
-    outside(s) = abs(ForwardDiff.value(real(PulseShapes.envelope(shape.envelope, s)))) + abs(ForwardDiff.value(imag(PulseShapes.envelope(shape.envelope, s))))
-    before, after = range(-2delay, -delay; length = 256), range(start - delay, 2 * (start - delay); length = 256)
-    c - 6h >= -delay && c + 6h <= start - delay && return shape.envelope
-    (tail > 0 && all(s -> outside(s) < tail, before) && all(s -> outside(s) < tail, after)) ||
-        throw(ArgumentError("the pulse (centroid $c, duration $h) does not start after t = 0 and end before the window passes the antenna at delay $delay"))
-    T = typeof(ForwardDiff.value(shape.envelope.duration))
-    return BoundedEnvelope(shape.envelope, T(-delay), T(start - delay))
+const PULSE3_TAIL = 1.0e-2
+
+"""
+How far the front of the 3D pulse-shape case's window lies ahead of the antenna plane at its start,
+at Δx = λ₀/`ppl`. At the tests' λ₀/8 the plane stands its least number of cells in, 2.4 further than
+at λ₀/16 and finer, and the front cuts the pulse that much nearer to its peak.
+"""
+function pulse3_ahead(; ppl::Integer = 16, length_wavelengths = PCASE3.length_wavelengths)
+    A = PULSE_3D_CASE.laser.antenna
+    return 2π * (length_wavelengths - max(A.cells / A.cells_per_wavelength, A.min_cells / ppl))
 end
 
 """
-    pulse3_problem(x; energy, phase, wait, tail, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
+    check_pulse3_time(shape; delay, start, ahead, tail = PULSE3_TAIL)
+
+Refuses a pulse that the 3D run would cut where its envelope is not small. The run launches it from
+t = 0, its peak at `delay`; the window starts at `start` with its front `ahead` of the antenna plane
+([`pulse3_ahead`](@ref)), a hard edge until then, which reflects what was launched before `start − ahead`;
+and the antenna is passed soon after `start`, which has to come after the peak. The envelope (sampled at 256 times over a further
+`delay` ahead of the cut, and over a further `start − delay` behind it) must stay below `tail` of the
+transform-limited peak outside the time in between. Returns the envelope to run: the shape's own, or, where six of its durations after the
+centroid reach past `start` (a TOD stretches the pulse on one side only, which the duration counts on
+both), its [`BoundedEnvelope`](@ref) on the run's interval, which the engine's own check reads.
+"""
+function check_pulse3_time(shape; delay = PCASE3.delay, start = PCASE3.window_start, ahead = pulse3_ahead(), tail = PULSE3_TAIL)
+    c, h = map(v -> Float64(ForwardDiff.value(v)), PulseShapes.envelope_extent(shape.envelope))
+    outside(s) = (z = PulseShapes.envelope(shape.envelope, s); hypot(ForwardDiff.value(real(z)), ForwardDiff.value(imag(z))))
+    start > delay || throw(ArgumentError("the window starts at $start, before the pulse's peak has left the antenna at $delay"))
+    first, last = max(0, start - ahead) - delay, start - delay
+    before, after = maximum(outside, range(first - delay, first; length = 256)), maximum(outside, range(last, 2 * last; length = 256))
+    before < tail ||
+        throw(ArgumentError("the pulse's envelope reaches $before of its transform-limited peak ahead of what " *
+                            (start > ahead ? "the window holds when it starts, and at most $tail is let through: lengthen the window (`length_wavelengths`)" :
+                             "the antenna launches from t = 0 on, and at most $tail is let through: start the run earlier before the pulse (`wait`)")))
+    after < tail || throw(ArgumentError("the pulse's envelope still reaches $after of its transform-limited peak after the window passes the antenna, and at most $tail is let through"))
+    c + 6h <= last && return shape.envelope
+    T = typeof(ForwardDiff.value(shape.envelope.duration))
+    return BoundedEnvelope(shape.envelope, T(-delay), T(last))
+end
+
+"""
+    pulse3_problem(x; energy, phase, wait, tail, length_wavelengths, window_start, quadrature, ppl, nt, rows, float, kw...) -> EMProblem{3}
 
 The 3D case at the fourteen parameters `x`: [`trapped3d_problem`](@ref) at the base density and
 delay with the [`ShapedLaser`](@ref) of [`pulse3_shape`](@ref) at [`pulse3_a0`](@ref) and the
 carrier `phase` in place of the Gaussian, its pupil sum on `quadrature` samples; the other
 keywords as `trapped3d_problem`'s (Float32 by default, as there). `wait` delays the pulse, the
-window's start and the end by the same time: the same run that much later, which leaves room before
-the peak for a pulse with a long front. `tail` goes to [`check_pulse3_time`](@ref).
+window's start and the end by the same time: the same run that much later, which gives a pulse with
+a long front time to be launched, and `length_wavelengths` is the window's length, whose front has to
+hold it. `tail` goes to [`check_pulse3_time`](@ref).
 """
-function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, wait = 0.0, tail = 0, quadrature = (PCASE3.radial, PCASE3.angular), ppl::Integer = 16,
+function pulse3_problem(x; energy = budget3(PCASE3.a0_energy), phase = 0.0, wait = 0.0, tail = PULSE3_TAIL, quadrature = (PCASE3.radial, PCASE3.angular), ppl::Integer = 16,
                         nt::Integer = 1, rows::Integer = BCASE.rows, float::Type{<:AbstractFloat} = Float32,
-                        t_end = TRAPPED_3D_CASE.time.t_end + wait, kw...)
+                        t_end = PCASE3.t_end + wait, length_wavelengths::Integer = PCASE3.length_wavelengths, window_start = PCASE3.window_start + wait, kw...)
     shape = pulse3_shape(x; quadrature)
-    delay, window_start = PCASE3.delay + wait, BCASE.start + wait
-    envelope = check_pulse3_time(shape; delay, start = window_start, tail)
+    delay = PCASE3.delay + wait
+    envelope = check_pulse3_time(shape; delay, start = window_start, ahead = pulse3_ahead(; ppl, length_wavelengths), tail)
     a0 = pulse3_a0(shape; energy)
-    return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], delay, PCASE3.density; float, ppl, nt, rows, t_end, window_start,
+    return trapped3d_problem(PCASE3.duration, TCASE.x0[2], x[1], delay, PCASE3.density; float, ppl, nt, rows, t_end, window_start, length_wavelengths,
                              shape = (; shape..., envelope, phase), a0, kw...)
 end
 

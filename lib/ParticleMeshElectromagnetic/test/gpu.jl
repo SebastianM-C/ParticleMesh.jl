@@ -148,6 +148,10 @@ else
         end
     end
 
+    @testset "T-1543 the window's loader on CUDA passes T-1540 to T-1542 with the CPU's tolerances [A3, A4, A7, A8, WP-120]" begin
+        rerun_module_on(GPU, (("T-1540", body_T1540), ("T-1541", body_T1541), ("T-1542", body_T1542)))
+    end
+
     @testset "T-560 the moving window on CUDA passes T-470 to T-476, T-478's filter and T-479 with the CPU's tolerances [A2, A3, A4, A7, A8, WP-028]" begin
         rerun_module_on(GPU, (("T-470", body_T470), ("T-471", body_T471), ("T-472", body_T472), ("T-473", body_T473), ("T-474", body_T474),
                               ("T-475", body_T475), ("T-476", body_T476), ("T-478", body_T478), ("T-479", body_T479)))

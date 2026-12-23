@@ -61,7 +61,7 @@ using KernelAbstractions
 using KernelAbstractions: @kernel, @index, @Const, get_backend
 import Adapt
 using ParticleMeshCore
-using ParticleMeshCore: ALIVE, add_count!, gather_at, advance, launcher, Stagger, particle_cell, particle_offset
+using ParticleMeshCore: ALIVE, add_count!, gather_at, advance, launcher, Stagger, particle_cell, particle_offset, quiet_lattice
 
 export FIELD_LAYOUT, RHO_STAGGER, field_layout, em_fields, em_guard_width
 export Yee, yee_b_half!, yee_e!, solve_fields!, courant_limit, check_courant
