@@ -45,20 +45,26 @@ end
     end
     prob = ion_window(Float32)
     p = params(prob)
-    st = EMState(prob, EMNumerics(; tile = 8))
-    initialize!(st, prob)
-    counted = map(1:prob.nsteps) do k
-        before = window_shifts(st, k - 1)
-        step!(st, p, k)
-        ((k - 1) % 4 == 0 ? 0 : nothing, window_shifts(st, k) - before, map(ws -> ws.tiles.shift[], ParticleMeshElectromagnetic.deposited_workspaces(st)))
+    # per step: whether it sorted, the window's shifts in it, and the shifts that each deposited workspace has counted
+    function shift_counts(numerics)
+        st = EMState(prob, numerics)
+        initialize!(st, prob)
+        @test all(ws -> ws.bins isa TiledBins{8} && ws.bins.bins isa NodeBins, ParticleMeshElectromagnetic.deposited_workspaces(st))
+        return map(1:prob.nsteps) do k
+            before = window_shifts(st, k - 1)
+            step!(st, p, k)
+            ((k - 1) % numerics.sort_every == 0 ? 0 : nothing, window_shifts(st, k) - before,
+             map(ws -> ws.tiles.shift[], ParticleMeshElectromagnetic.deposited_workspaces(st)))
+        end
     end
+    counted = shift_counts(EMNumerics(; tile = 8))
     since = 0
     @test all(counted) do (reset, moved, shifts)
         since = something(reset, since) + moved
         all(==(since), shifts)
     end
     @test maximum(c -> maximum(c[3]), counted) >= 2
-    big = EMState(prob, EMNumerics(; tile = 128))
-    initialize!(big, prob)
-    @test_throws "smaller tile" step!(big, p, 1)
+    each = shift_counts(EMNumerics(; tile = 8, sort_every = 1))                    # the shift itself ends with a sort
+    @test sum(c -> c[2], each) > 2 && all(c -> all(==(0), c[3]), each)
+    @test_throws "smaller tile" EMState(prob, EMNumerics(; tile = 128))
 end

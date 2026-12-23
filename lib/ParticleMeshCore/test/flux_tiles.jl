@@ -64,7 +64,7 @@ function body_T1560(be)
         on(be, sort_by_cell!, rest, grid, wr)
         @test !same_flux(flux(rest, wr), ref)
         @test same_flux(flux(put!(rest), wr), ref)
-        T === Float32 && B == 4 && for wgs in (7, 64)
+        T === Float32 && B == 4 && for wgs in (1, 7, 64)
             @test same_flux(flux(sorted, ws; workgroupsize = wgs), ref)
         end
     end
@@ -107,6 +107,8 @@ function body_T1562(be)
         # the sort: by tile, within it by bin, and the bounds are those of the sorted slots
         s, a = flux_species_n(Val(N), T, grid), flux_species_n(Val(N), T, grid)
         ws, wa = Workspace(s, grid; bins), Workspace(a, grid; bins = plain)
+        @test all(==(1), ws.tiles.start) && length(ws.tiles.start) == prod(nt) + 1        # never sorted: every slot is behind the tiles
+        B == 1 && @test PMCT.scratch_bytes(ws) == PMCT.scratch_bytes(wa) + sizeof(ws.tiles.start)
         on(be, sort_by_cell!, s, grid, ws)
         on(be, sort_by_cell!, a, grid, wa)
         n = Int(s.count[1])
@@ -139,14 +141,13 @@ end
 
 "The alive particles of `s` whose stencil lies in the box of the tile that takes their slot, and those whose bin the sort did not wrap."
 function boxed(s::Species{N}, grid, ws, shape, st) where {N}
-    lo, W = PMCT.tile_box(ws.bins, shape, st)
+    n, g = Int32.(grid.n), guards(grid)
+    origin, W = PMCT.tile_box(ws.bins, shape, st, g, ws.tiles.shift[])
     B = typeof(ws.bins).parameters[1]
     nt = PMCT.ntiles(ws.bins, PMCT.nbins(ws.bins, grid.n))
-    n, g = Int32.(grid.n), guards(grid)
     inside, whole = Int[], Int[]
     for t in 1:prod(nt)
-        q = cartesian_cell(t, nt)
-        box = ntuple(d -> (q[d] - 1) * B + lo[d] + g - (d == 1 ? ws.tiles.shift[] : 0), N)
+        box = PMCT.box_origin(t, nt, origin, B)
         r = PMCT.tile_slots(ws.tiles.start, t, capacity(s))
         for k in 1:r.count
             i = PMCT.tile_slot(r, k)
@@ -163,11 +164,12 @@ end
 # The box is what makes the tiles worth their sort, and a wrong one costs time, not bits: after the sort every
 # particle fits its tile's box but those whose bin wrapped to the other end of an axis, also after the particles
 # moved back with a window that the workspace was told of.
-@testset "T-1563 after the sort every particle adds to its tile's box but those of a wrapped bin, for both shapes, node bins and cells, and still after a window's shift [A4, WP-122]" begin
-    for N in 1:3, (shape, stagger) in ((Quadratic, Node()), (Quadratic, Center()), (Linear, Node()), (Linear, Center())), cells in (false, true), B in (2, 4)
+@testset "T-1563 after the sort every particle adds to its tile's box but those of a wrapped bin, for both shapes and staggers, node bins and cells, and still after a window's shift [A4, WP-122]" begin
+    both = ((Node(), Node(), Node()), (Center(), Center(), Center()), (Center(), Node(), Center()), (Node(), Center(), Node()))
+    for N in 1:3, shape in (Quadratic, Linear), stagger in both, cells in (false, true), B in (2, 4)
         grid = flux_grid_n(Val(N), Float64)
         s = flux_species_n(Val(N), Float64, grid)
-        st = staggers(Val(N), stagger)
+        st = stagger[1:N]
         ws = tile_workspace(s, grid, B; shape, st, cells)
         sort_by_cell!(s, grid, ws)
         inside, whole = boxed(s, grid, ws, shape, st)
@@ -192,7 +194,13 @@ end
     s = flux_species_n(Val(3), Float64, grid)
     @test_throws "append" Workspace(s, grid; bins = TiledBins(CellBins(), 4), append = 10)
     @test_throws "bins" Workspace(s, grid; bins = TiledBins(NodeBins(Quadratic, Node()), 4))
-    @test_throws "smaller tile" reference_flux(s; ws = tile_workspace(s, grid, 16))
+    # past the shared memory by its bins alone before anything is allocated for them, else at the first deposit
+    @test_throws "smaller tile" tile_workspace(s, grid, 16)
+    @test_throws "smaller tile" tile_workspace(s, grid, 2^22)                    # B^N past Int64
+    @test_throws "smaller tile" reference_flux(s; ws = tile_workspace(s, grid, 10))
+    W = last(PMCT.tile_box(TiledBins(NodeBins(Quadratic, staggers(Val(3), Node())), 10), Quadratic, staggers(Val(3), Node()), 0, 0))
+    @test PMCT.component_bytes(prod(W), 10, Float32) == 8 * prod(W) < PMCT.TILE_BYTES < 16 * prod(W)       # Float64 takes two integers
+    @test PMCT.component_bytes(64, 4, D3) == 4 * 8 * 64
     other = reordered(s, 1:capacity(s); cap = capacity(s) + 1)
     @test_throws "capacity" reference_flux(other; ws = tile_workspace(s, grid, 4))
     # bins without tiles have no bounds, and note_shift! leaves them alone

@@ -607,5 +607,6 @@ status = "proposed: C is T-1310's; the atomics add in another order each run, an
 ["T-1560"]
 quantity = "per component, the largest difference of the Reference flux by tiles and by particles, N = 1, 2, 3 (the cases of the test); on the CPU backend the same bits"
 scale = "eps(T) times the component's largest |value|"
-C = 0
-measured = { Float32 = 0.0, Float64 = 0.0 }
+C = 4
+measured = { Float32 = 0.0, Float64 = 0.0, "Float32 on CUDABackend" = 0.781, "Float64 on CUDABackend" = 0.592 }
+status = "proposed; the CPU backend is held to the same bits by the test itself; on CUDA (an RTX 5090, T-1568) the two kernels' multiply-adds are fused in different ways"

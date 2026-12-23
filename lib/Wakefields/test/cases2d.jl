@@ -452,6 +452,7 @@ end
     @test sl.numerics.shape === Linear && s1.numerics.shape === Quadratic
     @test EMNumerics(Wakefields.TRAPPED_CASE; particle_shape = Linear).shape === Linear
     @test EMNumerics(Wakefields.TRAPPED_CASE).shape === Quadratic
+    @test EMNumerics(Wakefields.TRAPPED_CASE).tile == 0 && EMNumerics(Wakefields.TRAPPED_CASE; tile = 8).tile == 8
     @test base.lasers[1].phase == 0                                                       # no phase in the case file
     shifted = trapped_problem(x...; ppl = 8, t_end = 1.0, phase = 0.5)
     @test shifted.lasers[1].phase == 0.5 && shifted.lasers[1].delay == base.lasers[1].delay

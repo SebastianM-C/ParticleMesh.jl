@@ -92,6 +92,7 @@ function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = false, append 
         throw(ArgumentError("bins: CellBins() or NodeBins(shape, stagger) with one stagger per axis (N = $N), or TiledBins of them, got $bins"))
     append === nothing || !(bins isa TiledBins) ||
         throw(ArgumentError("append: resort_by_cell! sorts by bins in the plain order, not by TiledBins"))
+    check_tile(bins, N, T)
     n = bin_count(bins, nbins(bins, grid.n))
     seg_start = KernelAbstractions.ones(backend, Int32, n)
     seg_stop = KernelAbstractions.zeros(backend, Int32, n)

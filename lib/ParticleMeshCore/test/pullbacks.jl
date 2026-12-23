@@ -527,7 +527,10 @@ end
     ws = Workspace(s, grid; flux = true, bins = TiledBins(NodeBins(Quadratic, st), 4))
     autodiff(Reverse, flux_loss_tiles, Active, Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid))
     @test s.w != s0.w && ws.tiles.shift[] == 1                       # sorted, in tiles, and the shift noted once
-    @test any(!iszero, J[1])
+    @test applicable(Enzyme.EnzymeRules.inactive, note_shift!, ws)
+    J0 = ntuple(_ -> field(backend, Float64, grid), 3)
+    deposit_flux!(Reference(), J0..., s0, Quadratic, st, grid, Workspace(s0, grid; flux = true); dt = 0.25, quantity_z = QZ2)
+    @test all(j -> any(!iszero, j), J0) && all(map(same_bits, J, J0))
     ref = zero_like(s0)
     flux_pullback!(ref, J̄..., s0, Quadratic, st, grid; dt = 0.25, quantity_z = QZ2)
     @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5

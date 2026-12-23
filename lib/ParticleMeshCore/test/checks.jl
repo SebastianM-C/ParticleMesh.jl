@@ -3,10 +3,10 @@
 # `flux_species_n`, `flux_keywords`, whose files this one comes after), and the resort's (resort.jl).
 
 "The flux of the flux tests at `N` in `mode` into fresh fields (`break!` runs on the species before); with the workspace."
-function checked_flux_n(vN::Val, ::Type{T}, mode, shape, st; be = CPU(), checks = true, break! = identity) where {T}
+function checked_flux_n(vN::Val, ::Type{T}, mode, shape, st; be = CPU(), checks = true, bins = CellBins(), break! = identity) where {T}
     grid = flux_grid_n(vN, T)
     s = flux_species_n(vN, T, grid)
-    ws = Workspace(s, grid; flux = true, checks)
+    ws = Workspace(s, grid; flux = true, checks, bins)
     break!(s)
     J = ntuple(_ -> field(backend, T, grid), 3)
     on(be, deposit_flux!, mode, J..., s, shape, st, grid, ws; dt = T(basetype(T)(1 // 4)), flux_keywords(vN)...)
@@ -90,6 +90,18 @@ function body_T1350(be)
         @test off.ws.flags === nothing && flagged(off.ws) == ()
         @test all(map(same_bits, on_.J, off.J))
     end
+    # tile by tile (WP-122): the same flags and the same NaN
+    for (N, T) in ((1, Float64), (2, Float32), (3, Float32))
+        vN = Val(N)
+        st = staggers(vN, Node())
+        run(break!) = checked_flux_n(vN, T, Reference(), Quadratic, st; be, break!, bins = TiledBins(NodeBins(Quadratic, st), 4))
+        @test flagged(run(identity).ws) == ()
+        @test flagged(run(s -> from_old!(s, first_alive(s), 2, flux_grid_n(vN, T))).ws) == (:short_move,)
+        for a in (s -> s.w, s -> s.offset[N]), bad in (NaN, Inf)
+            c = run(s -> (a(s)[first_alive(s)] = T(bad); s))
+            @test flagged(c.ws) == (:finite,) && all(J -> all(isnan, J), c.J)
+        end
+    end
     # a partial that is not finite: that partial of the current is NaN, the value and the other partials are the ones without it
     for N in 1:3
         vN = Val(N)
@@ -102,7 +114,7 @@ function body_T1350(be)
     end
 end
 
-@testset "T-1350 the flux deposit flags a move past one cell (both modes) and a value that is not finite, which makes the Reference current NaN, at N = 1, 2, 3; it needs no sort, and checks off give the same bits [A4, WP-100, WP-116]" begin
+@testset "T-1350 the flux deposit flags a move past one cell (both modes) and a value that is not finite, which makes the Reference current NaN, by particles and by tiles, at N = 1, 2, 3; it needs no sort, and checks off give the same bits [A4, WP-100, WP-116, WP-122]" begin
     body_T1350(CPU())
 end
 

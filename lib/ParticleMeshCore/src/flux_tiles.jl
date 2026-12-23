@@ -63,20 +63,34 @@ function bound_tiles!(t::TileBounds, ws, cap, workgroupsize)
 end
 
 """
-    tile_box(bins::TiledBins, shape, stagger) -> (first, dims)
+    tile_box(bins::TiledBins, shape, stagger, g, shift) -> (origin, dims)
 
-The nodes a tile's workgroup keeps sums of, per axis: `dims` nodes from `first` relative to the tile's first
-bin. They are the nodes that the flux of a particle in one of the tile's bins reaches (`deposit_reach`), and one
-more on each side for a particle that has moved on since the sort.
+The nodes a tile's workgroup keeps sums of, per axis: `dims` nodes behind the field index `origin` for the
+first tile, on `g` guards and after a `shift` ([`note_shift!`](@ref)); `box_origin` moves them to another tile. They are
+the nodes that the flux of a particle in one of the tile's bins reaches (`deposit_reach`), and one more on each
+side for a particle that has moved on since the sort.
 """
-@inline function tile_box(bins::TiledBins{B}, shape, st::NTuple{N,Stagger}) where {B,N}
+function tile_box(bins::TiledBins{B}, shape, st::NTuple{N,Stagger}, g, shift) where {B,N}
     reach = ntuple(d -> deposit_reach(bins, shape, st[d], d), Val(N))
-    return (map(r -> Int(r[1]) - 1, reach), map(r -> B + Int(r[2] - r[1]) + 2, reach))
+    return (ntuple(d -> Int(reach[d][1]) - 1 + Int(g) - (d == 1 ? shift : 0), Val(N)), map(r -> B + Int(r[2] - r[1]) + 2, reach))
 end
+@inline box_origin(t, tiles, origin, B) = map((q, o) -> (q - 1) * B + o, cartesian_cell(t, tiles), origin)
 
 # The most shared memory a workgroup's sums take: a CUDA launch has 48 KiB unless it asks for more.
 const TILE_BYTES = 40 * 1024
-# The work items per tile, the fastest on an RTX 5090 for tiles of 8 (N = 2) and 4 bins (N = 3).
+"The shared memory for `nodes` nodes of one component of the current in `T`; an `ArgumentError` past `TILE_BYTES`."
+function component_bytes(nodes, B, ::Type{T}) where {T}
+    bytes = 8 * nodes * scalar_count(T) * limbs(scalar_type(T))
+    bytes <= TILE_BYTES ||
+        throw(ArgumentError("tiles of $B bins per axis need $(round(Int, bytes / 1024)) KiB of shared memory for one component of the current in $T, " *
+                            "more than the $(TILE_BYTES ÷ 1024) KiB a workgroup may take: choose a smaller tile"))
+    return bytes
+end
+# A tile whose bins alone take more is refused before anything is allocated for its bins.
+check_tile(bins, N, T) = nothing
+check_tile(::TiledBins{B}, N, T) where {B} = (component_bytes(Float64(B)^N, B, T); nothing)
+# The work items per tile, the fastest on an RTX 5090 for tiles of 8 (N = 2) and 4 bins (N = 3). At least two:
+# with one the CPU backend's compiled kernel adds every particle twice (T-1560).
 tile_items(N) = N == 3 ? 64 : 128
 
 """
@@ -166,22 +180,24 @@ end
 @inline tile_slot(r, k) = k <= r.nown ? r.own + k - 1 : r.tail + k - r.nown - 1
 
 # One workgroup per tile, of `G` work items; `M` shared sums, a box of `W` nodes per axis for each integer of the
-# components `CS`. `origin` is the field index before the box's first node for the first tile.
+# components `CS`. `origin` is the field index before the box's first node for the first tile. A tile to which the sort
+# gave no particle leaves its box alone, zeros and flush included: its share of the slots behind adds to the grid.
 @kernel function flux_tiles_kernel!(targets, s::Species{N}, shape::Shape{P}, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities,
                                     flags, @Const(start), tiles::NTuple{N,Int}, origin::NTuple{N,Int}, ::Val{B}, ::Val{W}, vC::Val{CS}, ::Val{M},
                                     ::Val{G}) where {N,P,B,W,CS,M,G}
     t = @index(Group, Linear)
     w = @index(Local, Linear)
     sums = @localmem Int64 (M,)
-    j = w
+    slots = tile_slots(start, t, capacity(s))
+    used = slots.nown > 0
+    j = used ? w : M + 1
     while j <= M
         @inbounds sums[j] = 0
         j += G
     end
     @synchronize
     J = map(loaded, targets)
-    box = map((q, o) -> (q - 1) * B + o, cartesian_cell(t, tiles), origin)
-    slots = tile_slots(start, t, capacity(s))
+    box = box_origin(t, tiles, origin, B)
     k = w
     while k <= slots.count
         i = tile_slot(slots, k)
@@ -191,13 +207,13 @@ end
                 ax = particle_axes(s, i, shape, st, n)
                 full = particle_full(s, i, shape, st, n)
                 b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
-                add_tile_components!(J, pointer(sums), box, in_box(b, full, box, W, P), Val(W), vC, s, i, ax, b, sx, quantities, full)
+                add_tile_components!(J, pointer(sums), box, used && in_box(b, full, box, W, P), Val(W), vC, s, i, ax, b, sx, quantities, full)
             end
         end
         k += G
     end
     @synchronize
-    j = w
+    j = used ? w : M + 1
     while j <= M
         v = @inbounds sums[j]
         a, node = (j - 1) ÷ prod(W), (j - 1) % prod(W)
@@ -211,17 +227,12 @@ launch_sums!(_, nodes, s, shape, st, grid, ws, sx, quantities, workgroupsize) =
     launch_flux!(nodes, s, shape, st, grid, ws, sx, quantities, workgroupsize)
 function launch_sums!(bins::TiledBins{B}, nodes, s::Species{N,T}, shape, st, grid, ws, sx, quantities, workgroupsize) where {B,N,T}
     check_workspace(ws, s, grid)
-    lo, W = tile_box(bins, shape, st)
-    K = scalar_count(T) * limbs(scalar_type(T))
-    bytes = 8 * prod(W) * K
-    bytes <= TILE_BYTES ||
-        throw(ArgumentError("tiles of $B bins per axis need $(bytes ÷ 1024) KiB of shared memory for one component of the current in $T, " *
-                            "more than the $(TILE_BYTES ÷ 1024) KiB a workgroup may take: choose a smaller tile"))
-    origin = ntuple(d -> lo[d] + guards(grid) - (d == 1 ? ws.tiles.shift[] : 0), Val(N))
+    origin, W = tile_box(bins, shape, st, guards(grid), ws.tiles.shift[])
+    bytes = component_bytes(prod(W), B, T)
     tiles = ntiles(bins, nbins(bins, grid.n))
-    items = workgroupsize === nothing ? tile_items(N) : Int(prod(workgroupsize))
+    items = workgroupsize === nothing ? tile_items(N) : max(Int(prod(workgroupsize)), 2)
     launch(vC::Val{CS}) where {CS} = launcher(flux_tiles_kernel!, get_backend(s), items)(nodes, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, ws.flags,
-                                                                     ws.tiles.start, tiles, origin, Val(B), Val(W), vC, Val(prod(W) * K * length(CS)),
+                                                                     ws.tiles.start, tiles, origin, Val(B), Val(W), vC, Val(bytes ÷ 8 * length(CS)),
                                                                      Val(items); ndrange = items * prod(tiles))
     # one launch for the three components where their boxes fit: it forms the particles' weights once
     3 * bytes <= TILE_BYTES ? launch(Val((1, 2, 3))) : foreach(launch, (Val((1,)), Val((2,)), Val((3,))))
