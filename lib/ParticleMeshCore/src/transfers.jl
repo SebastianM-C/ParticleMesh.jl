@@ -188,7 +188,7 @@ end
 end
 
 # One work item per node (guards included): the bins of the node's stencil (the cells, for
-# `CellBins()`) in increasing linear index (the CartesianIndices of their per-axis ranges, axis 1
+# `CellBins()`) in column-major order (the CartesianIndices of their per-axis ranges, axis 1
 # fastest), within a bin its particles in sorted (slot) order. No scratch.
 @kernel function deposit_sorted_kernel!(ρ, s, quantity, @Const(seg_start), @Const(seg_stop), shape,
                                            stagger::NTuple{N,Stagger}, bins, nb::NTuple{N,Int32}, g::Int32,
@@ -200,7 +200,7 @@ end
     stale = false
     @inbounds for C in CartesianIndices(ntuple(d -> max(Int32(1), j[d] - hi[d]):min(nb[d], j[d] - lo[d]), Val(N)))
         b = ntuple(d -> Int32(C[d]), Val(N))
-        L = linear_cell(b, nb)
+        L = linear_bin(bins, b, nb)
         for i in seg_start[L]:seg_stop[L]
             flags === nothing || (stale |= particle_bin(bins, s, i, nb) !== b)
             δ = particle_offset(s, i, Val(N))

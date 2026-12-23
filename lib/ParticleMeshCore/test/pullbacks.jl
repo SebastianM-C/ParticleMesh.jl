@@ -506,6 +506,37 @@ end
     end
 end
 
+# --- T-1565 (WP-122) ----------------------------------------------------------------------------
+
+function flux_loss_tiles(s, ws, J, J̄, st, grid)
+    sort_by_cell!(s, grid, ws)
+    foreach(a -> fill!(a, 0.0), J)
+    deposit_flux!(Reference(), J..., s, Quadratic, st, grid, ws; dt = 0.25, quantity_z = QZ2)
+    note_shift!(ws)
+    return inner3(J̄, J)
+end
+
+# The flux's rule reads the particles where the forward call left them and the sort's puts their adjoints back,
+# so the order the tiles need leaves no trace: the gradient has the bits of the pullback on the unsorted species.
+@testset "T-1565 Enzyme's reverse mode through the sort and the flux by tiles gives the flux's pullback on the unsorted particles, bit for bit, N = 2 [A4, A7, WP-122]" begin
+    st = (Node(), Node())
+    grid = grid2(Float64, 3)
+    s0 = flux_species_2d(Float64, grid, 200; seed = 11)
+    J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
+    s, x̄, J = deepcopy(s0), zero_like(s0), ntuple(_ -> field(backend, Float64, grid), 3)
+    ws = Workspace(s, grid; flux = true, bins = TiledBins(NodeBins(Quadratic, st), 4))
+    autodiff(Reverse, flux_loss_tiles, Active, Duplicated(s, x̄), Const(ws), Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid))
+    @test s.w != s0.w && ws.tiles.shift[] == 1                       # sorted, in tiles, and the shift noted once
+    @test applicable(Enzyme.EnzymeRules.inactive, note_shift!, ws)
+    J0 = ntuple(_ -> field(backend, Float64, grid), 3)
+    deposit_flux!(Reference(), J0..., s0, Quadratic, st, grid, Workspace(s0, grid; flux = true); dt = 0.25, quantity_z = QZ2)
+    @test all(j -> any(!iszero, j), J0) && all(map(same_bits, J, J0))
+    ref = zero_like(s0)
+    flux_pullback!(ref, J̄..., s0, Quadratic, st, grid; dt = 0.25, quantity_z = QZ2)
+    @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
+    @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+end
+
 # --- T-1172 (WP-086) ----------------------------------------------------------------------------
 
 # A loss whose primal counts the positive entries of `x` into `acc` through `add_count!` beside a

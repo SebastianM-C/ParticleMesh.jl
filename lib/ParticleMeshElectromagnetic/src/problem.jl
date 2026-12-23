@@ -265,7 +265,7 @@ const CHECK_MODES = (:run, :step, :off)
 """
     EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                current = Esirkepov(), filter = BinomialFilter(0), absorber = nothing, back_absorber = nothing, headroom = 1/4,
-               resort = false, node_bins = true, gather = nothing, checks = :run, sort_every = 4)
+               resort = false, node_bins = true, gather = nothing, checks = :run, sort_every = 4, tile = 0)
 
 The numerical implementation, chosen by type (A10): the shape order, the deposition mode
 (`Reference()`, integer sums, bitwise deterministic, or `Fast()`, atomics on the numbers), the pusher, the mesh
@@ -328,6 +328,15 @@ particles are sorted at each window shift, and with `0` the born electrons befor
 `Reference()`'s fields do not depend on the order, so not on `sort_every`, as long as the slots it
 adds do not take a species past a power of two (the scale of the integer sums is taken from the
 capacity). Without a current (`NoCurrent()`) it counts as `0`.
+
+`tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
+adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's
+workgroup sums its particles in shared memory before it adds to the grid (the engine's `TiledBins`). The
+fields do not depend on it beyond the roundoff of a device's fused multiply-adds; which one is faster depends on
+the plasma, the element type and the card: on an RTX 5090 tiles win in `Float32` where many particles share a
+cell, and lose in a small 2D plasma (`reports/wp-122-tile-deposit.md`). Use 8 at N = 2 and 4 at N = 3; the
+largest tile is set by the shared memory that the element type's sums need (3 at N = 3 with 5 partials in
+`Float64`), and past it the state or the first deposit stops with an `ArgumentError`. It needs `Reference()`, a sort (`sort_every ≥ 1`) and `resort = false`.
 """
 struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     shape::S
@@ -345,20 +354,24 @@ struct EMNumerics{S<:Shape,M,P<:Pusher,F,W,C,A,K,GA}
     gather::GA
     checks::Symbol
     sort_every::Int
+    tile::Int
 end
 
 function EMNumerics(; shape = Quadratic, mode = Reference(), pusher = Boris(), solver = Yee(), workgroupsize = nothing,
                     current = Esirkepov(), filter::BinomialFilter = BinomialFilter(0), absorber = nothing, back_absorber = nothing,
                     headroom::Real = 1 / 4, resort::Bool = false, node_bins::Bool = true,
-                    gather = nothing, checks::Symbol = :run, sort_every::Integer = 4)
+                    gather = nothing, checks::Symbol = :run, sort_every::Integer = 4, tile::Integer = 0)
     headroom >= 0 && isfinite(headroom) || throw(ArgumentError("headroom must be finite and ≥ 0, got $headroom"))
     gather === nothing || gather isa CompensatedGather || gather isa GalerkinGather ||
         throw(ArgumentError("gather = $gather: a state reads the grid's fields (nothing), a CompensatedGather(...) or a GalerkinGather(...)"))
     checks in CHECK_MODES || throw(ArgumentError("checks = $(repr(checks)): one of $(join(map(repr, CHECK_MODES), ", "))"))
     sort_every >= 0 || throw(ArgumentError("sort_every must be ≥ 0 (0: never), got $sort_every"))
     !resort || sort_every == 1 || throw(ArgumentError("resort = true sorts from the order of the step before: it needs sort_every = 1, got $sort_every"))
+    tile >= 0 || throw(ArgumentError("tile must be ≥ 0 (0: no tiles), got $tile"))
+    tile == 0 || (mode isa Reference && sort_every >= 1 && !resort) ||
+        throw(ArgumentError("tile = $tile adds the current of a sorted species as integers: it needs mode = Reference(), sort_every ≥ 1 and resort = false"))
     return EMNumerics(shape, mode, pusher, solver, workgroupsize, current, filter, absorber, back_absorber, Float64(headroom), resort, node_bins,
-                      gather, checks, Int(sort_every))
+                      gather, checks, Int(sort_every), Int(tile))
 end
 
 """

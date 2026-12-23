@@ -508,6 +508,10 @@ The scale is one per species, component and partial: the values are resolved to 
 the largest particle's bound, so in `Float32` the nodes around particles more than about `10^6` times
 lighter than the species' heaviest (or with partials that much smaller) lose digits. Species with very
 unequal weights are better split by weight.
+With a workspace whose bins are [`TiledBins`](@ref) the integers of a tile's particles are summed in a
+workgroup's shared memory first (flux_tiles.jl, WP-122), with the default work items per tile or
+`workgroupsize` of them (at least two): the same sums, but for a device's choice of fused multiply-adds, which may differ
+between the two kernels (T-1560). `Fast()` adds to the grid with any bins.
 It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight, an offset or a
 quantity that is not finite, or a partial of one, makes the species' whole current `NaN` and sets the
 workspace's `:finite` flag ([`PRECONDITIONS`](@ref)).

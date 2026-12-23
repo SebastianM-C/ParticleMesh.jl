@@ -7,11 +7,13 @@ AcceleratedKernels sort workspace, one permutation buffer per element type of th
 arrays (`Int32`, `T`, `UInt8`), the buffers of the species' extras, with `swap` the spare set of
 the species' arrays (`spare`), and the per-cell segment
 bounds `seg_start`, `seg_stop` that `sort_by_cell!` writes and the `Reference()` `deposit!` reads,
-one entry per linear bin (`prod(nbins(bins, n))` of them, `prod(n)` but for an open axis of
-`NodeBins`; an empty bin has `seg_start = 1`, `seg_stop = 0`).
+one entry per linear bin (`bin_count(bins, nbins(bins, n))` of them, `prod(n)` but for an open axis of
+`NodeBins` and the padding of `TiledBins`; an empty bin has `seg_start = 1`, `seg_stop = 0`).
 The bins are `bins`: the cells (`CellBins()`, the default) or the first nodes of the particles'
 stencils (`NodeBins(shape, stagger)`, WP-041), which the sort, `resort_by_cell!` and the
-`Reference()` `deposit!` all use.
+`Reference()` `deposit!` all use, or either of them numbered tile by tile ([`TiledBins`](@ref), WP-122),
+which adds `tiles`, a [`TileBounds`](@ref): the `Reference()` `deposit_flux!` then adds the particles tile by
+tile. `tiles` is `nothing` otherwise. `resort_by_cell!`'s scratch (`append`) needs bins in the plain order.
 
 `tmp_extras` holds one permutation buffer per extra, in the extras' order: the core buffer of
 the same element type where there is one (so `Int32`- and `T`-valued extras cost no scratch),
@@ -43,7 +45,7 @@ of more than one cell, a broken precondition of `resort_by_cell!`),
 set in those kernels and read with [`check_preconditions`](@ref); with `checks = false` `flags` is
 `nothing` and the kernels are compiled without the checks.
 """
-struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FS,RS,B,FG}
+struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FS,RS,B,TB,FG}
     key::VK
     perm::VP
     ak::AW
@@ -57,6 +59,7 @@ struct Workspace{VK,VP,AW,VI,VT,VS,XT<:Tuple,SP,FS,RS,B,FG}
     flux::FS
     resort::RS
     bins::B
+    tiles::TB
     flags::FG
 end
 
@@ -85,15 +88,18 @@ function Workspace(s::Species{N,T}, grid::PeriodicGrid{N}; flux = false, append 
     tmp_u8 = KernelAbstractions.zeros(backend, UInt8, cap)
     tmp_extras = extras_buffers(backend, cap, Tuple(values(s.extras)), (tmp_i32, tmp_T, tmp_u8))
     spare = swap ? Ref(similar_arrays(species_data(s))) : nothing
-    bins isa CellBins || bins isa NodeBins && length(bins.stagger) == N ||
-        throw(ArgumentError("bins: CellBins() or NodeBins(shape, stagger) with one stagger per axis (N = $N), got $bins"))
-    n = prod(nbins(bins, grid.n))
+    bins_fit(bins, N) ||
+        throw(ArgumentError("bins: CellBins() or NodeBins(shape, stagger) with one stagger per axis (N = $N), or TiledBins of them, got $bins"))
+    append === nothing || !(bins isa TiledBins) ||
+        throw(ArgumentError("append: resort_by_cell! sorts by bins in the plain order, not by TiledBins"))
+    check_tile(bins, N, T)
+    n = bin_count(bins, nbins(bins, grid.n))
     seg_start = KernelAbstractions.ones(backend, Int32, n)
     seg_stop = KernelAbstractions.zeros(backend, Int32, n)
     sums = flux isa Bool ? (flux ? FluxSums(backend, T, grid) : nothing) : flux
     resort = append === nothing ? nothing : ResortScratch(s, n, append)
     flags = checks ? precondition_flags(backend) : nothing
-    return Workspace(key, perm, ak, tmp_i32, tmp_T, tmp_u8, tmp_extras, spare, seg_start, seg_stop, sums, resort, bins, flags)
+    return Workspace(key, perm, ak, tmp_i32, tmp_T, tmp_u8, tmp_extras, spare, seg_start, seg_stop, sums, resort, bins, tile_bounds(bins, backend, grid), flags)
 end
 
 # A second set of arrays of the same types and sizes (contents undefined).
@@ -120,8 +126,8 @@ out of bounds. Lengths are static shapes, so the check is host-side and allowed 
 function check_workspace(ws::Workspace, s::Species, grid::PeriodicGrid)
     length(ws.key) == capacity(s) ||
         throw(ArgumentError("workspace built for capacity $(length(ws.key)), species has capacity $(capacity(s))"))
-    length(ws.seg_start) == prod(nbins(ws.bins, grid.n)) ||
-        throw(ArgumentError("workspace built for $(length(ws.seg_start)) bins, the grid has $(prod(nbins(ws.bins, grid.n))) of its bins"))
+    n = bin_count(ws.bins, nbins(ws.bins, grid.n))
+    length(ws.seg_start) == n || throw(ArgumentError("workspace built for $(length(ws.seg_start)) bins, the grid has $n of its bins"))
     return nothing
 end
 
@@ -132,7 +138,7 @@ function scratch_bytes(ws::Workspace)
     spare = ws.spare === nothing ? 0 : sum(sizeof, flat_arrays(ws.spare[]))
     return sizeof(ws.key) + sizeof(ws.perm) + sizeof(ws.tmp_i32) + sizeof(ws.tmp_T) + sizeof(ws.tmp_u8) +
            sum(sizeof, own; init = 0) + spare + sizeof(ws.seg_start) + sizeof(ws.seg_stop) + sum_bytes(ws.flux) + AK.nbytes(ws.ak.plan) +
-           resort_bytes(ws.resort)
+           resort_bytes(ws.resort) + tile_bytes(ws.tiles)
 end
 
 # The permutation from the sorted keys: each key ends in its slot (`key % cap` is `slot - 1`), so
@@ -270,14 +276,14 @@ function permute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize
 end
 
 # Total order: alive particles by (bin, slot), free slots after all of them by slot. The key is
-# `(linear bin - 1)·capacity + slot - 1`, free slots `prod(nb)·capacity + slot - 1`, with the
-# column-major linear bin of `linear_cell` on `nb` bins per axis. Keys are unique, so every correct
+# `(linear bin - 1)·capacity + slot - 1`, free slots `ncell·capacity + slot - 1`, with the
+# linear bin of `linear_bin` on `nb` bins per axis, `ncell` in all. Keys are unique, so every correct
 # sort gives the same permutation on every backend and thread count (A4). The bin is read only for
 # an alive slot: a free slot's offset is not state and may be anything.
 @kernel function sort_key_kernel!(key, s, bins, n, ncell::Int64, cap::Int64)
     i = @index(Global, Linear)
     @inbounds begin
-        c = s.status[i] == ALIVE ? linear_cell(map(Int64, particle_bin(bins, s, i, map(Int32, n))), n) - 1 : ncell
+        c = s.status[i] == ALIVE ? linear_bin(bins, map(Int64, particle_bin(bins, s, i, map(Int32, n))), n) - 1 : ncell
         key[i] = c * cap + (i - 1)
     end
 end
@@ -287,7 +293,8 @@ end
 
 Sort the particles in place by (bin, slot), with free slots last, the bin being the workspace's
 (`ws.bins`: the cell for `CellBins()`, the default, the first node of the stencil for
-`NodeBins`; `particle_bin`), by its column-major linear index of `linear_cell`; apply
+`NodeBins`; `particle_bin`), by its linear index of `linear_bin` (column-major, or tile by tile for
+`TiledBins`); apply
 the one permutation to every SoA array, the module's extras included (`ws.perm[i]` is the slot
 that slot `i` held before; with the workspace's spare set, a species that owns its arrays ends on
 the spare set and the workspace keeps its old arrays, see [`Workspace`](@ref)); write the per-bin segment bounds into `ws` and the alive count into
@@ -302,7 +309,7 @@ function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; work
     backend = get_backend(s)
     cap = capacity(s)
     nb = nbins(ws.bins, grid.n)
-    ncell = prod(nb)
+    ncell = bin_count(ws.bins, nb)
     ncell <= typemax(Int32) || throw(ArgumentError("$ncell bins exceed the Int32 segment index"))
     (Int128(ncell) + 1) * cap <= typemax(Int64) || throw(ArgumentError("sort key overflows Int64: $ncell bins × capacity $cap"))
     launcher(sort_key_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap);
@@ -313,5 +320,6 @@ function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; work
     launcher(segments_from_keys_kernel!, backend, workgroupsize)(ws.seg_start, ws.seg_stop, s.count, ws.key,
                                                                  Int64(ncell), Int64(cap); ndrange = cap)
     note_sorted!(ws.resort, s)
+    bound_tiles!(ws.tiles, ws, cap, workgroupsize)
     return s
 end

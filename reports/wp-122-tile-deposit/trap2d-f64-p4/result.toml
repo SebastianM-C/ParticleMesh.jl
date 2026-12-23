@@ -1,0 +1,41 @@
+partials = 4
+ny = 2
+ppl = 32
+axes = 2
+float = "Float64"
+at = 1200
+gpu = "NVIDIA GeForce RTX 5090"
+split = 20
+rows = 128
+
+[reference-sort4-tile8]
+alive = [458349, 44481]
+J = [0.029108974809910954, -0.005964949797962677, 0.001064729749697492, 0.002224565454809127, 1.8661961648268155]
+ms_per_step = 18.08606108965517
+steps = 1799
+capacity = [577536, 496120]
+births_delayed = 0
+scratch_MB = 28.54756
+
+    [reference-sort4-tile8.split_ms]
+    push = 1.7983364000000002
+    sort = 0.19803370000000003
+    window = 0.43795185
+    deposit = 6.7704194000000015
+    fields = 0.46879930000000003
+
+[reference-sort4]
+alive = [458349, 44481]
+J = [0.029108974809911106, -0.005964949797962624, 0.0010647297496974959, 0.0022245654548091126, 1.8661961648268106]
+ms_per_step = 13.529362425862068
+steps = 1799
+capacity = [577536, 496120]
+births_delayed = 0
+scratch_MB = 28.54756
+
+    [reference-sort4.split_ms]
+    push = 1.8158354500000002
+    sort = 0.19586274999999997
+    window = 0.43470175000000005
+    deposit = 2.7828767500000007
+    fields = 0.50035145

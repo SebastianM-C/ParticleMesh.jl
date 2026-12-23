@@ -350,10 +350,12 @@ resort_check(st::EMState) = st.numerics.checks === :step
 # with the numerics' shape and ρ's stagger, or the cell. A node bin is wrapped periodically, which
 # moves a particle near the last node of an axis to the first bin; the window's x axis is not
 # periodic (its edges are dropped, not folded), so there the axis is open (`NodeBins`' `open`):
-# its bins run to the node past the last cell, and nothing wraps.
-sort_bins(numerics::EMNumerics, ::Val{N}; window::Bool = false) where {N} =
-    numerics.node_bins ? NodeBins(numerics.shape, ntuple(_ -> RHO_STAGGER, Val(N)); open = ntuple(d -> d == 1 && window, Val(N))) :
-    CellBins()
+# its bins run to the node past the last cell, and nothing wraps. `EMNumerics(; tile)` numbers them tile by tile.
+function sort_bins(numerics::EMNumerics, ::Val{N}; window::Bool = false) where {N}
+    bins = numerics.node_bins ? NodeBins(numerics.shape, ntuple(_ -> RHO_STAGGER, Val(N)); open = ntuple(d -> d == 1 && window, Val(N))) :
+           CellBins()
+    return numerics.tile == 0 ? bins : TiledBins(bins, numerics.tile)
+end
 # Whether the charge deposits of `s`, all outside the step, need it sorted.
 sorts(st::EMState, s) = deposit_mode(st, s) isa Reference
 

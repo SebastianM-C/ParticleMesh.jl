@@ -465,6 +465,7 @@ function with_sorted_by_cell(f, s::Species{N}, grid::PeriodicGrid{N}, ws::Worksp
     count0, start0, stop0 = copy(s.count), copy(ws.seg_start), copy(ws.seg_stop)
     r = ws.resort
     order0 = r === nothing ? nothing : (copy(r.sorted_count), r.ordered[], r.sorted_on[])
+    tiles0 = copy_tiles(ws.tiles)
     sort_by_cell!(s, grid, ws; workgroupsize)
     out = f(s)
     unpermute_species!(s, ws, workgroupsize)
@@ -476,5 +477,6 @@ function with_sorted_by_cell(f, s::Species{N}, grid::PeriodicGrid{N}, ws::Worksp
         r.ordered[] = order0[2]
         r.sorted_on[] = order0[3]
     end
+    restore_tiles!(ws.tiles, tiles0)
     return out
 end

@@ -1,4 +1,5 @@
-# The time of a step of the trapped-beam cases, by phase, for modes and sort periods (WP-116).
+# The time of a step of the trapped-beam cases and of a uniform plasma, by phase, for modes, sort periods and
+# tiles (WP-116, WP-122).
 #
 #   julia +1.13 --project=scripts scripts/fast3d/trapped.jl run <cpu|cuda> <run dir> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/trapped.jl check            # CPU: the timed step has step!'s bits
@@ -6,11 +7,13 @@
 #
 # The case is the trapped 3D one (WP-084; `ppl` cells per λ₀, `rows` transverse cells), or with
 # `axes=2` the 2D one (WP-065; `ny` its transverse refinement): a moving window that refills, field
-# ionization, PMLs. Each step variant, `reference-sort<K>` or `fast-sort<K>`
-# (`EMNumerics(; mode, sort_every = K)`), runs the case to its end: `split` steps from step `at` on
+# ionization, PMLs. `cells=<n>` takes a uniform warm plasma instead (0.072 n_c, v_th = 0.05 c, λ₀/32 cells, `n` of
+# them and `ppc` electrons per cell along each of the `axes`, periodic, 100 steps after the split ones). Each step
+# variant, `reference-sort<K>`, `reference-sort<K>-tile<B>` or `fast-sort<K>`
+# (`EMNumerics(; mode, sort_every = K, tile = B)`), runs the case to its end: `split` steps from step `at` on
 # with the device synchronized around each phase, then ms per step over the rest of the run with the
 # device synchronized at its ends only, the objective J (with its partials for `partials=4`, duals of
-# the four free parameters), the slots and the births that found none free. A small run of each
+# the four free parameters; of a uniform plasma, whose density and thermal speeds carry them, ΣE₁²), the slots and the births that found none free. A small run of each
 # variant goes first, so that nothing compiles while the clock runs.
 #
 # Keys (defaults): steps=reference-sort4,reference-sort1,fast-sort4 axes=3 partials=0 float=32 ppl=16
@@ -23,7 +26,7 @@ using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 using ForwardDiff: ForwardDiff, Dual, partials, value
 using TOML
 using RunManifests: write_manifest, file_hash
-using Wakefields: TCASE, born_numerics, budget3, trapped3d_capacity, trapped3d_numerics, trapped3d_problem, trapped_energy, trapped_energy3, trapped_point, trapped_problem
+using Wakefields: TCASE, born_numerics, budget, budget3, trapped3d_capacity, trapped3d_numerics, trapped3d_problem, trapped_energy, trapped_energy3, trapped_point, trapped_problem
 const PME = ParticleMeshElectromagnetic
 const PMC = ParticleMesh.ParticleMeshCore
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
@@ -38,25 +41,41 @@ release(be) = (GC.gc(true); be isa CPU || CUDACore.reclaim(); nothing)
 parse_kv(args) = Dict(String(a[1]) => String(a[2]) for a in (split(x, '='; limit = 2) for x in args))
 
 function parse_step(v)
-    m = match(r"^(reference|fast)-sort(\d+)$", v)
-    m === nothing && error("step $v: reference-sort<K> or fast-sort<K>")
-    return (; name = String(v), mode = m[1] == "fast" ? Fast() : Reference(), sort_every = parse(Int, m[2]))
+    m = match(r"^(reference|fast)-sort(\d+)(?:-tile(\d+))?$", v)
+    m === nothing && error("step $v: reference-sort<K>, reference-sort<K>-tile<B> or fast-sort<K>")
+    return (; name = String(v), mode = m[1] == "fast" ? Fast() : Reference(), sort_every = parse(Int, m[2]), tile = m[3] === nothing ? 0 : parse(Int, m[3]))
 end
 
-"The case's numerics with the step variant `v`'s mode and sort period."
+"The case's numerics with the step variant `v`'s mode, sort period and tiles."
 with_step(n::EMNumerics, v) =
-    EMNumerics(; (k => getfield(n, k) for k in fieldnames(EMNumerics) if k ∉ (:mode, :sort_every))..., v.mode, v.sort_every)
+    EMNumerics(; (k => getfield(n, k) for k in fieldnames(EMNumerics) if k ∉ (:mode, :sort_every, :tile))..., v.mode, v.sort_every, v.tile)
 
 "The state of the case at its start, its parameters and its problem."
-function start(θ, v; N, V, ppl, rows, ny, t_end, backend)
-    x = trapped_point(θ)
-    prob, numerics = N == 3 ? (trapped3d_problem(x...; float = V, energy = V(budget3()), ppl, rows, t_end, capacity = trapped3d_capacity(ppl)), trapped3d_numerics(ppl)) :
-                     (trapped_problem(x...; ppl, ny, t_end, float = V), born_numerics(ppl, ny))
+function start(θ, v; N, V, ppl, rows, ny, t_end, backend, uniform = nothing)
+    prob, numerics = uniform === nothing ? trapped_case(θ; N, V, ppl, rows, ny, t_end) :
+                     (uniform_case(θ; N, V, uniform...), EMNumerics(; shape = Quadratic, pusher = Boris(), solver = Yee(), current = Esirkepov()))
     st = EMState(prob, with_step(numerics, v); record = (), backend)
     p = params(prob)
     initialize!(st, p)
     return st, p, prob
 end
+function trapped_case(θ; N, V, ppl, rows, ny, t_end)
+    x = trapped_point(θ)
+    # the energy in V too: with a Float64 one, Float32 duals run as Float64 duals
+    N == 3 ? (trapped3d_problem(x...; float = V, energy = V(budget3()), ppl, rows, t_end, capacity = trapped3d_capacity(ppl)), trapped3d_numerics(ppl)) :
+             (trapped_problem(x...; energy = V(budget()), ppl, ny, t_end, float = V), born_numerics(ppl, ny))
+end
+
+"A uniform warm plasma whose density and thermal speeds carry the partials of `θ`."
+function uniform_case(θ; N, V, cells, ppc, steps)
+    T = eltype(θ)
+    x(v, j) = T <: Dual ? Dual{StepTag}(V(v), ntuple(i -> V(i == j || i > 2), length(θ))) : V(v)
+    dx, v = 2π / 32, x(0.05, 2)
+    e = SpeciesDescription{T}(:electron, -one(T), one(T), x(0.072, 1), zero(T), ntuple(d -> Int(d == 1), N), ntuple(_ -> ppc, N),
+                              (zero(T), zero(T), zero(T)), (v, v, v), 1)
+    return EMProblem("uniform", ntuple(_ -> T(cells * dx), N), ntuple(_ -> cells, N), T(0.95 / sqrt(N / dx^2)), steps, (e,), 1, ntuple(d -> Int(d == 1), N))
+end
+objective(st, N, uniform) = scalars(uniform !== nothing ? sum(abs2, st.fields.Ex) : N == 3 ? trapped_energy3(st) : trapped_energy(st))
 
 "The module's `step!` without an observer and a witness, with the device synchronized around each phase and its seconds added to `times`."
 function timed_step!(st, p, k, times)
@@ -103,13 +122,15 @@ function run_case(backend_name, dir, kv)
     t_end = parse(Float64, get(kv, "t_end", "300"))
     θ0 = [TCASE.x0[i] for i in TCASE.free]
     θ = P == 0 ? V.(θ0) : [Dual{StepTag}(V(θ0[j]), ntuple(i -> V(i == j), P)...) for j in eachindex(θ0)]
+    uniform = haskey(kv, "cells") ? (; cells = int("cells", ""), ppc = int("ppc", "2"), steps = at + nsplit + 99) : nothing
     gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
     res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "axes" => N, "ny" => ny, "float" => string(V), "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
+    uniform === nothing || merge!(res, Dict("cells" => uniform.cells, "ppc" => uniform.ppc))
     mkpath(dir)
     variants = parse_step.(split(get(kv, "steps", "reference-sort4,reference-sort1,fast-sort4"), ','))
-    foreach(v -> warm_up(v, θ, N, V, t_end, be), variants)
+    foreach(v -> warm_up(v, θ, N, V, t_end, be, uniform), variants)
     for v in variants
-        st, p, prob = start(θ, v; N, V, ppl, rows, ny, t_end, backend = be)
+        st, p, prob = start(θ, v; N, V, ppl, rows, ny, t_end, backend = be, uniform)
         nsteps = prob.nsteps
         run!(st, p, at - 1; observer = nothing)
         times = Dict(ph => 0.0 for ph in PHASES)
@@ -126,9 +147,9 @@ function run_case(backend_name, dir, kv)
         ms = (time_ns() - t0) / 1e6 / rest
         PMC.check_preconditions(st)
         ss, wss = PME.deposited_species(st), PME.deposited_workspaces(st)
-        r = Dict{String,Any}("ms_per_step" => ms, "steps" => nsteps, "J" => scalars(N == 3 ? trapped_energy3(st) : trapped_energy(st)),
+        r = Dict{String,Any}("ms_per_step" => ms, "steps" => nsteps, "J" => objective(st, N, uniform),
                              "alive" => [alive_count(s) for s in ss], "capacity" => [PMC.capacity(s) for s in ss],
-                             "births_delayed" => PME.ionization_lost(st),
+                             "births_delayed" => uniform === nothing ? PME.ionization_lost(st) : 0,
                              "scratch_MB" => PMC.sum_bytes(first(wss).flux) / 1e6,       # the species share it
                              "split_ms" => Dict(String(ph) => 1e3 * t / nsplit for (ph, t) in times))
         res[v.name] = r
@@ -139,15 +160,16 @@ function run_case(backend_name, dir, kv)
         st = p = ss = wss = nothing
         release(be)
     end
-    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/trapped.jl", "work_package" => "WP-116",
+    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/trapped.jl", "work_package" => any(v -> v.tile > 0, variants) ? "WP-122" : "WP-116",
         "args" => join(ARGS, ' '), "backend" => backend_name, "gpu" => gpu, "float" => P == 0 ? string(V) : "Dual{$V,$P}",
         "outputs" => Dict{String,Any}("result.toml" => "sha256:" * file_hash(joinpath(dir, "result.toml")))))
     return res
 end
 
 "A whole run of the case with few particles and rows, half of its steps timed, so that no kernel or method compiles in the measured one."
-function warm_up(v, θ, N, V, t_end, be)
-    st, p, prob = start(θ, v; N, V, small_case(N)..., t_end, backend = be)
+function warm_up(v, θ, N, V, t_end, be, uniform = nothing)
+    small = uniform === nothing ? nothing : (; cells = 16, ppc = 2, steps = 20)
+    st, p, prob = start(θ, v; N, V, small_case(N)..., t_end, backend = be, uniform = small)
     times = Dict(ph => 0.0 for ph in PHASES)
     for k in 1:prob.nsteps
         isodd(k) ? step!(st, p, k; observer = nothing) : timed_step!(st, p, k, times)
@@ -159,7 +181,7 @@ small_case(N) = (; ppl = 8, rows = N == 3 ? 64 : 0, ny = 1)
 
 "Whether `timed_step!` gives `step!`'s fields and particles bit for bit, in 2D and 3D, on the CPU backend on small runs."
 function check()
-    for (N, nsteps) in ((2, 60), (3, 8)), name in ("reference-sort4", "reference-sort1")
+    for (N, nsteps) in ((2, 60), (3, 8)), name in ("reference-sort4", "reference-sort1", "reference-sort4-tile4")
         v = parse_step(name)
         θ = Float32[TCASE.x0[i] for i in TCASE.free]
         (a, p, _), (b, _, _) = ntuple(_ -> start(θ, v; N, V = Float32, small_case(N)..., t_end = 300.0, backend = CPU()), 2)
@@ -176,10 +198,10 @@ function check()
     return true
 end
 
-"One row per step variant of each run directory, the runs of one case and type together; the speedup is against `reference`, the patches at commit 2662c478, where a directory holds it."
+"One row per step variant of each run directory, the runs of one case and type together; the speedup is against `reference`, the patches at commit 2662c478, where a directory holds it, or else against `reference-sort4`."
 function table(dirs)
     runs = [TOML.parsefile(joinpath(d, "result.toml")) for d in dirs]
-    case(r) = (r["axes"], r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}")
+    case(r) = (string(r["axes"], "D", haskey(r, "cells") ? " uniform, $(r["ppc"]^r["axes"]) per cell" : ""), r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}")
     ms(x) = string(round(x; digits = 2))
     total(v) = sum(v["split_ms"][String(ph)] for ph in PHASES)
     println("| case | type | step | ", join(PHASES, " | "), " | sum | times faster | run, ms per step | times faster | J, rel. to reference | births delayed |")
@@ -187,11 +209,12 @@ function table(dirs)
     for c in unique(map(case, runs))
         steps = [(k, r[k]) for r in runs if case(r) == c for k in keys(r) if r[k] isa Dict]
         i = findfirst(x -> x[1] == "reference", steps)
+        i === nothing && (i = findfirst(x -> x[1] == "reference-sort4", steps))
         ref = i === nothing ? nothing : steps[i][2]
         speed(f, v) = ref === nothing ? "" : string(round(f(ref) / f(v); digits = 2))
-        for (k, v) in sort(steps; by = x -> (x[1] != "reference", total(x[2])))
+        for (k, v) in sort(steps; by = x -> (x[2] !== ref, total(x[2])))
             dJ = ref === nothing || v === ref ? "" : string(round(maximum(abs.(v["J"] .- ref["J"]) ./ abs.(ref["J"])); sigdigits = 2))
-            println("| $(c[1])D | $(c[2]) | $k | ", join((ms(v["split_ms"][String(ph)]) for ph in PHASES), " | "), " | $(ms(total(v))) | $(speed(total, v)) | ",
+            println("| $(c[1]) | $(c[2]) | $k | ", join((ms(v["split_ms"][String(ph)]) for ph in PHASES), " | "), " | $(ms(total(v))) | $(speed(total, v)) | ",
                     "$(ms(v["ms_per_step"])) | $(speed(x -> x["ms_per_step"], v)) | $dJ | $(v["births_delayed"]) |")
         end
     end
