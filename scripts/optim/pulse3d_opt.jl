@@ -333,6 +333,33 @@ function pulse3_ablations(x)
     return [("optimum", copy(x)), ("modes0", modes0), ("z12", z12), ("chirp0", chirp0), ("gdd0", gdd0), ("tod0", tod0), ("todflip", todflip)]
 end
 
+"Whether the case's time holds the pulse of `x` with this `wait` and `tail` ([`check_pulse3_time`](@ref))."
+function pulse3_fits(x; wait, tail)
+    try
+        check_pulse3_time(pulse3_shape(x); delay = PCASE3.delay + wait, start = BCASE.start + wait, tail)
+        return true
+    catch e
+        e isa ArgumentError || rethrow()
+        return false
+    end
+end
+
+"""
+    pulse3_ablation_plan(optima, phases; wait, tail) -> (; plan, left_out)
+
+The runs of [`pulse3_ablations`](@ref) at `optima` (name => (x, J)) and the carrier `phases`, for
+[`pulse3_plain_runs`](@ref). A pulse that the case's time does not hold ([`pulse3_fits`](@ref)) is
+left out at every phase, its (start, ablation) in `left_out`: the flipped TOD of an optimum in a box
+that is not symmetric in the TOD can be one.
+"""
+function pulse3_ablation_plan(optima, phases; wait, tail)
+    jobs = [(n, name, x, J) for (n, (x0, J)) in optima for (name, x) in pulse3_ablations(x0)]
+    fits = [pulse3_fits(x; wait, tail) for (_, _, x, _) in jobs]
+    plan = [(; id = "$n-$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => J))
+            for (k, phase) in enumerate(phases) for (n, name, x, J) in jobs[fits]]
+    return (; plan, left_out = [(n, name) for (n, name, _, _) in jobs[.!fits]])
+end
+
 """
     pulse3_check_records(d, plan, cfg; wait, tail)
 
@@ -383,7 +410,8 @@ At every start's optimum of `dir` with J above the reference point's, plain runs
 [`pulse3_ablations`](@ref) on the optimization's numerics at each of `o["phases"]` carrier phases
 ([`ablation_phases`](@ref)), into <dir>/ablate/<start>-<name>-p<k>.json ([`pulse3_plain_runs`](@ref)). A spectral phase also moves the carrier under the
 envelope's peak, and a pulse of one or two cycles feels that, so what a part of the chirp does is
-its effect on the mean over the phases.
+its effect on the mean over the phases. A pulse that does not fit the run's `wait` and `tail` is
+named and left out ([`pulse3_ablation_plan`](@ref)).
 """
 function main_pulse3_ablate(dir, o)
     results = load_results(dir)
@@ -392,8 +420,8 @@ function main_pulse3_ablate(dir, o)
     store = PointStore(joinpath(dir, "points"); run = x -> error("the ablation reads the optimization's records; the point $x has none"))
     Jref = record!(store, collect(PCASE3.x0))["J"]
     starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
-    plan = [(; id = "$n-$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => n, "ablation" => name, "J_optimum" => results[n]["J"]))
-            for (k, phase) in enumerate(ablation_phases(o["phases"])) for n in starts for (name, x) in pulse3_ablations(Float64.(results[n]["free"]))]
+    plan, left_out = pulse3_ablation_plan([n => (Float64.(results[n]["free"]), results[n]["J"]) for n in starts], ablation_phases(o["phases"]); cfg.wait, cfg.tail)
+    foreach(((n, name),) -> println("$n-$name left out: the pulse does not fit wait=$(cfg.wait) tail=$(cfg.tail)"), left_out)
     adir = pulse3_plain_runs("ablate", joinpath(dir, "ablate"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
     println("ablation done: $adir")
 end

@@ -31,10 +31,11 @@ p3range(v; d = 4) = length(v) == 1 ? p3fmt(only(v); d) : "$(p3fmt(sum(v) / lengt
 "The carrier phases a table of `n` of them averages over, in words."
 p3over(n) = n == 1 ? "at the carrier phase 0" : "means over the $n carrier phases kπ/$n, with the range of J and S"
 
-"The chirp map's table: J's mean and range over the carrier phases, the GDDs down and the TODs across, with a dash for a pair without runs (`points=` need not fill the grid)."
+"The chirp map's table: the mean and range of the objective (J, or S for a run with objective=quality) over the carrier phases, the GDDs down and the TODs across, with a dash for a pair without runs (`points=` need not fill the grid)."
 function pulse3_chirpmap_table(io, recs)
     gdds, tods, n = sort(unique(r["gdd"] for r in recs)), sort(unique(r["tod"] for r in recs)), phase_count(recs, r -> (r["gdd"], r["tod"]))
-    println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): J's mean over the $n carrier phases kπ/$n with its range:\n")
+    what = get(recs[1], "objective", "trapped") == "quality" ? "S" : "J"
+    println(io, "Chirp map (`pulse3d_opt.jl chirpmap`: plain runs at $(recs[1]["start"])'s focus and modes): $what's mean over the $n carrier phases kπ/$n with its range:\n")
     println(io, "| GDD | ", join(("TOD $(p3fmt(t))" for t in tods), " | "), " |")
     println(io, "|---|", repeat("---|", length(tods)))
     for g in gdds
@@ -255,15 +256,15 @@ function pulse3_report(out, dir)
     if isdir(adir)
         recs = [JSON.parsefile(joinpath(adir, f)) for f in sort(readdir(adir)) if endswith(f, ".json")]
         n = phase_count(recs, r -> (r["start"], r["ablation"]))
-        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): $what at the optimization's carrier phase 0, and its mean over the $n carrier phases kπ/$n with its range:\n")
+        println(io, "Ablations (`pulse3d_opt.jl ablate`: plain runs at each optimum, again and with a part of the shape removed or the TOD's sign changed, on the ablation's commit): $what at the optimization's carrier phase 0, and its mean over the $n carrier phases kπ/$n with its range; a dash is a pulse the run's time does not hold:\n")
         println(io, "| start | carrier phase | optimum again | no modes | balanced spherical mode alone | no GDD and TOD | no GDD | no TOD | TOD's sign flipped |")
         println(io, "|---|---|---|---|---|---|---|---|---|")
         names = first.(pulse3_ablations(zeros(pulse3_nparams())))
         for s in unique(r["start"] for r in recs)
             Js(a) = [r["J"] for r in recs if r["start"] == s && r["ablation"] == a]
             J0(a) = only(r["J"] for r in recs if r["start"] == s && r["ablation"] == a && r["phase"] == 0)
-            println(io, "| $s | 0 | ", join((p3fmt(J0(a)) for a in names), " | "), " |")
-            println(io, "| $s | mean | ", join(("$(p3fmt(sum(Js(a)) / length(Js(a)))) ($(p3fmt(minimum(Js(a)); d = 3))–$(p3fmt(maximum(Js(a)); d = 3)))" for a in names), " | "), " |")
+            println(io, "| $s | 0 | ", join((isempty(Js(a)) ? "–" : p3fmt(J0(a)) for a in names), " | "), " |")
+            println(io, "| $s | mean | ", join((isempty(Js(a)) ? "–" : "$(p3fmt(sum(Js(a)) / length(Js(a)))) ($(p3fmt(minimum(Js(a)); d = 3))–$(p3fmt(maximum(Js(a)); d = 3)))" for a in names), " | "), " |")
         end
         println(io)
     end

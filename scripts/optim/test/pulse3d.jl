@@ -391,6 +391,18 @@ end
         @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
     end
     @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
+    # the ablations of an optimum whose flipped TOD the run's time does not hold: that one is left out at every phase, and the report says so
+    ab = pulse3_ablation_plan(["x1" => (m, 3.0)], ablation_phases(2); wait = 42.0, tail = 2e-5)
+    @test ab.left_out == [("x1", "todflip")] && length(ab.plan) == 12 && length(unique(q.id for q in ab.plan)) == 12
+    @test all(q -> pulse3_problem(q.x; ppl = 8, wait = 42.0, tail = 2e-5) !== nothing, ab.plan[1:6])
+    @test_throws ArgumentError pulse3_problem([m[1:13]; -m[14]]; ppl = 8, wait = 42.0, tail = 2e-5)
+    @test isempty(pulse3_ablation_plan(["x1" => ([m[1:12]; 10.0; 25.0], 3.0)], [0.0]; wait = 0.0, tail = 0).left_out)
+    mkpath(joinpath(dir, "ablate"))
+    for q in ab.plan
+        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, wait = 42.0, tail = 2e-5), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
+    end
+    pulse3_report(out, dir)
+    @test occursin(r"\| x1 \| mean \| 3\.0 [^\n]* \| – \|\n", read(joinpath(out, "tables.md"), String))
     # the check's random directions stay in the parameters whose partials the records have
     d = random_direction(1; free)
     @test all(iszero, d[held]) && all(!iszero, d[free]) && sum(abs2, d) ≈ 1
@@ -501,7 +513,8 @@ end
     @test_throws "one series only" phase_count([rec(12.0, 0.0, p, 1.0) for p in (0.0, π / 2, π / 2, 3π / 4)], pair)   # two phases over the first of four
     @test_throws "no runs" phase_count([], pair)
     t = sprint(pulse3_chirpmap_table, recs)
-    @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("over the 2 carrier phases", t)
+    @test occursin("| 12.0 | 0.25 (0.25–0.25) | – |", t) && occursin("| 16.0 | – | 0.5 (0.5–0.5) |", t) && occursin("J's mean over the 2 carrier phases", t)
+    @test occursin("S's mean over the 2 carrier phases", sprint(pulse3_chirpmap_table, [merge(r, Dict("objective" => "quality")) for r in recs]))
 end
 
 @testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin
