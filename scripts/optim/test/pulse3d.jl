@@ -424,9 +424,10 @@ end
 if LONG3
     @testset "T-1528 a 3D point's record under objective = quality: J and the gradient are the metric's, with the cell's volume in its charge, and WP-087's J beside it [WP-087, WP-118]" begin
         x = random_start3(2)
-        kw = (; SMALL3..., t_end = 120.0, read = SMALL3_READ)
+        small = (; SMALL3..., energy = 8 * budget3(PCASE3.a0_energy))       # enough energy that the small box ionizes and counts the dopant's electrons beside the plasma's
+        kw = (; small..., read = SMALL3_READ)
         rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], objective = "quality")
-        st = pulse3_state(duals3(x, (1, 13)); SMALL3..., t_end = 120.0)
+        st = pulse3_state(duals3(x, (1, 13)); small...)
         q = beam_quality(st; SMALL3_READ...)
         @test rec["J"] == rec["quality"] == ForwardDiff.value(q.S) > 0 && rec["objective"] == "quality"
         @test rec["gradient"][[1, 13]] ≈ collect(ForwardDiff.partials(q.S)) rtol = 64eps()
@@ -435,8 +436,9 @@ if LONG3
         @test rec["quality_charge"] ≈ rec["weight_born"] + rec["weight_plasma"] rtol = 1e-12     # both in n_c(c/ω₀)³
         born = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], objective = "quality_born")
         qb = beam_quality(st; SMALL3_READ..., plasma = false)
-        @test born["J"] == born["quality_born"] == rec["quality_born"] == ForwardDiff.value(qb.S) && born["quality"] == rec["quality"]
+        @test born["J"] == born["quality_born"] == rec["quality_born"] == ForwardDiff.value(qb.S) > 0 && born["quality"] == rec["quality"] != born["J"]
         @test born["gradient"][[1, 13]] ≈ collect(ForwardDiff.partials(qb.S)) rtol = 64eps()
+        @test all(!iszero, born["gradient"][[1, 13]])
         @test born["quality_born_charge"] ≈ born["weight_born"] rtol = 1e-12
         @test_throws ArgumentError pulse3_run_point(x; kw..., objective = "emittance")
     end
