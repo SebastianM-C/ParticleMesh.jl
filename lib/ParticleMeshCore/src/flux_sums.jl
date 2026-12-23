@@ -231,7 +231,7 @@ function _deposit_flux!(::Reference, J, s::Species{N,T}, shape, st, grid, ws, sx
     foreach(q -> foreach(a -> fill!(a, Int64(0)), q), f.q)
     h = Base.top_set_bit(capacity(s) - 1)
     nodes = ntuple(C -> C <= N ? integer_nodes(f, T, C, 0, sx[C], h, dims) : integer_nodes(f, T, C, C - N, one(T), h, dims), Val(3))
-    launch_flux!(nodes, s, shape, st, grid, ws, sx, quantities, workgroupsize)
+    launch_sums!(ws.bins, nodes, s, shape, st, grid, ws, sx, quantities, workgroupsize)
     map((a, sums) -> launch(flux_from_sums_kernel!)(a, sums; ndrange = length(a)), J, nodes)
     ws.flags === nothing || launch(flux_finite_kernel!)(ws.flags, nodes; ndrange = 1)
     return J

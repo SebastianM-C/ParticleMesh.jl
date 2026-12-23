@@ -120,6 +120,10 @@ else
         rerun_module_on(GPU, (("T-1401", body_T1401),))
     end
 
+    @testset "T-1569 a run with tiles on CUDA is the run without them to roundoff, and the same bits at other sort periods and tiles (T-1566's body) [A2, A4, A8, WP-122]" begin
+        rerun_module_on(GPU, (("T-1566", body_T1566),))
+    end
+
     @testset "T-1059 the 3D compensated gather on CUDA passes T-1050 to T-1054 with the CPU's tolerances, its Reference step bitwise across reruns and launch shapes (T-1054's body) [A2, A4, A7, A8, WP-076]" begin
         rerun_module_on(GPU, (("T-1050", body_T1050), ("T-1051", body_T1051), ("T-1052", body_T1052), ("T-1053", body_T1053),
                               ("T-1054", body_T1054)))

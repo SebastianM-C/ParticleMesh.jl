@@ -604,3 +604,8 @@ C = 8
 measured = { Float32 = 0.422, Float64 = 0.52, tail = { Float32 = 1.0, Float64 = 0.812 }, "Float32 on CUDABackend" = 1.35, "Float64 on CUDABackend" = 1.23 }
 status = "proposed: C is T-1310's; the atomics add in another order each run, and a device's values differ from the host's by their own roundoff; 0 at 2 and 4 CPU threads; measured on an RTX 5090 (T-1392)"
 
+["T-1560"]
+quantity = "per component, the largest difference of the Reference flux by tiles and by particles, N = 1, 2, 3 (the cases of the test); on the CPU backend the same bits"
+scale = "eps(T) times the component's largest |value|"
+C = 0
+measured = { Float32 = 0.0, Float64 = 0.0 }

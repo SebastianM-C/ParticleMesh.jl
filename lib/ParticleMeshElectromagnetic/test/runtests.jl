@@ -49,6 +49,7 @@ const TEST_FILES = [
     "ionization.jl",          # WP-059: T-770 to T-779, T-781, T-782, T-784 and T-785, the field ionization of a dopant; its own helpers
     "barrier_suppression.jl", # WP-063: T-820 and T-822 to T-826, the rate by the level's type and the Tong–Lin level, after ionization.jl (its helpers)
     "resort_step.jl",         # WP-041, WP-116: T-852 to T-855, T-865, T-1492 and T-1493, the step's sort from the last order, its bins and its period, after ionization.jl (its helpers)
+    "tile_step.jl",           # WP-122: T-1566 and T-1567, the current added tile by tile, after resort_step.jl (its runs)
     "quantity_pullbacks.jl",  # WP-077: T-1065, the pullbacks of the module's deposited quantities; its own helpers
     "gather.jl",              # WP-067: T-960 to T-963, the shape-compensated gather; after ionization.jl (its helpers)
     "galerkin.jl",            # WP-070: T-991 to T-993 and T-996 to T-998, the Galerkin gather; after gather.jl and ionization.jl (their helpers)

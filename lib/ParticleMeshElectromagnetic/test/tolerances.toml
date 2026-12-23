@@ -1560,3 +1560,10 @@ C = 1.0
 measured = { J = { Float64 = 0.00375, Float32 = 0.00313 }, Ex = { Float64 = 0.193, Float32 = 0.313 } }
 note = "the coefficients on the device are computed in T, those of the test in Float64, so the difference grows with m through bᵐ; Ex's reading loses digits to the cancellation of E before and after"
 status = "proposed"
+
+["T-1566"]
+quantity = "per field array, max |a - b| at the end of ion_window (2D, births every step, 110 steps) and ion_window_3d_small (110 steps) between a run with tiles and the run without, the largest over the arrays; on the CPU backend the same bits"
+scale = "eps(T) times max |b| of the array; on a device the two kernels' multiply-adds may be fused in different ways, and the run carries that roundoff"
+C = 400
+measured = { Float32 = 0.0, Float64 = 0.0 }
+status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s adds; to be measured on a device"

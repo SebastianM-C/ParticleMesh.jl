@@ -68,6 +68,8 @@ end
 
 # A module's integer counts of flagged slots: no derivative, run as they are (#551, WP-086).
 EnzymeRules.inactive(::typeof(ParticleMeshCore.add_count!), args...) = nothing
+# The cells a tile deposit's tiles have moved (WP-122): a host integer.
+EnzymeRules.inactive(::typeof(ParticleMeshCore.note_shift!), args...) = nothing
 # The precondition flags (WP-100): integers, read and cleared on the host, no derivative.
 for f in (:check_preconditions, :clear_preconditions!, :flagged, :flagged_list)
     @eval EnzymeRules.inactive(::typeof(ParticleMeshCore.$f), args...; kwargs...) = nothing

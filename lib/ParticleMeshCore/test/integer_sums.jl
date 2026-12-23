@@ -20,10 +20,10 @@ end
 
 "The Reference() flux of `s` on `grid` (by default `flux_case_n`'s) into zeros, on `be`: the three components and the workspace."
 function reference_flux(s::Species{N,T}; be = CPU(), ws = nothing, st = staggers(Val(N), Node()), dt = T(basetype(T)(1 // 4)),
-                        grid = flux_grid_n(Val(N), T), kw...) where {N,T}
+                        grid = flux_grid_n(Val(N), T), shape = Quadratic, kw...) where {N,T}
     ws === nothing && (ws = Workspace(s, grid; flux = true))
     J = ntuple(_ -> field(backend, T, grid), 3)
-    on(be, deposit_flux!, Reference(), J..., s, Quadratic, st, grid, ws; dt, flux_keywords(Val(N))..., kw...)
+    on(be, deposit_flux!, Reference(), J..., s, shape, st, grid, ws; dt, flux_keywords(Val(N))..., kw...)
     return J, ws
 end
 same_flux(a, b) = all(map(same_bits, a, b))

@@ -684,6 +684,7 @@ function shift_ionization!(fr::IonizationFrame, st::EMState, p::EMParams, s_new:
     wgs = st.numerics.workgroupsize
     (; electrons, atoms) = fr
     launcher(shift_particles_kernel!, get_backend(electrons), wgs)(electrons; ndrange = capacity(electrons))
+    note_shift!(fr.electrons_ws)
     sort_after_shift!(st, electrons, fr.electrons_ws)
     launcher(shift_particles_kernel!, get_backend(atoms), wgs)(atoms; ndrange = capacity(atoms))
     load_atoms!(fr, st.grid, p.ionization, fr.nc[1], 1, s_new, fr.nc[1], wgs)

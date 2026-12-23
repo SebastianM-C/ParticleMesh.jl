@@ -52,6 +52,7 @@ function todev(be, ws::Workspace, ds::Species, grid)
         copyto!(getfield(dws, f), getfield(ws, f))
     end
     ws.flags === nothing || copyto!(dws.flags, ws.flags)
+    ParticleMeshCore.restore_tiles!(dws.tiles, ws.tiles)
     return dws
 end
 tohost(x) = Adapt.adapt(Array, x)
@@ -62,7 +63,7 @@ copyback!(h::NamedTuple, d::NamedTuple) = (foreach(copyback!, values(h), values(
 copyback!(h::Species, d::Species) =
     (foreach(f -> copyback!(getproperty(h, f), getproperty(d, f)), (:cell, :offset, :u, :w, :status, :count, :extras)); nothing)
 copyback!(h::Workspace, d::Workspace) =
-    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop, :flags, :flux)); nothing)
+    (foreach(f -> copyback!(getfield(h, f), getfield(d, f)), (:key, :perm, :seg_start, :seg_stop, :flags, :flux)); ParticleMeshCore.restore_tiles!(h.tiles, d.tiles))
 copyback!(h::FluxSums, d::FluxSums) = (copyback!(h.q, d.q); copyback!(h.exponents, d.exponents))
 copyback!(h, d) = nothing
 
