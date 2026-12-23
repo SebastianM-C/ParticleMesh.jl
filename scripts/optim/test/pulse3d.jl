@@ -328,7 +328,7 @@ if LONG3
         @test rec["J"] ≈ pulse3_run_point(x; kw..., grad = false)["J"] rtol = 64eps()
         @test rec["a0"] == pulse3_a0(pulse3_shape(x)) && 0 < rec["strehl"] < 1 && rec["z"] == x ./ PULSE3_BOX.scale
         @test 0 < rec["launched_interior"] < rec["launched_box"] < 1 && rec["envelope_duration"] > PCASE3.duration
-        @test rec["cells"] == [112, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
+        @test rec["cells"] == [96, 48, 48] && rec["chunk"] == 2 && length(rec["seconds_runs"]) == 2
         @test rec["state_eltype"] == string(ForwardDiff.Dual{Nothing,Float64,2})        # the run's own element type, the partials of a chunk
     end
 else
