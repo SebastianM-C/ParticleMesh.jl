@@ -6,12 +6,12 @@
 using ParticleMeshElectromagnetic: load_window_columns!, injection_column, deposited_workspaces
 using ParticleMeshCore: forget_order!
 
-"A species with the engine's static quiet start of `load`'s cosine and ramp on the first `n1` columns of `st`'s box, the vacuum's particles included."
+"A species with the engine's static quiet start of `load`'s cosine and profile on the first `n1` columns of `st`'s box, the vacuum's particles included."
 function static_load(st, load, n1, seed)
     T, N, be = eltype(st.ρ), length(load.ppc), get_backend(st.ρ)
     big = PeriodicGrid((n1, Base.tail(ncells(st.grid))...), cellsize(st.grid), guards(st.grid))
     s = Species(be, T, prod(ncells(big)) * prod(load.ppc); q = -one(T), m = one(T), N)
-    load_quiet!(s, big, ParticleMeshElectromagnetic.RampedCosine(), load.p, Int.(load.ppc); vdrift = load.vdrift, vth = load.vth, seed, stream = 1)
+    load_quiet!(s, big, load.density, load.p, Int.(load.ppc); vdrift = load.vdrift, vth = load.vth, seed, stream = 1)
     return s
 end
 

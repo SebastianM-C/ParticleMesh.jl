@@ -1,6 +1,6 @@
 # The moving window at N = 2 and 3 (WP-028, WP-074; A2, A3, §0.4): the box follows the laser at c along axis 1.
 # The problem says so (`EMProblem(...; boundaries = (:window, ·), window = MovingWindow(; start))`)
-# and gives the plasma a longitudinal profile (`profile = DensityRamp(; vacuum, ramp)`), entering
+# and gives the plasma a longitudinal profile (`profile`, a `DensityRamp` or a `TabulatedProfile`), entering
 # through the weights (A3), in the initial load and in every refill, from the parameters of the
 # step (`EMParams`), not from the state. The grid underneath stays the engine's `PeriodicGrid{N}`; no kernel
 # signature changes (B1). Every piece below is one method over N: a column is the plane of cells
@@ -78,6 +78,13 @@ end
 MovingWindow(; start = 0) = MovingWindow(start)
 
 """
+A longitudinal density profile of a window's plasma along axis 1, in the global (lab) coordinate x of
+the window's first position: a [`DensityRamp`](@ref) or a [`TabulatedProfile`](@ref).
+[`density_factor`](@ref) is the factor it puts on every species' density.
+"""
+abstract type LongitudinalProfile end
+
+"""
     DensityRamp(; vacuum, ramp)
 
 A longitudinal density profile along axis 1 (A2: vacuum, ramp, plateau), in the global (lab)
@@ -87,7 +94,7 @@ linear ramp, whose derivative jumps). It multiplies every species' density and e
 particle weights only (A3), in the initial load and in the window's refill; `vacuum` and `ramp`
 may be `Dual`s. `ramp` must be positive.
 """
-struct DensityRamp{T}
+struct DensityRamp{T} <: LongitudinalProfile
     vacuum::T
     ramp::T
 end
@@ -95,6 +102,97 @@ function DensityRamp(; vacuum, ramp)
     ramp > 0 || throw(ArgumentError("a density ramp needs a positive length, got $ramp"))
     T = promote_type(typeof(vacuum), typeof(ramp))
     return DensityRamp{T}(T(vacuum), T(ramp))
+end
+
+"""
+    TabulatedProfile(; positions, values)
+
+A longitudinal density profile through points, for a gas density that was measured or computed
+elsewhere: the factor `values[k]` at the global coordinate `positions[k]` (c/ω₀, increasing), straight
+lines between the points, the last value held beyond the last point and vacuum before the first,
+whose value must be zero. Each corner is rounded: within half the shorter of its two segments
+(at the ends, half the only one) the lines are replaced by the parabola tangent to both, which
+passes the corner at `(change of slope)·(that distance)/4` above the point. So the profile is C¹, positive and without
+overshoot, it departs from zero at `positions[1] − (positions[2] − positions[1])/2`, and it is
+linear in the values: its derivative with respect to a value is a fixed function of x, whatever
+the values are, zero ones included (a monotone cubic through the points is not smooth in them where
+a slope changes sign). Points closer together follow a sharp feature closer,
+down to the spacing of the particles along x: the plasma knows the factor at its particles only.
+
+Like the [`DensityRamp`](@ref) it multiplies every species' density and enters through the
+particle weights only (A3). It may be moved along x (`start`, the first position) and its values
+after the first may change, each of them a `Dual` if wanted; the distances between the points
+(`offsets`, from the first) are configuration, no entries of [`tunables`](@ref).
+"""
+struct TabulatedProfile{T,K} <: LongitudinalProfile
+    start::T
+    offsets::NTuple{K,T}
+    values::NTuple{K,T}
+    function TabulatedProfile{T,K}(start, offsets, values) where {T,K}
+        K >= 2 || throw(ArgumentError("a tabulated profile needs at least two points, got $K"))
+        isfinite(start) && all(isfinite, offsets) && all(isfinite, values) ||
+            throw(ArgumentError("a tabulated profile's positions and values must be finite, got start $start, offsets $offsets and values $values"))
+        iszero(first(offsets)) && all(k -> offsets[k] < offsets[k + 1], 1:(K - 1)) ||
+            throw(ArgumentError("a tabulated profile's positions must increase, got $(start .+ offsets)"))
+        iszero(first(values)) || throw(ArgumentError("a tabulated profile starts from vacuum: its first value must be zero, got $(first(values))"))
+        all(>=(0), values) || throw(ArgumentError("a tabulated profile's values must not be negative, got $values"))
+        return new{T,K}(start, offsets, values)
+    end
+end
+function TabulatedProfile(; positions, values)
+    length(positions) == length(values) ||
+        throw(ArgumentError("a tabulated profile has one value per position, got $(length(positions)) positions and $(length(values)) values"))
+    isempty(positions) && throw(ArgumentError("a tabulated profile needs at least two points, got none"))
+    T = promote_type(map(typeof ∘ float, (positions..., values...))...)
+    x = T.(Tuple(positions))
+    return TabulatedProfile{T,length(x)}(first(x), x .- first(x), T.(Tuple(values)))
+end
+
+"The profile `p` in the element type `T`."
+convert_profile(::Type{T}, ::Nothing) where {T} = nothing
+convert_profile(::Type{T}, r::DensityRamp) where {T} = DensityRamp{T}(T(r.vacuum), T(r.ramp))
+convert_profile(::Type{T}, p::TabulatedProfile{<:Any,K}) where {T,K} = TabulatedProfile{T,K}(T(p.start), T.(p.offsets), T.(p.values))
+
+# The slope of segment i of a table (from point i to i + 1), zero before the first point and past the last.
+@inline segment_slope(p::TabulatedProfile{T,K}, i) where {T,K} =
+    1 <= i < K ? (@inbounds (p.values[i + 1] - p.values[i]) / (p.offsets[i + 1] - p.offsets[i])) : zero(T)
+
+# How far from point i its rounding reaches: half the shorter of the segments that meet there.
+@inline function corner_reach(p::TabulatedProfile{T,K}, i) where {T,K}
+    @inbounds begin
+        i == 1 && return (p.offsets[2] - p.offsets[1]) / 2
+        i == K && return (p.offsets[K] - p.offsets[K - 1]) / 2
+        return min(p.offsets[i] - p.offsets[i - 1], p.offsets[i + 1] - p.offsets[i]) / 2
+    end
+end
+
+# What the rounding of point i adds to the lines at the distance d from it: the parabola tangent to both.
+@inline function corner_rounding(p::TabulatedProfile, i, d)
+    r = corner_reach(p, i)
+    q = max(zero(d), r - d)
+    return (segment_slope(p, i) - segment_slope(p, i - 1)) * q * q / (4 * r)
+end
+
+"""
+    density_factor(profile, x)
+
+The factor of the [`LongitudinalProfile`](@ref) at the global coordinate `x` along axis 1 (a device
+function, C¹ in `x` and in the profile's numbers).
+"""
+@inline density_factor(r::DensityRamp, x) = ramp_factor(x, r.vacuum, r.ramp)
+@inline function density_factor(p::TabulatedProfile{T,K}, x) where {T,K}
+    u = x - p.start
+    k = 0                                        # the last point at or before x
+    for i in 1:K
+        k = ifelse((@inbounds p.offsets[i]) <= u, i, k)
+    end
+    @inbounds begin
+        k == 0 && return corner_rounding(p, 1, -u)
+        k == K && return p.values[K] + corner_rounding(p, K, u - p.offsets[K])
+        a, b = u - p.offsets[k], p.offsets[k + 1] - u
+        line = (p.values[k] * b + p.values[k + 1] * a) / (p.offsets[k + 1] - p.offsets[k])
+        return line + corner_rounding(p, k, a) + corner_rounding(p, k + 1, b)
+    end
 end
 
 """
@@ -123,35 +221,51 @@ struct RampedCosine end
     p[1] * (1 + p[2] * cos(p[3] * x[1] + p[4] * x[2] + p[5] * x[3])) * ramp_factor(x[1], p[6], p[7])
 
 """
+    TabulatedCosine()
+
+The density profile of a species in a window problem with a [`TabulatedProfile`](@ref), like
+[`RampedCosine`](@ref): the [`CosineProfile`](@ref) times [`density_factor`](@ref), the table the last of the
+parameters `p`.
+"""
+struct TabulatedCosine end
+@inline (::TabulatedCosine)(x::NTuple{2}, p) = p[1] * (1 + p[2] * cos(p[3] * x[1] + p[4] * x[2])) * density_factor(p[5], x[1])
+@inline (::TabulatedCosine)(x::NTuple{3}, p) =
+    p[1] * (1 + p[2] * cos(p[3] * x[1] + p[4] * x[2] + p[5] * x[3])) * density_factor(p[6], x[1])
+
+"""
     in_vacuum(density, x, p) -> Bool
 
 Whether the position `x` of a fresh particle lies in the vacuum of the profile `density` with the
 loader parameters `p` (a device function): the particle's weight is then zero with all its
-derivatives by the parameters, the ramp being C¹ at the vacuum's end, and the window's loader
+derivatives by the parameters, the profile being C¹ at the vacuum's end, and the window's loader
 leaves its slot free. The place decides and not the weight, since a species of density zero has a
 derivative by its density.
 """
 @inline in_vacuum(::RampedCosine, x::NTuple{2}, p) = x[1] <= p[5]
 @inline in_vacuum(::RampedCosine, x::NTuple{3}, p) = x[1] <= p[6]
+@inline in_vacuum(::TabulatedCosine, x::NTuple{2}, p) = before_table(p[5], x[1])
+@inline in_vacuum(::TabulatedCosine, x::NTuple{3}, p) = before_table(p[6], x[1])
+@inline before_table(p::TabulatedProfile, x) = x - p.start <= -corner_reach(p, 1)
 
-# The loader parameters of a species in a window problem: those of its cosine and the profile's.
-function window_density_params(ps::SpeciesParams{T}, r) where {T}
-    vac, len = r === nothing ? (T(-Inf), one(T)) : (T(r.vacuum), T(r.ramp))
-    return (density_params(ps)..., vac, len)
-end
+# The loader of a species in a window problem and its parameters: those of its cosine and the profile's.
+window_density(::Union{Nothing,DensityRamp}) = RampedCosine()
+window_density(::TabulatedProfile) = TabulatedCosine()
+window_density_params(ps::SpeciesParams{T}, ::Nothing) where {T} = (density_params(ps)..., T(-Inf), one(T))
+window_density_params(ps::SpeciesParams{T}, r::DensityRamp) where {T} = (density_params(ps)..., T(r.vacuum), T(r.ramp))
+window_density_params(ps::SpeciesParams{T}, p::TabulatedProfile) where {T} = (density_params(ps)..., convert_profile(T, p))
 
 """
     window_load(setup, ps::SpeciesParams, params::EMParams) -> NamedTuple
     window_load(state, params, i) -> NamedTuple
 
-What [`load_window_columns!`](@ref) loads of a species: the loader parameters `p` of
-[`RampedCosine`](@ref) (the species' density, amplitude and wave vector and the parameters'
+What [`load_window_columns!`](@ref) loads of a species: the loader `density` of the parameters'
+profile ([`RampedCosine`](@ref) or [`TabulatedCosine`](@ref)) and its parameters `p` (the species' density, amplitude and wave vector and the parameters'
 profile), the particles per cell `ppc`, the drift `vdrift` and thermal speeds `vth`, and the
 Philox `key` (the parameters' seed, the species' stream), from the state's `setup` of the species
 (configuration) and the parameters. The second form is that of species `i` of a state.
 """
 window_load(setup, ps::SpeciesParams{T}, p::EMParams) where {T} =
-    (p = window_density_params(ps, p.profile), ppc = Int32.(setup.ppc), vdrift = T.(ps.drift), vth = T.(ps.thermal),
+    (density = window_density(p.profile), p = window_density_params(ps, p.profile), ppc = Int32.(setup.ppc), vdrift = T.(ps.drift), vth = T.(ps.thermal),
      key = (UInt32(p.seed), UInt32(setup.stream)))
 window_load(st::EMState, p::EMParams, i::Integer) = window_load(st.setup[i], p.species[i], p)
 
@@ -499,7 +613,7 @@ function load_window_columns!(s, grid, load, lost, col0, ncol, origin; fast = no
     nnew = ncol * prod(nt) * prod(load.ppc)
     be = get_backend(s)
     flags === nothing && (flags = KernelAbstractions.zeros(be, Int32, nnew))
-    launcher(refill_kernel!, be, workgroupsize)(s, flags, s.count, RampedCosine(), load.p, cellsize(grid), load.ppc, Int32(col0),
+    launcher(refill_kernel!, be, workgroupsize)(s, flags, s.count, load.density, load.p, cellsize(grid), load.ppc, Int32(col0),
                                                 nt, Int32(origin), load.vdrift, load.vth, load.key,
                                                 Int32(capacity(s)); ndrange = nnew)
     launcher(refill_count_kernel!, be, workgroupsize)(s.count, lost, Int32(nnew), Int32(capacity(s)); ndrange = 1)
