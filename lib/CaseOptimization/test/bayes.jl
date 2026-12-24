@@ -223,4 +223,15 @@ end
     far, _ = propose(X, [0.0, 1.0], θ, 1, 2; ncand = 1, nlocal = 0, nrefine = 0)
     @test 0 < maximum(abs, near .- 0.6) < 0.5 && far == [uniform01(1, 1002, j) for j in 1:14]
     @test_throws ArgumentError propose(X, [0.0, 1.0], θ, 1, 2; ncand = 4, nlocal = 5)
+    # A normal sample about the best point, wherever that is in the list, of the width that the counter gives.
+    X, σ = [fill(0.6, 14), fill(0.2, 14)], 10.0^(-3 + 2uniform01(1, 1002, 15))
+    near, _ = propose(X, [1.0, 0.0], θ, 1, 2; ncand = 1, nlocal = 1, nrefine = 0)
+    @test near ≈ [clamp(0.6 + σ * sqrt(2) * CaseOptimization.erfinv(2uniform01(1, 1002, j) - 1), 0, 1) for j in 1:14]
+    # An optimum in a corner, where moving a local candidate into the box can give the best point itself.
+    for apart in (1e-6, 0.05)
+        r = bayesopt(sum, zeros(4), ones(4); budget = 40, x0 = fill(0.45, 4), prior = :dimension, nlocal = 1024, apart)
+        @test r.best_y ≈ 4 && all(u -> all(0 .<= u .<= 1), r.x)
+        @test minimum(norm(r.x[i] .- r.x[j]) for i in 11:40 for j in 1:(i - 1)) > apart
+        @test all(t -> t[5] == 0, r.θ)                                       # the prior reaches the fit: its signal variance is held
+    end
 end

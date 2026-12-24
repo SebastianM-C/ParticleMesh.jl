@@ -193,16 +193,16 @@ function log_expected_improvement(μ, s, ybest, ξ)
 end
 
 """
-    propose(X, y, θ, seed, iter; ξ, ncand, nrefine, nlocal) -> (u, ei)
+    propose(X, y, θ, seed, iter; ξ, ncand, nrefine, nlocal, apart) -> (u, ei)
 
 The next point in the unit box and its expected improvement: the improvement's logarithm on `ncand`
 counter-based candidates, then L-BFGS-B with ForwardDiff gradients from the `nrefine` best of them.
 The last `nlocal` of the candidates are normal samples about the best point so far, moved into the
 box, with a standard deviation between 10⁻³ and 10⁻¹ of the box each (uniform in its logarithm):
-in many dimensions no uniform sample is near it. Points closer than 1e-6 to an evaluated one are
-skipped.
+in many dimensions no uniform sample is near it. Points within `apart` of an evaluated one, in the unit
+box, are not taken: a candidate moved into the box can be the best point itself when that lies in a corner.
 """
-function propose(X, y, θ, seed, iter; ξ = 0.0, ncand = 2048, nrefine = 5, nlocal = 0)
+function propose(X, y, θ, seed, iter; ξ = 0.0, ncand = 2048, nrefine = 5, nlocal = 0, apart = 1e-6)
     0 <= nlocal <= ncand || throw(ArgumentError("nlocal is 0 to ncand = $ncand, got $nlocal"))
     d = length(X[1])
     C = cholesky(Symmetric(gram(X, θ)))
@@ -216,29 +216,29 @@ function propose(X, y, θ, seed, iter; ξ = 0.0, ncand = 2048, nrefine = 5, nloc
         σ = 10.0^(-3 + 2uniform01(seed, 1000 + iter, ncand * d + i))
         cands[i] = [clamp(xb[j] + σ * sqrt(2.0) * erfinv(2cands[i][j] - 1), 0.0, 1.0) for j in 1:d]
     end
-    vals = logei.(cands)
+    far(u) = minimum(xi -> norm(u .- xi), X) > apart
+    vals = [far(u) ? logei(u) : -Inf for u in cands]
     best_u, best_v = cands[argmax(vals)], maximum(vals)
     for i in partialsortperm(vals, 1:min(nrefine, ncand); rev = true)
         sol = solve(OptimizationProblem(f, cands[i]; lb = zeros(d), ub = ones(d), sense = MaxSense), LBFGSB(); maxiters = 40, reltol = 1e-10)
-        far = minimum(xi -> norm(sol.u .- xi), X) > 1e-6
-        far && sol.objective > best_v && ((best_u, best_v) = (sol.u, sol.objective))
+        sol.objective > best_v && far(sol.u) && ((best_u, best_v) = (sol.u, sol.objective))
     end
     return best_u, expected_improvement(posterior(best_u, X, θ, C, α)..., ybest, ξ)
 end
 
 """
-    bayesopt(f, lo, hi; budget, n_init, x0, seed, ξ, ncand, nrefine, nlocal, prior, stop, verbose) -> (; x, y, best_x, best_y, θ, ei)
+    bayesopt(f, lo, hi; budget, n_init, x0, seed, ξ, ncand, nrefine, nlocal, apart, prior, stop, verbose) -> (; x, y, best_x, best_y, θ, ei)
 
 Maximize `f` over the box `lo ≤ x ≤ hi` with `budget` evaluations: a Latin hypercube of `n_init`
 points (cut to the budget; with a start `x0`, that point and a Latin hypercube of `n_init − 1`), then one expected-improvement point at a time, refitting the GP's
 hyperparameters after every evaluation. Values are standardized (mean 0, standard deviation 1)
 before each fit. `x` and `y` list every evaluation in order; `θ` and `ei` hold the fit and the
-acquisition's maximum of each proposal. `nlocal` goes to [`propose`](@ref) and `prior` to
+acquisition's maximum of each proposal. `nlocal` and `apart` go to [`propose`](@ref) and `prior` to
 [`fit_gp`](@ref). `stop()` is asked after every evaluation and ends the search
 when it returns `true`.
 """
 function bayesopt(f, lo, hi; budget = 30, n_init = 2length(lo) + 1, x0 = nothing, seed = 1, ξ = 0.0, ncand = 2048, nrefine = 5,
-                  nlocal = 0, prior = :none, stop = () -> false, verbose = false)
+                  nlocal = 0, apart = 1e-6, prior = :none, stop = () -> false, verbose = false)
     n_init >= 1 || throw(ArgumentError("the initial design needs at least one point, got n_init = $n_init"))
     budget >= 1 || throw(ArgumentError("the budget must be at least one evaluation, got $budget"))
     d = length(lo)
@@ -259,7 +259,7 @@ function bayesopt(f, lo, hi; budget = 30, n_init = 2length(lo) + 1, x0 = nothing
         s = s > 0 ? s : 1.0
         ys = (y .- m) ./ s
         fit = fit_gp(U, ys; starts = isempty(θs) ? Vector{Float64}[] : [θs[end]], prior)
-        u, ei = propose(U, ys, fit.θ, seed, length(y); ξ, ncand, nrefine, nlocal)
+        u, ei = propose(U, ys, fit.θ, seed, length(y); ξ, ncand, nrefine, nlocal, apart)
         push!(θs, fit.θ); push!(eis, ei); push!(U, u); push!(y, f(to_box(u)))
         verbose && println("  BO $(length(y)): x = ", round.(to_box(u); digits = 4), "  f = ", y[end], "  EI = ", ei, "  ℓ = ", round.(exp.(fit.θ[1:d]); digits = 3))
         stop() && return result()
@@ -268,7 +268,7 @@ function bayesopt(f, lo, hi; budget = 30, n_init = 2length(lo) + 1, x0 = nothing
 end
 
 """
-    BayesianEI(; n_init = nothing, seed = 1, ξ = 0.0, ncand = 2048, nrefine = 5, nlocal = 0, prior = :none, start = false)
+    BayesianEI(; n_init = nothing, seed = 1, ξ = 0.0, ncand = 2048, nrefine = 5, nlocal = 0, apart = 1e-6, prior = :none, start = false)
 
 `bayesopt` as a solver of Optimization.jl, for a problem with bounds and either sense:
 `solve(prob, BayesianEI(); maxiters, callback)` spends `maxiters` evaluations of the objective, the
@@ -288,6 +288,7 @@ Base.@kwdef struct BayesianEI
     ncand::Int = 2048
     nrefine::Int = 5
     nlocal::Int = 0
+    apart::Float64 = 1e-6
     prior::Symbol = :none
     start::Bool = false
 end
@@ -311,7 +312,7 @@ function SciMLBase.__solve(cache::OptimizationCache{<:BayesianEI})
         return sign * v
     end
     t = @elapsed r = bayesopt(f, cache.lb, cache.ub; budget = Int(budget), n_init = something(opt.n_init, 2length(cache.lb) + 1),
-                             x0 = opt.start ? cache.u0 : nothing, opt.seed, opt.ξ, opt.ncand, opt.nrefine, opt.nlocal, opt.prior, stop = () -> halted[])
+                             x0 = opt.start ? cache.u0 : nothing, opt.seed, opt.ξ, opt.ncand, opt.nrefine, opt.nlocal, opt.apart, opt.prior, stop = () -> halted[])
     stats = OptimizationStats(; iterations = evals[], time = t, fevals = evals[])
     return SciMLBase.build_solution(cache, opt, r.best_x, sign * r.best_y; original = r, stats,
                                     retcode = halted[] ? ReturnCode.Terminated : ReturnCode.MaxIters)

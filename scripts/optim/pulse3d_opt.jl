@@ -140,7 +140,8 @@ value, and `J_chunks` every run's, which agree to roundoff), or one plain run. W
 record holds both metrics (`quality`, `quality_born`) and their parts (`quality_*`,
 `quality_born_*`). Then a₀, the vacuum
 focus's Strehl ratio, the share of the energy the antenna launches ([`launched_share3`](@ref)),
-the envelope's centroid and duration, the seconds, [`trapped_summary`](@ref) and, of a plain run,
+the envelope's centroid and duration, the seconds (`seconds` of every run together, `seconds_runs`,
+and of the steps alone `seconds_steps`), [`trapped_summary`](@ref) and, of a plain run,
 [`beam_spectrum`](@ref). `read` holds
 `fade` and `rise`; the other keywords go to [`pulse3_problem`](@ref).
 """
@@ -153,7 +154,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
     n == pulse3_nparams() || throw(ArgumentError("pulse3_run_point takes the $(pulse3_nparams()) parameters, got $n"))
     dirs = collect(directions)
     runs = grad ? [dirs[c] for c in gradient_chunks(length(dirs), chunk)] : [Int[]]
-    Js, gradient, seconds = Float64[], zeros(n), Float64[]
+    Js, gradient, seconds, steps = Float64[], zeros(n), Float64[], Float64[]
     summary, launched, cells, state_eltype, spectrum, quality, born = nothing, nothing, nothing, "", nothing, nothing, nothing
     for c in runs
         arg(i) = grad ? ForwardDiff.Dual{Nothing}(F(x[i]), ntuple(j -> F(c[j] == i), length(c))) : F(x[i])
@@ -161,7 +162,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
         t = @elapsed begin
             st, p, prob = pulse3_start(xs; energy = F(energy), ppl, nt, float = F, backend, gather, kw...)
             launched === nothing && (launched = launched_share3(p.lasers[1]))
-            run_to_end((st, p, prob))
+            push!(steps, @elapsed (run_to_end((st, p, prob)); KernelAbstractions.synchronize(backend)))
             q, qborn = beam_quality(st; read...), beam_quality(st; read..., plasma = false)
             J = objective == "quality" ? q.S : objective == "quality_born" ? qborn.S : trapped_energy3(st; read...)
         end
@@ -199,6 +200,7 @@ function pulse3_run_point(x; ppl::Integer, nt::Integer = 1, float::Type{<:Abstra
     out["directions"] = grad ? dirs : Int[]
     out["seconds"] = sum(seconds)
     out["seconds_runs"] = seconds
+    out["seconds_steps"] = steps
     out["eltype"] = string(F)
     out["state_eltype"] = state_eltype
     out["ppl"], out["nt"] = ppl, nt
