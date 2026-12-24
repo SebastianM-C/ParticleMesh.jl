@@ -1,6 +1,9 @@
 """The Palaiseau case (WP-124, lib/Wakefields/cases/palaiseau-3d.toml) in FBPIC, the code of the paper's own simulations,
 to tell a difference of the set-up from one of the solver.
 
+Ran with FBPIC 0.27.1 on an A100 (driver 580) with python 3.12, numba 0.65.1, cupy 14.3.0, numpy 2.4.6 and conda-forge's CUDA 12.6
+(cuda-cudart-dev and cuda-nvvm, CUDA_PATH at the environment's targets/x86_64-linux); its GPU kernels are sensitive to these.
+
     python fbpic_check.py <case.toml> <run dir> [ionize=0|1] [ppl=32] [length=32] [rmax=20] [z_end=156] [ppc=2x2x8] [gas=1] [cuda=1]
 
 The gas table, the laser and the window's margins are the case file's. `ionize=0` starts from the case's ionized
@@ -12,6 +15,7 @@ gas, and the electrons above it at the end. partial.json holds the series while 
 import json, os, sys, time, tomllib
 import numpy as np
 from scipy.constants import c, e, m_e, epsilon_0
+from scipy.signal import hilbert
 from fbpic.main import Simulation
 from fbpic.lpa_utils.laser import add_laser_pulse, GaussianLaser
 
@@ -56,11 +60,14 @@ MeV = 0.51099895
 
 
 def pulse():
-    "The largest |E_x| at the innermost radius on theta = 0, in units of a0, and its z."
+    """The largest |E_x| at the innermost radius on theta = 0 in units of a0 at the initial frequency, its z, and the pulse's
+    a0 and main frequency (in omega0) as openPMD-viewer's get_a0 has them: the envelope's peak over the spectrum's peak frequency."""
     g = sim.fld.interp
     ex = sum((1 if m == 0 else 2) * host(g[m].Er).real[:, 0] for m in range(3))
     i = np.argmax(abs(ex))
-    return abs(ex[i]) / E0, host(g[0].z)[i]
+    k = 2 * np.pi * np.fft.rfftfreq(len(ex), dz)
+    main = k[np.argmax(abs(np.fft.rfft(ex)))] / k0
+    return abs(ex[i]) / E0, host(g[0].z)[i], (abs(hilbert(ex)).max() / E0 / main if main > 0 else 0.0), main
 
 
 def fast():
@@ -70,16 +77,16 @@ def fast():
     return dict(energy=energy[k], y=1e3 * ux[k] / uz[k], z=1e3 * uy[k] / uz[k], charge=w[k] * e * 1e12)
 
 
-series = {k: [] for k in ("t", "z_um", "a", "fast_charge", "fast_max_MeV")}
+series = {k: [] for k in ("t", "z_um", "a", "a_viewer", "main_frequency", "fast_charge", "fast_max_MeV")}
 steps = int((float(o["z_end"]) * 1e-6 + 10e-6 - z0) / dz)           # 10 um for the pulse's lag behind c
 every = int(o["every"])
 t0 = time.time()
 for done in range(0, steps, every):
     sim.step(every, show_progress=False)
-    a, z = pulse()
+    a, z, a_viewer, main = pulse()
     assert np.isfinite(a), "the fields are not finite"
     f = fast()
-    for k, v in dict(t=float(sim.time * c * k0), z_um=float(z * 1e6), a=float(a), fast_charge=float(f["charge"].sum()),
+    for k, v in dict(t=float(sim.time * c * k0), z_um=float(z * 1e6), a=float(a), a_viewer=float(a_viewer), main_frequency=float(main), fast_charge=float(f["charge"].sum()),
                      fast_max_MeV=float(f["energy"].max(initial=0))).items():
         series[k].append(v)
     json.dump(dict(series=series), open(os.path.join(out, "partial.json"), "w"))
