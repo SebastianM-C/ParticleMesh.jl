@@ -91,7 +91,7 @@ export MirrorEdges, mirror_copies, mirror_asymmetry
 export WitnessBunch, witness_gains, witness_energy_gain, witness_alive
 export IonizationLevel, ionization_rate, rate_peak_ratio, ADKLevel, adk_rate, TongLinLevel, DopantSection, FieldIonization, IonizationParams
 export ionization_electrons, ionization_state, ionization_lost, ionization_charge!
-export MovingWindow, DensityRamp, WindowFrame, WindowEdges, WindowClock, window_load, window_shifts, window_back_band, window_lost, window_superluminal, window_charge!, window_background!
+export MovingWindow, LongitudinalProfile, DensityRamp, TabulatedProfile, density_factor, WindowFrame, WindowEdges, WindowClock, window_load, window_shifts, window_back_band, window_lost, window_superluminal, window_charge!, window_background!
 
 include("PulseShapes/PulseShapes.jl")
 using .PulseShapes: PulseShapes, TemporalEnvelope, GaussianEnvelope, SpectralEnvelope, TransverseProfile, GaussianBeam, PupilBeam,

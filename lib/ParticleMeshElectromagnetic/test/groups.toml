@@ -25,7 +25,7 @@ groups = [
     # the 1D cases with the Galerkin gather, after the 1D cases with today's gather (their runs)
     ["physics.jl", "galerkin_physics.jl"],
     # the 3D moving window, with the 3D step whose helpers and worker it reuses, and the M4 solver in it
-    ["em3d_step.jl", "em3d_window.jl", "window_vacuum.jl", "m4_window_3d.jl"],
+    ["em3d_step.jl", "em3d_window.jl", "window_vacuum.jl", "window_table.jl", "m4_window_3d.jl"],
     # the 3D step's field ionization, which reuses no other file
     ["em3d_ionization.jl"],
     # the 3D step's compensated gather, which reuses no other file

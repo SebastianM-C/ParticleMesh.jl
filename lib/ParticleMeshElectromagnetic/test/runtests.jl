@@ -66,6 +66,7 @@ const TEST_FILES = [
     "sort_every.jl",          # WP-106, WP-116: T-1393 to T-1395, the sort period, after em3d_step.jl (its helpers)
     "em3d_window.jl",         # WP-074: T-1030 to T-1038, the moving window of the 3D step, after em3d_step.jl (its helpers)
     "window_vacuum.jl",       # WP-120: T-1540 to T-1542, the vacuum's slots of the window's loader at N = 2 and 3; the case files' helpers only
+    "window_table.jl",        # WP-124: T-1580 to T-1583, the density profile through measured points at N = 2 and 3, after window_vacuum.jl (its helpers)
     "m4_window_3d.jl",        # WP-079: T-1100, the M4 solver in the 3D moving window, after em3d_window.jl (its helpers)
     "em3d_ionization.jl",     # WP-075: T-1040 to T-1048, the field ionization of the 3D step (its shared helpers in em3d_cases.jl)
     "em3d_gather.jl",         # WP-076: T-1050 to T-1056, the compensated gather of the 3D step

@@ -118,7 +118,7 @@ mirror plane, on which the lasers are centered and in which they are polarized
 ([`mirror_asymmetry`](@ref)), and its upper face is open, or `:window` on
 axis 1 at N = 2 and 3 with a [`MovingWindow`](@ref) as `window` (WP-028, WP-074): the box moves at c along
 axis 1, its x edges are not periodic, and the plasma, of the longitudinal `profile` (a
-[`DensityRamp`](@ref), or `nothing` for a uniform one), starts neutral against an immobile
+[`DensityRamp`](@ref) or a [`TabulatedProfile`](@ref), or `nothing` for a uniform one), starts neutral against an immobile
 background of its own profile (so every species' `amplitude` is zero and `E0`, `B0` are zero) and
 is refilled behind the front, every species with `momentum = :gaussian_velocity` (the window's
 loads draw in velocity); a window that starts later than t = 0 takes only cold species at
@@ -202,7 +202,8 @@ function EMProblem(name, box, cells, dt::T, nsteps::Integer, species::Tuple, see
     moving == (window !== nothing) ||
         throw(ArgumentError("boundaries = $bd with window = $window: a :window axis 1 and a MovingWindow come together"))
     window === nothing || window isa MovingWindow || throw(ArgumentError("window must be a MovingWindow, got $window"))
-    profile === nothing || profile isa DensityRamp || throw(ArgumentError("profile must be a DensityRamp, got $profile"))
+    profile === nothing || profile isa LongitudinalProfile ||
+        throw(ArgumentError("profile must be a DensityRamp or a TabulatedProfile, got $profile"))
     profile !== nothing && !moving && throw(ArgumentError(PROFILE_NEEDS_WINDOW))
     if moving
         for d in species
@@ -436,7 +437,7 @@ and [`step!`](@ref) read as numbers, in the state's element type `T`:
 - `lasers`: the [`GaussianLaser`](@ref)s and [`ShapedLaser`](@ref)s, read by the antennas' source in every step;
 - `species`: one [`SpeciesParams`](@ref) per mobile species, read by the initial load and by the
   moving window's refill;
-- `profile`: the [`DensityRamp`](@ref) of a moving-window plasma, or `nothing`, read where the
+- `profile`: the [`DensityRamp`](@ref) or [`TabulatedProfile`](@ref) of a moving-window plasma, or `nothing`, read where the
   species' densities are;
 - `witness`: the [`WitnessParams`](@ref) of a witness bunch, or `nothing`, read at its injection
   step and by [`witness_gains`](@ref);
@@ -483,7 +484,7 @@ end
 function EMParams{T}(; species::Tuple, lasers::Tuple = (), profile = nothing, witness = nothing, ionization = nothing, seed::Integer,
                      E0 = ntuple(_ -> zero(T), 3), B0 = ntuple(_ -> zero(T), 3)) where {T}
     lz = map(l -> convert_laser(T, l), lasers)
-    pr = profile === nothing ? nothing : DensityRamp{T}(T(profile.vacuum), T(profile.ramp))
+    pr = convert_profile(T, profile)
     iz = ionization_params(T, ionization)
     return EMParams{T,typeof(lz),typeof(species),typeof(pr),typeof(witness),typeof(iz)}(lz, species, pr, witness, iz, Int(seed),
                                                                                       T.(Tuple(E0)), T.(Tuple(B0)))
