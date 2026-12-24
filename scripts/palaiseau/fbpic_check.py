@@ -1,0 +1,96 @@
+"""The Palaiseau case (WP-124, lib/Wakefields/cases/palaiseau-3d.toml) in FBPIC, the code of the paper's own simulations,
+to tell a difference of the set-up from one of the solver.
+
+    python fbpic_check.py <case.toml> <run dir> [ionize=0|1] [ppl=32] [length=32] [rmax=20] [z_end=156] [ppc=2x2x8] [gas=1] [cuda=1]
+
+The gas table, the laser and the window's margins are the case file's. `ionize=0` starts from the case's ionized
+electrons, `ionize=1` from neutral hydrogen atoms that the laser ionizes (ADK), as the paper's runs do. The grid has ppl cells per
+wavelength along z and half as many along r, and three azimuthal modes. Writes result.json with the keys of
+palaiseau.jl's that both have: the largest |E_x| on the axis (as a0) and the charge above 1.5 MeV (pC) along the
+gas, and the electrons above it at the end. partial.json holds the series while it runs.
+"""
+import json, os, sys, time, tomllib
+import numpy as np
+from scipy.constants import c, e, m_e, epsilon_0
+from fbpic.main import Simulation
+from fbpic.lpa_utils.laser import add_laser_pulse, GaussianLaser
+
+case_path, out = sys.argv[1], sys.argv[2]
+o = dict(ionize="0", ppl="32", length="32", rmax="20", z_end="156", ppc="2x2x8", gas="1", cuda="1", every="100")
+o.update(a.split("=", 1) for a in sys.argv[3:])
+os.makedirs(out, exist_ok=True)
+case = tomllib.load(open(case_path, "rb"))
+laser, plasma = case["laser"], case["plasma"]
+lambda0 = laser["wavelength"]
+k0 = 2 * np.pi / lambda0
+z_of = lambda x: x / k0 - 90e-6                                     # the case's x (c/omega0) on the paper's z axis
+n_c = epsilon_0 * m_e * (c * k0) ** 2 / e**2
+density = float(o["gas"]) * plasma["density"] * n_c
+points, values = z_of(np.array(plasma["profile"]["positions"])), np.array(plasma["profile"]["values"])
+profile = lambda z, r: np.interp(z, points, values)                 # the corners straight, not rounded
+
+dz = lambda0 / int(o["ppl"])
+dr = 2 * dz
+Nz, Nr = int(float(o["length"]) * int(o["ppl"])), int(float(o["rmax"]) * 1e-6 / dr)
+z0 = -95e-6                                                         # the pulse at the start, ahead of the gas
+zmax = z0 + 40 / k0                                                 # the front is 40 c/omega0 ahead of it, as in the case
+zmin = zmax - Nz * dz
+nz, nr, nt = (int(n) for n in o["ppc"].split("x"))
+cuda = o["cuda"] == "1"
+sim = Simulation(Nz, zmax, Nr, Nr * dr, 3, dz / c, zmin=zmin, n_order=32, use_cuda=cuda, particle_shape="cubic",
+                 boundaries={"z": "open", "r": "reflective"}, n_e=None, verbose_level=1)
+assert not cuda or sim.use_cuda, "no GPU found"
+species = dict(n=density, dens_func=profile, p_nz=nz, p_nr=nr, p_nt=nt, p_zmin=points[0], p_rmax=(Nr - 4) * dr)
+if o["ionize"] == "1":
+    electrons = sim.add_new_species(q=-e, m=m_e)
+    atoms = sim.add_new_species(q=0, m=1.6735e-27, **species)
+    atoms.make_ionizable("H", target_species=electrons, level_start=0)
+else:
+    electrons = sim.add_new_species(q=-e, m=m_e, **species)
+add_laser_pulse(sim, GaussianLaser(laser["a0"], laser["waist"] / k0, laser["duration"] / (c * k0), z0, zf=z_of(laser["focus"]), lambda0=lambda0))
+sim.set_moving_window(v=c)
+
+host = lambda a: a.get() if hasattr(a, "get") else np.asarray(a)
+E0 = m_e * c**2 * k0 / e
+MeV = 0.51099895
+
+
+def pulse():
+    "The largest |E_x| at the innermost radius on theta = 0, in units of a0, and its z."
+    g = sim.fld.interp
+    ex = sum((1 if m == 0 else 2) * host(g[m].Er).real[:, 0] for m in range(3))
+    i = np.argmax(abs(ex))
+    return abs(ex[i]) / E0, host(g[0].z)[i]
+
+
+def fast():
+    ux, uy, uz, w = (host(a) for a in (electrons.ux, electrons.uy, electrons.uz, electrons.w))
+    energy = (np.sqrt(1 + ux**2 + uy**2 + uz**2) - 1) * MeV
+    k = (energy > 1.5) & (uz > 0)
+    return dict(energy=energy[k], y=1e3 * ux[k] / uz[k], z=1e3 * uy[k] / uz[k], charge=w[k] * e * 1e12)
+
+
+series = {k: [] for k in ("t", "z_um", "a", "fast_charge", "fast_max_MeV")}
+steps = int((float(o["z_end"]) * 1e-6 + 10e-6 - z0) / dz)           # 10 um for the pulse's lag behind c
+every = int(o["every"])
+t0 = time.time()
+for done in range(0, steps, every):
+    sim.step(every, show_progress=False)
+    a, z = pulse()
+    assert np.isfinite(a), "the fields are not finite"
+    f = fast()
+    for k, v in dict(t=float(sim.time * c * k0), z_um=float(z * 1e6), a=float(a), fast_charge=float(f["charge"].sum()),
+                     fast_max_MeV=float(f["energy"].max(initial=0))).items():
+        series[k].append(v)
+    json.dump(dict(series=series), open(os.path.join(out, "partial.json"), "w"))
+    print(f"step {done + every} of {steps}: z = {z * 1e6:.1f} um, a = {a:.3f}, above 1.5 MeV {series['fast_charge'][-1]:.3g} pC, "
+          f"{1e3 * (time.time() - t0) / (done + every):.1f} ms per step", flush=True)
+f = fast()
+if len(f["energy"]) > 200_000:                                      # keeps the file small; the weights carry the rest
+    keep = np.random.default_rng(1).choice(len(f["energy"]), 200_000, replace=False)
+    f = {k: v[keep] * (len(v) / 200_000 if k == "charge" else 1) for k, v in f.items()}
+spectrum = np.histogram(f["energy"], bins=np.arange(0, max(12, f["energy"].max(initial=0)) + 0.25, 0.25), weights=f["charge"] / 0.25)[0]
+result = dict(code="FBPIC", options=o, steps=steps, dz_um=dz * 1e6, dr_um=dr * 1e6, Nz=Nz, Nr=Nr, series=series, charge=float(f["charge"].sum()),
+              spectrum=spectrum.tolist(), bin_MeV=0.25, fast={k: [float(f"{x:.4g}") for x in v] for k, v in f.items()})
+json.dump(result, open(os.path.join(out, "result.json.tmp"), "w"))
+os.replace(os.path.join(out, "result.json.tmp"), os.path.join(out, "result.json"))
