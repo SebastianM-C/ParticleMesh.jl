@@ -44,35 +44,38 @@ setup() {
 run() {
     cd "$W/pm"
     JL=$(julia +1.13 -e 'print(joinpath(Sys.BINDIR, "julia"))'); NCU=$(find_ncu); V=scripts/fast3d/tile_variants.jl
-    timed() {                                            # case, float, partials
-        echo "== times $* $(date -u +%T)"; o="$W/out/time-$1-$2-$3"
+    timed() {                                            # case, float, partials; with PLAIN=1 the default deposit's variants
+        echo "== times $* ${PLAIN:+plain} $(date -u +%T)"; o="$W/out/time-$1-$2-$3${PLAIN:+-plain}"
         timeout 1500 "$JL" --project=scripts -t 8 $V cuda "$1" "$2" "$3" "$o.toml" > "$o.log" 2>&1 || true
         tail -1 "$o.log"
     }
-    counted() {
-        echo "== counters $* $(date -u +%T)"; o="$W/out/ncu-$1-$2-$3"
-        export PROFILE='^(default|main|split|split_one_path|split_spread)$'
-        ONLY=$PROFILE timeout 1500 "$NCU" --profile-from-start off --set detailed --section WarpStateStats --section SchedulerStats --clock-control none \
-            -f -o "$o" "$JL" --project=scripts -t 8 $V cuda "$1" "$2" "$3" "$o.toml" > "$o.log" 2>&1 || true
+    counted() {                                          # the variants' names, then as `timed`
+        echo "== counters $* ${PLAIN:+plain} $(date -u +%T)"; o="$W/out/ncu-$2-$3-$4${PLAIN:+-plain}"
+        PROFILE=$1 ONLY=$1 timeout 1500 "$NCU" --profile-from-start off --set detailed --section WarpStateStats --section SchedulerStats --clock-control none \
+            -f -o "$o" "$JL" --project=scripts -t 8 $V cuda "$2" "$3" "$4" "$o.toml" > "$o.log" 2>&1 || true
         "$NCU" --import "$o.ncu-rep" --csv --page raw > "$o.csv" 2>> "$o.log" || true
-        unset PROFILE; tail -1 "$o.log"
+        tail -1 "$o.log"
         if [ -s "$o.csv" ]; then ls -la "$o.csv"; else echo "NO COUNTERS: see $o.log"; fi
     }
-    stepped() {                                          # name, keys: main and this commit, one after the other
-        for tree in main pm; do
-            echo "== steps $tree $* $(date -u +%T)"; o="$W/out/$tree-$1"
-            (cd "$W/$tree" && timeout 1500 "$JL" --project=scripts -t 8 scripts/fast3d/trapped.jl run cuda "$o" "${@:2}") > "$o.log" 2>&1 || true
+    stepped() {                                          # name, keys: main and this commit, twice in turn
+        for run in main-1 pm-1 pm-2 main-2; do
+            echo "== steps $run $* $(date -u +%T)"; o="$W/out/$run-$1"
+            (cd "$W/${run%-*}" && timeout 1500 "$JL" --project=scripts -t 8 scripts/fast3d/trapped.jl run cuda "$o" "${@:2}") > "$o.log" 2>&1 || true
             tail -1 "$o.log"
         done
     }
-    timed 2d 32 0; timed 3d 32 4; timed 3d 32 0; timed 2d 64 4
-    counted 2d 32 0; counted 3d 32 4; counted 3d 32 0; counted 2d 64 4
+    PLAIN=1 timed 3d 32 4; PLAIN=1 timed 3d 32 0; PLAIN=1 timed 2d 32 0
+    timed 3d 32 4; timed 3d 32 0; timed 2d 32 0; timed 2d 64 4; timed 2d 32 4; timed 3d8 32 0; timed 2d16 32 0
+    PLAIN=1 counted '^default' 3d 32 4
+    tiles='^(main|main_values|two_pass|list|list_512)$'
+    counted "$tiles" 3d 32 4; counted "$tiles" 3d 32 0; counted "$tiles" 2d 32 0
     two=(axes=2 ppl=32 ny=2 at=1200 steps=reference-sort4,reference-sort4-tile8)
     stepped trap3d-f32 steps=reference-sort4,reference-sort4-tile4
     stepped trap3d-f32-p4 partials=4 steps=reference-sort4,reference-sort4-tile4
     stepped trap2d-f32 "${two[@]}"
     stepped trap2d-f64-p4 "${two[@]}" float=64 partials=4
-    timed 2d 32 4; timed 3d8 32 0; timed 2d16 32 0
+    stepped uni3d8-f32 cells=128 ppc=2 at=21 steps=reference-sort4,reference-sort4-tile4
+    stepped uni2d16-f32 axes=2 cells=1024 ppc=4 at=21 steps=reference-sort4,reference-sort4-tile8
     echo ALL DONE
 }
 "$@"

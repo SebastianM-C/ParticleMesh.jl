@@ -1,15 +1,14 @@
-# The launch that adds the particles of the Reference() flux, for one state of a run, in several variants of the tile
-# kernel (WP-127). A variant is lib/ParticleMeshCore/src/flux_tiles.jl of this checkout or of a commit with some of its text
-# replaced, compiled in a module of its own, so one process times all of them on the same particles. Per species, right
-# after a sort and in the three steps after it; the default deposit is the first, and each variant's sums are compared with its.
-# Every variant, `main` too, forms a particle's values with this checkout's flux.jl: only trapped.jl in two checkouts compares
-# two commits.
+# The launch that adds the particles of the Reference() flux, for one state of a run, in several variants (WP-127). A variant
+# is lib/ParticleMeshCore/src/flux_tiles.jl, with or without flux.jl, of this checkout or of a commit, with some of its text
+# replaced, compiled in a module of its own, so one process times all of them on the same particles. Per species, right after
+# a sort and in the three steps after it; the default deposit is the first, and each variant's sums are compared with its.
 #
 #   PM_GPU_HOLD="<queue> --hold -t tiles" julia +1.13 --project=scripts scripts/fast3d/tile_variants.jl \
 #       <cpu|cuda> <case> <32|64> <partials> <out.toml> [first steps]
 #
 # Cases: 3d (trapped 3D, step 600 on, tiles of 4), 2d (trapped 2D at λ₀/32, ny = 2, steps 1200 and 1600 on, tiles of 8),
-# 3d8 (uniform, 128³ at 8 per cell), 2d16 (uniform, 1024² at 16 per cell). It compiles on a small case of the same types
+# 3d8 (uniform, 128³ at 8 per cell), 2d16 (uniform, 1024² at 16 per cell). The particles are sorted by tiles, or by the default's
+# bins with PLAIN=1, which times variants of the default deposit alone. It compiles on a small case of the same types
 # first and takes its turn on the card (PM_GPU_HOLD) for the rest. ONLY=<regex> keeps some variants, SMALL_ONLY=1 stops
 # after the small case. PROFILE=<regex> times nothing and opens one hardware-counter window per variant it names, for
 # `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh).
@@ -24,7 +23,7 @@ const PROFILE = haskey(ENV, "PROFILE") ? Regex(ENV["PROFILE"]) : nothing
 PROFILE === nothing || (using CUDA; using GPUDiagnostics: hw_counter_window)
 const BE = BACKEND == "cuda" ? CUDABackend() : CPU()
 const N = startswith(CASE, "3d") ? 3 : 2
-const B = N == 3 ? 4 : 8
+const B = haskey(ENV, "PLAIN") ? 0 : N == 3 ? 4 : 8
 const T = NP == 0 ? V : Dual{StepTag,V,NP}
 wait_be() = KernelAbstractions.synchronize(BE)
 function tm(f, n)
@@ -36,77 +35,66 @@ function tm(f, n)
 end
 
 # --- the variants --------------------------------------------------------------------------------------------------
-source(commit) = commit === nothing ? read(joinpath(ROOT, "lib", "ParticleMeshCore", "src", "flux_tiles.jl"), String) :
-                 read(Cmd(`git show $commit:lib/ParticleMeshCore/src/flux_tiles.jl`; dir = ROOT), String)
-"The launch of the file's last part as a function of its own, with `patches` made in the text."
-function variant(name, commit, patches...)
-    s = source(commit)
+source(file, commit) = commit === nothing ? read(joinpath(ROOT, "lib", "ParticleMeshCore", "src", file), String) :
+                       read(Cmd(`git show $commit:lib/ParticleMeshCore/src/$file`; dir = ROOT), String)
+# What flux.jl defines for plain arrays and other files of the engine extend: a variant calls the engine's.
+const EXTENDED = (r"^@inline function atomic_add!\(J::DenseArray.*?^end\n"ms, r"^Base.@propagate_inbounds atomic_add!.*\n"m,
+                  r"^@inline loaded\(.*\n"m, r"^@inline takes\(.*\n"m)
+"""
+A module with the tile kernel of `tiles` and, unless `flux` is `missing`, the plain kernel and the values of `flux`: commits, or
+`nothing` for this checkout, with `patches` made in the text of the tile kernel.
+"""
+function variant(name, tiles, patches...; flux = missing)
+    s = source("flux_tiles.jl", tiles)
     s = s[first(findfirst("# The most shared memory a workgroup", s)):end]
     for (a, b) in patches
         occursin(a, s) || error("$name: no $(repr(a))")
         s = replace(s, a => b)
     end
+    f = flux === missing ? "" : foldl((t, r) -> occursin(r, t) ? replace(t, r => "") : error("$name: no $r"), EXTENDED; init = source("flux.jl", flux))
     M = Module(Symbol(name))
-    own = Set(Symbol(m[1]) for m in eachmatch(r"^(?:@inline |@generated |@kernel |const |struct |function )*([A-Za-z_]+!?)(?:\(| =|\{)"m, s))
-    delete!(own, :atomic_add!)                                # add_component! calls the engine's
+    own = Set(Symbol(m[1]) for m in eachmatch(r"^(?:@inline |@generated |@kernel |const |struct |function )*([A-Za-z_]+!?)(?:\(| =|\{| end)"m, f * s))
+    setdiff!(own, (:atomic_add!, :loaded, :takes))
     union!(own, [Symbol(p, n) for n in own for p in ("gpu_", "_")])      # the names @kernel makes from a kernel's
     Core.eval(M, :(const Engine = $PMC))
     for n in names(PMC; all = true, imported = true, usings = true)
         startswith(string(n), '#') || n in own || n in (:eval, :include, :Engine, Symbol(name)) || !isdefined(PMC, n) || Core.eval(M, :(import .Engine: $n))
     end
+    Base.include_string(M, f, name * "_flux")
     Base.include_string(M, s, name)
-    Core.eval(M, :(parentmodule(typeof(flux_tiles_kernel!(CPU()).f)))) === M || error("$name: the kernel is not its own")
-    return name => (a -> M.launch_sums!(a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items))
-end
-const MAIN = "64759f2"
-slots(n) = "const TILE_SLOTS = 1024" => "const TILE_SLOTS = $n"
-one_path = "if any(particle_full(s, i, shape, st, n))" => "if true"
-# the 32 lanes of a warp take slots spread over the workgroup's, not neighbours: fewer of them add to one node at once
-const LANES = "    L = cld(slots.count, Int32(32))\n    lane, warp = (w - Int32(1)) % Int32(32), (w - Int32(1)) ÷ Int32(32)\n"
-spread = ("    k = w\n    while k <= slots.count\n        i = slots.first + k - Int32(1)\n" =>
-          LANES * "    e = warp\n    while e < L\n        k = lane * L + e + Int32(1)\n        i = slots.first + k - Int32(1)\n",
-          "@inbounds if s.status[i] == ALIVE" => "@inbounds if k <= slots.count && s.status[i] == ALIVE",
-          "            end\n        end\n        k += G % Int32\n" => "            end\n        end\n        e += (G ÷ 32) % Int32\n")
-# the particles that cross a node in a launch of their own, straight into the grid
-crossing_apart = ("                    crossing[l + 1] = k % UInt16\n" => "", r"                    l = first\(UnsafeAtomics.*\n" => "",
-    "while k <= (@inbounds ncrossing[1])" => "while k <= Int32(0)",
-    "# The adds of every particle into the integer sums" => """
-@kernel function crossing_kernel!(targets, s, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities) where {N}
-    i = @index(Global, Linear)
-    @inbounds if s.status[i] == ALIVE
-        full = particle_full(s, i, shape, st, n)
-        J = map(loaded, targets)
-        if any(full) && takes(J[1], s, i)
-            ax = particle_axes(s, i, shape, st, n)
-            b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
-            add_component!(J[1], Val(1), s, i, ax, b, sx, quantities[1], full)
-            add_component!(J[2], Val(2), s, i, ax, b, sx, quantities[2], full)
-            add_component!(J[3], Val(3), s, i, ax, b, sx, quantities[3], full)
-        end
+    for k in (flux === missing ? (:flux_tiles_kernel!,) : (:flux_tiles_kernel!, :flux_kernel!))
+        Core.eval(M, :(parentmodule(typeof($k(CPU()).f)))) === M || error("$name: $k is not its own")
     end
+    return M
 end
-# The adds of every particle into the integer sums""",
-    "    # one launch for the three components where their boxes fit" => "    crossing_kernel!(get_backend(s))(nodes, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities; ndrange = capacity(s))\n    # one launch for the three components where their boxes fit")
+by_tiles(name, args...; kw...) = (M = variant(name, args...; kw...); name => (a -> M.launch_sums!(a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items)))
+plain(name, flux) = (M = variant(name, nothing; flux); name => (a -> M.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing)))
+const MAIN, SELECTS, TWO_PASS = "64759f2", "5f8951c", "6c2dab8"
+slots(n) = "const TILE_SLOTS = 1024" => "const TILE_SLOTS = $n"
 items(n) = "tile_items(N) = N == 3 ? 64 : 128" => "tile_items(N) = $n"
-const VARIANTS = Pair{String,Any}[
-    "default" => (a -> PMC.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing)),
-    variant("main", MAIN),
-    variant("split", nothing),
-    variant("split_one_path", nothing, one_path),
-    variant("split_spread", nothing, spread...),
-    variant("split_crossing_apart", nothing, crossing_apart...),
-    variant("split_512", nothing, slots(512)),
-    variant("split_2048", nothing, slots(2048)),
-    variant("split_never", nothing, slots(16384)),
-    variant("split_items_$(N == 3 ? 32 : 64)", nothing, items(N == 3 ? 32 : 64)),
-    variant("split_items_$(N == 3 ? 128 : 256)", nothing, items(N == 3 ? 128 : 256)),
-    variant("split_spread_one_path", nothing, spread..., one_path),
-]
+const FEW, MANY = N == 3 ? (32, 128) : (64, 256)
+const VARIANTS = Pair{String,Any}["default" => (a -> PMC.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing))]
+if B == 0
+    append!(VARIANTS, [plain("default_main", MAIN), plain("default_selects", SELECTS), plain("default_again", nothing)])
+else
+    append!(VARIANTS, [
+        by_tiles("main", MAIN; flux = MAIN),
+        by_tiles("main_values", MAIN),
+        by_tiles("two_pass", TWO_PASS),
+        by_tiles("list", nothing),
+        by_tiles("list_main_values", nothing; flux = MAIN),
+        by_tiles("list_in_slot_order", nothing, "crosses = any(particle_full(s, i, shape, st, n))" => "crosses = false"),
+        by_tiles("list_512", nothing, slots(512)),
+        by_tiles("list_2048", nothing, slots(2048)),
+        by_tiles("list_items_$FEW", nothing, items(FEW)),
+        by_tiles("list_items_$MANY", nothing, items(MANY)),
+    ])
+end
 
 haskey(ENV, "ONLY") && filter!(v -> v[1] == "default" || occursin(Regex(ENV["ONLY"]), v[1]), VARIANTS)
 
 # --- the states ---------------------------------------------------------------------------------------------------
-const STEP = parse_step("reference-sort4-tile$B")
+const STEP = parse_step(B == 0 ? "reference-sort4" : "reference-sort4-tile$B")
 θ0 = [TCASE.x0[i] for i in TCASE.free]
 const θ = NP == 0 ? V.(θ0) : [Dual{StepTag}(V(θ0[j]), ntuple(i -> V(i == j), NP)...) for j in eachindex(θ0)]
 function state(small)
@@ -164,10 +152,9 @@ function measure!(st, p, at, n, res)
             a = fluxargs(st, m)
             r = get!(res, "species$m", Dict{String,Any}())
             if k == at
-                starts = Array(a.ws.tiles.start)
-                c = sort(filter(>(0), diff(starts)); rev = true)
-                r["alive"], r["capacity"], r["filled_tiles"], r["tiles"] = alive_count(a.s), PMC.capacity(a.s), length(c), length(starts) - 1
-                r["largest_tiles"] = c[1:min(end, 8)]
+                r["alive"], r["capacity"] = alive_count(a.s), PMC.capacity(a.s)
+                c = B == 0 ? Int32[] : sort(filter(>(0), diff(Array(a.ws.tiles.start))); rev = true)
+                r["filled_tiles"], r["tiles"], r["largest_tiles"] = length(c), B == 0 ? 0 : length(a.ws.tiles.start) - 1, c[1:min(end, 8)]
             end
             r["alive"] == 0 && continue
             if PROFILE !== nothing

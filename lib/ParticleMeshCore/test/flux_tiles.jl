@@ -77,7 +77,7 @@ end
 
 # --- T-1561, T-1562: which slots a workgroup takes -----------------------------------------------
 
-@testset "T-1561 the workgroups' slots cover every slot once, at most K each and of one tile, whatever the bounds: full and empty tiles, tiles of many workgroups, no slot or every slot behind the sorted ones [A4, WP-122, WP-127]" begin
+@testset "T-1561 the workgroups' slots cover every slot once, at most K each of one tile and as many of those behind the sorted ones, whatever the bounds: full and empty tiles, tiles of many workgroups, no slot or every slot sorted [A4, WP-122, WP-127]" begin
     next = sequence(4)
     draw(n) = floor(Int, next() * (n + 1))
     for cap in (1, 7, 64, 301), nt in (1, 2, 5, 40), used in unique((0, 1, cap ÷ 2, cap)), K in (1, 3, 8, 64, 1024)
@@ -86,12 +86,14 @@ end
         taken = zeros(Int, cap)
         for q in 1:PMCT.tile_groups(nt, cap, K)
             r = PMCT.group_slots(start, Int32(q), Int32(cap), Int32(K))
-            slots = r.first .+ (0:(r.count - 1))
+            slots = [PMCT.group_slot(r, Int32(k)) for k in 1:r.count]
             taken[slots] .+= 1
             t = r.tile
-            @test r.count <= K && (t == 0 ? all(>=(start[end]), slots) : slots ⊆ start[t]:(start[t + 1] - 1))
+            own, late = slots[1:r.nown], slots[(r.nown + 1):end]
+            @test r.nown <= K && r.count <= (K == 1 ? 1 : 2K) && all(>=(start[end]), late)
+            @test t == 0 ? isempty(own) : !isempty(own) && own ⊆ start[t]:(start[t + 1] - 1)
             # the pieces of a tile are of one size but for the last, so none is short beside a full one
-            t > 0 && q <= nt && @test r.count == cld(start[t + 1] - start[t], cld(start[t + 1] - start[t], K))
+            t > 0 && q <= nt && @test r.nown == cld(start[t + 1] - start[t], cld(start[t + 1] - start[t], K))
         end
         @test all(==(1), taken)
     end
@@ -151,11 +153,12 @@ function boxed(s::Species{N}, grid, ws, shape, st) where {N}
     B = typeof(ws.bins).parameters[1]
     nt = PMCT.ntiles(ws.bins, PMCT.nbins(ws.bins, grid.n))
     inside, whole = Int[], Int[]
-    cap, K = capacity(s), first(PMCT.group_size(capacity(s)))
+    cap = capacity(s)
+    K = PMCT.piece_slots(first(PMCT.group_size(cap)))
     for q in 1:PMCT.tile_groups(prod(nt), cap, K)
         r = PMCT.group_slots(ws.tiles.start, Int32(q), Int32(cap), Int32(K))
         box = PMCT.box_origin(Int(r.tile), nt, origin, B)
-        for i in r.first .+ (0:(r.count - 1))
+        for i in (PMCT.group_slot(r, Int32(k)) for k in 1:r.count)
             s.status[i] == PMCT.ALIVE || continue
             c, δ = PMCT.particle_cell(s, i, Val(N)), PMCT.particle_offset(s, i, Val(N))
             b = map((c, a) -> Int(c + a[1]) + g, c, PMCT.particle_axes(s, i, shape, st, n))
@@ -214,19 +217,25 @@ function body_T1612(be)
         vN = Val(N)
         grid, dt = flux_grid_n(vN, T), hard_dt(T)
         s = hard_species(T, vN)
-        flux_of(i, copies) = begin
-            a = reordered(s, fill(i, copies); cap = 2^h)
+        slots = first(PMCT.group_size(2^h))
+        flux_of(i, copies, late = 0) = begin
+            a, put! = held_back(reordered(s, fill(i, copies); cap = 2^h), late)
             ws = tile_workspace(a, grid, N == 3 ? 2 : 4)
             on(be, sort_by_cell!, a, grid, ws)
-            first(reference_flux(a; be, grid, dt, ws)), Array(ws.tiles.start)
+            first(reference_flux(put!(a); be, grid, dt, ws)), Array(ws.tiles.start)
         end
         alive = findall(==(PMCT.ALIVE), s.status)
         for i in alive[1:(h == 20 ? 2 : 6)]
             one_of, _ = flux_of(i, 1)
             all_of, start = flux_of(i, 2^h)
             # a tile holds them all, sixteen workgroups' worth or more
-            @test maximum(diff(start)) == 2^h >= 16 * first(PMCT.group_size(2^h))
+            @test maximum(diff(start)) == 2^h >= 16slots
             @test any(j -> any(!iszero, j), one_of) && same_flux(all_of, map(j -> j .* basetype(T)(2^h), one_of))
+            # half of them sorted, half added since: some workgroups take a full piece of the tile and others behind it
+            late_of, start = flux_of(i, 2^h, 2^(h - 1))
+            most = maximum(q -> PMCT.group_slots(start, Int32(q), Int32(2^h), Int32(slots ÷ 2)).count, 1:PMCT.tile_groups(length(start) - 1, 2^h, slots ÷ 2))
+            @test maximum(diff(start)) == 2^(h - 1) && slots ÷ 2 < most <= slots
+            @test same_flux(late_of, all_of)
         end
     end
 end
