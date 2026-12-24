@@ -17,8 +17,9 @@
 # the case's compensated gather is made for Yee's laser.
 #
 # A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the axis, the
-# charge above 1.5 MeV and how far behind the window's front 90 % of it is, which shows whether electrons that
-# disappear from it left through the back), the electrons at the end (spectrum, angles), the seconds per
+# charge above 1.5 MeV, its highest energy and how far behind the window's front 90 % of it is, which shows whether electrons that
+# disappear from it left through the back), the electrons at the end (spectrum, angles, and each one above
+# 1.5 MeV as `fast`: MeV, mrad in y and z, its charge, µm behind the front), the seconds per
 # step and the memory; `figure` draws runs side by side with the paper's a₀ and gas.
 #
 # The paper's charge is of all electrons above 100 keV, which would count the wake's here; of its FBPIC
@@ -112,7 +113,7 @@ function run_palaiseau(N, backend_name, args)
     println("palaiseau.jl: ", prob.cells, " cells, ", PMC.capacity(st.species[1]), " electron slots, ", prob.nsteps, " steps, in ", dir)
     out = Dict{String,Any}("dimensions" => N, "cells" => collect(prob.cells), "h" => collect(h), "steps" => prob.nsteps, "dt" => Float64(prob.dt),
                            "ppc" => collect(prob.species[1].ppc), "solver" => o["solver"], "gas" => o["gas"], "slots" => PMC.capacity(st.species[1]), "charge_unit" => N == 3 ? "pC" : "pC/µm")
-    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge", "fast_behind_um"))
+    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge", "fast_behind_um", "fast_max_MeV"))
     seconds = 0.0
     for k in 1:o["every"]:prob.nsteps
         last = min(k + o["every"] - 1, prob.nsteps)
@@ -125,7 +126,8 @@ function run_palaiseau(N, backend_name, args)
         isfinite(a) || error("the fields are not finite after step $last")
         f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
         for (key, v) in ("t" => last * Float64(prob.dt), "z_um" => (back + x) * UM + Z_ORIGIN, "a" => a, "front_um" => (back + prob.cells[1] * h[1]) * UM + Z_ORIGIN,
-                         "fast_charge" => sum(f.charge; init = 0.0), "fast_behind_um" => isempty(f.charge) ? 0.0 : weighted_quantile(f.behind, f.charge, 0.9))
+                         "fast_charge" => sum(f.charge; init = 0.0), "fast_behind_um" => isempty(f.charge) ? 0.0 : weighted_quantile(f.behind, f.charge, 0.9),
+                         "fast_max_MeV" => maximum(f.energy; init = 0.0))
             push!(series[key], v)
         end
         if (last ÷ o["every"]) % 10 == 0 || last == prob.nsteps
@@ -136,30 +138,33 @@ function run_palaiseau(N, backend_name, args)
     end
     f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
     merge!(out, Dict{String,Any}("series" => series, "beam" => beam(f), "beam_above_3MeV" => beam(f; from = 3.0), "ms_per_step" => 1.0e3 * seconds / max(1, prob.nsteps - o["every"]),
-                                 "lost" => collect(window_lost(st)), "behind_um" => isempty(f.charge) ? [] : [weighted_quantile(f.behind, f.charge, q) for q in (0.1, 0.5, 0.9)]))
+                                 "fast" => Dict(string(k) => round.(v; sigdigits = 5) for (k, v) in pairs(f)), "lost" => collect(window_lost(st)), "behind_um" => isempty(f.charge) ? [] : [weighted_quantile(f.behind, f.charge, q) for q in (0.1, 0.5, 0.9)]))
     be isa CPU || (out["device_memory_GB"] = CUDACore.used_memory() / 1.0e9)
     open(io -> JSON.print(io, out, 1), joinpath(dir, "result.json"), "w")
     println("beam above $FAST_MEV MeV: ", filter(q -> q.first != "spectrum", out["beam"]))
     return dir
 end
 
-"The runs of `dirs` against the paper: a₀ along the gas, and the spectra at the end."
+"The runs of `dirs` against the paper: a₀ and the fast electrons' charge along the gas, and the spectra at the end."
 function figure(dirs)
     runs = [(basename(normpath(d)), JSON.parsefile(joinpath(d, "result.json"))) for d in dirs]
-    fig = Figure(; size = (1000, 420))
+    fig = Figure(; size = (1500, 420))
     a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ on the axis; gas density (10²⁰ cm⁻³)", title = "the pulse along the gas")
     band!(a, GAS["z_um"], zeros(length(GAS["z_um"])), GAS["density_1e20_cm3"]; color = (:gray, 0.25), label = "gas (paper)")
     lines!(a, PAPER["vacuum"]["z_um"], PAPER["vacuum"]["a0"]; color = :black, linestyle = :dash, label = "vacuum (paper)")
     lines!(a, PAPER["hydrogen"]["z_um"], PAPER["hydrogen"]["a0"]; color = :black, label = "H₂, FBPIC (paper)")
-    b = Axis(fig[1, 2]; xlabel = "kinetic energy (MeV)", ylabel = "dQ/dE (pC/MeV; 2D: pC/(µm MeV))", title = "electrons at the end of the run")
+    c = Axis(fig[1, 2]; xlabel = "z of the pulse (µm)", ylabel = "charge above $FAST_MEV MeV (pC; 2D: pC/µm)", title = "fast electrons along the gas")
+    b = Axis(fig[1, 3]; xlabel = "kinetic energy (MeV)", ylabel = "dQ/dE (pC/MeV; 2D: pC/(µm MeV))", title = "electrons at the end of the run")
     vlines!(b, [7.0, 8.0]; color = [:black, :gray], linestyle = :dot)
     for (name, r) in runs
         label = "$(r["dimensions"])D, $(r["solver"]), λ₀/$(round(Int, 2π / r["h"][1]))$(r["gas"] == 1 ? "" : ", gas × $(r["gas"])")"
         lines!(a, Float64.(r["series"]["z_um"]), Float64.(r["series"]["a"]); label)
+        lines!(c, Float64.(r["series"]["z_um"]), Float64.(r["series"]["fast_charge"]); label)
         haskey(r["beam"], "spectrum") && (s = Float64.(r["beam"]["spectrum"]); stairs!(b, 0.25 .* (eachindex(s) .- 0.5), s; step = :center, label))
     end
-    xlims!(a, -90, 156)
-    axislegend(a; position = :lt, labelsize = 10)
+    foreach(ax -> xlims!(ax, -90, 156), (a, c))
+    xlims!(b, 0, max(12, maximum(((_, r),) -> get(r["beam"], "max_MeV", 0.0), runs)))
+    axislegend(a; position = :rt, labelsize = 9, padding = 4)
     any(((_, r),) -> haskey(r["beam"], "spectrum"), runs) && axislegend(b)
     return save_plot(first(dirs), "palaiseau", fig, Dict("runs" => Dict(runs), "paper" => PAPER, "gas" => GAS, "paper_peaks_MeV" => Dict("measured" => 7.0, "FBPIC" => 8.0)))
 end
