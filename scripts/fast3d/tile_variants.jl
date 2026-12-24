@@ -144,6 +144,16 @@ function differs(x, y)
     return d / maximum(Float64(maximum(abs, p)) for a in x for p in a[1:(NP + 1)])
 end
 
+function runs((name, f), a)
+    try
+        f(a); wait_be()
+        return true
+    catch e
+        println("$name fails: ", first(sprint(showerror, e), 1500)); flush(stdout)
+        return false
+    end
+end
+
 "Times of every variant from step `at` (a sort's) on over the four steps to the next sort, and the counts per tile."
 function measure!(st, p, at, n, res)
     for k in at:(at + 3)
@@ -157,6 +167,7 @@ function measure!(st, p, at, n, res)
                 r["filled_tiles"], r["tiles"], r["largest_tiles"] = length(c), B == 0 ? 0 : length(a.ws.tiles.start) - 1, c[1:min(end, 8)]
             end
             r["alive"] == 0 && continue
+            n == 1 && filter!(v -> runs(v, a), VARIANTS)      # the small case drops a variant that fails, not the others with it
             if PROFILE !== nothing
                 for (name, f) in VARIANTS
                     occursin(PROFILE, name) && k - at in (0, 2) || continue
