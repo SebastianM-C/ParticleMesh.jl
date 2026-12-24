@@ -537,6 +537,69 @@ end
     @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
 end
 
+# --- T-1632 (WP-129) ----------------------------------------------------------------------------
+
+"A push of the tests: the old positions stored, the momenta kicked by their square, the offsets drawn together."
+function store_and_move!(s::Species{N}) where {N}
+    for i in 1:capacity(s)
+        s.status[i] == PMC.ALIVE || continue
+        for d in 1:N
+            old_cells(s)[d][i] = s.cell[d][i]
+            old_offsets(s)[d][i] = s.offset[d][i]
+            s.u[d][i] += s.u[d][i]^2 / 8
+            s.offset[d][i] = s.offset[d][i] / 2 + s.u[d][i]^2 / 64
+        end
+    end
+    return nothing
+end
+
+"An offset ahead, as the place a sort before a push goes by."
+struct HalfOffset end
+(::HalfOffset)(s, i) = (PMC.particle_cell(s, i, Val(2)), map(x -> x / 2, PMC.particle_offset(s, i, Val(2))))
+
+function step_loss(mode, species, wss, J, J̄, st, grid, together)
+    map(species, wss) do s, ws
+        together ? sort_by_cell!(s, grid, ws; workgroupsize = nothing, position = HalfOffset(), lean = true) : sort_by_cell!(s, grid, ws)
+        store_and_move!(s)
+        return nothing
+    end
+    foreach(a -> fill!(a, 0.0), J)
+    if together
+        deposit_flux!(mode, J..., species, Quadratic, st, grid, wss; dt = 0.25, quantity_z = QZ2)
+    else
+        deposit_flux!(mode, J..., species[1], Quadratic, st, grid, wss[1]; dt = 0.25, quantity_z = QZ2)
+        deposit_flux!(mode, J..., species[2], Quadratic, st, grid, wss[2]; dt = 0.25, quantity_z = QZ2)
+    end
+    map(overwrite_species!, species)
+    return inner3(J̄, J)
+end
+
+# The adjoint of the current is given, so the particles' adjoint depends neither on their order nor on how the species share the
+# sums: the reverse of the lean sorts and the one deposit has the bits of that of the full sorts and a deposit each,
+# which T-1064 compares with duals. The old positions that came in reach nothing.
+@testset "T-1632 Enzyme's reverse mode through lean sorts by a place ahead and the deposit of two species in one call gives the gradient of full sorts and a deposit each, bit for bit, and none to the old positions before them, in both modes [A4, A7, WP-129]" begin
+    st = (Node(), Node())
+    grid = grid2(Float64, 3)
+    start = flux_species_2d(Float64, grid, 200; seed = 11), flux_species_2d(Float64, grid, 300; seed = 12)
+    J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
+    for mode in (Fast(), Reference())
+        grads = map((true, false)) do together
+            species = map(deepcopy, start)
+            x̄ = map(zero_like, start)
+            wss = map(s -> Workspace(s, grid; flux = true, bins = NodeBins(Quadratic, st)), species)
+            J = ntuple(_ -> field(backend, Float64, grid), 3)
+            autodiff(Reverse, step_loss, Active, Const(mode), Duplicated(species, x̄), Const(wss), Duplicated(J, map(zero, J)), Const(J̄), Const(st),
+                     Const(grid), Const(together))
+            x̄
+        end
+        for (x̄, ref) in zip(grads...)
+            @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
+            @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+            @test all(a -> all(iszero, a), old_offsets(x̄))
+        end
+    end
+end
+
 # --- T-1172 (WP-086) ----------------------------------------------------------------------------
 
 # A loss whose primal counts the positive entries of `x` into `acc` through `add_count!` beside a

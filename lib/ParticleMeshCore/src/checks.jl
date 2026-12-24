@@ -8,7 +8,8 @@
 The preconditions the engine's kernels flag, in the order of a workspace's flags (`ws.flags`):
 
 1. `:finite`: `Reference()` [`deposit_flux!`](@ref) found an alive particle with a weight, an offset
-   or a deposited quantity that is not finite, or a partial of one; the species' current is `NaN`.
+   or a deposited quantity that is not finite, or a partial of one; the current of the species deposited
+   in that call is `NaN`.
 2. `:short_move`: [`deposit_flux!`](@ref) (either mode) or [`gather_flux!`](@ref) found a particle
    whose cell is more than one cell from the old position's cell on an axis, which the flux stencil
    does not reach. It tests the cells, not the distance: a move of one to two cells that ends in
@@ -72,7 +73,7 @@ end
 Base.showerror(io::IO, e::PreconditionError) = print(io, "PreconditionError: ", e.msg)
 
 const PRECONDITION_TEXT = (
-    finite = "the Reference() deposit_flux! read a particle with a weight, an offset or a deposited quantity (or a partial of one) that is not finite, and made the species' current NaN",
+    finite = "the Reference() deposit_flux! read a particle with a weight, an offset or a deposited quantity (or a partial of one) that is not finite, and made the current NaN",
     short_move = "deposit_flux! or gather_flux! read a particle more than one cell from its old position's cell on an axis (the flux takes a move of less than one cell per axis; check the time step against the Courant limit)",
     resort = "resort_by_cell! read a particle more than one bin from its bin at the last sort, or more particles behind the sorted count than the workspace's append (sort_by_cell! instead)",
     sorted = "the Reference() deposit! read a particle outside the bin of its segment (sort_by_cell! first)",

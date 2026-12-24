@@ -156,9 +156,17 @@ function sort_keys!(ws, cap, backend, workgroupsize)
     return nothing
 end
 
-@kernel function gather_perm_kernel!(dst, @Const(src), @Const(perm))
+# The slots a gather moves: every one (`live = nothing`), or the alive ones, the first `live[1]` of the
+# sorted order (`sort_by_cell!`'s `lean`; `live` is the species' count). The slots behind take the
+# `free_entry` of each array, so that no bit of them depends on what the buffers held (A4).
+@inline moves(::Nothing, i) = true
+@inline moves(live, i) = @inbounds i <= live[1]
+@inline free_entry(::Type{Int32}) = one(Int32)    # a cell
+@inline free_entry(::Type{E}) where {E} = zero(E)  # an offset, a momentum, a weight, `FREE`
+
+@kernel function gather_perm_kernel!(dst, @Const(src), @Const(perm), live)
     i = @index(Global, Linear)
-    @inbounds dst[i] = src[perm[i]]
+    @inbounds dst[i] = moves(live, i) ? src[perm[i]] : free_entry(eltype(dst))
 end
 
 @kernel function reset_segments_kernel!(seg_start, seg_stop, count)
@@ -194,8 +202,8 @@ end
     end
 end
 
-function permute!(a::AbstractVector, tmp::AbstractVector, perm, workgroupsize)
-    launcher(gather_perm_kernel!, get_backend(a), workgroupsize)(tmp, a, perm; ndrange = length(a))
+function permute!(a::AbstractVector, tmp::AbstractVector, perm, workgroupsize, live = nothing)
+    launcher(gather_perm_kernel!, get_backend(a), workgroupsize)(tmp, a, perm, live; ndrange = length(a))
     copyto!(a, tmp)
     return a
 end
@@ -208,7 +216,8 @@ end
 
 "Every SoA array of a species, the extras last, in the order `Species` lists them."
 species_arrays(s::Species) = flat_arrays(species_data(s))
-flat_arrays(a::SpeciesArrays) = (a.cell..., a.offset..., a.u..., a.w, a.status, values(a.extras)...)
+flat_arrays(a::SpeciesArrays) = (core_arrays(a)..., values(a.extras)...)
+core_arrays(a::SpeciesArrays) = (a.cell..., a.offset..., a.u..., a.w, a.status)
 
 @inline copy_each!(::Tuple{}, ::Tuple{}, j, i) = nothing
 @inline function copy_each!(d::Tuple, a::Tuple, j, i)
@@ -216,11 +225,21 @@ flat_arrays(a::SpeciesArrays) = (a.cell..., a.offset..., a.u..., a.w, a.status, 
     return copy_each!(Base.tail(d), Base.tail(a), j, i)
 end
 
+@inline free_each!(::Tuple{}, i) = nothing
+@inline function free_each!(d::Tuple, i)
+    @inbounds first(d)[i] = free_entry(eltype(first(d)))
+    return free_each!(Base.tail(d), i)
+end
+
 # One work item per slot: slot `i` of every array of `dst` takes slot `perm[i]` of `src`; the
 # permutation is read once for all of them.
-@kernel function gather_all_kernel!(dst, @Const(src), @Const(perm))
+@kernel function gather_all_kernel!(dst, @Const(src), @Const(perm), live)
     i = @index(Global, Linear)
-    @inbounds copy_each!(dst, src, i, perm[i])
+    @inbounds if moves(live, i)
+        copy_each!(dst, src, i, perm[i])
+    else
+        free_each!(dst, i)
+    end
 end
 
 @kernel function copy_all_kernel!(dst, @Const(src))
@@ -229,7 +248,8 @@ end
 end
 
 # Every SoA array of the species, the extras included, gathered by `ws.perm` (slot `i` takes what
-# slot `ws.perm[i]` held). With the workspace's spare set (`swap`), a species that owns its arrays
+# slot `ws.perm[i]` held); with `lean` the core arrays alone and of the alive slots only (`moves`),
+# which the sort has counted before. With the workspace's spare set (`swap`), a species that owns its arrays
 # is gathered in one launch into it, takes the spare set and leaves its old one as the workspace's
 # spare (no copy). A species over arrays it does not own keeps them: on the CPU one launch gathers
 # into the spare set and one copies back; on a GPU the arrays go one by one through the shared
@@ -240,19 +260,22 @@ end
 # a third as long). Without the spare set, or for a species of other array types than the
 # workspace's (a workspace lent to another species), array by array as well. The choice reads types,
 # the backend and host references only.
-permute_species!(s::Species, ws::Workspace, workgroupsize) = permute_species!(s, ws, ws.spare, workgroupsize)
-function permute_species!(s::Species, ws::Workspace, spare::Base.RefValue{A}, workgroupsize) where {A<:SpeciesArrays}
+permute_species!(s::Species, ws::Workspace, workgroupsize; lean::Bool = false) =
+    permute_species!(s, ws, ws.spare, workgroupsize, lean ? s.count : nothing)
+gathered(::Nothing, a::SpeciesArrays) = flat_arrays(a)
+gathered(live, a::SpeciesArrays) = core_arrays(a)
+function permute_species!(s::Species, ws::Workspace, spare::Base.RefValue{A}, workgroupsize, live) where {A<:SpeciesArrays}
     a = species_data(s)
     backend = get_backend(s)
-    (a isa A && (owns_arrays(s) || backend isa KernelAbstractions.CPU)) || return permute_species!(s, ws, nothing, workgroupsize)
+    (a isa A && (owns_arrays(s) || backend isa KernelAbstractions.CPU)) || return permute_species!(s, ws, nothing, workgroupsize, live)
     b = spare[]
-    shares_array(flat_arrays(a), flat_arrays(b)) && return permute_species!(s, ws, nothing, workgroupsize)
-    launcher(gather_all_kernel!, backend, workgroupsize)(flat_arrays(b), flat_arrays(a), ws.perm; ndrange = capacity(s))
+    shares_array(flat_arrays(a), flat_arrays(b)) && return permute_species!(s, ws, nothing, workgroupsize, live)
+    launcher(gather_all_kernel!, backend, workgroupsize)(gathered(live, b), gathered(live, a), ws.perm, live; ndrange = capacity(s))
     if owns_arrays(s)
         getfield(s, :data)[] = b
         spare[] = a
     else
-        launcher(copy_all_kernel!, backend, workgroupsize)(flat_arrays(a), flat_arrays(b); ndrange = capacity(s))
+        launcher(copy_all_kernel!, backend, workgroupsize)(gathered(live, a), gathered(live, b); ndrange = capacity(s))
     end
     return s
 end
@@ -261,17 +284,17 @@ end
 # extras), and gathering into them would read and write one array. Host references only.
 shares_array(a::Tuple, b::Tuple) = any(x -> any(y -> x === y, b), a)
 
-function permute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize) where {N}
+function permute_species!(s::Species{N}, ws::Workspace, ::Nothing, workgroupsize, live) where {N}
     for d in 1:N
-        permute!(s.cell[d], ws.tmp_i32, ws.perm, workgroupsize)
-        permute!(s.offset[d], ws.tmp_T, ws.perm, workgroupsize)
+        permute!(s.cell[d], ws.tmp_i32, ws.perm, workgroupsize, live)
+        permute!(s.offset[d], ws.tmp_T, ws.perm, workgroupsize, live)
     end
     for d in 1:3
-        permute!(s.u[d], ws.tmp_T, ws.perm, workgroupsize)
+        permute!(s.u[d], ws.tmp_T, ws.perm, workgroupsize, live)
     end
-    permute!(s.w, ws.tmp_T, ws.perm, workgroupsize)
-    permute!(s.status, ws.tmp_u8, ws.perm, workgroupsize)
-    permute_all!(Tuple(values(s.extras)), ws.tmp_extras, ws.perm, workgroupsize)
+    permute!(s.w, ws.tmp_T, ws.perm, workgroupsize, live)
+    permute!(s.status, ws.tmp_u8, ws.perm, workgroupsize, live)
+    live === nothing && permute_all!(Tuple(values(s.extras)), ws.tmp_extras, ws.perm, workgroupsize)
     return s
 end
 
@@ -280,16 +303,16 @@ end
 # linear bin of `linear_bin` on `nb` bins per axis, `ncell` in all. Keys are unique, so every correct
 # sort gives the same permutation on every backend and thread count (A4). The bin is read only for
 # an alive slot: a free slot's offset is not state and may be anything.
-@kernel function sort_key_kernel!(key, s, bins, n, ncell::Int64, cap::Int64)
+@kernel function sort_key_kernel!(key, s, bins, position, n, ncell::Int64, cap::Int64)
     i = @index(Global, Linear)
     @inbounds begin
-        c = s.status[i] == ALIVE ? linear_bin(bins, map(Int64, particle_bin(bins, s, i, map(Int32, n))), n) - 1 : ncell
+        c = s.status[i] == ALIVE ? linear_bin(bins, map(Int64, position_bin(bins, position(s, i)..., map(Int32, n))), n) - 1 : ncell
         key[i] = c * cap + (i - 1)
     end
 end
 
 """
-    sort_by_cell!(species, grid, ws; workgroupsize = nothing)
+    sort_by_cell!(species, grid, ws; workgroupsize = nothing, position = CurrentPosition(), lean = false)
 
 Sort the particles in place by (bin, slot), with free slots last, the bin being the workspace's
 (`ws.bins`: the cell for `CellBins()`, the default, the first node of the stencil for
@@ -303,8 +326,20 @@ Deterministic: the keys are unique, so the result does not depend on the sort al
 backend, the thread count or `workgroupsize` (A4; T-136, T-173, T-177). `workgroupsize`
 applies to the engine's own kernels; AcceleratedKernels' sort launches as its workspace plan
 says.
+
+`position` is where a particle is taken to be, a device callable `(species, i) -> (cell, offset)`
+like [`CurrentPosition`](@ref): a step that sorts before it moves the particles gives the place they
+are about to reach, so that they are in order for the deposition that follows. The segments are
+then those of these places, which a `Reference()` [`deposit!`](@ref) must not read before the particles are there;
+[`deposit_flux!`](@ref) takes the particles in any order.
+
+`lean = true` moves what a push needs and nothing else: the core arrays of the alive particles. The
+free slots end up empty (cell 1, zeros, `FREE`) instead of keeping what they held, and the
+extras are undefined until the module writes them again, as a push writes the old positions. Not for a species
+whose extras carry state.
 """
-function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing) where {N}
+function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; workgroupsize = nothing, position = CurrentPosition(),
+                       lean::Bool = false) where {N}
     check_workspace(ws, s, grid)
     backend = get_backend(s)
     cap = capacity(s)
@@ -312,14 +347,16 @@ function sort_by_cell!(s::Species{N}, grid::PeriodicGrid{N}, ws::Workspace; work
     ncell = bin_count(ws.bins, nb)
     ncell <= typemax(Int32) || throw(ArgumentError("$ncell bins exceed the Int32 segment index"))
     (Int128(ncell) + 1) * cap <= typemax(Int64) || throw(ArgumentError("sort key overflows Int64: $ncell bins × capacity $cap"))
-    launcher(sort_key_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, Int64.(nb), Int64(ncell), Int64(cap);
+    launcher(sort_key_kernel!, backend, workgroupsize)(ws.key, s, ws.bins, position, Int64.(nb), Int64(ncell), Int64(cap);
                                                           ndrange = cap)
     sort_keys!(ws, cap, backend, workgroupsize)
-    permute_species!(s, ws, workgroupsize)
+    # the count before the gather, whose lean form reads it
     launcher(reset_segments_kernel!, backend, workgroupsize)(ws.seg_start, ws.seg_stop, s.count; ndrange = ncell)
     launcher(segments_from_keys_kernel!, backend, workgroupsize)(ws.seg_start, ws.seg_stop, s.count, ws.key,
                                                                  Int64(ncell), Int64(cap); ndrange = cap)
-    note_sorted!(ws.resort, s)
+    permute_species!(s, ws, workgroupsize; lean)
+    # an order by another position is not one `resort_by_cell!` can start from
+    position isa CurrentPosition ? note_sorted!(ws.resort, s) : forget_order!(ws.resort)
     bound_tiles!(ws.tiles, ws, cap, workgroupsize)
     return s
 end

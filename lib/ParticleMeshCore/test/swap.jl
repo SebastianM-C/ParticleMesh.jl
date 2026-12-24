@@ -1,6 +1,7 @@
 # WP-041, the sort's gather into the workspace's spare arrays, swapped with the species' own
 # (`Workspace(; swap = true)`, the default): T-920 to T-924; a sort taken back
-# (`with_sorted_by_cell`, #534): T-1400. Uses resort.jl's helpers.
+# (`with_sorted_by_cell`, #534): T-1400; the sort that moves the alive particles alone, by a place of the
+# caller's (`lean`, `position`, WP-129): T-1630 and T-1631. Uses resort.jl's helpers.
 
 "A species over the arrays of `s` that it does not own (the copy-back form), as a state view builds one."
 borrowed(s::Species) = Species(s.cell, s.offset, s.u, s.w, s.status, s.count, s.q, s.m, s.extras)
@@ -266,4 +267,86 @@ same_state(x, y) = all(map(same_bits, x.arrays, y.arrays)) && x.count == y.count
     end
     @test same_sort(s, ws, twin, wt)
     @test Array(plain.count)[1] == Array(s.count)[1] + 13      # the run kept 10 of the 23, the plain sort let all in
+end
+
+# --- T-1630, T-1631: a sort ahead of a push (WP-129) -----------------------------------------------
+
+"Fill every array of the workspace's spare set with values no sort leaves there: a lean sort that did not write a slot shows them."
+function poison_spare!(ws)
+    ws.spare === nothing || foreach(a -> fill!(a, eltype(a)(eltype(a) === UInt8 ? ParticleMeshCore.ALIVE : 7)), ParticleMeshCore.flat_arrays(ws.spare[]))
+    return ws
+end
+
+# The alive particles end in the slots, the segments and the count of the full sort, with its bits; every free slot is empty whatever
+# the buffers held. By each of the gathers: swapped, copied back into arrays that are not the species' own, and
+# array by array; with free slots between the particles, without any, and with nothing but them.
+function body_T1630(be)
+    core(s) = map(Array, ParticleMeshCore.core_arrays(ParticleMeshCore.species_data(s)))
+    order(w) = map(Array, (w.perm, w.seg_start, w.seg_stop))
+    for T in TYPES, n in ((7,), (16, 12), (3, 4, 3)), (cap, np) in ((12, 8), (8, 8), (12, 0))
+        grid = PeriodicGrid(n, ntuple(_ -> basetype(T)(1 // 2), length(n)), 1)
+        host = resort_species(T, n, cap * prod(n), np * prod(n); seed = 3)
+        cap == np || resort_move!(host, n, ResortLCG(9))                # frees a twentieth of them
+        a = todev(be, host)
+        wa = Workspace(a, grid)
+        sort_by_cell!(a, grid, wa)
+        m = Int(Array(a.count)[1])
+        @test m == count(==(ParticleMeshCore.ALIVE), host.status) && (cap == np ? m == capacity(a) : m < capacity(a))
+        full = core(a)
+        for (own, swap) in ((true, true), (true, false), (false, true))
+            b = todev(be, host)
+            s = own ? b : borrowed(b)
+            ws = poison_spare!(Workspace(b, grid; swap))
+            sort_by_cell!(s, grid, ws; lean = true)
+            @test Int(Array(s.count)[1]) == m && order(ws) == order(wa)
+            @test all(map((x, y) -> same_bits(x[1:m], y[1:m]), core(s), full))
+            @test all(x -> all(i -> same_bits(x[i:i], [eltype(x) === Int32 ? one(Int32) : zero(eltype(x))]), (m + 1):length(x)), core(s))
+        end
+    end
+end
+
+@testset "T-1630 a lean sort leaves the alive particles, the segments and the count of the full sort, bit for bit, and every free slot empty, for each of the gathers [A4, WP-129]" begin
+    body_T1630(CPU())
+end
+
+"A particle `Δ` cells further per axis: where a push that moves every particle alike is about to put it."
+struct Displaced{N,T}
+    Δ::NTuple{N,T}
+    n::NTuple{N,Int32}
+end
+(p::Displaced{N})(s, i) where {N} = advance(ParticleMeshCore.particle_cell(s, i, Val(N)), ParticleMeshCore.particle_offset(s, i, Val(N)), p.Δ, p.n)
+
+function body_T1631(be)
+    st = (Node(), Center(), Node())
+    for T in TYPES, n in ((7,), (16, 12), (5, 4, 6)), bins in (CellBins(), NodeBins(Quadratic, st[1:length(n)]), TiledBins(CellBins(), 2))
+        N = length(n)
+        grid = PeriodicGrid(n, ntuple(_ -> basetype(T)(1 // 2), N), 1)
+        host = resort_species(T, n, 12 * prod(n), 8 * prod(n); seed = 5)
+        ahead = Displaced(ntuple(d -> T(basetype(T)((-1)^d * 5 // 8)), N), Int32.(n))
+        # the same particles after that push, sorted by where they are
+        moved = deepcopy(host)
+        for i in 1:capacity(moved)
+            c, δ = ahead(host, i)
+            foreach(d -> (moved.cell[d][i] = c[d]; moved.offset[d][i] = δ[d]), 1:N)
+        end
+        a, b = todev(be, moved), todev(be, host)
+        append = bins isa TiledBins ? nothing : 4
+        wa, wb = Workspace(a, grid; bins), Workspace(b, grid; bins, append)
+        sort_by_cell!(a, grid, wa)
+        sort_by_cell!(b, grid, wb; position = ahead)
+        perm = Array(wb.perm)
+        @test perm == Array(wa.perm) && Array(wb.seg_start) == Array(wa.seg_start) && Array(wb.seg_stop) == Array(wa.seg_stop)
+        @test Array(b.count) == Array(a.count)
+        # the particles themselves are where they were
+        @test all(map((x, y) -> same_bits(Array(x), y[perm]), ParticleMeshCore.species_arrays(b), ParticleMeshCore.species_arrays(host)))
+        # by where they are it is another order, and one that resort_by_cell! can start from; this one is not
+        append === nothing || @test !wb.resort.ordered[]
+        sort_by_cell!(b, grid, wb)
+        @test Array(wb.perm) != collect(1:capacity(b))
+        append === nothing || @test wb.resort.ordered[]
+    end
+end
+
+@testset "T-1631 a sort by a place of the caller's gives the order of the particles once they are there, and moves none of them; resort_by_cell! does not start from it [A4, WP-129]" begin
+    body_T1631(CPU())
 end

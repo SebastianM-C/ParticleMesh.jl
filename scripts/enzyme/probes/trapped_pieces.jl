@@ -153,7 +153,7 @@ end
 # PM_CHECK_CTX=1 (WP-088): the piece where the step runs it, after the pieces of step kmid + 1 that
 # precede it (the deposit after the push, which rewrites the old positions; at the step's start the window's last shift has moved the cells and not the
 # old cells, and the refill's particles hold stale old positions, which no step deposits)
-const STEP_ORDER = (:sharpen, :ionize, :push, :retire_x, :sort, :current, :retire_open, :solve, :window)
+const STEP_ORDER = (:sharpen, :sort, :ionize, :push, :retire_x, :current, :retire_open, :solve, :window)
 parent_piece(P) = P in STEP_ORDER ? P : P in (:ionize_k, :ionize_nobirth, :ionize_v1, :ionize_v2) ? :ionize :
                   P in (:dep_e, :dep_b, :edges, :filter) ? :current :
                   P in (:w_fields, :w_absorbers, :w_species, :w_load, :w_ionization) ? :window : nothing

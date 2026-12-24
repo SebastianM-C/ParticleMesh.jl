@@ -1,40 +1,41 @@
 # WP-041: the step's sort from the order of the last sort (`EMNumerics(; resort)`), T-852 to T-855;
 # the sort by nearest-node bins (`EMNumerics(; node_bins)`), T-865. WP-116: the sort period with a
-# moving window and a dopant, T-1492 and T-1493.
+# moving window and a dopant, T-1492 and T-1493. WP-129: what the sort before the push leaves, T-1633.
 
 """
-    resort_digests(T; resort, mode, nsteps) -> Vector{UInt64}
+    resort_run_state(T; resort, mode, nsteps) -> (; st, sets, nborn)
 
 `ion_window`'s run (the window's refills behind the count after every shift, the dopant's births
-behind the electrons' count, retirements at the back edge) with `EMNumerics(; resort)`: the digest
-of everything the state evolves after every step, and of the workspaces' permutation and segments.
+behind the electrons' count, retirements at the back edge) with `EMNumerics(; resort)`: the state, the digest of
+the fields and the particles in every tenth step whatever their slots, and the most electrons born. The run that resorts has
+`checks = :step`, which compares every sort from the last order with the full sort of the same particles.
 """
-function resort_digests(::Type{T}; resort, mode = Reference(), nsteps = 150) where {T}
+function resort_run_state(::Type{T}; resort, mode = Reference(), nsteps = 150) where {T}
     prob = ion_window(T; nsteps)
-    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1); backend = CPU())
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, checks = resort ? :step : :run); backend = CPU())
     initialize!(st, prob)
     p = params(prob)
-    fr = st.aux.ionization
-    out = UInt64[]
+    sets = UInt64[]
     nborn = 0
     for k in 1:nsteps
         step!(st, p, k)
-        push!(out, order_digest(st, (st.ws..., fr.electrons_ws)))
+        k % 10 == 0 && push!(sets, hash((map(particle_set, depositing(st)[1]), map(bits, map(Array, values(st.fields))))))
         nborn = max(nborn, born(st).n)
     end
-    used = all(w -> resort ? w.resort !== nothing && w.resort.ordered[] : w.resort === nothing, (st.ws..., fr.electrons_ws))
-    resorts = resort ? map(w -> w.resort.resorts[], (st.ws..., fr.electrons_ws)) : nothing
-    return out, used, window_shifts(st, nsteps), nborn, resorts
+    return (; st, sets, nborn)
 end
 
-@testset "T-852 the step sorting from the last order gives the bits of the full sort at every step, with window refills and ionization births [A4, WP-041]" begin
+# With `resort` the sort comes behind the push, by the cells the particles are in, and without it before the push, by the
+# cells they are about to reach (WP-129): the slots differ, the particles and the fields do not.
+@testset "T-852 the step's sort from the last order is the full sort of the same particles at every step, and gives the particles and fields of the run with full sorts bit for bit, with window refills and ionization births [A4, WP-041, WP-129]" begin
     for (T, mode) in ((Float32, Reference()), (Float64, Reference()), (D3, Reference()), (D3, Fast()))
-        inc, used_inc, shifts, nborn, resorts = resort_digests(T; resort = true, mode)
-        full, used_full, _, _, _ = resort_digests(T; resort = false, mode)
-        @test used_inc && used_full
-        @test all(>(150), resorts)                # every step's sort and the shifts' (208 and 207 measured)
-        @test shifts > 40 && nborn > 0           # the run refills and gives births
-        @test inc == full
+        inc = resort_run_state(T; resort = true, mode)
+        full = resort_run_state(T; resort = false, mode)
+        ws = depositing(inc.st)[2]
+        @test all(w -> w.resort.ordered[] && w.resort.resorts[] > 150, ws)        # every step's sort and the shifts' (208 and 207 measured)
+        @test all(w -> w.resort === nothing, depositing(full.st)[2])
+        @test window_shifts(inc.st, 150) > 40 && inc.nborn > 0                     # the run refills and gives births
+        @test allunique(full.sets) && inc.sets == full.sets
     end
 end
 
@@ -209,8 +210,8 @@ end
 
 # From a period of 2 on, the refills and the births between two sorts go behind the slots in use, among
 # slots that retired particles and births not taken leave free. In Reference() that changes neither the
-# particles nor the fields, not by a bit, at any period: the slots the state adds leave each species'
-# capacity between the same powers of two here (the scale of the integer sums). In Fast() the fields
+# particles nor the fields, not by a bit, at any period: the slots the state adds leave the species'
+# capacities together between the same powers of two here (the scale of the integer sums). In Fast() the fields
 # agree with the run sorted in every step to the roundoff of the atomic adds. At N = 2 with births
 # every 2 steps and in every step, and at N = 3.
 function body_T1492(be)
@@ -220,7 +221,7 @@ function body_T1492(be)
     for T in TYPES, (prob, periods) in (twod(T, 2), twod(T, 1), threed(T))
         sts, nborn, shifts = run_states(prob, map(K -> (; sort_every = K), periods); be)
         @test nborn > 0 && shifts > 10
-        @test allequal(map(st -> map(s -> nextpow(2, capacity(s)), depositing(st)[1]), sts))
+        @test allequal(map(st -> nextpow(2, sum(capacity, depositing(st)[1])), sts))
         @test all(st -> same_state(st, sts[1]), sts[2:end])
         @test all(st -> ionization_lost(st) == 0 && all(==(0), window_lost(st)), sts)
         T === D3 && continue                # Fast() is Reference() there
@@ -266,4 +267,31 @@ end
         @test lost(; capacity = capacity - 1, slots, K = 1, every).births > 0
         @test lost(; capacity, slots = slots - 1, K = 1, every).refills > 0
     end
+end
+
+# --- T-1633: what the sort before the push leaves behind (WP-129) ------------------------------
+
+# The sort does not carry the old positions, and the arrays it gathers into held another order of the particles, or
+# nothing yet. Neither may reach a result: a run whose old positions and spare arrays are overwritten with junk before
+# every step has the bits of the run without, in every slot, free or not.
+function body_T1633(be)
+    for T in TYPES, K in (1, 4)
+        prob = ion_window(T; nsteps = 150)
+        p = params(prob)
+        a, b = map(_ -> (st = EMState(prob, EMNumerics(; sort_every = K); backend = be); initialize!(st, prob); st), (1, 2))
+        same, nborn = true, 0
+        for k in 1:prob.nsteps
+            for (s, ws) in zip(depositing(b)...), x in (values(s.extras)..., ParticleMeshCore.flat_arrays(ws.spare[])...)
+                fill!(x, eltype(x) === UInt8 ? ParticleMeshCore.ALIVE : eltype(x) === Int32 ? Int32(3) : eltype(x)(NaN))
+            end
+            foreach(st -> step!(st, p, k), (a, b))
+            nborn = max(nborn, born(a).n)
+            k % 10 == 0 && (same &= evolved_digest(a) == evolved_digest(b))
+        end
+        @test same && nborn > 0 && window_shifts(a, prob.nsteps) > 40
+    end
+end
+
+@testset "T-1633 no step reads an old position from before its push or what a sort's buffers held: junk in them changes no bit of a slot, with a window and a dopant [A4, WP-129]" begin
+    body_T1633(CPU())
 end

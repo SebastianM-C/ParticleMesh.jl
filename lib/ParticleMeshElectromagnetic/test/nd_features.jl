@@ -218,9 +218,7 @@ function body_T1252_window(be)
                 sort_by_cell!(s, grid, ws)
             end
             foreach(J -> fill!(J, zero(T)), (fields.Jx, fields.Jy, fields.Jz))
-            for (s, ws) in zip(st.species, st.ws)
-                deposit_flux!(deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, rho_stagger(Val(3)), grid, ws; dt = st.dt)
-            end
+            deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, st.species, numerics.shape, rho_stagger(Val(3)), grid, st.ws; dt = st.dt)
             for J in (fields.Jx, fields.Jy, fields.Jz)
                 zero_x_edges!(window_frame(st), J)
                 fold_guards!(J, grid)

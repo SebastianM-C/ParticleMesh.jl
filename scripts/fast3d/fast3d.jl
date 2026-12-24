@@ -128,11 +128,11 @@ function variant_step!(st, p, k, v; times = nothing)
     T = eltype(st.ρ)
     st.fresh[] = false
     pf = PME.particle_fields(st)
+    phase!(() -> PME.sort_species!(st, k), times, :sort, be)
     phase!(times, :push, be) do
         PMC.launcher(PME.push_kernel!, be, nothing)(s, pf, numerics.pusher, PME.read_shape(numerics), g, s.q / s.m * dt / 2, dt_dx, n;
                                                     ndrange = PMC.capacity(s))
     end
-    phase!(() -> PME.sort_species!(st, k), times, :sort, be)
     phase!(times, :deposit, be) do
         fill!(fields.Jx, zero(T))
         fill!(fields.Jy, zero(T))
