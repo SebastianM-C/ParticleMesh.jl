@@ -1,0 +1,58 @@
+# A 2D stand-in for the laser-wakefield experiment of Backhouse et al., Phys. Rev. Accel. Beams 28,
+# 121301 (2025) (800 nm, 0.8 J, 42 fs FWHM, hydrogen with nitrogen), to compare field solvers over
+# millimetres (lund.jl). It is not a prediction of the experiment: a slab focuses itself more weakly
+# than a round pulse, so a₀ is set to 2.5 in place of the vacuum focus's 1.9, and the dopant is a
+# strip near the entrance, not the whole gas. Units of A1.
+schema = "wakefields-1"
+name = "lund2d"
+description = "2D stand-in for a 5 mm LWFA with ionization injection: a0 = 2.5, 42 fs FWHM, w0 = 12 um, 0.003 n_c"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 32
+y_cells_per_wavelength = 2      # Δy = 0.4 µm, a seventh of the skin depth 1/√n = 18.3
+length_wavelengths = 110        # 88 µm: the antenna must stay in the window until six durations after the pulse's peak
+rows = 200                      # 80 µm
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 40261.0                 # the pulse 5 mm (39270) behind the plasma's start
+
+[laser]
+a0 = 2.5
+duration = 84.0                 # 1/e field half width of 42 fs FWHM in intensity
+waist = 94.25                   # 12 µm
+delay = 300.0
+focus = 1093.0                  # the start of the plateau
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 807.0                   # the pulse's centre 182 behind the front
+
+[plasma]
+density = 0.003
+vacuum = 693.0
+ramp = 400.0
+particles_per_cell = [2, 2]
+
+[dopant]
+law = "tong-lin"
+element = "N"
+levels = [6, 7]
+# A thin, dense strip: every atom under the pulse releases an electron at each birth step, some
+# hundreds in all, so 1 % along millimetres of gas would need tens of millions of them.
+fraction = 0.03
+section = {start = 1893.0, stop = 2133.0, ramp = 40.0}
+half_rows = 10
+cutoff = 24.0
+particles_per_cell = [1, 1]
+capacity = 6_000_000            # at λ₀/16; lund.jl scales it with the atoms
+every = 1                       # at λ₀/16; lund.jl keeps 16 birth steps per laser period
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
