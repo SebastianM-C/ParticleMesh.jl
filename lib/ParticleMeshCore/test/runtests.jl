@@ -12,6 +12,7 @@ const TEST_FILES = [
     "flux.jl",
     "engine2d.jl",
     "flux2d.jl",        # WP-020: T-300 to T-309, the flux deposition at N = 2
+    "mirror.jl",        # WP-125: T-1590 to T-1592, the mirror plane of an axis (after flux2d.jl, whose helpers it uses)
     "resort.jl",        # WP-041: T-850, T-851, the sort from the order of the last sort
     "bins.jl",          # WP-041: T-860 to T-864, nearest-node bins (after resort.jl, whose helpers it uses)
     "swap.jl",          # WP-041: T-920 to T-924, the gather into swapped spare arrays (after resort.jl, whose helpers it uses)
@@ -23,7 +24,6 @@ const TEST_FILES = [
     "integer_sums.jl",  # WP-116: T-1494 to T-1499, the integer sums of the Reference flux (after flux_n.jl, whose helpers it uses)
     "flux_tiles.jl",    # WP-122: T-1560 to T-1564, the Reference flux tile by tile (after integer_sums.jl, whose helpers it uses)
     "fast_flux.jl",     # WP-106, WP-116: T-1390, T-1391, the adds the flux kernel leaves out (after flux_n.jl, whose helpers it uses)
-    "mirror.jl",        # WP-125: T-1590 to T-1592, the mirror plane of an axis (after flux2d.jl, whose helpers it uses)
     "checks.jl",        # WP-100, WP-116: T-1350 to T-1353 and T-1491, the precondition flags (after flux_n.jl, whose helpers it uses)
     "pullbacks.jl",     # WP-077: T-1060 to T-1064, the pullbacks of the transfers and the sort, and Enzyme through their rules; WP-080: T-1110, T-1111 at N = 3; WP-110: T-1430 to T-1432, the one flux pullback over N
     "transposes.jl",    # WP-069: T-980, deposit! as the transpose of gather! for every bins choice
