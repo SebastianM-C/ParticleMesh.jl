@@ -1,0 +1,83 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "bf2b32102314b4b0483715de2e9ec974eb2a6f22"
+cpu = "Intel(R) Core(TM) i9-14900K"
+cudacore = "6.5.1"
+dirty = false
+gpu = "NVIDIA GeForce RTX 4080 SUPER"
+gpu_total_memory_bytes = 16763518976
+julia = "1.13.3"
+run_id = "wp118-pulse3d-dopant-f200"
+script = "scripts/optim/pulse3d_opt.jl"
+threads = 2
+updated = "2026-12-24T13:12:33.463Z"
+work_package = "WP-118"
+
+[changed]
+
+[inputs]
+
+[parameters]
+backend = "cuda"
+chunk = 2
+energy = 2132.1034464021723
+float = 32
+focus_hi = 200.0
+free = "focus,z12,gdd,tod"
+from = "150,0,0,0,0,0,0,0,0,-0.0413,0,0,22.8,-76.4;165,0,0,0,0,0,0,0,0,0,0,0,20,-50"
+gather = "CompensatedGather(k = 1)"
+gdd = "-12:30"
+length_wavelengths = 18
+maxiters = 12
+mode = "Reference"
+na = 0.371536
+nt = 1
+objective = "quality_born"
+pgtol = 0.015625
+ppl = 16
+rows = 160
+seed = 873
+solver = "Yee"
+spread = 0.05
+starts = ""
+tail = 0.001
+tod = "-90:30"
+wait = 36.0
+
+    [parameters.box]
+    hi = [200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 30.0, 30.0]
+    lo = [64.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, -12.0, -90.0]
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+
+    [parameters.pulse]
+    a0_energy = 1.9
+    angular = 256
+    delay = 24.0
+    density = 0.072
+    duration = 6.0
+    length_wavelengths = 12
+    modes = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    na = 0.371536
+    names = ["focus", "z3", "z5", "z6", "z7", "z8", "z9", "z10", "z11", "z12", "z13", "z14", "gdd", "tod"]
+    order = 4
+    radial = 64
+    radius = 0.75
+    scale = [80.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 10.0, 25.0]
+    spectral_samples = 512
+    t_end = 270.0
+    window_start = 78.0
+    x0 = [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    [parameters.start_points]
+    x1 = [150.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0413, 0.0, 0.0, 22.8, -76.4]
+    x2 = [165.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.0, -50.0]
+
+    [parameters.trapped]
+    a0_energy = 1.9
+    budgets = [1.9, 2.175, 2.4]
+    dopant_fraction = 0.01
+    fade = [12.0, 24.0]
+    free = [1, 2, 3, 5]
+    names = ["duration", "waist", "focus", "delay", "density"]
+    rise = [3.0, 5.0]
+    scale = [6.0, 10.0, 80.0, 54.0, 0.072]
+    x0 = [6.0, 10.0, 80.0, 54.0, 0.072]
