@@ -9,7 +9,7 @@
 #       transform-limited pulse at focus 80), or `<name>:<gdd>:<tod>`, that point with its GDD and
 #       TOD replaced; keys: ppl=16 float=32 backend=cuda phase=0, frames=24 evenly over t from
 #       `from`=100 to the end, volumes=4 of them with the density in 3D, sample=2500 (points per
-#       kind and frame); writes <out dir>/manifest.toml and <out dir>/<label>.json, and
+#       kind and frame), law=<the run dir's> (adk or tong-lin); writes <out dir>/manifest.toml and <out dir>/<label>.json, and
 #       refuses an <out dir> that holds runs already
 
 const PULSE3_FRAME_ARGS = copy(ARGS)
@@ -17,7 +17,7 @@ empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "trapped2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse3d_opt.jl"))
 
-const PULSE3_FRAME_DEFAULTS = (ppl = 16, float = 32, backend = "cuda", phase = 0.0, frames = 24, from = 100.0, volumes = 4, sample = 2500)
+const PULSE3_FRAME_DEFAULTS = (ppl = 16, float = 32, backend = "cuda", phase = 0.0, frames = 24, from = 100.0, volumes = 4, sample = 2500, law = "")
 
 "The fourteen parameters a point names (the header's `best`, `r<k>`, `reference` and `<name>:<gdd>:<tod>`)."
 function pulse3_point(at, rundir)
@@ -74,7 +74,7 @@ end
 function pulse3_frames(dir, label, free, o)
     F = element_type(o["float"])
     t0 = time()
-    st, p, prob = pulse3_start(free; energy = F(budget3(PCASE3.a0_energy)), phase = o["phase"], ppl = o["ppl"], float = F, backend = opt_backend(o["backend"]))
+    st, p, prob = pulse3_start(free; energy = F(budget3(PCASE3.a0_energy)), phase = o["phase"], ppl = o["ppl"], float = F, backend = opt_backend(o["backend"]), law = o["law"])
     h = Float64.(value_of.(cellsize(st.grid)))
     n = ncells(st.grid)
     L = n .* h
@@ -112,7 +112,7 @@ function pulse3_frames(dir, label, free, o)
         println("$label t = $(round(k * dt; digits = 1)): born $(length(born.w)), fast $(fr["fast"]["count"]), $(round(time() - t0; digits = 1)) s"); flush(stdout)
     end
     ionization_lost(st) == 0 || error("$(ionization_lost(st)) births found no free slot")
-    res = Dict{String,Any}("label" => label, "free" => free, "phase" => o["phase"], "a0" => Float64(pulse3_a0(pulse3_shape(free))),
+    res = Dict{String,Any}("label" => label, "free" => free, "phase" => o["phase"], "law" => o["law"], "a0" => Float64(pulse3_a0(pulse3_shape(free))),
                            "J" => Float64(value_of(trapped_energy3(st))), "L" => collect(L), "dx" => collect(h), "bin" => collect(d), "dt" => dt,
                            "nsteps" => prob.nsteps, "density" => PCASE3.density, "fade" => collect(TCASE.fade), "rise" => collect(TCASE.rise),
                            "window_start" => PCASE3.window_start, "vacuum" => BCASE.vacuum, "ramp" => BCASE.ramp,
@@ -126,6 +126,7 @@ if length(PULSE3_FRAME_ARGS) >= 3
     out, rundir = PULSE3_FRAME_ARGS[1:2]
     isoption(a) = any(k -> startswith(a, string(k) * "="), keys(PULSE3_FRAME_DEFAULTS))
     o, _ = parse_options(filter(isoption, PULSE3_FRAME_ARGS[3:end]), PULSE3_FRAME_DEFAULTS)
+    o["law"] = run_law(rundir, o["law"])
     labels = [String.(split(a, "="; limit = 2)) for a in filter(!isoption, PULSE3_FRAME_ARGS[3:end])]
     all(l -> length(l) == 2, labels) || error("a label is <label>=<point>")
     points = Dict(l => pulse3_point(at, rundir) for (l, at) in labels)

@@ -4,7 +4,7 @@
 # Included by runtests.jl after cases3d.jl.
 using Wakefields: PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, budget, budget3, case_gather, parse_case,
                   TRAPPED_CASE, TRAPPED_3D_CASE, BORN_CASE, BCASE, TCASE, case_with, pulse_shape, pulse_a0, pulse3_shape, pulse3_problem, pulse3_ahead,
-                  check_pulse3_time, BoundedEnvelope, trapped_energy, trapped_capacity, born_problem, run_to_end, start_of
+                  check_pulse3_time, BoundedEnvelope, trapped3d_problem, trapped_energy, trapped_capacity, born_problem, run_to_end, start_of
 using ParticleMeshElectromagnetic: EMProblem, PulseShapes
 
 # The constants as they were before the case files (scripts/optim/pulse2d_case.jl and
@@ -76,6 +76,25 @@ same_box(a, b) = keys(a) == keys(b) && all(typeof(a[k]) === typeof(b[k]) && a[k]
     @test_throws ArgumentError parse_case(with_pulse(d2, "aberrations" => [0.0]))
     @test_throws ArgumentError parse_case(with_pulse(d3, "balance" => 4))
     @test_throws ArgumentError parse_case(with_pulse(d2, "colour" => "red"))
+end
+
+@testset "T-1620 the 3D cases take the dopant's rate law by name: only the two ionization levels change, in the caller's element type, and the case's law is ADK [A8, WP-101, WP-128]" begin
+    x = [100.0; zeros(8); -0.05; 0.0; 0.0; 5.0; 10.0]
+    @test PULSE_3D_CASE.dopant.law == TRAPPED_3D_CASE.dopant.law == "adk"
+    except(v, k) = NamedTuple(f => getfield(v, f) for f in fieldnames(typeof(v)) if f != k)
+    dual(v, i) = ForwardDiff.Dual{Nothing}(Float32(v), Float32(i == 1), Float32(i == 13))
+    for (build, kw) in ((k -> pulse3_problem(x; k...), (;)), (k -> pulse3_problem(x; k...), (; float = Float64)), (k -> pulse3_problem(dual.(x, 1:14); k...), (;)),
+                        (k -> trapped3d_problem(TCASE.x0...; k...), (; ppl = 8)))
+        base, adk, tl = build(kw), build((; kw..., law = "adk")), build((; kw..., law = "tong-lin"))
+        T = eltype(base.dt)
+        @test same(adk, base) && base.ionization.levels isa NTuple{2,ADKLevel} && tl.ionization.levels isa NTuple{2,TongLinLevel}
+        numbers(l) = map(v -> Float64(ForwardDiff.value(v)), (l.prefactor, l.field, l.power, l.suppression, l.cutoff))
+        want = [Wakefields.tong_lin_level(Float32, :N, charge; wavelength = 0.8e-6, cutoff = 24) for charge in (6, 7)]
+        @test all(isapprox.(numbers(l), numbers(w); rtol = 1e-6) |> all for (l, w) in zip(tl.ionization.levels, want))
+        @test typeof(tl.ionization.levels[1].field) === typeof(base.ionization.levels[1].field)
+        @test same(except(tl.ionization, :levels), except(base.ionization, :levels)) && same(except(tl, :ionization), except(base, :ionization))
+    end
+    @test_throws "rate law" pulse3_problem(x; law = "bsi")
 end
 
 @testset "T-1550 the 3D pulse case is the trapped case 30 earlier with 2 λ₀ less at the window's front, and it refuses a pulse that it would cut above a hundredth of the peak [A1, WP-121]" begin
