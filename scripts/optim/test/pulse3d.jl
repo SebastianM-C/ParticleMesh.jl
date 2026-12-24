@@ -370,7 +370,7 @@ end
     # the driver on a quadratic whose maximum lies in the wider box: the held parameters stay, and the point is asked for the free ones' partials
     m = collect(Float64, PCASE3.x0); m[free] = [92.0, -0.04, 21.0, -55.0]
     asked, held_time = Any[], (; wait = 36.0, tail = 1e-3, length_wavelengths = 18)
-    function point(x; objective, directions, grad, wait, tail, length_wavelengths, rows = 160, kw...)
+    function point(x; objective, directions, grad, wait, tail, length_wavelengths, rows, kw...)
         push!(asked, (; objective, directions, grad, wait, tail, length_wavelengths, rows))
         g = zeros(14); g[directions] = (-2 .* (x .- m) ./ PULSE3_BOX.scale .^ 2)[directions]
         S = 3.0 - sum(abs2, (x .- m) ./ PULSE3_BOX.scale)
@@ -409,7 +409,7 @@ end
     @test isempty(pulse3_ablation_plan(["x1" => ([m[1:12]; 10.0; 25.0], 3.0)], [0.0]; ppl = 16, wait = 0.0, tail = PULSE3_TAIL, length_wavelengths = PCASE3.length_wavelengths).left_out)
     mkpath(joinpath(dir, "ablate"))
     for q in ab.plan
-        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, held_time...), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
+        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, held_time..., rows = 160), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
     end
     pulse3_report(out, dir)
     @test occursin(r"\| x1 \| mean \| -?[0-9][^\n]* \| – \|\n", read(joinpath(out, "tables.md"), String))
