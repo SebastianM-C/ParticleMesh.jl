@@ -1,0 +1,6 @@
+timeout = 21600
+category = "validation"
+outputs = ["scripts/runs/wp118-review-a"]
+[[steps]]
+kind = "julia"
+args = ["--project=scripts", "scripts/runs/wp118-review-a/run.jl", "wp118-review-a", "s110:16:1:160:0", "s110:16:1:160:1", "s110:16:1:160:2", "s110:16:1:160:3", "j2:16:1:160:0", "j2:16:1:160:1", "j2:16:1:160:2", "j2:16:1:160:3", "near:16:1:160:0", "x1:16:1:160:0", "x1:16:1:160:1", "x1:16:1:160:2", "x1:16:1:160:3"]
