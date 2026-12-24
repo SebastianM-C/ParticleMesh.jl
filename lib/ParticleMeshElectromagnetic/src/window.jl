@@ -603,8 +603,7 @@ function window_charge!(ρ, st::EMState{N}) where {N}
         dep(s) = deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
         sorts(st, s) ? with_sorted_by_cell(dep, s, grid, ws) : dep(s)
     end
-    zero_x_edges!(window_frame(st), ρ)
-    fold_guards!(ρ, grid)
+    fold_deposit!(st, ρ, gather_rho_stagger(Val(N)))
     return ρ
 end
 
@@ -634,7 +633,6 @@ function window_background!(ρ0, st::EMState{N}, p::EMParams, s_win::Integer) wh
         mode isa Reference && sort_by_cell!(sc, grid, ws)
         deposit!(mode, ρ0, sc, numerics.shape, rho_stagger(Val(N)), grid, ws)
     end
-    zero_x_edges!(w, ρ0)
-    fold_guards!(ρ0, grid)
+    fold_deposit!(st, ρ0, gather_rho_stagger(Val(N)))
     return ρ0
 end
