@@ -1,0 +1,155 @@
+# Runs of the Palaiseau hydrogen experiment (WP-124, lib/Wakefields/cases/palaiseau-2d.toml and
+# palaiseau-3d.toml, whose comments say what the case is) and their figure against the paper's numbers.
+#
+#   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl run <2d|3d> <cpu|cuda> [key=value ...]
+#   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl figure <run dir>...
+#
+# Keys, with the case's own values by default: `ppl` the cells per λ₀ along x, `ycells` those along y (and
+# z), `rows` the transverse cells at the case's Δy (the width stays theirs as `ycells` changes), `ppc`
+# the electrons per cell as in 2x1x1, `length` the window in λ₀, `t_end`; and `every` (100) the steps
+# between two entries of the series, `tile` (0) as in `EMNumerics`, `dir` the run directory. Everything runs
+# in Float32. A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the
+# axis, the charge above 1.5 MeV), the electrons at the end (spectrum, angles), the seconds per step and
+# the memory; `figure` draws runs side by side with the paper's a₀ and gas.
+#
+# Charges are in pC; a 2D run has pC per µm of its missing axis.
+
+include(joinpath(@__DIR__, "..", "common.jl"))
+using ParticleMeshElectromagnetic
+using Wakefields: Wakefields, read_case, case_file, FINE_STRUCTURE, HC_EV_M, ELECTRON_REST_ENERGY_EV
+const PMC = ParticleMesh.ParticleMeshCore
+
+const MC2_MEV = ELECTRON_REST_ENERGY_EV * 1.0e-6
+const UM = 0.8 / 2π                                       # c/ω₀ in µm at λ₀ = 0.8 µm
+const Z_ORIGIN = -90.0                                    # the paper's z of the case's x = 0, in µm
+# one unit of weight, n_c(c/ω₀)³ electrons, in pC: n_c(c/ω₀)³ = 1/(4π·r_e·k₀), r_e = α·ƛ_e
+const WEIGHT_PC = 1 / (4π * (FINE_STRUCTURE * HC_EV_M / ELECTRON_REST_ENERGY_EV / 2π) * (2π / 0.8e-6)) * 1.602176634e-19 * 1.0e12
+const FAST_MEV = 1.5
+const PAPER = TOML.parsefile(joinpath(@__DIR__, "paper_a0.toml"))
+const GAS = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_gas.toml"))
+
+"The case `palaiseau-<N>d` with the command line's changes."
+function run_case(N, o)
+    c = read_case(case_file("palaiseau-$(N)d"))
+    G = c.grid
+    ycells = o["ycells"] == 0 ? G.y_cells_per_wavelength : o["ycells"]
+    rows(n) = (m = (o["rows"] == 0 ? n : o["rows"]) * ycells; m % G.y_cells_per_wavelength == 0 || error("rows·ycells/$(G.y_cells_per_wavelength) must be whole");
+               m ÷ G.y_cells_per_wavelength)
+    grid = merge(G, (; cells_per_wavelength = o["ppl"] == 0 ? G.cells_per_wavelength : o["ppl"], y_cells_per_wavelength = ycells, rows = rows(G.rows),
+                     length_wavelengths = o["length"] == 0 ? G.length_wavelengths : o["length"]))
+    N == 3 && (grid = merge(grid, (; z_cells_per_wavelength = ycells, z_rows = rows(G.z_rows))))
+    ppc = o["ppc"] == "" ? c.plasma.particles_per_cell : Tuple(parse.(Int, split(o["ppc"], 'x')))
+    c = Wakefields.with_part(c, :grid, grid)
+    c = Wakefields.with_part(c, :plasma, merge(c.plasma, (; particles_per_cell = ppc)))
+    return o["t_end"] == 0 ? c : Wakefields.with_part(c, :time, merge(c.time, (; t_end = o["t_end"])))
+end
+
+"The kinetic energy (MeV), the angles u_y/u_x and u_z/u_x (mrad) and the charge of the electrons above `FAST_MEV`, and where they are (µm behind the front)."
+function fast_electrons(s, h, front)
+    e = @. sqrt(1 + s.u[1]^2 + s.u[2]^2 + s.u[3]^2) - 1
+    keep = findall(Array(@. (s.status == PMC.ALIVE) & (e > $(Float32(FAST_MEV / MC2_MEV))) & (s.u[1] > 0)))
+    pick(a) = Float64.(Array(a)[keep])
+    ux, uy, uz = map(pick, s.u)
+    x = (pick(s.cell[1]) .- 1 .+ pick(s.offset[1])) .* h[1]
+    unit = WEIGHT_PC * prod(h) / (length(h) == 2 ? UM : 1)
+    return (; energy = pick(e) .* MC2_MEV, y = 1.0e3 .* uy ./ ux, z = 1.0e3 .* uz ./ ux, charge = pick(s.w) .* unit, behind = (front .- x) .* UM)
+end
+
+"The largest |E_y| on the axis and its window x, from the two node rows beside it."
+function axis_pulse(st)
+    g, n = PMC.guards(st.grid), PMC.ncells(st.grid)
+    I = (g + 1):(g + n[1])
+    mid = map(m -> g + m ÷ 2, Base.tail(n))
+    row(j) = Array(length(n) == 2 ? view(st.fields.Ey, I, j) : view(st.fields.Ey, I, j, mid[2] + 1))
+    a, i = findmax(abs, (row(mid[1]) .+ row(mid[1] + 1)) ./ 2)
+    return Float64(a), i * Float64(PMC.cellsize(st.grid)[1])
+end
+
+weighted_quantile(x, w, q) = (p = sortperm(x); c = cumsum(w[p]); x[p][searchsortedfirst(c, q * c[end])])
+
+"What the paper measures of a beam, from the electrons `f` above `from` MeV: the charge, the peak of the spectrum in bins of 0.25 MeV and the half angles that hold 76 % of the charge (a Gaussian's FWHM)."
+function beam(f; from = FAST_MEV)
+    k = findall(>=(from), f.energy)
+    isempty(k) && return Dict{String,Any}("charge" => 0.0, "electrons" => 0)
+    edges = 0:0.25:(ceil(maximum(f.energy)) + 0.25)
+    spectrum = zeros(length(edges) - 1)
+    foreach(i -> spectrum[searchsortedlast(edges, f.energy[i])] += f.charge[i] / 0.25, k)
+    fwhm(a) = weighted_quantile(a, f.charge[k], 0.88) - weighted_quantile(a, f.charge[k], 0.12)
+    return Dict{String,Any}("charge" => sum(f.charge[k]), "electrons" => length(k), "peak_MeV" => edges[argmax(spectrum)] + 0.125,
+                            "mean_MeV" => sum(f.charge[k] .* f.energy[k]) / sum(f.charge[k]), "max_MeV" => maximum(f.energy[k]),
+                            "fwhm_y_mrad" => fwhm(f.y[k]), "fwhm_z_mrad" => fwhm(f.z[k]), "bin_MeV" => 0.25, "spectrum" => spectrum)
+end
+
+function run_palaiseau(N, backend_name, args)
+    o, rest = parse_options(args, (; ppl = 0, ycells = 0, rows = 0, ppc = "", length = 0, t_end = 0.0, every = 100, tile = 0, dir = ""))
+    isempty(rest) || error("what is $(join(rest, " "))?")
+    be = backend_named(backend_name)
+    case = run_case(N, o)
+    prob = EMProblem(case; float = Float32)
+    dir = run_dir("$(N)d-$(case.grid.cells_per_wavelength)", @__FILE__; work_package = "WP-124", params = o, case = case_file("palaiseau-$(N)d"), backend = be,
+                  dir = isempty(o["dir"]) ? nothing : o["dir"])
+    st = EMState(prob, EMNumerics(case; tile = o["tile"]); backend = be)
+    p = params(prob)
+    initialize!(st, p)
+    h = Float64.(PMC.cellsize(st.grid))
+    println("palaiseau.jl: ", prob.cells, " cells, ", PMC.capacity(st.species[1]), " electron slots, ", prob.nsteps, " steps, in ", dir)
+    out = Dict{String,Any}("dimensions" => N, "cells" => collect(prob.cells), "h" => collect(h), "steps" => prob.nsteps, "dt" => Float64(prob.dt),
+                           "ppc" => collect(prob.species[1].ppc), "slots" => PMC.capacity(st.species[1]), "charge_unit" => N == 3 ? "pC" : "pC/µm")
+    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge"))
+    seconds = 0.0
+    for k in 1:o["every"]:prob.nsteps
+        last = min(k + o["every"] - 1, prob.nsteps)
+        t0 = time_ns()
+        foreach(j -> step!(st, p, j; observer = nothing), k:last)
+        KernelAbstractions.synchronize(be)
+        k == 1 || (seconds += (time_ns() - t0) / 1.0e9)
+        back = window_shifts(st, last) * h[1]
+        a, x = axis_pulse(st)
+        isfinite(a) || error("the fields are not finite after step $last")
+        f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
+        for (key, v) in ("t" => last * Float64(prob.dt), "z_um" => (back + x) * UM + Z_ORIGIN, "a" => a, "front_um" => (back + prob.cells[1] * h[1]) * UM + Z_ORIGIN,
+                         "fast_charge" => sum(f.charge; init = 0.0))
+            push!(series[key], v)
+        end
+        if (last ÷ o["every"]) % 10 == 0 || last == prob.nsteps
+            println("step $last: pulse at z = ", round(series["z_um"][end]; digits = 1), " µm, a = ", round(a; digits = 3), ", above $FAST_MEV MeV ",
+                    round(series["fast_charge"][end]; sigdigits = 3), " ", out["charge_unit"], ", ", round(1.0e3 * seconds / max(1, last - o["every"]); digits = 1), " ms per step")
+            flush(stdout)
+        end
+    end
+    f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
+    merge!(out, Dict{String,Any}("series" => series, "beam" => beam(f), "beam_above_3MeV" => beam(f; from = 3.0), "ms_per_step" => 1.0e3 * seconds / max(1, prob.nsteps - o["every"]),
+                                 "lost" => collect(window_lost(st)), "behind_um" => isempty(f.charge) ? [] : [weighted_quantile(f.behind, f.charge, q) for q in (0.1, 0.5, 0.9)]))
+    be isa CPU || (out["device_memory_GB"] = CUDACore.used_memory() / 1.0e9)
+    open(io -> JSON.print(io, out, 1), joinpath(dir, "result.json"), "w")
+    println("beam above $FAST_MEV MeV: ", filter(q -> q.first != "spectrum", out["beam"]))
+    return dir
+end
+
+"The runs of `dirs` against the paper: a₀ along the gas, and the spectra at the end."
+function figure(dirs)
+    runs = [(basename(normpath(d)), JSON.parsefile(joinpath(d, "result.json"))) for d in dirs]
+    fig = Figure(; size = (1000, 420))
+    a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ on the axis; gas density (10²⁰ cm⁻³)", title = "the pulse along the gas")
+    band!(a, GAS["z_um"], zeros(length(GAS["z_um"])), GAS["density_1e20_cm3"]; color = (:gray, 0.25), label = "gas (paper)")
+    lines!(a, PAPER["vacuum"]["z_um"], PAPER["vacuum"]["a0"]; color = :black, linestyle = :dash, label = "vacuum (paper)")
+    lines!(a, PAPER["hydrogen"]["z_um"], PAPER["hydrogen"]["a0"]; color = :black, label = "H₂, FBPIC (paper)")
+    b = Axis(fig[1, 2]; xlabel = "kinetic energy (MeV)", ylabel = "dQ/dE (pC/MeV; 2D: pC/(µm MeV))", title = "electrons at the end of the run")
+    vlines!(b, [7.0, 8.0]; color = [:black, :gray], linestyle = :dot)
+    for (name, r) in runs
+        label = "$(r["dimensions"])D, λ₀/$(round(Int, 2π / r["h"][1]))"
+        lines!(a, Float64.(r["series"]["z_um"]), Float64.(r["series"]["a"]); label)
+        haskey(r["beam"], "spectrum") && (s = Float64.(r["beam"]["spectrum"]); stairs!(b, 0.25 .* (eachindex(s) .- 0.5), s; step = :center, label))
+    end
+    xlims!(a, -90, 156)
+    axislegend(a; position = :lt, labelsize = 10)
+    any(((_, r),) -> haskey(r["beam"], "spectrum"), runs) && axislegend(b)
+    return save_plot(first(dirs), "palaiseau", fig, Dict("runs" => Dict(runs), "paper" => PAPER, "gas" => GAS, "paper_peaks_MeV" => Dict("measured" => 7.0, "FBPIC" => 8.0)))
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    usage = "palaiseau.jl run <2d|3d> <cpu|cuda> [key=value ...] | figure <run dir>..."
+    length(ARGS) >= 2 || error(usage)
+    ARGS[1] == "run" && ARGS[2] in ("2d", "3d") && length(ARGS) >= 3 ? run_palaiseau(parse(Int, ARGS[2][1:1]), ARGS[3], ARGS[4:end]) :
+    ARGS[1] == "figure" ? println(figure(ARGS[2:end])) : error(usage)
+end

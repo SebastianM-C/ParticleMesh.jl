@@ -1567,3 +1567,26 @@ scale = "eps(T) times max |b| of the array; on a device the two kernels' multipl
 C = 400
 measured = { Float32 = 0.0, Float64 = 0.0, "Float32 on CUDABackend" = 0.0, "Float64 on CUDABackend" = 0.0, "Dual{Float32,3} on CUDABackend" = 0.0 }
 status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s adds; measured on an RTX 5090 (T-1569)"
+
+["T-1580"]
+quantity = "the factor of a density table of eight points against its second formula in BigFloat, the sum over its corners, at 3801 places (C), and its ForwardDiff derivatives by the values against the factors of the tables that are one at one point (C_derivative)"
+scale = "eps(T) times the largest value, 5/2 (C); eps(T) (C_derivative)"
+C = 4
+C_derivative = 4
+measured = { Float32 = 0.422, Float64 = 0.413, derivative_Float32 = 0.606, derivative_Float64 = 0.630 }
+status = "proposed"
+
+["T-1582"]
+quantity = "Gauss's law past the back band of a laser-driven plasma from a density table in the moving window, against the table's immobile background, 130 steps at N = 2 and 150 at N = 3"
+scale = "eps(T)·Σnᵢ·max|ρ|/Δx₁"
+C = 5
+measured = { "Float32, N = 2" = 1.11, "Float32, N = 3" = 0.363, "Float64, N = 2" = 0.885, "Float64, N = 3" = 0.393, "Dual{Float32,3}, N = 2" = 0.746, "Dual{Float32,3}, N = 3" = 0.317 }
+status = "proposed"
+
+["T-1583"]
+quantity = "|AD − FD|/|AD| at fd_scan's minimising step against its floor, per partial: Σ E_x² past the back band of the T-1582 run at N = 2 against the table's start and four values, Float64, Reference"
+scale = "the finite-difference floor (A7); floor_max caps the floor itself"
+C = 1
+floor_max = 1e-4
+measured = { start = 0.00306, value2 = 0.193, value3 = 0.176, value4 = 0.0590, value5 = 0.587 }
+status = "proposed"

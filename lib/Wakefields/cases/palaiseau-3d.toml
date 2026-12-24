@@ -1,0 +1,71 @@
+# The hydrogen experiment of Monzac et al. (arXiv:2406.17426, Laboratoire d'Optique Appliquée, Palaiseau) in
+# 3D (WP-124): a pulse of 2.7 mJ and 4 fs into a hydrogen jet, which gave them about 2 pC in a peak at 7 MeV,
+# and 10 pC at 8 MeV in their FBPIC run. This case is that FBPIC run's laser and gas (their "Results of PIC
+# simulations", Figure 6) with a plasma that is ionized from the start: they report that hydrogen's ionization
+# hardly changes the pulse, whose front ionizes the gas far below the peak's intensity.
+#
+# Units of A1 at λ₀ = 0.8 µm: 1 c/ω₀ = 0.12732 µm, 1/ω₀ = 0.42472 fs, n_c = 1.74196·10²¹ cm⁻³. x = 0 is
+# z = −90 µm on the axis of their Figure 6(d), so x = (z + 90 µm)·2π/0.8 µm.
+
+schema = "wakefields-1"
+name = "palaiseau3d"
+description = "3D LWFA of the 2.7 mJ hydrogen experiment of Monzac et al. (WP-124): a 4.2 fs pulse of a0 = 1.026 at its vacuum focus into the measured gas profile, peak density 0.12 n_c"
+dimensions = 3
+
+[grid]
+cells_per_wavelength = 16       # the paper's Δz is λ₀/39; this is where a first run starts
+y_cells_per_wavelength = 8
+z_cells_per_wavelength = 8
+# The window moves at c and the pulse at its group velocity, so over the gas the pulse falls back by about
+# ∫n/(2n_c)dx = 72 c/ω₀ and what the mesh adds; the window holds that and 60 c/ω₀ of wake behind it.
+length_wavelengths = 32
+rows = 400                      # 40 µm: 2.2 times the pulse's radius at the antenna on each side
+z_rows = 400
+y_refine = 1
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 2010.0                  # the pulse has passed the end of the paper's profile
+
+[laser]
+# The paper's vacuum curve (dashed, Figure 6(d)) is a₀/√(1 + ((z − z₀)/z_R)²) to 10⁻⁴ with a₀ = 1.0263, z₀ = 40.0 µm
+# and z_R = 62.0 µm, the z_R the text gives. The waist is that z_R's, 3.97 µm (4.68 µm FWHM against the 4.5 of the
+# text); with 4.2 fs FWHM of the intensity, τ = 4.2 fs·ω₀/√(2 ln 2), the pulse then carries 2.5 mJ against 2.7.
+a0 = 1.0263
+duration = 8.399
+waist = 31.211
+delay = 54.0
+focus = 1021.018
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 213.0                   # the pulse's peak is then 40 c/ω₀ behind the front
+
+[plasma]
+density = 0.057407              # 10²⁰ cm⁻³, the unit of the profile's values
+particles_per_cell = [1, 1, 1]
+
+# The electron density along the axis in 10²⁰ cm⁻³ at every 8 µm from z = −70 µm to 154 µm, from the curve in
+# `data/palaiseau_gas.toml`, and zero at −78 µm. With the corners rounded it stays within 0.025 of the curve from z = −66 µm on
+# (the peak is 2.09). The thinner gas ahead of −78 µm is left out: up to −70 µm the paper's a₀ in hydrogen
+# is within 0.5 % of the vacuum curve. Beyond the last point the last value holds.
+[plasma.profile]
+positions = [
+    94.248, 157.080, 219.911, 282.743, 345.575, 408.407, 471.239, 534.071, 596.903, 659.734, 722.566,
+    785.398, 848.230, 911.062, 973.894, 1036.726, 1099.557, 1162.389, 1225.221, 1288.053, 1350.885,
+    1413.717, 1476.549, 1539.380, 1602.212, 1665.044, 1727.876, 1790.708, 1853.540, 1916.372,
+]
+values = [
+    0.0, 0.562, 0.833, 1.060, 1.202, 1.287, 1.334, 1.408, 1.598, 1.895, 2.063, 2.089, 2.063, 1.975,
+    1.806, 1.647, 1.613, 1.566, 1.501, 1.452, 1.440, 1.383, 1.312, 1.255, 1.192, 1.114, 1.013, 0.907,
+    0.798, 0.699,
+]
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4

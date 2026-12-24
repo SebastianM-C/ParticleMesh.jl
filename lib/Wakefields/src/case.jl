@@ -25,8 +25,9 @@ file's tables (arrays become tuples, inline tables named tuples):
   carries, from which a₀ follows ([`a0_for_energy`](@ref)), and optionally `polarization`
   (`"y"`) and `envelope` (`"axis"`, the default, or `"wavefront"`).
 - `window`: the moving window's `start`.
-- `plasma`: `density`, the `vacuum` ahead of the `ramp`, `particles_per_cell`, and optionally
-  the load's `seed`.
+- `plasma`: `density`, the `vacuum` ahead of the `ramp`, or in place of both a `profile` through points
+  `(; positions, values)` (a [`TabulatedProfile`](@ref) of factors on the density, for a measured gas),
+  `particles_per_cell`, and optionally the load's `seed`.
 - `dopant`, or `nothing` without one: the `element` and its ionization `levels` (optionally the
   `charge` it is loaded with), their rate `law` ([`case_levels`](@ref): `"adk"`, the default, or
   `"tong-lin"`), the rate's `cutoff`, either a `density` or a `fraction` of the
@@ -99,7 +100,7 @@ const CASE_TABLES = (
     laser = (need = ("duration", "waist", "delay", "focus", "wavelength", "antenna"), may = (polarization = nothing, envelope = nothing),
              one = (("a0", "energy"),)),
     window = (need = ("start",), may = (;), one = ()),
-    plasma = (need = ("density", "vacuum", "ramp", "particles_per_cell"), may = (seed = nothing,), one = ()),
+    plasma = (need = ("density", "particles_per_cell"), may = (seed = nothing,), one = (("vacuum", "profile"), ("ramp", "profile"))),
     dopant = (need = ("element", "levels", "cutoff", "section", "half_rows", "particles_per_cell", "capacity", "every"),
               may = (charge = nothing, law = "adk"), one = (("density", "fraction"),)),
     objective = (need = ("fade", "u_fast"), may = (rise = nothing,), one = ()),
@@ -177,10 +178,30 @@ function parse_case(d::AbstractDict; source = "case")
         c.dopant === nothing || case_law(c.dopant)
         case_gather(c)
         c.pulse === nothing || check_pulse(c)
+        check_profile_table(c)
     catch err
         err isa ArgumentError ? throw(ArgumentError("$path: $(err.msg)")) : rethrow()
     end
     return c
+end
+
+"The plasma's longitudinal profile in the element type `T`: the ramp behind its vacuum, or the table of a `profile`."
+case_profile(::Type{T}, P) where {T} =
+    haskey(P, :profile) ? TabulatedProfile(; positions = T.(P.profile.positions), values = T.(P.profile.values)) :
+    DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp))
+
+# The numbers of a table, whose duals set the problem's element type as the density's do.
+profile_numbers(P) = haskey(P, :profile) ? (P.profile.positions..., P.profile.values...) : ()
+
+# A table's keys and its numbers, at the reading of the file; a case run in other codes too has the ramp those codes' inputs write.
+function check_profile_table(c::LWFACase)
+    haskey(c.plasma, :profile) || return nothing
+    c.codes === nothing || throw(ArgumentError("a case run in other codes too has a vacuum and a ramp, not [plasma] profile"))
+    t = c.plasma.profile
+    t isa NamedTuple && Set(keys(t)) == Set((:positions, :values)) || throw(ArgumentError("[plasma] profile is a table of positions and values, got $t"))
+    all(v -> v isa Tuple && all(x -> x isa Real, v), t) || throw(ArgumentError("[plasma] profile's positions and values are arrays of numbers"))
+    case_profile(Float64, c.plasma)
+    return nothing
 end
 
 const LEGACY_SCHEMAS = ("lwfa-proposal-1", "lwfa-ionization-1")
@@ -375,7 +396,7 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     phase = get(L, :phase, 0.0)
     shape === nothing || !haskey(L, :phase) ||
         throw(ArgumentError("a shaped laser takes its carrier phase from `shape.phase`, not from the case's laser `phase`"))
-    T = promote_type(base(a0), map(base, densities)..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase),
+    T = promote_type(base(a0), map(base, densities)..., map(base, profile_numbers(P))..., base(L.duration), base(L.waist), base(L.delay), base(L.focus), base(phase),
                      map(base, shaped)..., (W === nothing ? () : (base(W.center),))..., float)
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl
@@ -405,7 +426,7 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
                            momentum = T(W.momentum), center = (T(W.center), T(yc)), length = T(W.length))
     return EMProblem(case.name, (cells[1] * h, cells[2] * hy), cells, dt, nsteps, (e,), 1, (1, 0);
                      lasers = (pulse,), boundaries = (:window, Symbol(G.transverse)), window = MovingWindow(; start = T(case.window.start) + extend * 2 * T(π)),
-                     profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion, witness)
+                     profile = case_profile(T, P), ionization = ion, witness)
 end
 
 """
@@ -433,7 +454,7 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     haskey(L, :a0) && haskey(L, :energy) && throw(ArgumentError("the laser has both a0 and energy; a0 follows from the energy"))
     base(x) = x isa AbstractFloat ? float : typeof(x)
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
-    T = promote_type(base(L.duration), base(L.waist), base(L.focus), base(L.delay), base(P.density), (haskey(L, :a0) ? (base(L.a0),) : ())...,
+    T = promote_type(base(L.duration), base(L.waist), base(L.focus), base(L.delay), base(P.density), map(base, profile_numbers(P))..., (haskey(L, :a0) ? (base(L.a0),) : ())...,
                      map(base, shaped)..., float)
     R(x) = x isa AbstractFloat ? T(x) : convert(T, x)
     a0 = haskey(L, :a0) ? R(L.a0) : a0_for_energy3(R(L.duration), R(L.waist); energy = convert(T, L.energy))
@@ -464,7 +485,7 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     end
     return EMProblem(case.name, (cells[1] * h, cells[2] * hy, cells[3] * hz), cells, dt, nsteps, (e,), 1, (1, 0, 0);
                      lasers = (pulse,), boundaries = (:window, Symbol(G.transverse), Symbol(G.transverse)), window = MovingWindow(; start = T(case.window.start)),
-                     profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion)
+                     profile = case_profile(T, P), ionization = ion)
 end
 
 """

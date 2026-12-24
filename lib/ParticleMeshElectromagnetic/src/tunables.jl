@@ -14,6 +14,7 @@ const SECTION_TUNABLES = (:section_start, :section_stop, :section_ramp)
 part_values(l::GaussianLaser) = (l.a0, l.waist, l.duration, l.delay, l.focus, l.chirp, l.polarization, l.phase)
 part_values(d::Union{SpeciesDescription,SpeciesParams}) = (d.density, d.amplitude, d.drift..., d.thermal...)
 part_values(r::DensityRamp) = (r.vacuum, r.ramp)
+part_values(p::TabulatedProfile) = (p.start, Base.tail(p.values)...)
 part_values(b::Union{WitnessBunch,WitnessParams}) = (b.momentum..., b.center..., b.length, b.width)
 part_values(d::Union{FieldIonization,IonizationParams}) = (d.density, section_values(d.section)..., level_values(d.levels)...)
 part_values(::Nothing) = ()
@@ -28,6 +29,7 @@ part_values(l::ShapedLaser) = (l.a0, l.delay, l.focus, l.polarization, l.phase, 
 part_names(l::ShapedLaser) = (SHAPED_TUNABLES..., parameter_names(l.profile)..., parameter_names(l.envelope)...)
 part_names(::Union{SpeciesDescription,SpeciesParams}) = SPECIES_TUNABLES
 part_names(::DensityRamp) = PROFILE_TUNABLES
+part_names(::TabulatedProfile{<:Any,K}) where {K} = (:start, ntuple(k -> Symbol(:value, k + 1), K - 1)...)
 part_names(::Union{WitnessBunch{<:Any,N},WitnessParams{<:Any,N}}) where {N} = witness_tunables(Val(N))
 part_names(::Nothing) = ()
 # The dopant's names depend on the description: a section or none, and each level's numbers
@@ -54,8 +56,8 @@ for a [`GaussianLaser`](@ref), and for a [`ShapedLaser`](@ref) `laser<i>_a0`, `_
 `_polarization`, `_phase`, then its profile's and its envelope's names
 ([`PulseShapes.parameter_names`](@ref): `laser<i>_na`, `_aberration1`, …, `_duration`, `_gdd`, …);
 for the `i`-th mobile species `species<i>_density`, `_amplitude`, `_drift_x`, `_drift_y`,
-`_drift_z`, `_thermal_x`, `_thermal_y` and `_thermal_z`; with a density profile `profile_vacuum`
-and `profile_ramp`; with a witness bunch `witness_momentum_x`, `_momentum_y`, `_momentum_z`,
+`_drift_z`, `_thermal_x`, `_thermal_y` and `_thermal_z`; with a [`DensityRamp`](@ref) `profile_vacuum`
+and `profile_ramp`, with a [`TabulatedProfile`](@ref) of K points `profile_start` and `profile_value2` to `profile_value<K>`; with a witness bunch `witness_momentum_x`, `_momentum_y`, `_momentum_z`,
 `witness_center_x`, `_center_y` (at N = 3 `_center_z` too), `witness_length` and `witness_width`; with a field ionization
 `ionization_density`, with a section `ionization_section_start`, `_section_stop` and
 `_section_ramp`, and for its `j`-th level the numbers of the level's type
@@ -78,7 +80,7 @@ The differentiable parameters of a problem description or of its [`EMParams`](@r
 vector, named by [`tunable_names`](@ref): every number that A3 lets enter through the antenna's
 source (a laser's amplitude, waist, duration, delay, focus, chirp, polarization and phase),
 through the particle weights (a species' density and perturbation amplitude, the density
-profile's vacuum and ramp lengths, a witness bunch's centre, length and width, a dopant's density
+profile's vacuum and ramp lengths or a table's start and values, a witness bunch's centre, length and width, a dopant's density
 and its section's start, stop and ramp), through the loaded momenta (a species' drift and thermal
 speeds, the witness's momentum) or through the ionization rates (each level's numbers: prefactor,
 field and power, and a barrier-suppression level's suppression).
@@ -87,7 +89,7 @@ derivative of `x -> J(with_tunables(p, x))`.
 
 Not in the vector, because the run does not carry a derivative with respect to them
 ([`EMParams`](@ref)): the configuration (the box, the cells, the time step, a laser's `position`
-and `center`, the window's start, the witness's injection time and region, charges and masses,
+and `center`, the window's start, the distances between a profile's points, the witness's injection time and region, charges and masses,
 the dopant's lattice, rows, birth cadence and capacity and its levels' cutoffs),
 the seed, and the background fields `E0` and `B0`. An entry may be a number at which the run is
 not differentiable in practice (the `Inf` of a witness of unbounded width); the vector lists what
@@ -204,6 +206,10 @@ end
 function with_part(::Type{S}, ::DensityRamp, v, i) where {S}
     x = take_next!(v, i, length(PROFILE_TUNABLES))
     return DensityRamp(; vacuum = x[1], ramp = x[2])
+end
+function with_part(::Type{S}, p::TabulatedProfile{<:Any,K}, v, i) where {S,K}
+    x = take_next!(v, i, K)
+    return TabulatedProfile{S,K}(x[1], S.(p.offsets), (zero(S), Base.tail(x)...))
 end
 function with_part(::Type{S}, b::WitnessBunch{<:Any,N}, v, i) where {S,N}
     x = take_next!(v, i, N + 5)
