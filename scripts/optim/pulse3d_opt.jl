@@ -16,8 +16,8 @@
 #       dopant's electrons alone, for shapes at which the plasma injects itself), free=all (or a list of names such
 #       as focus,z12,gdd,tod: the others stay at the reference point, and the gradient takes only
 #       the chunks of these), focus_hi=110 (the focus's upper bound, up to 200), rows=128 (the box's
-#       cross-section in cells; past a focus of 140 the beam at the antenna needs 160: the records'
-#       `launched_interior`),
+#       cross-section in cells; a focus_hi past 110 needs 160, since the box of 128 loses laser energy
+#       there and hides the plasma's own injection: reports/wp-118-beam-metric-3d.md),
 #       gdd=-12:12 and tod=-30:30 (the chirp's bounds), wait=0, tail=1e-2 and
 #       length_wavelengths=12 (`pulse3_problem`'s, which a chirp past those bounds needs: wait=36
 #       tail=1e-3 length_wavelengths=18 hold GDD -12 to 30 with TOD -90 to 30)
@@ -95,7 +95,7 @@ end
     pulse3_box(o) -> (; lo, hi, scale)
 
 The box of a run's options (or manifest parameters): `PULSE3_BOX` with the focus's upper bound
-`o["focus_hi"]`, from 110 (the case's) to 200, the chirp's bounds `o["gdd"]` and
+`o["focus_hi"]`, from 110 (the case's) to 200 (past 110 with `rows=160`), the chirp's bounds `o["gdd"]` and
 `o["tod"]` ("lo:hi"), and with every parameter that `o["free"]` leaves out
 ([`pulse3_free`](@ref)) held at the reference point by equal bounds. Options from before these are
 the case's.
