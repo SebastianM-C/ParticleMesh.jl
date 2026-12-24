@@ -334,7 +334,7 @@ else
     skip_long("T-1236")
 end
 
-@testset "T-1527 the 3D driver with some parameters held and other bounds: the box, the starts, what a point is asked for, and a directory that keeps its options [WP-087, WP-118]" begin
+@testset "T-1527 the 3D driver with some parameters held and other bounds: the box, the starts, what a point is asked for, and a directory that keeps its options, half the box among them [WP-087, WP-118, WP-125]" begin
     options(a...) = first(parse_options(["backend=cpu", "maxiters=30", a...], PULSE3_OPT_DEFAULTS))
     # the defaults are WP-087's, also for options from before these keys
     old = filter(kv -> kv[1] in ("ppl", "nt", "float", "backend", "chunk", "maxiters", "pgtol", "starts", "seed", "spread"), options())
@@ -354,6 +354,13 @@ end
     @test b.lo[held] == b.hi[held] == collect(PCASE3.x0)[held] && (b.lo[free], b.hi[free]) == ([64.0, -0.1, -12.0, -90.0], [110.0, 0.1, 30.0, 30.0])
     @test pulse3_free("tod,focus") == [1, 14] && pulse3_free("all") == 1:14
     @test_throws "some of" pulse3_free("focus,z4")
+    # half the box: only the parameters of a pulse symmetric in z are free, the others start and stay at zero
+    @test pulse3_free("even") == pulse3_free("even"; mirror = 1) == [1; 1 .+ findall(.!odd_z_modes()); 13; 14] && pulse3_free(o) == free
+    @test_throws "symmetric in z" pulse3_free("all"; mirror = 1)
+    @test_throws "z7" pulse3_box(options("mirror=1", "free=focus,z7"))
+    @test_throws "0 or 1" pulse3_free("even"; mirror = 2)
+    @test all(iszero, opt_starts3(options("mirror=1", "free=even")).r1[1 .+ findall(odd_z_modes())])
+    @test pulse3_config(options("mirror=1", "free=even")).mirror && !pulse3_config(options()).mirror && !pulse3_config(old).mirror
     @test_throws "lo:hi" pulse3_box(merge(o, Dict("gdd" => "30:-12")))
     f = pulse3_box(merge(o, Dict("focus_hi" => 140.0)))
     @test f.hi == [140.0; b.hi[2:end]] && f.lo == b.lo && f.scale == b.scale
@@ -396,7 +403,7 @@ end
     n = length(asked)
     main_pulse3_opt(dir, o; point)
     @test length(asked) == n                                                # done starts are not run again
-    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "ppl" => 32)
+    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "ppl" => 32, "mirror" => 1)
         @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
     end
     @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
@@ -587,7 +594,7 @@ end
     end
 end
 
-@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin
+@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087, WP-125]" begin
     # a Gaussian spectrum of rms σ about E0: ΔE = 2√(2 ln 2)·σ, and erf(√(ln 2)) = 0.7610 of the charge between the half-height points
     de, E0, σ = 0.1, 40.0, 2.0
     q = [exp(-(((i - 0.5) * de - E0) / σ)^2 / 2) for i in 1:800]
@@ -626,4 +633,13 @@ end
     s, t = beam_spectrum(st; born..., de = 0.01), trapped_summary(st; born...)
     @test t.fast_born_window > 0 == t.fast_plasma_window
     @test total("dark") ≈ t.fast_born_window rtol = 1e-4
+    # half the 3D box: twice its electrons, and across the plane the images' opposite angles
+    hst = first(pulse3_start(collect(Float64, PCASE3.x0); SMALL3..., t_end = 90.0, mirror = true, capacity = 100))
+    e = hst.species[1]
+    e.u[1] .= 3; e.u[2] .= 0.3; e.u[3] .= 0.6
+    near = (; rise = (0.2, 1.0), fade = (0.0, 0.1))
+    s, t = beam_spectrum(hst; near...), trapped_summary3(hst; near...)
+    @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
+    @test t.weight_plasma ≈ 2 * prod(cellsize(hst.grid)) * sum(e.w[e.status .== ALIVE]) rtol = 1e-12
+    @test s["angle_y"] ≈ 0.1 && s["rms_y"] < 1e-12 && s["angle_z"] == 0 && s["rms_z"] ≈ 0.2
 end
