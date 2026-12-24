@@ -1,0 +1,17 @@
+args = "run rocm runs-amd/wp121-trims-mi300x variants=trimmed partials=4"
+backend = "rocm"
+commit = "2badc60e6fcf94d60c1f636b03f7438168fab70a"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trims.jl"
+gpu = "AMD Instinct MI300X VF"
+run_id = "wp121-trims-mi300x"
+updated = "2026-12-24T21:04:41.242Z"
+work_package = "WP-121"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:aa940f8aed9dde0b7cd7d5517d2b3ee1e3c334fc099761066a21ed02751736ec"

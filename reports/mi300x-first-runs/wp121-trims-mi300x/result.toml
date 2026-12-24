@@ -1,0 +1,50 @@
+gpu = "AMD Instinct MI300X VF"
+ppl = 16
+
+[base.trimmed]
+J = [0.017502618953585625]
+alive = [851968, 6197578]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 10.54384095
+steps = 887
+
+[base-dual4.trimmed]
+J = [0.017502618953585625, 0.0032692342065274715, -0.4309200644493103, 0.0012272322783246636, 0.0001915319007821381]
+alive = [851968, 6197578]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 55.420573875
+steps = 887
+
+[focus110-chirped.trimmed]
+J = [0.5469428300857544]
+alive = [851968, 6198620]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 10.590669407
+steps = 887
+
+[gdd-12-tod-30.trimmed]
+J = [0.0046181343495845795]
+alive = [851968, 6196612]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 10.473517322
+steps = 887
+
+[gdd12-tod-30.trimmed]
+J = [0.024604616686701775]
+alive = [851968, 6198400]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 10.35165674
+steps = 887
+
+[gdd12-tod30.trimmed]
+J = [0.020531902089715004]
+alive = [851968, 6198056]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 10.444003862
+steps = 887

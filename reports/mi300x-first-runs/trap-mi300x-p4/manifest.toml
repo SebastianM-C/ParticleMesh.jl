@@ -1,0 +1,17 @@
+args = "run rocm runs-amd/trap-mi300x-p4 steps=reference-sort4,reference-sort4-tile4 partials=4 t_end=200"
+backend = "rocm"
+commit = "8854163b30c85774ade7d113f8235058c9547467"
+dirty = false
+float = "Dual{Float32,4}"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "AMD Instinct MI300X VF"
+run_id = "trap-mi300x-p4"
+updated = "2026-12-24T21:09:56.983Z"
+work_package = "WP-122"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:f9a1d5c8e294bb9331bb9b20df30c493259dbf3f8a2bf52ca61a2ba37e954082"

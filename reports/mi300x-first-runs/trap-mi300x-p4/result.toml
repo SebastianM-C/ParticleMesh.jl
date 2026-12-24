@@ -1,0 +1,41 @@
+partials = 4
+ny = 1
+ppl = 16
+axes = 3
+float = "Float32"
+at = 600
+gpu = "AMD Instinct MI300X VF"
+split = 20
+rows = 128
+
+[reference-sort4]
+alive = [7247338, 142960]
+J = [1.2891444384877104e-5, -1.0505582395126112e-5, -1.073958173947176e-5, 5.2519676501106005e-6, 0.0056905727833509445]
+ms_per_step = 110.86872286842106
+steps = 657
+capacity = [9306112, 2891376]
+births_delayed = 0
+scratch_MB = 495.58562
+
+    [reference-sort4.split_ms]
+    push = 47.5252483
+    sort = 1.0054984500000002
+    window = 0.9024313000000002
+    deposit = 51.21802725000001
+    fields = 1.9016825499999999
+
+[reference-sort4-tile4]
+alive = [7247338, 142960]
+J = [1.2891444384877104e-5, -1.0505578757147305e-5, -1.0739586286945269e-5, 5.251972197584109e-6, 0.005690582562237978]
+ms_per_step = 78.96113513157894
+steps = 657
+capacity = [9306112, 2891376]
+births_delayed = 0
+scratch_MB = 495.58562
+
+    [reference-sort4-tile4.split_ms]
+    push = 45.16534434999999
+    sort = 0.9942651999999995
+    window = 0.9037454
+    deposit = 17.612288650000004
+    fields = 1.9041417999999997
