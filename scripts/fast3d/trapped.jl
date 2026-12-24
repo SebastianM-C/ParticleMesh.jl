@@ -1,7 +1,7 @@
 # The time of a step of the trapped-beam cases and of a uniform plasma, by phase, for modes, sort periods and
 # tiles (WP-116, WP-122).
 #
-#   julia +1.13 --project=scripts scripts/fast3d/trapped.jl run <cpu|cuda> <run dir> [key=value ...]
+#   julia +1.13 --project=scripts scripts/fast3d/trapped.jl run <cpu|cuda|rocm> <run dir> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/trapped.jl check            # CPU: the timed step has step!'s bits
 #   julia +1.13 --project=scripts scripts/fast3d/trapped.jl table <run dir>...
 #
@@ -25,19 +25,20 @@
 using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 using ForwardDiff: ForwardDiff, Dual, partials, value
 using TOML
-using RunManifests: write_manifest, file_hash
+using RunManifests: write_manifest, file_hash, backend_named, hardware
 using Wakefields: TCASE, born_numerics, budget, budget3, trapped3d_capacity, trapped3d_numerics, trapped3d_problem, trapped_energy, trapped_energy3, trapped_point, trapped_problem
 const PME = ParticleMeshElectromagnetic
 const PMC = ParticleMesh.ParticleMeshCore
 const REPO = normpath(joinpath(@__DIR__, "..", ".."))
 length(ARGS) >= 2 && ARGS[1] == "run" && ARGS[2] == "cuda" && @eval using CUDACore: CUDACore, CUDABackend
+length(ARGS) >= 2 && ARGS[1] == "run" && ARGS[2] == "rocm" && @eval using AMDGPU
 
 struct StepTag end
 const PHASES = (:push, :sort, :window, :deposit, :fields)
 scalars(x::AbstractFloat) = [Float64(x)]
 scalars(x::Dual) = Float64[value(x), partials(x)...]
 sync(be) = KernelAbstractions.synchronize(be)
-release(be) = (GC.gc(true); be isa CPU || CUDACore.reclaim(); nothing)
+release(be) = (GC.gc(true); isdefined(@__MODULE__, :CUDACore) && CUDACore.reclaim(); nothing)
 parse_kv(args) = Dict(String(a[1]) => String(a[2]) for a in (split(x, '='; limit = 2) for x in args))
 
 function parse_step(v)
@@ -115,7 +116,7 @@ function timed_step!(st, p, k, times)
 end
 
 function run_case(backend_name, dir, kv)
-    be = backend_name == "cuda" ? CUDABackend() : CPU()
+    be = backend_named(backend_name)
     int(k, d) = parse(Int, get(kv, k, d))
     P, ppl, rows, at, nsplit, N, ny = int("partials", "0"), int("ppl", "16"), int("rows", "128"), int("at", "600"), int("split", "20"), int("axes", "3"), int("ny", "1")
     V = get(kv, "float", "32") == "64" ? Float64 : Float32
@@ -123,7 +124,7 @@ function run_case(backend_name, dir, kv)
     θ0 = [TCASE.x0[i] for i in TCASE.free]
     θ = P == 0 ? V.(θ0) : [Dual{StepTag}(V(θ0[j]), ntuple(i -> V(i == j), P)...) for j in eachindex(θ0)]
     uniform = haskey(kv, "cells") ? (; cells = int("cells", ""), ppc = int("ppc", "2"), steps = at + nsplit + 99) : nothing
-    gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
+    gpu = get(hardware(be), "gpu", "none")
     res = Dict{String,Any}("ppl" => ppl, "rows" => rows, "axes" => N, "ny" => ny, "float" => string(V), "partials" => P, "gpu" => gpu, "at" => at, "split" => nsplit)
     uniform === nothing || merge!(res, Dict("cells" => uniform.cells, "ppc" => uniform.ppc))
     mkpath(dir)
