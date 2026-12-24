@@ -266,6 +266,13 @@ function check_dir(dir, power, o = PULSE_CHECK_DEFAULTS)
     return joinpath(dir, base * tag)
 end
 
+"The rate law to run a point of the run directory `dir` with: `law`, or when it is empty the one in the directory's manifest (ADK's when there is none, or it states none)."
+function run_law(dir, law)
+    isempty(law) || return String(law)
+    f = joinpath(dir, "manifest.toml")
+    return isfile(f) ? string(get(TOML.parsefile(f)["parameters"], "law", "adk")) : "adk"
+end
+
 "The rate law and the particle counts of a check's options: `law` (the case's when empty), and `ppc` and `ion_ppc` as n×n."
 check_case(o) = (law = (l = string(o isa NamedTuple ? o.law : o["law"]); isempty(l) ? PULSE_CASE.dopant.law : l), ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ppc : o["ppc"]), 2),
                  ion_ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ion_ppc : o["ion_ppc"]), 2))

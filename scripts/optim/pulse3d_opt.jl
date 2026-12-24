@@ -324,7 +324,13 @@ function pulse3_check_jobs(points, o; free = 1:pulse3_nparams())
     return jobs
 end
 
-function main_pulse3_check(dir, o)
+"""
+    main_pulse3_check(dir, o; run = pulse3_run_point)
+
+[`pulse3_check_jobs`](@ref) at the best optimum of `dir` and at the reference point, each a plain
+run on the optimization's configuration, its rate law included, into <dir>/check/<id>.json.
+"""
+function main_pulse3_check(dir, o; run = pulse3_run_point)
     results = load_results(dir)
     isempty(results) && error("no start in $dir has a result")
     best = argmax(n -> results[n]["J"], collect(keys(results)))
@@ -339,7 +345,7 @@ function main_pulse3_check(dir, o)
     for (id, j) in pulse3_check_jobs(points, o; free = pulse3_free(get(m, "free", "all")))
         f = joinpath(cdir, id * ".json")
         isfile(f) && continue
-        r = pulse3_run_point(j[:x]; cfg..., grad = false)
+        r = run(j[:x]; cfg..., grad = false)
         merge!(r, Dict{String,Any}(string(k) => v for (k, v) in j if k != :x), Dict{String,Any}("id" => id, "start" => best))
         open(io -> JSON.print(io, r, 2), f, "w")
         println(id, ": J = ", r["J"], " in ", round(r["seconds"]; digits = 1), " s"); flush(stdout)
@@ -425,11 +431,14 @@ end
 
 Plain runs of `plan`'s entries (id, x, phase, what), each into `d`/<id>.json with the entries of
 `what`, next to a manifest of their own that states `params`; returns the directory. A record that is
-there is kept, so an interrupted series continues. The records are checked first
-([`pulse3_check_records`](@ref)), before the manifest is written.
+there is kept, so an interrupted series continues. The records and the case's times in the manifest
+of an earlier call are checked first ([`pulse3_check_records`](@ref), [`check_pulse3_times`](@ref)),
+before the manifest is written.
 """
 function pulse3_plain_runs(kind, d, params, cfg, plan; wait = cfg.wait, tail = cfg.tail, length_wavelengths = cfg.length_wavelengths, run = pulse3_run_point,
                            work_package = pulse3_package(params))
+    old = joinpath(d, "manifest.toml")
+    isfile(old) && check_pulse3_times(TOML.parsefile(old)["parameters"])
     pulse3_check_records(d, plan, cfg; wait, tail, length_wavelengths)
     d = run_dir("pulse3d-$kind", @__FILE__; work_package, dir = d, params, backend = cfg.backend)
     for q in plan
@@ -444,7 +453,7 @@ function pulse3_plain_runs(kind, d, params, cfg, plan; wait = cfg.wait, tail = c
 end
 
 """
-    main_pulse3_ablate(dir, o)
+    main_pulse3_ablate(dir, o; run = pulse3_run_point)
 
 At every start's optimum of `dir` with J above the reference point's, plain runs of
 [`pulse3_ablations`](@ref) on the optimization's numerics at each of `o["phases"]` carrier phases
@@ -453,7 +462,7 @@ envelope's peak, and a pulse of one or two cycles feels that, so what a part of 
 its effect on the mean over the phases. A pulse that does not fit the run's `wait`, `tail` and window is
 named and left out ([`pulse3_ablation_plan`](@ref)).
 """
-function main_pulse3_ablate(dir, o)
+function main_pulse3_ablate(dir, o; run = pulse3_run_point)
     results = load_results(dir)
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse3_config(m)
@@ -462,19 +471,19 @@ function main_pulse3_ablate(dir, o)
     starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
     plan, left_out = pulse3_ablation_plan([n => (Float64.(results[n]["free"]), results[n]["J"]) for n in starts], ablation_phases(o["phases"]); cfg.ppl, cfg.wait, cfg.tail, cfg.length_wavelengths)
     foreach(((n, name),) -> println("$n-$name left out: the pulse does not fit wait=$(cfg.wait) tail=$(cfg.tail) length_wavelengths=$(cfg.length_wavelengths)"), left_out)
-    adir = pulse3_plain_runs("ablate", joinpath(dir, "ablate"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
+    adir = pulse3_plain_runs("ablate", joinpath(dir, "ablate"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan; run)
     println("ablation done: $adir")
 end
 
 """
-    main_pulse3_spectra(dir, o)
+    main_pulse3_spectra(dir, o; run = pulse3_run_point)
 
 Plain runs of the reference point and of every start's optimum of `dir` with J above the
 reference's, at each of `o["phases"]` carrier phases ([`ablation_phases`](@ref)), for the energy
 spectra a plain run records ([`beam_spectrum`](@ref)), into <dir>/spectra/<start>-p<k>.json
 ([`pulse3_plain_runs`](@ref)).
 """
-function main_pulse3_spectra(dir, o)
+function main_pulse3_spectra(dir, o; run = pulse3_run_point)
     results = load_results(dir)
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse3_config(m)
@@ -483,7 +492,7 @@ function main_pulse3_spectra(dir, o)
     starts = filter(n -> results[n]["J"] > Jref, sort(collect(keys(results)); by = n -> parse(Int, n[2:end])))
     points = [("reference", collect(Float64, PCASE3.x0)); [(n, Float64.(results[n]["free"])) for n in starts]]
     plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => name)) for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
-    sdir = pulse3_plain_runs("spectra", joinpath(dir, "spectra"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan)
+    sdir = pulse3_plain_runs("spectra", joinpath(dir, "spectra"), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)))), cfg, plan; run)
     println("spectra done: $sdir")
 end
 
@@ -548,7 +557,7 @@ function pulse3_chirp_list(x, points)
 end
 
 """
-    main_pulse3_chirpmap(dir, o)
+    main_pulse3_chirpmap(dir, o; run = pulse3_run_point)
 
 Plain runs at the best start's focus and modes over the grid of the GDDs `o["gdd"]` and the TODs
 `o["tod"]` ([`pulse3_chirp_points`](@ref)), or over the list `o["points"]` when it is not empty
@@ -559,7 +568,7 @@ optimization's box allows, `o["wait"]` starts the pulse and the window that much
 is the envelope allowed where the run cuts it ([`pulse3_problem`](@ref)): 72, 24 and 1e-5 hold GDD
 12 to 20 with TOD −75 to 45.
 """
-function main_pulse3_chirpmap(dir, o)
+function main_pulse3_chirpmap(dir, o; run = pulse3_run_point)
     startswith(o["into"], r"chirpmap(-|$)") || error("into= is chirpmap or chirpmap-<name>, the directories the report reads, got $(o["into"])")
     results = load_results(dir)
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
@@ -571,7 +580,7 @@ function main_pulse3_chirpmap(dir, o)
     plan = [(; id = "$name-p$(k - 1)", x, phase, what = Dict{String,Any}("start" => best, "gdd" => x[end - 1], "tod" => x[end]))
             for (k, phase) in enumerate(ablation_phases(o["phases"])) for (name, x) in points]
     cdir = pulse3_plain_runs("chirpmap", joinpath(dir, o["into"]), merge(m, Dict{String,Any}(o), Dict{String,Any}("run" => basename(abspath(dir)), "start" => best)), cfg, plan;
-                             wait = o["wait"], tail = o["tail"], length_wavelengths = o["length_wavelengths"])
+                             wait = o["wait"], tail = o["tail"], length_wavelengths = o["length_wavelengths"], run)
     println("chirp map done: $cdir")
 end
 

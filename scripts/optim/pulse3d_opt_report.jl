@@ -212,7 +212,7 @@ function pulse3_report(out, dir)
     # tables
     io = IOBuffer()
     p = m["parameters"]
-    println(io, "Run `$(basename(dir))` at commit `$(get(m, "commit", "?"))`: ppl $(p["ppl"]), nt $(p["nt"]), Float$(p["float"]), $(p["backend"]), $(p["gather"]), ",
+    println(io, "Run `$(basename(dir))` at commit `$(get(m, "commit", "?"))`: ppl $(p["ppl"]), nt $(p["nt"]), Float$(p["float"]), $(p["backend"]), $(p["gather"]), ionization rate $(get(p, "law", "adk")), ",
             "chunk $(p["chunk"]), maxiters $(p["maxiters"]), pgtol $(p["pgtol"]) of the reference gradient, seed $(p["seed"]), spread $(p["spread"]), na $(p3fmt(p["na"]; d = 6)).\n")
     println(io, "Reference (unaberrated, transform-limited, focus 80): $what = $(p3fmt(ref["J"])), a₀ = $(p3fmt(ref["a0"])), $(p3fmt(ref["seconds"]; d = 3)) s.\n")
     println(io, "x is given as focus, z12 (balanced), gdd, tod, rms of the other ten modes (waves).\n")

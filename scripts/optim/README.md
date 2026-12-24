@@ -55,4 +55,4 @@ sol.u .* WAKE_BOX.scale                                       # the optimum; sol
 
 The reports of WP-045 to WP-052 record runs made with the hand-written projected BFGS that Optimization.jl replaced, so their call counts and paths are that optimizer's.
 
-Tests: `julia +1.13 --project=scripts scripts/optim/test/runtests.jl` (T-970 to T-977 for the WP-068 driver, T-1180 to T-1189 for WP-087's case and driver, T-1523, T-1525 and T-1526 for its beam-metric objective, T-1230 to T-1239, T-1527 and T-1528 for its 3D half in `test/pulse3d.jl` (runnable alone; `PM_TEST_LONG=0` skips its runs of the 3D box, about three hours on one thread, as CI does outside its weekly run)).
+Tests: `julia +1.13 --project=scripts scripts/optim/test/runtests.jl` (T-970 to T-977 for the WP-068 driver, T-1180 to T-1189 for WP-087's case and driver, T-1523, T-1525 and T-1526 for its beam-metric objective, T-1624 for its rate law, T-1230 to T-1239, T-1527, T-1528 and T-1621 to T-1623 for its 3D half in `test/pulse3d.jl` (runnable alone; `PM_TEST_LONG=0` skips its runs of the 3D box, about three hours on one thread, as CI does outside its weekly run)).

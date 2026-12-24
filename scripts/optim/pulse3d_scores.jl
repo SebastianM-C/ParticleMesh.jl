@@ -3,8 +3,13 @@
 #
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_scores.jl <out dir> <score dir> ...
 #       scores.md and pulse3d_scores.png with its JSON sidecar, from <score dir>/<law>/<label>-p<k>.json;
-#       several directories (shapes run in boxes of different widths) are read as one set, and a label
-#       stands in one of them only
+#       several directories (shapes run in boxes of different widths) are read as one set, where a
+#       shape that ran in several boxes, such as `reference`, has a row for each
+#
+# The two laws differ by more than a suppression factor: Tong and Lin's is used with the conventions
+# its parameters were fitted with (`case_levels` in lib/Wakefields/src/case.jl), so its N⁵⁺ rate
+# is above ADK's below |E| = 1.93 mₑcω₀/e, about the pulse's a₀, and below it only at higher fields;
+# its N⁶⁺ rate is about 0.6 of ADK's there.
 
 const SCORES_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
@@ -14,56 +19,70 @@ include(joinpath(@__DIR__, "pulse3d_quality.jl"))
 const LAW_NAMES = Dict("adk" => "ADK", "tong-lin" => "Tong–Lin")
 
 """
-    score_sets(dirs) -> Vector of (; label, records)
+    score_sets(dirs) -> Vector of (; label, rows, records)
 
 The shapes that `pulse3d_opt.jl score` ran into `dirs`, in the order of the directories and their
-labels (`reference` first), `records` a dictionary from the law to its runs in the order of their
-carrier phases ([`quality3_records`](@ref)). Every law must have run the same shape, box, resolution
-and phases, or the difference between two laws would not be the law's.
+labels (`reference` first), `rows` the box's cross-section in cells and `records` a dictionary from
+the law to its runs in the order of their carrier phases ([`quality3_records`](@ref)). Every law must
+have run the same shape, box, resolution and phases, or the difference between two laws would not be
+the law's. A label that ran in several boxes stands once per box, as `label (rows)`, and must be the
+same shape in each.
 """
 function score_sets(dirs)
-    sets = @NamedTuple{label::String, records::Dict{String,Vector{Dict{String,Any}}}}[]
+    sets = @NamedTuple{label::String, rows::Int, records::Dict{String,Vector{Dict{String,Any}}}}[]
     for dir in dirs
         laws = filter(l -> haskey(LAW_NAMES, l) && isdir(joinpath(dir, l)), readdir(dir))
         isempty(laws) && error("$dir has no directory of a rate law")
         labels(l) = unique(m[1] for m in match.(r"^(.*)-p\d+\.json$", readdir(joinpath(dir, l))) if m !== nothing)
         all(l -> sort(labels(l)) == sort(labels(laws[1])), laws) || error("the laws in $dir did not run the same shapes: finish the series")
         for label in sort(labels(laws[1]); by = l -> (l != "reference", l))
-            label in (s.label for s in sets) && error("the shape $label is in more than one directory")
             records = Dict(l => Vector{Dict{String,Any}}(quality3_records(joinpath(dir, l, label * "-"))) for l in laws)
             for (l, recs) in records
                 all(r -> r["law"] == l, recs) || error("$dir/$l holds records of another law at $label")
                 same(r) = [r[k] for k in ("free", "phase", "ppl", "nt", "cells", "wait", "tail", "length_wavelengths", "eltype")]
                 same.(recs) == same.(records[laws[1]]) || error("$label was not run alike under the laws $(join(laws, " and ")) in $dir")
             end
-            push!(sets, (; label, records))
+            r = records[laws[1]][1]
+            rows = r["cells"][2] ÷ r["nt"]
+            for s in sets
+                s.label == label || continue
+                s.rows == rows && error("the shape $label in a box of $rows cells is in more than one directory")
+                s.records[first(keys(s.records))][1]["free"] == r["free"] || error("$label names another shape in $dir than in the directories before it")
+            end
+            push!(sets, (; label, rows, records))
         end
     end
-    return sets
+    several(s) = count(q -> q.label == s.label, sets) > 1
+    return [merge(s, (; label = several(s) ? "$(s.label) ($(s.rows))" : s.label)) for s in sets]
 end
 
-"The charge above u_x = `rise[2]` in the whole window that a record holds, the counted bucket's and what lies behind it, in pC."
-window_charge(r) = WEIGHT3_PC * (r["fast_born_window"] + r["fast_plasma_window"])
+"The charge above u_x = `rise[2]` behind the first bucket, which J and S leave out, the dopant's and the plasma's ([`beam_spectrum`](@ref)'s `dark`), in pC."
+charge_behind(r) = WEIGHT3_PC * sum(r["spectrum"]["dark"]; init = 0.0)
 
-"The mean over the phases, and range, of the ratio of `f` between the laws `a` and `b` at the same phase."
-law_ratio(f, records, a, b) = p3range([f(x) / f(y) for (x, y) in zip(records[a], records[b])]; d = 3)
+"The mean over the phases, and range, of the ratio of `f` between the laws `a` and `b` at the same phase; a dash when `f` is 0 under `b` at one of them."
+function law_ratio(f, records, a, b)
+    any(iszero ∘ f, records[b]) && return "–"
+    return p3range([f(x) / f(y) for (x, y) in zip(records[a], records[b])]; d = 3)
+end
 
 """
     scores_table(io, sets)
 
 One row per shape and law of `sets` ([`score_sets`](@ref)): means over the carrier phases with
-their range of J, S (every counted electron, and the dopant's alone), the counted charge and energy,
-the charge above u_x = 5 in the whole window and the plasma's behind the first bucket; then, per
-shape, Tong and Lin's J, S and dopant charge over ADK's at the same phase.
+their range of J, S (every counted electron, and the dopant's alone), the charge that S counts, with
+its weights, and that charge's energy (S's E, weighted by the square of the charge), and the charge
+above u_x = 5 behind the first bucket, which neither counts, the dopant's and the plasma's together
+and the plasma's alone; then, per shape, Tong and Lin's J, S and dopant charge over ADK's at the same
+phase.
 """
 function scores_table(io, sets)
-    println(io, "| shape | focus, z12, GDD, TOD, rms of the other modes | rate | J | S | S, dopant only | counted charge (pC) | mean energy of S (mₑc²) | charge above u_x = 5 in the window (pC) | of it the plasma's behind the first bucket (pC) |")
-    println(io, "|---|---|---|---|---|---|---|---|---|---|")
-    for (; label, records) in sets, law in sort(collect(keys(records)))
+    println(io, "| shape | box (cells) | focus, z12, GDD, TOD, rms of the other modes | rate | J | S | S, dopant only | counted charge (pC) | S's E (mₑc²) | charge above u_x = 5 behind the first bucket (pC) | of it the plasma's (pC) |")
+    println(io, "|---|---|---|---|---|---|---|---|---|---|---|")
+    for (; label, rows, records) in sets, law in sort(collect(keys(records)))
         recs = records[law]
         col(f) = p3range(f.(recs); d = 3)
-        println(io, "| ", join([label, pulse3_brief(recs[1]["free"]; d = 3), LAW_NAMES[law], col(r -> r["J_trapped"]), col(r -> r["quality"]), col(r -> r["quality_born"]),
-                                col(r -> WEIGHT3_PC * r["quality_charge"]), col(r -> r["quality_energy"]), col(window_charge), col(r -> WEIGHT3_PC * r["dark_weight"])], " | "), " |")
+        println(io, "| ", join([label, rows, pulse3_brief(recs[1]["free"]; d = 3), LAW_NAMES[law], col(r -> r["J_trapped"]), col(r -> r["quality"]), col(r -> r["quality_born"]),
+                                col(r -> WEIGHT3_PC * r["quality_charge"]), col(r -> r["quality_energy"]), col(charge_behind), col(r -> WEIGHT3_PC * r["dark_weight"])], " | "), " |")
     end
     both = filter(s -> issubset(("adk", "tong-lin"), keys(s.records)), sets)
     isempty(both) && return nothing
