@@ -112,6 +112,7 @@ end
     @test at.mean ≈ (2 * 0.5 + 2 * 0.45 + 0.2 + 0.1) / 6 && (at.low, at.high) == (0.1, 0.5)
     @test isnan(in_turn(cs, 59.0).mean) && length(unique(orders([1, 2, 3, 4]))) == 24
     @test_throws "differ in free" main_pulse3_compare(out, ["4=$h,$(bayes3_directory(["r2" => [("a", 1, 1.0)]]; free = 2))"])
+    @test_throws "differ in rows" main_pulse3_compare(out, ["4=$h,$(bayes3_directory(["r2" => [("a", 1, 1.0)]]; rows = 160))"])
     @test_throws "the finished starts differ" main_pulse3_compare(out, ["4=$h,$(bayes3_directory(["r2" => [("a", 1, 1.0)]]))"])
     @test_throws "a set is" main_pulse3_compare(out, ["14=$gdir"])
 end

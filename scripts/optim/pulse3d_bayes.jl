@@ -9,8 +9,8 @@
 #       prior and candidates around the best point) of plain runs over the same box: the start, a
 #       Latin hypercube, then one expected-improvement point at a time, until the runs have taken
 #       `budget` seconds. Into <dir>/<start>/result.json and <dir>/points/; keys: ppl, nt, float,
-#       backend, starts, seed, spread, objective, free, focus_hi, gdd, tod, wait, tail and
-#       length_wavelengths as in pulse3d_opt.jl, and budget. A stopped search continues from its
+#       backend, starts, seed, spread, objective, free, focus_hi, gdd, tod, wait, tail,
+#       length_wavelengths and rows as in pulse3d_opt.jl, and budget. A stopped search continues from its
 #       records on the same path (the linear algebra runs on one thread, so that its bits do not
 #       depend on the thread count).
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_bayes.jl compare <out dir> <label>=<gradient dir>,<bayes dir> ...
@@ -33,7 +33,7 @@ using Optimization: solve
 using LinearAlgebra: BLAS
 using Statistics: mean
 
-const PULSE3_BAYES_KEYS = (:ppl, :nt, :float, :backend, :starts, :seed, :spread, :objective, :free, :focus_hi, :gdd, :tod, :wait, :tail, :length_wavelengths)
+const PULSE3_BAYES_KEYS = (:ppl, :nt, :float, :backend, :starts, :seed, :spread, :objective, :free, :focus_hi, :gdd, :tod, :wait, :tail, :length_wavelengths, :rows)
 const PULSE3_GRADIENT_DEFAULTS = merge(PULSE3_OPT_DEFAULTS, (; starts = "r1,r2,r3,r4,r5"))
 const PULSE3_BAYES_DEFAULTS = merge(PULSE3_GRADIENT_DEFAULTS[PULSE3_BAYES_KEYS], (; budget = 0.0))
 
@@ -172,6 +172,8 @@ function check_same_case(gdir, bdir)
     for k in ("ppl", "nt", "float", "objective", "free", "wait", "tail", "length_wavelengths", "box", "pulse", "energy", "trapped", "start_points")
         g["parameters"][k] == b["parameters"][k] || error("$gdir and $bdir differ in $k: $(g["parameters"][k]) and $(b["parameters"][k])")
     end
+    rows(m) = get(m["parameters"], "rows", BCASE.rows)               # a manifest from before the option is of the case's box
+    rows(g) == rows(b) || error("$gdir and $bdir differ in rows: $(rows(g)) and $(rows(b))")
     hw(m) = get(m, "gpu", m["cpu"])
     hw(g) == hw(b) || error("$gdir ran on $(hw(g)) and $bdir on $(hw(b))")
     finished_starts(gdir) == finished_starts(bdir) || error("the finished starts differ: $(finished_starts(gdir)) in $gdir and $(finished_starts(bdir)) in $bdir")
