@@ -1,0 +1,242 @@
+branch = "runs/wp118-pulse3d-focus200-4080"
+commit = "b856249cbfe2c55d5a00f7a7e50eed79d0e7b8dc"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/f140-p0.json"
+bytes = 4675
+sha256 = "7e00221fc7658f9096493a08520749d61db60aab245a45c57652c32739650443"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/f140-p1.json"
+bytes = 4413
+sha256 = "e6157baf02ec490591053fa8b4e329cc2441391d3bbf50902300bcefc61ad2dd"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/f140-p2.json"
+bytes = 4887
+sha256 = "b22039713b3ba8c83aab12230077cb52272e31ac245603654803fa27f2d5ddcd"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/f140-p3.json"
+bytes = 4782
+sha256 = "19b18ef0852ddefd65ab2763d81e7fc1c0a6b4d8a9334714617933b792ddf5a0"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/far-p0.json"
+bytes = 5011
+sha256 = "d19115ca6ca62905637897bf51c03a007f875877a2cd8c7d15649281c7d95007"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/far-p1.json"
+bytes = 5044
+sha256 = "1868fcce39d2b959ba158f849ff08b610827039d0e783bac5233d0c56ec561ab"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/far-p2.json"
+bytes = 4980
+sha256 = "d2558d979ab6b8f58f2236fb116c6a1f90cdc4487c50de63a07132c40a0f935c"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/far-p3.json"
+bytes = 5120
+sha256 = "9606ead6948a88ee5a705d7f7a105278d221a7bf423544cf3744fd421b389ba3"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s3-m.json"
+bytes = 4752
+sha256 = "a2efb27a41678adf26b4cb42cc297c1f1f843d72cbe4c784edc6ef2c8ee5e764"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s3-p.json"
+bytes = 4793
+sha256 = "bcd0ec62150a80e0bce2a34b16e954b74697cb27b7e3d581848906492b01211c"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s5-m.json"
+bytes = 4870
+sha256 = "0585ac1b54f7c36481dec0c90b631d9a0ba78015e6b65ca73c3c757213bc7e8e"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s5-p.json"
+bytes = 4802
+sha256 = "e50e0f2a8be87353a29359c896a40412fae03883d89519727ec7db51968d9d50"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s7-m.json"
+bytes = 4879
+sha256 = "eee1d6cf6068eed21278b30880e9726aeb210501285f296d48c547dc8129e56b"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s7-p.json"
+bytes = 4860
+sha256 = "d754d4cb4d5dd815151df1ce8e6817e54b8239ab500353c2fe0c8ac2bd419ab2"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s9-m.json"
+bytes = 4848
+sha256 = "eb902fb8afd19dc3a73c5549d3778b7311458956573f10ad5a3e217e87b78a89"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d1-s9-p.json"
+bytes = 4850
+sha256 = "ef46de349fcba9eb318e62a611b914203a68a95cb84969a2c442d5e10aa8fc5b"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s3-m.json"
+bytes = 4842
+sha256 = "d80496b4ba5afd39866e49a6195d3313fcf9c7d17a4ce48e6a0461f47d2e82ba"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s3-p.json"
+bytes = 4749
+sha256 = "ec89468825123b53c720ea540bf4e889ef6a84b3810a5405ba1a5d874ef27316"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s5-m.json"
+bytes = 4836
+sha256 = "8319a7be3fe3c2461e910d8c464cead49333d61e8fff9c4d15dd1689caa20fe4"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s5-p.json"
+bytes = 4868
+sha256 = "4fbbff4ecd9188e9028cf087362a94f05132b64f92a6312a512bddffd1640e84"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s7-m.json"
+bytes = 4853
+sha256 = "eced9e83f7f8d7098839e491391dd126b41a3b7146425d2d699955dd4021e321"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s7-p.json"
+bytes = 4877
+sha256 = "da80992d1b1347c2f568128b9211e70a1de3634a1658010b8ae2566f6376cdf4"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s9-m.json"
+bytes = 4865
+sha256 = "cbc972542bfef6bae9b45862e19cfe566747c29dd0984ce5fbf00e8775ca8ebc"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/fd-d2-s9-p.json"
+bytes = 4869
+sha256 = "2d5c907a6d5744fa2879a07c9f7ce8db44ebf62ecbac7210a9a215dc7e6f4c41"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-after.jl"
+bytes = 2595
+sha256 = "09fe2926451f43bf5052cb11a807da8f1d1e9d30e9e4e098f0c255817921b1a7"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-box.jl"
+bytes = 1252
+sha256 = "57144fecdf55ea1868cb67da0bd91bb5ece112549ed6ce7987b9faccf0be128b"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-box.log"
+bytes = 7509
+sha256 = "a18da4f1939c5984373c6bffb2276b081b11c7eab1e65f79eb0092f840957a90"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-chain.log"
+bytes = 131
+sha256 = "b9d23fcbd1e22b0bac14feef6f4405e2fdbc81afe0c5a17312029e73749d5fac"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-chain2.log"
+bytes = 196
+sha256 = "3c884969010d647e5d8b76cfb9727d78eb3264321c64d76578c986f69fca7974"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-f200-after.log"
+bytes = 11508
+sha256 = "9df87d1cb92728eb09098d08fe6f73f41bd3ec1389d4294f01047f89eb367818"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-f200-opt.log"
+bytes = 6287
+sha256 = "9cbc1dec8f12ca7b9d12213e6616f29d2f53681b270babb8fda21dfc8d95e1bc"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-f200-opt2.log"
+bytes = 5256
+sha256 = "0ce1267a345cfc077b83e0f9857864be9a38828a9fff10edf71ffa90a9881361"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-probe.jl"
+bytes = 1463
+sha256 = "d31f6dc39731b0a9c117d1b807f82e2f0910e81a14e99bf5e57e83ad4b4921a4"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/logs/wp118-probe.log"
+bytes = 4438
+sha256 = "b2bc4f0c2ec83a8c07602f26457806ab64ab7fdb287a1b25a2aca5871dd21741"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/manifest.toml"
+bytes = 605
+sha256 = "47027d26edb5736ddd35bfa92b5345acc483431d737bd4af9137185a90b976bf"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/near-p0.json"
+bytes = 4839
+sha256 = "78d0e90de203507f662b1f75cb82c4fdb35188a5aee85c3b2b58728c946131fa"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/near-p1.json"
+bytes = 4750
+sha256 = "ee4d8c4478908f62d6adc564fbcfcbf474ca4f717414c6f0d060401856f755df"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/near-p2.json"
+bytes = 4878
+sha256 = "b4ddcb0248d4a307ce660559b37b7bcb1280a4d1f89baf7c09e84fbf7738d48d"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/near-p3.json"
+bytes = 4874
+sha256 = "36a4d7606686efef6d1963c16887517e52630068cc82df22806edb67d1b9b65a"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/nt1-rows128.json"
+bytes = 4033
+sha256 = "2cc0e958701230156c05144b7b4627f0b910af24efdd7244bc1080336c923545"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/nt2-rows128.json"
+bytes = 5204
+sha256 = "35f7857e7bf480381602f65380bfc6c4dda6407950a0172edaf4661c2cb9d0b9"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/ppc2.json"
+bytes = 4937
+sha256 = "d955dd79c36522ad674cf17678f72aabd19facceebf24caae5ef07bd57eb4870"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/ppl24.json"
+bytes = 5070
+sha256 = "ef2a82dd882b4d0419bad9c7332e82dd60f63281cd697d550e7259df23ae4573"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/reference-p0.json"
+bytes = 2474
+sha256 = "aa91fdb4c164ba02bb167bfadaea3b7f30416ddc63999fd4467273e588a03362"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/reference-p1.json"
+bytes = 2474
+sha256 = "6271355c77ab0522251881b74f7587d0e0bb57746445bbd493f9c997f86f186b"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/reference-p2.json"
+bytes = 2473
+sha256 = "ce14f790536ff2ca72f7ebb46a372b94cc7115f418cffa4fcf7f289c7278359c"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/reference-p3.json"
+bytes = 2500
+sha256 = "f1e30404541b42f18fd1b251ff99e76eab6555ec76c6985ba6e7bd7e434405dd"
+
+[[files]]
+path = "scripts/runs/wp118-pulse3d-dopant-f200-after/wide.json"
+bytes = 4907
+sha256 = "b033e0c73a9f855c98c4f44962808a2c86541e530beef4dabdc3a527d558ca01"
