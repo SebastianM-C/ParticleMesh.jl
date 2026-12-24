@@ -245,7 +245,7 @@ function body_T1634(be)
         b.w .*= 100                                    # the scale of the sums is b's
         all_of = joined(a, b)
         function flux(mode, species; J = ntuple(_ -> field(be, T, grid), 3), bins = map(_ -> CellBins(), species), kw...)
-            s = map(x -> todev(be, x), species)
+            s = map(x -> todev(be, deepcopy(x)), species)
             ws = map((x, y) -> (w = Workspace(x, grid; flux = true, bins = y); y isa TiledBins && sort_by_cell!(x, grid, w); w), s, bins)
             deposit_flux!(mode, J..., s, Quadratic, st, grid, ws; dt, flux_keywords(vN)..., kw...)
             return map(Array, J)

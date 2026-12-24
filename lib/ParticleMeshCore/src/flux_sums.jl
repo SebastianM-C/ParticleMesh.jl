@@ -1,9 +1,9 @@
 # The Reference() path of the flux deposition (WP-116): the particles' values are added to the nodes
 # as 64-bit integers. Integer addition is associative, so the sums are the same bits in any order.
 #
-# A value x becomes round(x·2^k). With 2^h ≥ the slots of the species deposited together and b ≥ |x| for every value of every
-# particle, no sum on a node exceeds 2^h·b, so a k with 2^k·2^h·b ≤ 2^62 cannot overflow, whatever the
-# particles do. Each component has one k per scalar of the element type (the value, and each partial
+# A value x becomes round(x·2^k). With 2^h ≥ the slots of the species deposited together and b ≥ |x| for
+# every value of every particle, no sum on a node exceeds 2^h·b, so a k with 2^k·2^h·b ≤ 2^62 cannot
+# overflow, whatever the particles do. Each component has one k per scalar of the element type (the value, and each partial
 # of a Dual), from the largest exponent of a bound per particle, which a launch before the adds leaves
 # on the device: no host reads it (§0.4). A value is then resolved to at least 2^(h - 60) of the largest
 # bound, 2^-37 at 2^23 slots, against the 2^-24 of a Float32's own rounding; particles far lighter or
@@ -152,8 +152,8 @@ end
 @inline quantity_bounds(s, i, slopes, quantities::Tuple) =
     (scalar_bounds(convert(eltype(s.w), quantities[1](s, i)), slopes)..., quantity_bounds(s, i, slopes, Base.tail(quantities))...)
 
-# The largest exponent of each bound over the species, and the species' flag `:finite` where one is not. Each of the `items` work items takes every
-# `items`th slot, so that neighbours read neighbouring slots, and raises the few shared exponents
+# The largest exponent of each bound over the species, and the species' flag `:finite` where a bound is
+# not finite. Each of the `items` work items takes every `items`th slot, so that neighbours read neighbouring slots, and raises the few shared exponents
 # once: with one atomic per particle they all queued on one cache line.
 const BOUND_ITEMS = 2^16
 @kernel function flux_bounds_kernel!(exponents, s::Species{N,T}, quantities::Tuple, step_slopes, items::Int32, flags) where {N,T}
