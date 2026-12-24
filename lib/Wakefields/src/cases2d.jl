@@ -147,7 +147,7 @@ function born_energy(st; fade = BCASE.fade)
     h = cellsize(st.grid)
     T = eltype(e.w)
     lo, hi = T(fade[1]), T(fade[2])
-    return h[1] * h[2] * foldl(+, Array(slot_energy.(e.status, e.cell[1], e.offset[1], e.u[1], e.u[2], e.u[3], e.w, h[1], lo, hi)))
+    return h[1] * h[2] * mirror_copies(st) * foldl(+, Array(slot_energy.(e.status, e.cell[1], e.offset[1], e.u[1], e.u[2], e.u[3], e.w, h[1], lo, hi)))
 end
 
 "The objective of the case at `a0` and `dopant` (the keywords of [`born_problem`](@ref) and `fade`)."
@@ -201,7 +201,7 @@ hard cut: it changes in steps of a particle's weight.
 function plasma_fast_weight(st; from = BCASE.fade[1], energy = BCASE.u_fast)
     check_from(st, from)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    return h[1] * h[2] * sum(st.species; init = 0.0) do s
+    return h[1] * h[2] * mirror_copies(st) * sum(st.species; init = 0.0) do s
         _, g, w = plasma_arrays(s, h[1], from)
         sum(w[g .> energy]; init = 0.0)
     end
@@ -216,7 +216,7 @@ objective's units: what the plasma's own injected electrons carry next to J.
 function plasma_fast_energy(st; from = BCASE.fade[1], energy = BCASE.u_fast)
     check_from(st, from)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    return h[1] * h[2] * sum(st.species; init = 0.0) do s
+    return h[1] * h[2] * mirror_copies(st) * sum(st.species; init = 0.0) do s
         _, g, w = plasma_arrays(s, h[1], from)
         sum((w .* g)[g .> energy]; init = 0.0)
     end
@@ -234,7 +234,7 @@ function born_summary(st; fade = BCASE.fade, u_fast = BCASE.u_fast)
     check_fade(st, fade)
     band = back_band_end(st)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    area = h[1] * h[2]
+    area = h[1] * h[2] * mirror_copies(st)
     e = ionization_electrons(st)
     alive = Array(e.status) .== ALIVE
     f(a) = Float64.(ForwardDiff.value.(Array(a)))[alive]

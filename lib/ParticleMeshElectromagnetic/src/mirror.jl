@@ -6,10 +6,12 @@
 # Which problems are symmetric. The reflection x_d → −x_d takes E_d and J_d to their negatives and
 # leaves the other components of E and J as they are; of B, an axial vector, it leaves B_d and turns
 # the others. A laser whose E lies in the plane (no component along d) and whose beam is the same on
-# both sides is its own image, and so is a plasma at rest with a density that does not depend on x_d;
+# both sides is its own image, and so is a cold plasma at rest with a density that does not depend on x_d;
 # a laser polarized along d changes sign and is not. On the Yee grid every even component sits at
 # `Node()` along d (E and J across d, B_d, ρ) and every odd one at `Center()` (E_d, J_d, B across d),
-# which is the engine's convention (`fill_mirror!`).
+# which is the engine's convention (`fill_mirror!`). A thermal load is symmetric in its distribution only: the half box
+# draws one half's particles, whose images are the other half, so near the plane its noise adds up with its image's
+# (about twice the power in the even components on the plane).
 #
 # What the step does. The guards below the plane hold the images of the interior after every
 # sub-step (`MirrorEdges`, the last modifier but the window's edges), so the interior's update, the
@@ -86,7 +88,10 @@ Why `laser` is not its own image under the reflection of the transverse axis `d`
 center must be 0 along `d`, its polarization in the plane (0, along y, for d = 3; π/2, along z, for d = 2), and
 its beam even in x_d: of a [`ZernikeBeam`](@ref) the aberrations of the odd modes zero (for d = 3 the
 sine modes, m < 0; for d = 2 the cosine modes of odd m and the sine modes of even m), of a
-[`PupilBeam`](@ref) those of odd n. A number counts as zero only without a derivative: the half box has none by an odd mode.
+[`PupilBeam`](@ref) those of odd n. A profile of another type is refused until it has a method of `odd_aberrations`. A number
+counts as zero only without a derivative: the half box has none by an odd mode. That holds for duals; a reverse pass
+through the half box carries no such mark, and its derivative by a center, a polarization, a drift across the plane or an
+odd mode is not the whole box's.
 """
 function mirror_asymmetry(l, d::Integer)
     c = Tuple(l.center)[d - 1]
@@ -95,11 +100,13 @@ function mirror_asymmetry(l, d::Integer)
     iszero(d == 3 ? θ : θ - oftype(θ, π) / 2) ||
         return "its polarization $θ is not in the plane ($(d == 3 ? "0, along y" : "π/2, along z"))"
     odd = l isa ShapedLaser ? odd_aberrations(table_beam(l.profile), d) : ()
+    odd === nothing && return "whether its $(nameof(typeof(l.profile))) is even in axis $d is unknown: a profile states its odd aberrations with a method of `odd_aberrations`"
     return isempty(odd) ? nothing : "its wavefront has the modes $(join(odd, ", ")), odd in axis $d"
 end
 
-"The indices of a beam's aberrations that are not zero (or have a derivative) and odd under the reflection of the transverse axis `d`."
-odd_aberrations(::TransverseProfile, d) = ()
+"The indices of a beam's aberrations that are not zero (or have a derivative) and odd under the reflection of the transverse axis `d`; `nothing` for a profile that does not say."
+odd_aberrations(::TransverseProfile, d) = nothing
+odd_aberrations(::GaussianBeam, d) = ()
 odd_aberrations(b::PupilBeam, d) = filter(n -> isodd(n) && !iszero(b.aberrations[n]), 1:length(b.aberrations))
 odd_aberrations(b::ZernikeBeam, d) = filter(j -> zernike_odd(j, d) && !iszero(b.aberrations[j]), 1:length(b.aberrations))
 
@@ -145,6 +152,11 @@ check_mirror_numerics(::Nothing, numerics, record) = nothing
 function check_mirror_numerics(d::Integer, numerics, record)
     numerics.absorber isa PML ||
         throw(ArgumentError("the open face across from the mirror plane of axis $d takes absorber = PML(...), got $(numerics.absorber)"))
+    return check_mirror_record(d, record)
+end
+
+check_mirror_record(::Nothing, record) = nothing
+function check_mirror_record(d::Integer, record)
     record = record isa Symbol ? (record,) : record
     isempty(intersect(record, (:field_energy, :modes))) ||
         throw(ArgumentError("record = $record: a state with a mirror plane records :kinetic (of its half of the box) or nothing, record = (:kinetic,) or ()"))

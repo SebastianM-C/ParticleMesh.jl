@@ -92,6 +92,7 @@ end
             σ = x < 0 ? -1 : 1
             @test place(s.cell[d][1], s.offset[d][1]) == σ * x && 0 <= value_of(s.offset[d][1]) < 1
             @test place(ParticleMeshCore.old_cells(s)[d][1], ParticleMeshCore.old_offsets(s)[d][1]) == σ * x0
+            @test 0 <= value_of(ParticleMeshCore.old_offsets(s)[d][1]) < 1
             T === D3 && @test Tuple(partials(s.offset[d][1])) == σ .* Tuple(partials(before.offset[d][1]))
             @test all(k -> same_bits(s.u[k], k == d && σ < 0 ? [-before.u[k][1], before.u[k][2]] : before.u[k]), 1:3)
             @test same_bits(s.w, before.w) && all(e -> e == d || same_bits(s.cell[e], before.cell[e]) && same_bits(s.offset[e], before.offset[e]), 1:N)

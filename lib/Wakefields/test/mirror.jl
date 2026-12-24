@@ -4,7 +4,7 @@
 # ParticleMeshElectromagnetic's T-1593 and T-1594.
 # Included by runtests.jl after pulses.jl.
 using Wakefields: PULSE_3D_CASE, PCASE3, PULSE3_MODE_BOUND, TRAPPED_3D_CASE, TRAPPED_CASE, BORN_CASE, budget3, pulse3_even, pulse3_nparams, pulse3_start,
-                  pulse3_problem, launched_share3, trapped3d_problem, trapped3d_capacity, trapped_parts3, trapped_summary, beam_quality, case_with, run_to_end
+                  pulse3_problem, launched_share3, trapped3d_problem, trapped3d_capacity, trapped_parts3, trapped_summary, beam_quality, case_with, run_to_end, born_energy, born_summary, plasma_fast_weight, plasma_fast_energy, launched_fraction
 using ParticleMeshElectromagnetic: mirror_copies, ionization_electrons
 using ParticleMeshCore: ALIVE, ncells
 using ForwardDiff: ForwardDiff
@@ -67,6 +67,8 @@ end
     @test_throws "even number" EMProblem(case_with(TRAPPED_3D_CASE; mirror = "z", z_rows = 127))
     @test_throws "open" EMProblem(Wakefields.with_part(TRAPPED_3D_CASE, :grid, merge(TRAPPED_3D_CASE.grid, (; mirror = "z", transverse = "periodic"))))
     @test_throws ArgumentError EMProblem(Wakefields.with_part(BORN_CASE, :grid, merge(BORN_CASE.grid, (; mirror = "z"))))
+    @test_throws "other codes too has no `mirror`" EMProblem(Wakefields.with_part(case_with(TRAPPED_3D_CASE; mirror = "z"), :codes, (;)))
+    @test_throws "half one with a mirror plane" launched_fraction(half)
 
     # the readings of the same electrons in the two boxes
     (F, pf), (H, ph) = (pulse3_start(x; MIRROR3..., mirror, capacity = 1000)[1:2] for mirror in (false, true))
@@ -82,6 +84,11 @@ end
         q, r = beam_quality(H; read..., plasma), beam_quality(F; read..., plasma)
         @test all(k -> isapprox(q[k], r[k]; rtol = 1e-11), keys(r)) && r.S > 0
     end
+    fade = read.fade
+    @test born_energy(H; fade) ≈ born_energy(F; fade) rtol = 1e-12
+    @test all(f -> isapprox(f(H; from = fade[1], energy = 1.0), f(F; from = fade[1], energy = 1.0); rtol = 1e-12) && f(H; from = fade[1], energy = 1.0) > 0, (plasma_fast_weight, plasma_fast_energy))
+    s, t = born_summary(H; fade, u_fast = 1.5), born_summary(F; fade, u_fast = 1.5)
+    @test all(k -> k === :particles ? 2 * s[k] == t[k] : isapprox(s[k], t[k]; rtol = 1e-12), keys(t)) && t.counted > 0
     # the launched share: the whole box's nodes have one layer more below the plane than above it, at the
     # lower face; without it, and without the interior's like it, the table's sums are the half's
     for (k, layer) in ((:box, 1), (:interior, 1 + 12))

@@ -165,6 +165,7 @@ in a box 1.5 times as high (`rows = 192`) the objective changes by −2.3 to +1.
 λ₀/16, within the box's other errors (J changes by tens of percent from λ₀/16 to λ₀/32, WP-065).
 """
 function launched_fraction(prob; absorber_cells::Integer = BCASE.pml_y * round(Int, BCASE.dy * prob.cells[2] / Float64(ForwardDiff.value(prob.length[2]))))
+    :mirror in prob.boundaries && throw(ArgumentError("launched_fraction reads the rows of a whole box, not of a half one with a mirror plane"))
     l = prob.lasers[1]
     b = PulseShapes.convert_eltype(Float64, l.profile)
     ξ = Float64(ForwardDiff.value(l.position)) - Float64(ForwardDiff.value(l.focus))

@@ -51,10 +51,10 @@ function wake_state(duration, focus; kw...)
     return st
 end
 
-"E_x on the axis's node row, interior columns past the window's back band (WP-044)."
+"E_x on the axis's node row (the first one of a box with a mirror plane there), interior columns past the window's back band (WP-044)."
 function axis_Ex(st)
     g, n = guards(st.grid), ncells(st.grid)
-    return Array(st.fields.Ex)[(g + 1 + window_back_band(st)):(g + n[1]), g + 1 + n[2] ÷ 2]
+    return Array(st.fields.Ex)[(g + 1 + window_back_band(st)):(g + n[1]), g + 1 + (mirror_copies(st) == 2 ? 0 : n[2] ÷ 2)]
 end
 
 """

@@ -542,6 +542,7 @@ end
         @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
         @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; objective = "quality")))
         @test_throws "not one of the runs" series([4.0, 8.0]; length_wavelengths = 24)
+        @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; mirror = true)))
         @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
         rm(joinpath(d, "g2t1-p1.json"))
         redirect_stdout(devnull) do
@@ -637,9 +638,14 @@ end
     hst = first(pulse3_start(collect(Float64, PCASE3.x0); SMALL3..., t_end = 90.0, mirror = true, capacity = 100))
     e = hst.species[1]
     e.u[1] .= 3; e.u[2] .= 0.3; e.u[3] .= 0.6
-    near = (; rise = (0.2, 1.0), fade = (0.0, 0.1))
+    near = (; rise = (0.2, 1.0), fade = (7.1, 7.2))
     s, t = beam_spectrum(hst; near...), trapped_summary3(hst; near...)
     @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
     @test t.weight_plasma ≈ 2 * prod(cellsize(hst.grid)) * sum(e.w[e.status .== ALIVE]) rtol = 1e-12
     @test s["angle_y"] ≈ 0.1 && s["rms_y"] < 1e-12 && s["angle_z"] == 0 && s["rms_z"] ≈ 0.2
+    # and the driver's point runs in half the box when it is asked to, and its record says so
+    for mirror in (false, true)
+        r = pulse3_run_point(collect(Float64, PCASE3.x0); SMALL3..., t_end = 8.0, capacity = 100, grad = false, mirror, read = near)
+        @test r["cells"] == [96, 48, mirror ? 24 : 48] && r["mirror"] === mirror
+    end
 end

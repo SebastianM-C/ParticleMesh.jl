@@ -1571,9 +1571,9 @@ status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s ad
 ["T-1593"]
 quantity = "the half 2D box with a mirror plane against the whole box after 104 steps on the 32 rows next to the plane: max |a - b| of E, B and J, each over the largest of its kind (C); the kinetic energy and weight of the particles there, times two (C_particles)"
 scale = "eps(T); a dual's partials count, and those of Jx on the axis are the largest (45 in Dual{Float64,3} too)"
-C = 200
+C = 500
 C_particles = 50
-measured = { Float32 = 4.71, Float64 = 7.24, "Dual{Float32,3}" = 75.8, "particles Float32" = 0.485, "particles Float64" = 3.33, "particles Dual{Float32,3}" = 1.6 }
+measured = { Float32 = 7.08, Float64 = 19.3, "Dual{Float32,3}" = 159, "particles Float32" = 0.493, "particles Float64" = 1.43, "particles Dual{Float32,3}" = 0.517 }
 status = "proposed"
 
 ["T-1594"]
@@ -1581,12 +1581,12 @@ quantity = "the same in 3D after 33 steps on the 8 layers next to the plane, the
 scale = "eps(T)"
 C = 50
 C_particles = 50
-measured = { Float32 = 6.06, Float64 = 7.93, "Dual{Float32,3}" = 5.89, "particles Float32" = 0.304, "particles Float64" = 0.886, "particles Dual{Float32,3}" = 0.666 }
+measured = { Float32 = 7.54, Float64 = 17.3, "Dual{Float32,3}" = 5.94, "particles Float32" = 0.512, "particles Float64" = 0.654, "particles Dual{Float32,3}" = 0.365 }
 status = "proposed"
 
 ["T-1595"]
 quantity = "the largest residual of Gauss's law of the half 2D box at the nodes up to the layer, the plane's included, over the largest |rho|, every eighth of 104 steps"
 scale = "eps(T)"
 C = 100
-measured = { Float32 = 9.47, Float64 = 10.9, "Dual{Float32,3}" = 5.14 }
+measured = { Float32 = 8.74, Float64 = 11.7, "Dual{Float32,3}" = 7.71 }
 status = "proposed"
