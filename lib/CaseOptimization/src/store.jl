@@ -41,8 +41,8 @@ point_key(free) = join((string(reinterpret(UInt64, Float64(v)); base = 16, pad =
 The records of the points in `dir`, one JSON file per point named by the point's bits
 ([`point_key`](@ref)), read when the store is made, and `run(free) -> Dict` that makes a new one at
 the parameters `free` (physical units). A record holds at least the objective `"J"` and its
-gradient `"gradient"` in the parameters, both from one run of the case; what else it holds is the
-case's. `made` counts the points this store ran. A store that only reads passes a `run` that throws.
+gradient `"gradient"` in the parameters, both from one run of the case, or `nothing` there for a
+search that asks for values only ([`BayesianEI`](@ref)); what else it holds is the case's. `made` counts the points this store ran. A store that only reads passes a `run` that throws.
 """
 mutable struct PointStore
     dir::String
@@ -74,7 +74,7 @@ function record!(store::PointStore, free)
     k = point_key(free)
     haskey(store.records, k) && return store.records[k]
     r = store.run(collect(Float64, free))
-    isfinite(r["J"]) && all(isfinite, r["gradient"]) || error("the run at $(collect(free)) gave J = $(r["J"]) with the gradient $(r["gradient"])")
+    isfinite(r["J"]) && (r["gradient"] === nothing || all(isfinite, r["gradient"])) || error("the run at $(collect(free)) gave J = $(r["J"]) with the gradient $(r["gradient"])")
     r["key"] = k
     write_json(joinpath(store.dir, k * ".json"), r)
     store.records[k] = r
@@ -96,8 +96,10 @@ function stored_objective(store::PointStore, calls::Vector)
         had = haskey(store.records, point_key(v))
         r = record!(store, v)
         push!(calls, Dict{String,Any}("key" => r["key"], "free" => v, "asked" => eltype(x) <: ForwardDiff.Dual ? "gradient" : "value", "stored" => had))
-        J, g = Float64(r["J"]), Float64.(r["gradient"])
-        return eltype(x) <: ForwardDiff.Dual ? J + sum(g[i] * (x[i] - v[i]) for i in eachindex(g)) : J
+        J = Float64(r["J"])
+        eltype(x) <: ForwardDiff.Dual || return J
+        g = Float64.(r["gradient"])
+        return J + sum(g[i] * (x[i] - v[i]) for i in eachindex(g))
     end
 end
 

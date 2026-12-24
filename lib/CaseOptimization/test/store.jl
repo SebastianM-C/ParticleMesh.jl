@@ -145,3 +145,20 @@ end
     replayed = JSON.parsefile(joinpath(dir, "b", "result.json"))
     @test replayed["free"] == results[2]["free"] && replayed["points_run"] == 0
 end
+
+@testset "T-1572 the store keeps a record without a gradient, for a search on values, and still refuses a value or a gradient that is not finite [WP-123]" begin
+    ran = Ref(0)
+    result = Dict{String,Any}("J" => 2.0, "gradient" => nothing)
+    store = PointStore(mktempdir(); run = x -> (ran[] += 1; copy(result)))
+    @test record!(store, [1.0])["J"] == 2.0 && record!(store, [1.0])["gradient"] === nothing && ran[] == 1
+    @test PointStore(store.dir; run = x -> error("read only")).records[point_key([1.0])]["gradient"] === nothing
+    calls = Dict{String,Any}[]
+    J = stored_objective(store, calls)
+    @test J(1.0) == 2.0
+    @test_throws MethodError J(ForwardDiff.Dual(1.0, 1.0))                  # it has no derivative to give
+    for bad in (Dict{String,Any}("J" => NaN, "gradient" => nothing), Dict{String,Any}("J" => 1.0, "gradient" => [Inf]))
+        s = PointStore(mktempdir(); run = x -> copy(bad))
+        @test_throws "gave J" record!(s, [1.0])
+        @test isempty(readdir(s.dir))
+    end
+end
