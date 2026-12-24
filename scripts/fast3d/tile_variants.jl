@@ -70,7 +70,7 @@ end
 by_tiles(name, args...; kw...) = (M = variant(name, args...; kw...); name => (a -> M.launch_sums!(a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items)))
 plain(name, flux) = (M = variant(name, nothing; flux); name => (a -> M.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing)))
 const MAIN, SELECTS, TWO_PASS = "64759f2", "5f8951c", "6c2dab8"
-slots(n) = "const TILE_SLOTS = 1024" => "const TILE_SLOTS = $n"
+slots(n) = "const TILE_SLOTS = 512" => "const TILE_SLOTS = $n"
 items(n) = "tile_items(N) = N == 3 ? 64 : 128" => "tile_items(N) = $n"
 const FEW, MANY = N == 3 ? (32, 128) : (64, 256)
 const VARIANTS = Pair{String,Any}["default" => (a -> PMC.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing))]
@@ -84,7 +84,7 @@ else
         by_tiles("list", nothing),
         by_tiles("list_main_values", nothing; flux = MAIN),
         by_tiles("list_in_slot_order", nothing, "crosses = any(particle_full(s, i, shape, st, n))" => "crosses = false"),
-        by_tiles("list_512", nothing, slots(512)),
+        by_tiles("list_1024", nothing, slots(1024)),
         by_tiles("list_2048", nothing, slots(2048)),
         by_tiles("list_items_$FEW", nothing, items(FEW)),
         by_tiles("list_items_$MANY", nothing, items(MANY)),

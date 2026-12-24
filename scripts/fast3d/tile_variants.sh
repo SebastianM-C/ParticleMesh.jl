@@ -67,7 +67,7 @@ run() {
     PLAIN=1 timed 3d 32 4; PLAIN=1 timed 3d 32 0; PLAIN=1 timed 2d 32 0
     timed 3d 32 4; timed 3d 32 0; timed 2d 32 0; timed 2d 64 4; timed 2d 32 4; timed 3d8 32 0; timed 2d16 32 0
     PLAIN=1 counted '^default' 3d 32 4
-    tiles='^(main|main_values|two_pass|list|list_512)$'
+    tiles='^(main|main_values|two_pass|list|list_1024)$'
     counted "$tiles" 3d 32 4; counted "$tiles" 3d 32 0; counted "$tiles" 2d 32 0
     two=(axes=2 ppl=32 ny=2 at=1200 steps=reference-sort4,reference-sort4-tile8)
     stepped trap3d-f32 steps=reference-sort4,reference-sort4-tile4

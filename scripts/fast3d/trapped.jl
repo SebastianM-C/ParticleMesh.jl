@@ -17,7 +17,8 @@
 # variant goes first, so that nothing compiles while the clock runs.
 #
 # Keys (defaults): steps=reference-sort4,reference-sort1,fast-sort4 axes=3 partials=0 float=32 ppl=16
-# rows=128 ny=1 t_end=300 at=600 split=20. Outputs: result.toml and the manifest in the run directory.
+# rows=128 ny=1 t_end=300 at=600 split=20 wp=WP-116 (WP-122 with tiles; the manifest names it). Outputs: result.toml
+# and the manifest in the run directory. `table` takes the mean of the runs that repeat a case, step and commit.
 #
 # The per-bin patches that `Reference()` summed before WP-116 are timed by this folder's `fixed.jl
 # trapped` at commit 2662c478; `table` reads its run directories, too.
@@ -160,7 +161,7 @@ function run_case(backend_name, dir, kv)
         st = p = ss = wss = nothing
         release(be)
     end
-    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/trapped.jl", "work_package" => any(v -> v.tile > 0, variants) ? "WP-122" : "WP-116",
+    write_manifest(dir; root = REPO, extra = Dict{String,Any}("run_id" => basename(normpath(dir)), "generator" => "scripts/fast3d/trapped.jl", "work_package" => get(kv, "wp", any(v -> v.tile > 0, variants) ? "WP-122" : "WP-116"),
         "args" => join(ARGS, ' '), "backend" => backend_name, "gpu" => gpu, "float" => P == 0 ? string(V) : "Dual{$V,$P}",
         "outputs" => Dict{String,Any}("result.toml" => "sha256:" * file_hash(joinpath(dir, "result.toml")))))
     return res
@@ -198,24 +199,36 @@ function check()
     return true
 end
 
-"One row per step variant of each run directory, the runs of one case and type together; the speedup is against `reference`, the patches at commit 2662c478, where a directory holds it, or else against `reference-sort4`."
+"""
+One row per step variant and commit of the run directories, the runs of one case and type together: the mean over the runs
+that repeat one, whose J has to be the same bits. The speedup is against `reference`, the patches at commit 2662c478, where a
+directory holds it, or else against `reference-sort4`, of the first directory that has it.
+"""
 function table(dirs)
-    runs = [TOML.parsefile(joinpath(d, "result.toml")) for d in dirs]
+    runs = map(d -> merge(TOML.parsefile(joinpath(d, "result.toml")), Dict("commit" => first(TOML.parsefile(joinpath(d, "manifest.toml"))["commit"], 8))), dirs)
     case(r) = (string(r["axes"], "D", haskey(r, "cells") ? " uniform, $(r["ppc"]^r["axes"]) per cell" : ""), r["partials"] == 0 ? r["float"] : "Dual{$(r["float"]),$(r["partials"])}")
     ms(x) = string(round(x; digits = 2))
-    total(v) = sum(v["split_ms"][String(ph)] for ph in PHASES)
-    println("| case | type | step | ", join(PHASES, " | "), " | sum | times faster | run, ms per step | times faster | J, rel. to reference | births delayed |")
-    println("|", repeat("---|", 9 + length(PHASES)))
+    mean(f, vs) = sum(f, vs) / length(vs)
+    phase(vs, ph) = mean(v -> v["split_ms"][String(ph)], vs)
+    total(vs) = sum(ph -> phase(vs, ph), PHASES)
+    rest(vs) = mean(v -> v["ms_per_step"], vs)
+    println("| case | type | step | commit | runs | ", join(PHASES, " | "), " | sum | times faster | run, ms per step | times faster | J, rel. to reference | births delayed |")
+    println("|", repeat("---|", 11 + length(PHASES)))
     for c in unique(map(case, runs))
-        steps = [(k, r[k]) for r in runs if case(r) == c for k in keys(r) if r[k] isa Dict]
-        i = findfirst(x -> x[1] == "reference", steps)
-        i === nothing && (i = findfirst(x -> x[1] == "reference-sort4", steps))
+        mine = [((k, r["commit"]), r[k]) for r in runs if case(r) == c for k in keys(r) if r[k] isa Dict]
+        steps = [(key, [v for (k, v) in mine if k == key]) for key in unique(map(first, mine))]
+        for ((k, commit), vs) in steps
+            allequal(v["J"] for v in vs) || error("$(c[1]) $(c[2]) $k: the runs at $commit give different J")
+        end
+        i = findfirst(x -> x[1][1] == "reference", steps)
+        i === nothing && (i = findfirst(x -> x[1][1] == "reference-sort4", steps))
         ref = i === nothing ? nothing : steps[i][2]
-        speed(f, v) = ref === nothing ? "" : string(round(f(ref) / f(v); digits = 2))
-        for (k, v) in sort(steps; by = x -> (x[2] !== ref, total(x[2])))
-            dJ = ref === nothing || v === ref ? "" : string(round(maximum(abs.(v["J"] .- ref["J"]) ./ abs.(ref["J"])); sigdigits = 2))
-            println("| $(c[1]) | $(c[2]) | $k | ", join((ms(v["split_ms"][String(ph)]) for ph in PHASES), " | "), " | $(ms(total(v))) | $(speed(total, v)) | ",
-                    "$(ms(v["ms_per_step"])) | $(speed(x -> x["ms_per_step"], v)) | $dJ | $(v["births_delayed"]) |")
+        speed(f, vs) = ref === nothing ? "" : string(round(f(ref) / f(vs); digits = 2))
+        for ((k, commit), vs) in sort(steps; by = x -> (x[2] !== ref, total(x[2])))
+            J = first(vs)["J"]
+            dJ = ref === nothing || vs === ref ? "" : string(round(maximum(abs.(J .- first(ref)["J"]) ./ abs.(first(ref)["J"])); sigdigits = 2))
+            println("| $(c[1]) | $(c[2]) | $k | $commit | $(length(vs)) | ", join((ms(phase(vs, ph)) for ph in PHASES), " | "), " | $(ms(total(vs))) | $(speed(total, vs)) | ",
+                    "$(ms(rest(vs))) | $(speed(rest, vs)) | $dJ | $(first(vs)["births_delayed"]) |")
         end
     end
     return nothing
