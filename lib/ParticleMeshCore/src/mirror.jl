@@ -48,7 +48,6 @@ end
 
 function mirror_pass!(kernel, a, grid::PeriodicGrid{N}, vd::Val{d}, stagger::NTuple{N,Stagger}, workgroupsize) where {N,d}
     g, n = guards(grid), grid.n[d]
-    n > g || throw(ArgumentError("a mirrored axis needs more cells than its $g guard cells, got $n"))
     range = ntuple(e -> e == d ? 2g : size(a, e), Val(N))
     launcher(kernel, get_backend(a), workgroupsize)(a, vd, stagger[d], n, g; ndrange = range)
     return a

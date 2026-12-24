@@ -242,6 +242,14 @@ point records its share ([`launched_share3`](@ref)).
 const PULSE3_MODE_BOUND = PULSE_3D_CASE.optimization.hi[2]
 const PULSE3_BOX = (lo = collect(PULSE_3D_CASE.optimization.lo), hi = collect(PULSE_3D_CASE.optimization.hi), scale = collect(PCASE3.scale))
 
+"""
+    pulse3_even() -> indices
+
+The case's parameters that keep the pulse symmetric about the plane z = 0 of its axis and its polarization, so
+that half the box can stand for the whole (`mirror = true`, WP-125): all but the Zernike modes with m < 0.
+"""
+pulse3_even() = filter(i -> !(2 <= i <= 1 + length(PCASE3.modes) && zernike_odd(PCASE3.modes[i - 1], 3)), 1:pulse3_nparams())
+
 "The number of the case's parameters, 14."
 pulse3_nparams() = length(PCASE3.x0)
 
@@ -411,7 +419,8 @@ end
 The 3D case at the fourteen parameters `x`: [`trapped3d_problem`](@ref) at the base density and
 delay with the [`ShapedLaser`](@ref) of [`pulse3_shape`](@ref) at [`pulse3_a0`](@ref) and the
 carrier `phase` in place of the Gaussian, its pupil sum on `quadrature` samples; the other
-keywords as `trapped3d_problem`'s (Float32 by default, as there). `wait` delays the pulse, the
+keywords as `trapped3d_problem`'s (Float32 by default, as there), `mirror = true` among them, the half box
+of a pulse without the modes odd in z ([`pulse3_even`](@ref)). `wait` delays the pulse, the
 window's start and the end by the same time: the same run that much later, which gives a pulse with
 a long front time to be launched, and `length_wavelengths` is the window's length, whose front has to
 hold it. `tail` goes to [`check_pulse3_time`](@ref).
@@ -452,7 +461,8 @@ The share of a tabulated 3D laser's energy ([`laser_energy`](@ref)) that the ant
 through the box's cross-section ([`launched_energy`](@ref), `box`) and through the rows and layers
 inside the transverse absorbers (`interior`), from its table. An aberrated pupil's wings that
 leave the cross-section are energy the budget counts and the box never launches, so a point well
-below 1 is not at the fixed energy.
+below 1 is not at the fixed energy. With a mirror plane at the lower face of an axis (WP-125) both are the
+whole box's, whose layers on the two sides are the table's, and only the upper face has an absorber.
 """
 function launched_share3(l; absorber_cells::Integer = BCASE.pml_y)
     V = Float64.(Array(ForwardDiff.value.(l.profile.values)))
@@ -463,8 +473,13 @@ function launched_share3(l; absorber_cells::Integer = BCASE.pml_y)
     ny, nz = size(V, 1), size(V, 2)
     w = a0^2 / 2 * Float64(ForwardDiff.value(PulseShapes.envelope_energy(l.envelope))) * Float64(ForwardDiff.value(t.plane.dx[2])) * Float64(ForwardDiff.value(t.plane.dx[3]))
     sθ, cθ = sincos(Float64(ForwardDiff.value(l.polarization)))
-    s(J, K) = w * (cθ^2 * sum(abs2, view(V, J, K, 1:2)) + sθ^2 * sum(abs2, view(V, J, K, 7:8)))
-    return (; box = s(1:ny, 1:nz) / E, interior = s((k + 1):(ny - k), (k + 1):(nz - k)) / E)
+    d = Int(t.plane.mirror)
+    # how often row or layer i of an axis counts for a component at a node (or not) along it
+    copies(axis, node, i) = axis == d ? (node && i == 1 ? 1 : 2) : 1
+    part(p, nodes, J, K) = sum(copies(2, nodes[1], i) * copies(3, nodes[2], j) * sum(abs2, view(V, i, j, p)) for i in J, j in K)
+    s(J, K) = w * (cθ^2 * part(1:2, (false, true), J, K) + sθ^2 * part(7:8, (true, false), J, K))
+    inner(axis, n) = (axis == d ? 1 : k + 1):(n - k)
+    return (; box = s(1:ny, 1:nz) / E, interior = s(inner(2, ny), inner(3, nz)) / E)
 end
 
 """

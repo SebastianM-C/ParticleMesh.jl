@@ -258,7 +258,7 @@ PMLFields{D}(node::NTuple{3,V}, center, ψ::P, scratch::M, cells, g, n::NTuple{N
 Place `pml` on the open `axis` of `grid` (N = 2 or 3) for the step `dt` (whose type is the element
 type) and the `solver`: write the coefficients once and allocate the convolution fields, zero. Throws an
 `ArgumentError` unless `guards(grid) ≤ pml.cells` and `2·cells < n_axis` (interior rows remain
-between the two layers).
+between the two layers; `cells < n_axis` beside the one of a [`FarSide`](@ref)).
 """
 place_absorber(l::PML, grid, dt; axis::Integer = 2, backend, workgroupsize = nothing, solver = Yee(), side = TwoSided()) =
     PMLFields(l, grid, dt; axis, backend, workgroupsize, solver, side)
@@ -268,8 +268,8 @@ function PMLFields(l::PML, grid::PeriodicGrid{N}, dt::T; axis::Integer = 2, back
     n, g = ncells(grid), guards(grid)
     2 <= axis <= N || throw(ArgumentError("an open axis' PML lies on axis 2 or 3 of the grid, got axis $axis at N = $N"))
     g <= l.cells || throw(ArgumentError("the PML of $(l.cells) cells must be at least as thick as the $g guard cells"))
-    2 * l.cells < n[axis] ||
-        throw(ArgumentError("two PMLs of $(l.cells) cells leave no interior rows of the $(n[axis]) cells along axis $axis"))
+    layer_rows(side, l.cells) < n[axis] ||
+        throw(ArgumentError("$(layer_rows(side, 1)) PML(s) of $(l.cells) cells leave no interior rows of the $(n[axis]) cells along axis $axis"))
     sets, ψ, scratch, sm = place_layer(l, grid, dt, axis, side; backend, workgroupsize)
     return PMLFields{axis}(sets..., ψ, scratch, l.cells, g, n, dt, sm, faraday_stencil(solver, grid, dt), side)
 end

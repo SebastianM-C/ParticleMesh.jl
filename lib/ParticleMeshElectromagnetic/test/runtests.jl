@@ -71,6 +71,7 @@ const TEST_FILES = [
     "em3d_gather.jl",         # WP-076: T-1050 to T-1056, the compensated gather of the 3D step
     "nd_features.jl",         # WP-093: T-1250 to T-1258, the filter and the resort of the 3D step and the filter beside an open axis; the case files' helpers
     "em3d_witness.jl",        # WP-093: T-1260 to T-1264, the witness bunch at N = 3; the case files' helpers and its own
+    "mirror.jl",              # WP-125: T-1593 to T-1596, half a box with a mirror plane, and the bodies of T-1597 (gpu.jl); the case files' helpers
     "digests.jl",             # WP-108: T-1411 to T-1413, the one state digest and the digest driver (scripts/digest/digest.jl); the case files' helpers
     "gpu.jl",                 # WP-013: after physics.jl (T-197 compares its CPU runs); or one line
     "qa.jl",                  # T-372 to T-374: Aqua and JET

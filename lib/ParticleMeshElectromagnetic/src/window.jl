@@ -627,7 +627,7 @@ function window_background!(ρ0, st::EMState{N}, p::EMParams, s_win::Integer) wh
     for (s, setup, ps) in zip(st.species, st.setup, p.species)
         cold = (; window_load(setup, ps, p)..., vdrift = (zero(T), zero(T), zero(T)), vth = (zero(T), zero(T), zero(T)))
         sc = Species(be, T, prod(n) * prod(cold.ppc); q = s.q, m = s.m, N)
-        ws = Workspace(sc, grid; bins = sort_bins(numerics, Val(N); window = true))
+        ws = Workspace(sc, grid; bins = sort_bins(numerics, Val(N); window = true, mirror = mirror_axis(mirror_edges(st))))
         load_window_columns!(sc, grid, cold, KernelAbstractions.zeros(be, Int32, 1), 1, injection_column(w), s_win)
         mode = effective_mode(numerics.mode, T)
         mode isa Reference && sort_by_cell!(sc, grid, ws)

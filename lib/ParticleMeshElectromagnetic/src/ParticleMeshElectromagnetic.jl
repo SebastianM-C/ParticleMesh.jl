@@ -117,7 +117,7 @@ include("m4_antenna.jl")
 include("boundaries.jl")
 include("pml.jl")
 include("mirror.jl")
-public level_as, ionization_frame, witness_frame
+public level_as, ionization_frame, witness_frame, zernike_odd
 
 include("window.jl")
 include("witness.jl")

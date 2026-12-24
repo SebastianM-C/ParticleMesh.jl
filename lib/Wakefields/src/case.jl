@@ -13,7 +13,8 @@ file's tables (arrays become tuples, inline tables named tuples):
   at Δx), `rows` along y at the base Δy, `y_refine` (that many
   times the rows at the same width, 1 by default), `extend_wavelengths` (whole wavelengths added
   behind the window, its start delayed by as much, 0 by default) and `transverse` (`"open"` or
-  `"periodic"`); in 3D also `z_cells_per_wavelength` and `z_rows`. x = 0 is the box's back edge,
+  `"periodic"`); in 3D also `z_cells_per_wavelength`, `z_rows` and optionally `mirror = "z"`, which
+  computes the half of the box on one side of its middle plane in z (`z_rows` stays the whole box's; WP-125). x = 0 is the box's back edge,
   or with `origin = "injection_plane"` the laser's injection plane (A5's coordinates), the box
   then holding the antenna's columns behind `length_wavelengths`.
 - `time`: `courant`, and the read-out time `t_end` or the run's `steps`; `outputs` (the steps then
@@ -93,7 +94,7 @@ const CASE_SCHEMA = "wakefields-1"
 # none), and the pairs of which it has exactly one.
 const CASE_TABLES = (
     grid = (need = ("cells_per_wavelength", "y_cells_per_wavelength", "rows", "transverse"),
-            may = (y_refine = 1, extend_wavelengths = 0, z_cells_per_wavelength = nothing, z_rows = nothing, origin = nothing),
+            may = (y_refine = 1, extend_wavelengths = 0, z_cells_per_wavelength = nothing, z_rows = nothing, mirror = nothing, origin = nothing),
             one = (("length_wavelengths", "columns"),)),
     time = (need = ("courant",), may = (outputs = nothing, fields_every = nothing), one = (("t_end", "steps"),)),
     laser = (need = ("duration", "waist", "delay", "focus", "wavelength", "antenna"), may = (polarization = nothing, envelope = nothing),
@@ -284,7 +285,7 @@ const CASE_KEYWORDS = (a0 = (:laser, :a0), energy = (:laser, :energy), duration 
                        delay = (:laser, :delay), focus = (:laser, :focus), phase = (:laser, :phase), density = (:plasma, :density), ramp = (:plasma, :ramp),
                        ppc = (:plasma, :particles_per_cell), dopant = (:dopant, :density), section = (:dopant, :section),
                        capacity = (:dopant, :capacity), law = (:dopant, :law), every = (:dopant, :every), ion_ppc = (:dopant, :particles_per_cell),
-                       ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine), rows = (:grid, :rows), z_rows = (:grid, :z_rows),
+                       ppl = (:grid, :cells_per_wavelength), ny = (:grid, :y_refine), rows = (:grid, :rows), z_rows = (:grid, :z_rows), mirror = (:grid, :mirror),
                        extend = (:grid, :extend_wavelengths), y_cells = (:grid, :y_cells_per_wavelength), wavelengths = (:grid, :length_wavelengths),
                        courant = (:time, :courant), t_end = (:time, :t_end), steps = (:time, :steps), window_start = (:window, :start),
                        center = (:witness, :center), inject = (:witness, :inject))
@@ -415,6 +416,11 @@ The problem of a 3D case at a resolution, as of a 2D one: Δx = λ₀/`cells_per
 tube of `half_rows` rows of the base Δy and Δz about it. Every number of the laser and the
 densities is taken in the element type before a₀ follows from the energy, and the dopant's
 fraction is taken in it, as the 3D case of WP-084 was built (`trapped3d_problem`, T-1247).
+
+With `mirror = "z"` in the case's grid the problem is the half of the box above its middle plane in z (WP-125):
+half the cells along z, that plane at the grid's z = 0 as a mirror (`EMProblem`'s boundary `:mirror`), with
+the laser's centre and the dopant's tube on it. The pulse must be symmetric about the plane, which one polarized along y is
+without the wavefront's modes odd in z.
 """
 function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
     G, L, P, D = case.grid, case.laser, case.plasma, case.dopant
@@ -440,13 +446,18 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     z3 = (zero(T), zero(T), zero(T))
     h = 2 * T(π) / ppl
     hy, hz = 2 * T(π) / ycpl / nt, 2 * T(π) / zcpl / nt
-    cells = (G.length_wavelengths * ppl, G.rows * nt, G.z_rows * nt)
+    mirror = get(G, :mirror, nothing)
+    mirror in (nothing, "z") || throw(ArgumentError("the case $(case.name): grid.mirror = $(repr(mirror)); the pulse is polarized along y, so the mirror plane is \"z\""))
+    half = mirror !== nothing
+    half && G.transverse != "open" && throw(ArgumentError("the case $(case.name): a mirror plane needs grid.transverse = \"open\", got $(repr(G.transverse))"))
+    half && isodd(G.z_rows * nt) && throw(ArgumentError("the case $(case.name): a mirror plane needs an even number of layers along z, got $(G.z_rows * nt)"))
+    cells = (G.length_wavelengths * ppl, G.rows * nt, half ? G.z_rows * nt ÷ 2 : G.z_rows * nt)
     dt = T(case.time.courant) / sqrt(1 / h^2 + (1 / hy^2 + 1 / hz^2))
     nsteps = case_steps(case.time, dt)
-    yc, zc = cells[2] * plain_value(hy) / 2, cells[3] * plain_value(hz) / 2
+    yc, zc = cells[2] * plain_value(hy) / 2, half ? 0.0 : cells[3] * plain_value(hz) / 2
     A = L.antenna
     position = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength)
-    center = (cells[2] * hy / 2, cells[3] * hz / 2)
+    center = (cells[2] * hy / 2, half ? zero(T) : cells[3] * hz / 2)
     pulse = shape === nothing ?
             GaussianLaser(; a0, waist = R(L.waist), duration = R(L.duration), delay = R(L.delay), focus = R(L.focus), position, center) :
             ShapedLaser(; a0, delay = R(L.delay), focus = R(L.focus), position, center, profile = PulseShapes.convert_eltype(T, shape.profile),
@@ -459,11 +470,11 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
         s = D.section
         ry, rz = D.half_rows * (2π / ycpl), D.half_rows * (2π / zcpl)
         ion = FieldIonization(; density, levels = case_levels(T, D, L.wavelength), capacity = D.capacity, every = D.every, ppc = Tuple(D.particles_per_cell),
-                              rows = ((yc - ry, yc + ry), (zc - rz, zc + rz)),
+                              rows = ((yc - ry, yc + ry), (half ? 0.0 : zc - rz, zc + rz)),
                               section = DopantSection(; start = T(s.start), stop = T(s.stop), ramp = T(s.ramp)))
     end
     return EMProblem(case.name, (cells[1] * h, cells[2] * hy, cells[3] * hz), cells, dt, nsteps, (e,), 1, (1, 0, 0);
-                     lasers = (pulse,), boundaries = (:window, Symbol(G.transverse), Symbol(G.transverse)), window = MovingWindow(; start = T(case.window.start)),
+                     lasers = (pulse,), boundaries = (:window, Symbol(G.transverse), half ? :mirror : Symbol(G.transverse)), window = MovingWindow(; start = T(case.window.start)),
                      profile = DensityRamp(; vacuum = T(P.vacuum), ramp = T(P.ramp)), ionization = ion)
 end
 
@@ -536,7 +547,7 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
             haskey(part, k) && throw(ArgumentError("the case $(case.name): `$k` is for a case run in other codes too (one with [codes])"))
         end
         if case isa LWFACase{2}
-            for k in (:z_cells_per_wavelength, :z_rows)
+            for k in (:z_cells_per_wavelength, :z_rows, :mirror)
                 haskey(G, k) && throw(ArgumentError("the case $(case.name): `$k` is for a 3D case"))
             end
         else
@@ -547,6 +558,7 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
     shape === nothing || throw(ArgumentError("the case $(case.name): `shape` is for a case of ParticleMesh alone"))
     case.witness === nothing || throw(ArgumentError("the case $(case.name): a case run in other codes too has no witness bunch"))
     G = case.grid
+    haskey(G, :mirror) && throw(ArgumentError("the case $(case.name): a case run in other codes too has no `mirror`"))
     G.y_refine == 1 && G.extend_wavelengths == 0 ||
         throw(ArgumentError("the case $(case.name): a case run in other codes too has y_refine = 1 and extend_wavelengths = 0"))
     origin = get(G, :origin, "box")
