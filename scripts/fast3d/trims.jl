@@ -1,7 +1,7 @@
 # Whole runs of the 3D pulse-shape case (WP-087): their time and J without the vacuum's particles
 # (WP-120) and with the case's trims (WP-121).
 #
-#   julia +1.13 --project=scripts scripts/fast3d/trims.jl run <cpu|cuda> <run dir> [key=value ...]
+#   julia +1.13 --project=scripts scripts/fast3d/trims.jl run <cpu|cuda|rocm> <run dir> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/trims.jl table <run dir>...
 #
 # At each of `POINTS` (the base pulse, the corners of the optimizer's chirp box and WP-087's
@@ -19,11 +19,12 @@
 using ParticleMesh, ParticleMeshElectromagnetic, KernelAbstractions
 using ForwardDiff: ForwardDiff, Dual, partials, value
 using TOML
-using RunManifests: write_manifest, file_hash
+using RunManifests: write_manifest, file_hash, backend_named, hardware
 using Wakefields: PCASE3, pulse3_start, trapped_energy3
 const PMC = ParticleMesh.ParticleMeshCore
 const REPO = dirname(dirname(Base.active_project()))
 length(ARGS) >= 2 && ARGS[1] == "run" && ARGS[2] == "cuda" && @eval using CUDACore: CUDACore, CUDABackend
+length(ARGS) >= 2 && ARGS[1] == "run" && ARGS[2] == "rocm" && @eval using AMDGPU
 
 struct TrimTag end
 point(focus, gdd, tod; z12 = 0.0) = [focus; [j == 12 ? z12 : 0.0 for j in PCASE3.modes]; gdd; tod]
@@ -48,16 +49,16 @@ function timed_run(x, be; ppl, kw...)
                          "alive" => [alive0, count(==(PMC.ALIVE), st.species[1].status)], "capacity" => PMC.capacity(st.species[1]), "cells" => collect(prob.cells))
     st = p = nothing
     GC.gc(true)
-    be isa CPU || CUDACore.reclaim()
+    ARGS[2] == "cuda" && CUDACore.reclaim()
     return r
 end
 
 function run_case(backend_name, dir, kv)
-    be = backend_name == "cuda" ? CUDABackend() : CPU()
+    be = backend_named(backend_name)
     ppl, P = parse(Int, get(kv, "ppl", "16")), parse(Int, get(kv, "partials", "4"))
     variants = split(get(kv, "variants", "trimmed,untrimmed,early,short"), ',')
     all(v -> haskey(VARIANTS, v), variants) || error("the variants are $(join(sort(collect(keys(VARIANTS))), ", "))")
-    gpu = be isa CPU ? "none" : string(CUDACore.name(CUDACore.device()))
+    gpu = get(hardware(be), "gpu", "none")
     res = Dict{String,Any}("ppl" => ppl, "gpu" => gpu)
     mkpath(dir)
     plain = [(name, Float32.(x)) for (name, x) in POINTS]

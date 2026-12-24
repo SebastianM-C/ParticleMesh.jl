@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "c179000bc80ff5eaec191cd3be6436f5de7de94e"
+project_hash = "af409097998c0939933ac7204082e3cb3d7fde19"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -27,6 +27,32 @@ git-tree-sha1 = "344f3d221a6bee75925b5c97a30cfd870f12a138"
 registries = "General"
 uuid = "14f7f29c-3bd6-536c-9a0b-7339e30b5a3e"
 version = "0.5.4"
+
+[[deps.AMDGPU]]
+deps = ["AMDGPU_LLVM_Backend_jll", "AbstractFFTs", "Adapt", "Atomix", "BFloat16s", "CEnum", "GPUArrays", "GPUCompiler", "GPUToolbox", "KernelAbstractions", "KernelInterface", "LLVM", "LLVMDowngrader_jll", "Libdl", "LinearAlgebra", "PrecompileTools", "Preferences", "PrettyTables", "Printf", "ROCm_Runtime", "ROCm_Runtime_Discovery", "Random", "Random123", "RandomNumbers", "Scratch", "SparseArrays", "Statistics", "UnsafeAtomics"]
+git-tree-sha1 = "7b29b756b1014817007d2b7d4f1b9b7728d6d865"
+registries = "General"
+uuid = "21141c5a-9bdb-4563-92ae-f87d6854732e"
+version = "2.13.1"
+
+    [deps.AMDGPU.extensions]
+    AMDGPUChainRulesCoreExt = "ChainRulesCore"
+    AMDGPUEnzymeCoreExt = "EnzymeCore"
+    AMDGPUSparseMatricesCSRExt = "SparseMatricesCSR"
+    AMDGPUSpecialFunctionsExt = "SpecialFunctions"
+
+    [deps.AMDGPU.weakdeps]
+    ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
+    EnzymeCore = "f151be2c-9106-41f4-ab19-57ee4f262869"
+    SparseMatricesCSR = "a0a7dd2c-ebf4-11e9-1f05-cf50bc540ca1"
+    SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+
+[[deps.AMDGPU_LLVM_Backend_jll]]
+deps = ["Artifacts", "JLLWrappers", "Libdl", "Zlib_jll"]
+git-tree-sha1 = "6c002353b5683631fe590c72c22e83ebf49a0e03"
+registries = "General"
+uuid = "cc5c0156-bd05-5a77-8a68-bb0aafb29019"
+version = "23.1.6+2"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -966,16 +992,11 @@ repo-rev = "03fdf1c4daeb61b2d9d5156b2f37e35f94525902"
 repo-url = "https://github.com/SebastianM-C/GPUDiagnostics.jl"
 uuid = "5ccc9b3c-1187-41e2-9266-b19f02873332"
 version = "0.9.0"
+weakdeps = ["AMDGPU", "CUDA", "GPUCompiler", "LLVM"]
 
     [deps.GPUDiagnostics.extensions]
     GPUDiagnosticsAMDGPUExt = ["AMDGPU", "GPUCompiler", "LLVM"]
     GPUDiagnosticsCUDAExt = ["CUDA", "GPUCompiler", "LLVM"]
-
-    [deps.GPUDiagnostics.weakdeps]
-    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
-    CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
-    GPUCompiler = "61eb1bfa-7361-4325-ad38-22787b887f55"
-    LLVM = "929cbde3-209d-540e-8aea-75f648917ca0"
 
 [[deps.GPUToolbox]]
 deps = ["Random"]
@@ -1398,6 +1419,13 @@ version = "10.12.0"
     [deps.LLVM.weakdeps]
     BFloat16s = "ab4f0b2a-ad5b-11e8-123f-65d77653426b"
     LLVMGPU_jll = "a5c41ef1-0fc2-5e62-838b-0d6f5f7d5115"
+
+[[deps.LLVMDowngrader_jll]]
+deps = ["Artifacts", "JLLWrappers", "Libdl", "Zlib_jll", "Zstd_jll"]
+git-tree-sha1 = "fb6b9aa117a2fa6de77b86cfa8c704434d2af962"
+registries = "General"
+uuid = "f52de702-fb25-5922-94ba-81dd59b07444"
+version = "0.12.2+1"
 
 [[deps.LLVMExtra_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "TOML"]
@@ -2216,6 +2244,20 @@ deps = ["Base64", "Dates", "FileWatching", "InteractiveUtils", "JuliaSyntaxHighl
 uuid = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
 version = "1.11.0"
 
+[[deps.ROCm_Runtime]]
+deps = ["Artifacts", "LazyArtifacts", "Libdl", "TOML"]
+git-tree-sha1 = "a0c8c3edd4a0cd1741164b13f7396c0dcd415978"
+registries = "General"
+uuid = "3129f4d2-de71-4ff3-9833-76037e3ea355"
+version = "10.2.2"
+
+[[deps.ROCm_Runtime_Discovery]]
+deps = ["Libdl"]
+git-tree-sha1 = "86940510c8bfa0fa9229a860c56918614619ff1a"
+registries = "General"
+uuid = "0bf8d700-1fac-4a41-93ae-0195dedb3a15"
+version = "0.1.0"
+
 [[deps.Random]]
 deps = ["SHA"]
 uuid = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
@@ -2368,9 +2410,10 @@ deps = ["Dates", "KernelAbstractions", "SHA", "TOML"]
 path = "../lib/RunManifests"
 uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 version = "0.1.0-DEV"
-weakdeps = ["CUDACore"]
+weakdeps = ["AMDGPU", "CUDACore"]
 
     [deps.RunManifests.extensions]
+    RunManifestsAMDGPUExt = "AMDGPU"
     RunManifestsCUDACoreExt = "CUDACore"
 
 [[deps.RuntimeGeneratedFunctions]]

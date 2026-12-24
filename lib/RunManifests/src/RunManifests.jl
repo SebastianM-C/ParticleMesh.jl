@@ -29,7 +29,8 @@ export file_hash, write_manifest, read_manifest, git_commit, image_from_header, 
 
 The backend a script's command line names: `"cpu"` is `KernelAbstractions.CPU()`, `"cuda"` is
 `CUDACore.CUDABackend()` once CUDACore is loaded (the extension `RunManifestsCUDACoreExt` adds
-it, and refuses a machine where CUDA is not functional). A script that can run on CUDA loads
+it, and refuses a machine where CUDA is not functional), and `"rocm"` is `AMDGPU.ROCBackend()` once
+AMDGPU is loaded, in the same way. A script that can run on CUDA loads
 CUDACore at its top level (`using CUDACore`), before any of its functions run, so that every
 method of the backend is older than the calls that use it. Not exported, like [`hardware`](@ref):
 scripts name them (`using RunManifests: backend_named, hardware`).
@@ -38,7 +39,8 @@ backend_named(name::AbstractString) = backend_named(Val(Symbol(name)))
 backend_named(::Val{:cpu}) = CPU()
 backend_named(::Val{name}) where {name} =
     throw(ArgumentError(name === :cuda ? "backend cuda: load CUDACore at the top level of the script (`using CUDACore`) first" :
-                        "backend $name: the backends are cpu and cuda"))
+                        name === :rocm ? "backend rocm: load AMDGPU at the top level of the script (`using AMDGPU`) first" :
+                        "backend $name: the backends are cpu, cuda and rocm"))
 
 "The host's part of [`hardware`](@ref): CPU model, thread count and Julia version."
 host_hardware() = Dict{String,Any}("cpu" => Sys.cpu_info()[1].model, "threads" => Threads.nthreads(), "julia" => string(VERSION))
@@ -49,7 +51,7 @@ host_hardware() = Dict{String,Any}("cpu" => Sys.cpu_info()[1].model, "threads" =
 What a manifest records about the machine a run used on `backend`: `"backend"` (a label such as
 `"KernelAbstractions CPU"`), `"cpu"` (the host's CPU model), `"threads"` (Julia's thread count)
 and `"julia"` (its version), and for CUDA (from the extension) `"gpu"` (the device's name),
-`"gpu_total_memory_bytes"` and `"cudacore"` (CUDACore's version).
+`"gpu_total_memory_bytes"` and `"cudacore"` (CUDACore's version), for ROCm the same with `"amdgpu"`.
 """
 hardware(be::KernelAbstractions.Backend) = merge!(host_hardware(), Dict{String,Any}("backend" => "KernelAbstractions " * string(nameof(typeof(be)))))
 # `CPU` names the POCL backend's type, whose own name says less than the label manifests have always had

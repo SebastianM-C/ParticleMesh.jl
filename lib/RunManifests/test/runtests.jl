@@ -146,7 +146,8 @@ end
     # CUDA needs CUDACore loaded at the script's top level (its extension), which this file does only after this testset
     @test Base.get_extension(RunManifests, :RunManifestsCUDACoreExt) === nothing
     @test_throws "using CUDACore" RunManifests.backend_named("cuda")
-    @test_throws "the backends are cpu and cuda" RunManifests.backend_named("rocm")
+    @test_throws "using AMDGPU" RunManifests.backend_named("rocm")
+    @test_throws "the backends are cpu, cuda and rocm" RunManifests.backend_named("metal")
     @test_throws ArgumentError RunManifests.backend_named("cuda")
     @test_throws ArgumentError RunManifests.backend_named("rocm")
     h = RunManifests.hardware(CPU())

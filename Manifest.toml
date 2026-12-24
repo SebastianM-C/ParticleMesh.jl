@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "74c2b9f482e6405227653bd5ef0413aee426b807"
+project_hash = "e04b706e82e982ca1ffa0577bbca8d39e7a5228a"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1831,10 +1831,14 @@ deps = ["Dates", "KernelAbstractions", "SHA", "TOML"]
 path = "lib/RunManifests"
 uuid = "3118dd14-20dc-4d63-ac04-2bff4dee2f1e"
 version = "0.1.0-DEV"
-weakdeps = ["CUDACore"]
 
     [deps.RunManifests.extensions]
+    RunManifestsAMDGPUExt = "AMDGPU"
     RunManifestsCUDACoreExt = "CUDACore"
+
+    [deps.RunManifests.weakdeps]
+    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
+    CUDACore = "bd0ed864-bdfe-4181-a5ed-ce625a5fdea2"
 
 [[deps.RuntimeGeneratedFunctions]]
 deps = ["ExprTools", "PrecompileTools", "SHA", "Serialization"]

@@ -14,6 +14,8 @@ using RunManifests: backend_named, hardware
 # backend's methods are then older than every call that uses them. It loads on a machine without
 # a GPU too, where `backend_named("cuda")` refuses.
 using CUDACore: CUDACore, CUDABackend
+# AMDGPU only for a command line that names rocm, so that no other run loads it
+any(a -> a in ("rocm", "backend=rocm"), ARGS) && @eval using AMDGPU
 
 const REPO = normpath(joinpath(@__DIR__, ".."))
 const CORE_TEST = joinpath(REPO, "lib", "ParticleMeshCore", "test")
