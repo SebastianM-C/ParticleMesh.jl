@@ -1,6 +1,6 @@
 # The laser's a₀ along the gas in the FBPIC run of Monzac et al. (arXiv:2406.17426, Figure 6(d)): in hydrogen
 # (the green line) and in vacuum (the dashed line), read from the vector paths of the arXiv PDF as
-# `lib/Wakefields/data/palaiseau_gas.toml` says for the gas. z in µm, on the axis of that figure.
+# `palaiseau_gas.toml` says for the gas. z in µm, on the axis of that figure.
 
 [hydrogen]
 z_um = [

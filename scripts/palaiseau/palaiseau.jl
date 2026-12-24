@@ -6,11 +6,23 @@
 #
 # Keys, with the case's own values by default: `ppl` the cells per λ₀ along x, `ycells` those along y (and
 # z), `rows` the transverse cells at the case's Δy (the width stays theirs as `ycells` changes), `ppc`
-# the electrons per cell as in 2x1x1, `length` the window in λ₀, `t_end`; and `every` (100) the steps
-# between two entries of the series, `tile` (0) as in `EMNumerics`, `dir` the run directory. Everything runs
-# in Float32. A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the
-# axis, the charge above 1.5 MeV), the electrons at the end (spectrum, angles), the seconds per step and
-# the memory; `figure` draws runs side by side with the paper's a₀ and gas.
+# the electrons per cell as in 2x1x1, `length` the window in λ₀, `t_end`, `a0`; `gas` (1) a factor on the
+# gas density, 0 for the pulse in vacuum (the gas is then out of the run's reach); `solver` (m4) or yee;
+# `every` (100) the steps between two entries of the series, `tile` (0) as in `EMNumerics`, `dir` the run
+# directory. Everything runs in Float32.
+#
+# M4 is the default because the pulse is short and the way long: in 2D vacuum runs of the case (`2d cpu gas=0
+# t_end=1700`) at λ₀/16 the pulse keeps within 2 % of the Gaussian beam's a₀ up to z = 115 µm, and with
+# Yee it is 4 to 8 % below it from the focus on. With M4 the particles gather the grid's fields, since
+# the case's compensated gather is made for Yee's laser.
+#
+# A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the axis, the
+# charge above 1.5 MeV and how far behind the window's front 90 % of it is, which shows whether electrons that
+# disappear from it left through the back), the electrons at the end (spectrum, angles), the seconds per
+# step and the memory; `figure` draws runs side by side with the paper's a₀ and gas.
+#
+# The paper's charge is of all electrons above 100 keV, which would count the wake's here; of its FBPIC
+# spectrum (Figure 6(b)) 8 % lies below 1.5 MeV.
 #
 # Charges are in pC; a 2D run has pC per µm of its missing axis.
 
@@ -25,7 +37,7 @@ const Z_ORIGIN = -90.0                                    # the paper's z of the
 # one unit of weight, n_c(c/ω₀)³ electrons, in pC: n_c(c/ω₀)³ = 1/(4π·r_e·k₀), r_e = α·ƛ_e
 const WEIGHT_PC = 1 / (4π * (FINE_STRUCTURE * HC_EV_M / ELECTRON_REST_ENERGY_EV / 2π) * (2π / 0.8e-6)) * 1.602176634e-19 * 1.0e12
 const FAST_MEV = 1.5
-const PAPER = TOML.parsefile(joinpath(@__DIR__, "paper_a0.toml"))
+const PAPER = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_a0.toml"))
 const GAS = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_gas.toml"))
 
 "The case `palaiseau-<N>d` with the command line's changes."
@@ -38,9 +50,11 @@ function run_case(N, o)
     grid = merge(G, (; cells_per_wavelength = o["ppl"] == 0 ? G.cells_per_wavelength : o["ppl"], y_cells_per_wavelength = ycells, rows = rows(G.rows),
                      length_wavelengths = o["length"] == 0 ? G.length_wavelengths : o["length"]))
     N == 3 && (grid = merge(grid, (; z_cells_per_wavelength = ycells, z_rows = rows(G.z_rows))))
+    o["gas"] == 0 && (c = Wakefields.with_part(c, :plasma, merge(c.plasma, (; profile = (; c.plasma.profile..., positions = c.plasma.profile.positions .+ 1.0e5)))))
+    o["a0"] == 0 || (c = Wakefields.case_with(c; a0 = o["a0"]))
     ppc = o["ppc"] == "" ? c.plasma.particles_per_cell : Tuple(parse.(Int, split(o["ppc"], 'x')))
     c = Wakefields.with_part(c, :grid, grid)
-    c = Wakefields.with_part(c, :plasma, merge(c.plasma, (; particles_per_cell = ppc)))
+    c = Wakefields.with_part(c, :plasma, merge(c.plasma, (; particles_per_cell = ppc, density = (o["gas"] == 0 ? 1 : o["gas"]) * c.plasma.density)))
     return o["t_end"] == 0 ? c : Wakefields.with_part(c, :time, merge(c.time, (; t_end = o["t_end"])))
 end
 
@@ -62,12 +76,12 @@ function axis_pulse(st)
     mid = map(m -> g + m ÷ 2, Base.tail(n))
     row(j) = Array(length(n) == 2 ? view(st.fields.Ey, I, j) : view(st.fields.Ey, I, j, mid[2] + 1))
     a, i = findmax(abs, (row(mid[1]) .+ row(mid[1] + 1)) ./ 2)
-    return Float64(a), i * Float64(PMC.cellsize(st.grid)[1])
+    return Float64(a), (i - 1) * Float64(PMC.cellsize(st.grid)[1])
 end
 
 weighted_quantile(x, w, q) = (p = sortperm(x); c = cumsum(w[p]); x[p][searchsortedfirst(c, q * c[end])])
 
-"What the paper measures of a beam, from the electrons `f` above `from` MeV: the charge, the peak of the spectrum in bins of 0.25 MeV and the half angles that hold 76 % of the charge (a Gaussian's FWHM)."
+"What the paper measures of a beam, from the electrons `f` above `from` MeV: the charge, the peak of the spectrum in bins of 0.25 MeV and the full angles in y and z that hold the middle 76 % of the charge (a Gaussian's FWHM)."
 function beam(f; from = FAST_MEV)
     k = findall(>=(from), f.energy)
     isempty(k) && return Dict{String,Any}("charge" => 0.0, "electrons" => 0)
@@ -81,21 +95,23 @@ function beam(f; from = FAST_MEV)
 end
 
 function run_palaiseau(N, backend_name, args)
-    o, rest = parse_options(args, (; ppl = 0, ycells = 0, rows = 0, ppc = "", length = 0, t_end = 0.0, every = 100, tile = 0, dir = ""))
+    o, rest = parse_options(args, (; ppl = 0, ycells = 0, rows = 0, ppc = "", length = 0, t_end = 0.0, a0 = 0.0, gas = 1.0, solver = "m4", every = 100, tile = 0, dir = ""))
     isempty(rest) || error("what is $(join(rest, " "))?")
+    o["solver"] in ("yee", "m4") || error("solver = $(o["solver"]): yee or m4")
+    numerics = o["solver"] == "m4" ? (; solver = M4(), gather = nothing) : (;)
     be = backend_named(backend_name)
     case = run_case(N, o)
     prob = EMProblem(case; float = Float32)
     dir = run_dir("$(N)d-$(case.grid.cells_per_wavelength)", @__FILE__; work_package = "WP-124", params = o, case = case_file("palaiseau-$(N)d"), backend = be,
                   dir = isempty(o["dir"]) ? nothing : o["dir"])
-    st = EMState(prob, EMNumerics(case; tile = o["tile"]); backend = be)
+    st = EMState(prob, EMNumerics(case; tile = o["tile"], numerics...); backend = be)
     p = params(prob)
     initialize!(st, p)
     h = Float64.(PMC.cellsize(st.grid))
     println("palaiseau.jl: ", prob.cells, " cells, ", PMC.capacity(st.species[1]), " electron slots, ", prob.nsteps, " steps, in ", dir)
     out = Dict{String,Any}("dimensions" => N, "cells" => collect(prob.cells), "h" => collect(h), "steps" => prob.nsteps, "dt" => Float64(prob.dt),
-                           "ppc" => collect(prob.species[1].ppc), "slots" => PMC.capacity(st.species[1]), "charge_unit" => N == 3 ? "pC" : "pC/µm")
-    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge"))
+                           "ppc" => collect(prob.species[1].ppc), "solver" => o["solver"], "gas" => o["gas"], "slots" => PMC.capacity(st.species[1]), "charge_unit" => N == 3 ? "pC" : "pC/µm")
+    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge", "fast_behind_um"))
     seconds = 0.0
     for k in 1:o["every"]:prob.nsteps
         last = min(k + o["every"] - 1, prob.nsteps)
@@ -108,7 +124,7 @@ function run_palaiseau(N, backend_name, args)
         isfinite(a) || error("the fields are not finite after step $last")
         f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
         for (key, v) in ("t" => last * Float64(prob.dt), "z_um" => (back + x) * UM + Z_ORIGIN, "a" => a, "front_um" => (back + prob.cells[1] * h[1]) * UM + Z_ORIGIN,
-                         "fast_charge" => sum(f.charge; init = 0.0))
+                         "fast_charge" => sum(f.charge; init = 0.0), "fast_behind_um" => isempty(f.charge) ? 0.0 : weighted_quantile(f.behind, f.charge, 0.9))
             push!(series[key], v)
         end
         if (last ÷ o["every"]) % 10 == 0 || last == prob.nsteps
@@ -137,7 +153,7 @@ function figure(dirs)
     b = Axis(fig[1, 2]; xlabel = "kinetic energy (MeV)", ylabel = "dQ/dE (pC/MeV; 2D: pC/(µm MeV))", title = "electrons at the end of the run")
     vlines!(b, [7.0, 8.0]; color = [:black, :gray], linestyle = :dot)
     for (name, r) in runs
-        label = "$(r["dimensions"])D, λ₀/$(round(Int, 2π / r["h"][1]))"
+        label = "$(r["dimensions"])D, $(r["solver"]), λ₀/$(round(Int, 2π / r["h"][1]))$(r["gas"] == 1 ? "" : ", gas × $(r["gas"])")"
         lines!(a, Float64.(r["series"]["z_um"]), Float64.(r["series"]["a"]); label)
         haskey(r["beam"], "spectrum") && (s = Float64.(r["beam"]["spectrum"]); stairs!(b, 0.25 .* (eachindex(s) .- 0.5), s; step = :center, label))
     end

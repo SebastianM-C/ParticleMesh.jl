@@ -109,6 +109,14 @@ end
 # the ramp, and a particle's weight is the density times the factor at its place, its partials
 # (by the start, a value and the density) the closed form's.
 function body_T1581(be)
+    # the loader is the plain cosine loader times the factor, the amplitude's derivative included
+    for T in (Float32, Float64), (x, k) in (((T(6), T(2)), (T(1), T(1) / 2)), ((T(6), T(2), T(3)), (T(1), T(1) / 2, -T(1) / 4)))
+        table = TabulatedProfile(; positions = T.((4, 7, 9)), values = T.((0, 2, 1)))
+        loaded(a) = ParticleMeshElectromagnetic.TabulatedCosine()(x, (T(3), a, k..., table))
+        plain(a) = CosineProfile()(x, (T(3), a, k...)) * density_factor(table, x[1])
+        a = T(1) / 5
+        @test loaded(a) ≈ plain(a) && ForwardDiff.derivative(loaded, a) ≈ ForwardDiff.derivative(plain, a) != 0
+    end
     for T in TYPES, N in (2, 3)
         d(x, seeds...) = T === D3 ? mkdual(x, seeds...) : T(x)
         # the vacuum ends at 3.75, half a segment before the start at 4.75
@@ -153,14 +161,18 @@ end
 
 # --- T-1582 ---------------------------------------------------------------------------------
 
-# A laser drives a table's plasma, with a sharp density drop, through a moving window: Gauss's law
+# A table whose first rise the initial load holds, while the sharp drop from 56 to 59 and the second rise to 68 come from
+# the window's refills, which begin at x = 48 in 2D and 54 in 3D; the pulse is past 68 at the end.
+DRIVEN_TABLE = (start = 28, offsets = (0, 8, 28, 31, 40), values = (0, 1, 2, 1, 5 // 4))
+
+# A laser drives that table's plasma through a moving window: Gauss's law
 # against the table's own immobile background holds to roundoff on every node past the back edge's
 # (`window_back_band`), all partials included, and the wake is there.
 function body_T1582(be)
     C = emC("T-1582")
     for T in TYPES, N in (2, 3)
-        table = TabulatedProfile{T,5}(seeded(T, 22), T.((0, 6, 14, 17, 30)), T.((0, 1, 2, 1, 5 // 4)))
-        prob = with_profile(N == 2 ? window_lwfa(T; nsteps = 130) : window_lwfa_3d(T; nsteps = 150), table)
+        table = TabulatedProfile{T,5}(seeded(T, DRIVEN_TABLE.start), T.(DRIVEN_TABLE.offsets), T.(DRIVEN_TABLE.values))
+        prob = with_profile(N == 2 ? window_lwfa(T; nsteps = 160) : window_lwfa_3d(T; nsteps = 150), table)
         st = N == 2 ? window_state(prob; be) : window_state_3d(prob; be)
         p = params(prob)
         run!(st, p, prob.nsteps)
@@ -183,12 +195,12 @@ end
 # --- T-1583 ---------------------------------------------------------------------------------
 
 # The gradient of a run's wake with respect to a table: Σ E_x² past the back band of a laser-driven
-# plasma whose table the window's refills load during the run, by the start and every value,
+# plasma whose table the window's refills load during the run (`DRIVEN_TABLE`), by the start and every value,
 # against the finite-difference floor of A7 (`fd_scan`, Float64).
 @testset "T-1583 the gradient of a wake by a density table's start and values against the finite-difference floor [A3, A7, WP-124]" begin
-    base = window_lwfa(Float64; nsteps = 130)
+    base = window_lwfa(Float64; nsteps = 160)
     function wake(v::AbstractVector{S}) where {S}
-        table = TabulatedProfile{S,5}(v[1], S.((0, 6, 14, 17, 30)), (zero(S), v[2:5]...))
+        table = TabulatedProfile{S,5}(v[1], S.(DRIVEN_TABLE.offsets), (zero(S), v[2:5]...))
         T = S
         prob = with_profile(window_lwfa(T; nsteps = base.nsteps), table)
         st = window_state(prob)
@@ -197,7 +209,7 @@ end
         ex = Array(st.fields.Ex)[(g + window_back_band(st) + 1):(g + n[1]), (g + 1):(g + n[2])]
         return sum(abs2, ex)
     end
-    x0 = [22.0, 1.0, 2.0, 1.0, 1.25]
+    x0 = Float64[DRIVEN_TABLE.start; DRIVEN_TABLE.values[2:5]...]
     ad = ForwardDiff.gradient(wake, x0)
     for (i, name) in enumerate(("start", "value2", "value3", "value4", "value5"))
         r = fd_scan((xi, mode, seed) -> wake([j == i ? xi : x0[j] for j in 1:5]), x0[i], x0[i] .* 2.0 .^ (-6:-2:-16); seed = 1, ad = ad[i])

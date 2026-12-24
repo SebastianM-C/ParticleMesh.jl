@@ -20,7 +20,7 @@ transverse = "open"
 
 [time]
 courant = 0.95
-t_end = 2010.0
+t_end = 2080.0
 
 [laser]
 a0 = 1.0263
@@ -28,6 +28,7 @@ duration = 8.399
 waist = 31.211
 delay = 54.0
 focus = 1021.018
+envelope = "wavefront"
 wavelength = 0.8e-6
 antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
 

@@ -116,7 +116,8 @@ passes the corner at `(change of slope)·(that distance)/4` above the point. So 
 overshoot, it departs from zero at `positions[1] − (positions[2] − positions[1])/2`, and it is
 linear in the values: its derivative with respect to a value is a fixed function of x, whatever
 the values are, zero ones included (a monotone cubic through the points is not smooth in them where
-a slope changes sign). Points closer together follow a sharp feature closer.
+a slope changes sign). Points closer together follow a sharp feature closer,
+down to the spacing of the particles along x: the plasma knows the factor at its particles only.
 
 Like the [`DensityRamp`](@ref) it multiplies every species' density and enters through the
 particle weights only (A3). It may be moved along x (`start`, the first position) and its values

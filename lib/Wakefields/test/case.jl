@@ -189,7 +189,7 @@ end
     @test EMNumerics(bare).absorber === nothing && EMNumerics(bare).back_absorber === nothing
     # a case of ParticleMesh alone refuses what only a case run in other codes too takes
     @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :time, merge(c.time, (; outputs = 12))))
-    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :laser, merge(c.laser, (; envelope = "wavefront"))))
+    @test_throws ArgumentError EMProblem(Wakefields.with_part(c, :laser, merge(c.laser, (; polarization = "y"))))
     # and a case with [codes] and x = 0 on the injection plane refuses a dopant its builder would leave out
     x = Wakefields.with_part(c, :codes, (;))
     a5 = Wakefields.with_part(x, :grid, merge(x.grid, (; origin = "injection_plane")))

@@ -329,6 +329,7 @@ function case_with(c::LWFACase; kw...)
         part, key = CASE_KEYWORDS[k]
         old = getfield(c, part)
         old === nothing && throw(ArgumentError("the case $(c.name) has no $part, so it takes no keyword $k"))
+        k === :ramp && haskey(old, :profile) && throw(ArgumentError("the case $(c.name)'s plasma follows a density table (`profile`), so it takes no keyword ramp"))
         haskey(CASE_ALTERNATIVES, k) && (old = Base.structdiff(old, NamedTuple{(CASE_ALTERNATIVES[k],)}((nothing,))))
         c = with_part(c, part, merge(old, NamedTuple{(key,)}((v,))))
     end
@@ -374,7 +375,8 @@ or that number's own type when it is a dual (a dual of `float` keeps the run in 
 laser is a [`ShapedLaser`](@ref) of that profile and envelope at the case's a₀, delay and focus
 in place of the Gaussian (`waist` and `duration` then unused, WP-087). The Gaussian takes the
 laser's carrier-envelope `phase` when the case has one (the keyword `phase`, WP-104; 0 otherwise);
-with `shape` the case must have none. A 3D case likewise, with Δz and `z_rows` along z
+with `shape` the case must have none, nor an `envelope`, the time of the Gaussian's envelope
+(`"axis"`, the default, or `"wavefront"`, as in a case run in other codes too). A 3D case likewise, with Δz and `z_rows` along z
 (`trapped-3d.toml`, WP-084), and without a carrier phase.
 """
 function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Float64, shape = nothing)
@@ -388,6 +390,7 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     extend >= 0 || throw(ArgumentError("extend must be at least 0, got $extend"))
     # the witness's places are measured from the back edge, which `extend` moves away from the pulse
     W === nothing || extend == 0 || throw(ArgumentError("the case $(case.name): a case with a witness bunch has extend_wavelengths = 0"))
+    shape === nothing || !haskey(L, :envelope) || throw(ArgumentError("a shaped laser has no `envelope` time (the case's laser `envelope`)"))
     a0 = case_a0(L)
     dopant = D === nothing ? nothing : case_dopant_density(D, P)
     base(x) = x isa AbstractFloat ? float : typeof(x)
@@ -409,7 +412,8 @@ function resolution_problem(case::LWFACase{2}; float::Type{<:AbstractFloat} = Fl
     A = L.antenna
     position, center = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength), cells[2] * hy / 2
     pulse = shape === nothing ?
-            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), phase = T(phase), position, center) :
+            GaussianLaser(; a0 = T(a0), waist = T(L.waist), duration = T(L.duration), delay = T(L.delay), focus = T(L.focus), phase = T(phase), position, center,
+                          envelope = case_envelope(L)) :
             ShapedLaser(; a0 = T(a0), delay = T(L.delay), focus = T(L.focus), position, center, profile = PulseShapes.convert_eltype(T, shape.profile),
                         envelope = PulseShapes.convert_eltype(T, shape.envelope), phase = T(get(shape, :phase, 0)))
     e = SpeciesDescription{T}(:electron, -one(T), one(T), T(P.density), zero(T), (1, 0), P.particles_per_cell, z3, z3, 1)
@@ -451,6 +455,7 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     nt >= 1 || throw(ArgumentError("y_refine must be at least 1, got $nt"))
     G.extend_wavelengths == 0 || throw(ArgumentError("the case $(case.name): a 3D case has extend_wavelengths = 0"))
     haskey(L, :phase) && throw(ArgumentError("the case $(case.name): a 3D case has no carrier phase yet (WP-104 added it in 2D)"))
+    shape === nothing || !haskey(L, :envelope) || throw(ArgumentError("a shaped laser has no `envelope` time (the case's laser `envelope`)"))
     haskey(L, :a0) && haskey(L, :energy) && throw(ArgumentError("the laser has both a0 and energy; a0 follows from the energy"))
     base(x) = x isa AbstractFloat ? float : typeof(x)
     shaped = shape === nothing ? () : (PulseShapes.parameter_values(shape.profile)..., PulseShapes.parameter_values(shape.envelope)...)
@@ -469,7 +474,8 @@ function resolution_problem(case::LWFACase{3}; float::Type{<:AbstractFloat} = Fl
     position = max(A.cells, A.min_cells * A.cells_per_wavelength ÷ ppl) * (2 * T(π) / A.cells_per_wavelength)
     center = (cells[2] * hy / 2, cells[3] * hz / 2)
     pulse = shape === nothing ?
-            GaussianLaser(; a0, waist = R(L.waist), duration = R(L.duration), delay = R(L.delay), focus = R(L.focus), position, center) :
+            GaussianLaser(; a0, waist = R(L.waist), duration = R(L.duration), delay = R(L.delay), focus = R(L.focus), position, center,
+                          envelope = case_envelope(L)) :
             ShapedLaser(; a0, delay = R(L.delay), focus = R(L.focus), position, center, profile = PulseShapes.convert_eltype(T, shape.profile),
                         envelope = PulseShapes.convert_eltype(T, shape.envelope), phase = R(get(shape, :phase, 0)))
     e = SpeciesDescription{T}(:electron, -one(T), one(T), R(P.density), zero(T), (1, 0, 0), Tuple(P.particles_per_cell), z3, z3, 1)
@@ -553,7 +559,7 @@ function ParticleMeshElectromagnetic.EMProblem(case::LWFACase; float::Type{<:Abs
             throw(ArgumentError("the case $(case.name): `plasma`, `dopant`, `levels` and `envelope` are for a case run in other codes too (one with [codes])"))
         G, Ti, L = case.grid, case.time, case.laser
         for (part, k) in ((G, :origin), (G, :columns), (Ti, :outputs), (Ti, :fields_every),
-                          (L, :polarization), (L, :envelope), (case.plasma, :seed))
+                          (L, :polarization), (case.plasma, :seed))
             haskey(part, k) && throw(ArgumentError("the case $(case.name): `$k` is for a case run in other codes too (one with [codes])"))
         end
         if case isa LWFACase{2}
