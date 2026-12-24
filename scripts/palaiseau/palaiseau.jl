@@ -3,6 +3,8 @@
 #
 #   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl run <2d|3d> <cpu|cuda> [key=value ...]
 #   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl figure <run dir>...
+#   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl table <run dir>...
+#   julia +1.13 --project=scripts scripts/palaiseau/palaiseau.jl compare <out dir> <run dir>...
 #
 # Keys, with the case's own values by default: `ppl` the cells per λ₀ along x, `ycells` those along y (and
 # z), `rows` the transverse cells at the case's Δy (the width stays theirs as `ycells` changes), `ppc`
@@ -20,7 +22,8 @@
 # charge above 1.5 MeV, its highest energy and how far behind the window's front 90 % of it is, which shows whether electrons that
 # disappear from it left through the back), the electrons at the end (spectrum, angles, and each one above
 # 1.5 MeV as `fast`: MeV, mrad in y and z, its charge, µm behind the front), the seconds per
-# step and the memory; `figure` draws runs side by side with the paper's a₀ and gas.
+# step and the memory; `figure` draws runs side by side with the paper's a₀ and gas; `table`
+# and `compare` make a report's table and figure from runs of this script and of fbpic_check.py.
 #
 # The paper's charge is of all electrons above 100 keV, which would count the wake's here; of its FBPIC
 # spectrum (Figure 6(b)) 8 % lies below 1.5 MeV.
@@ -39,6 +42,13 @@ const Z_ORIGIN = -90.0                                    # the paper's z of the
 const WEIGHT_PC = 1 / (4π * (FINE_STRUCTURE * HC_EV_M / ELECTRON_REST_ENERGY_EV / 2π) * (2π / 0.8e-6)) * 1.602176634e-19 * 1.0e12
 const FAST_MEV = 1.5
 const PAPER = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_a0.toml"))
+# the paper's measured beams in hydrogen: plateau density (10²⁰ cm⁻³), charge (pC; 2 is the middle of the 1 to 3 pC given for the
+# densities above 0.9), energy of the spectrum's peak (MeV); Figure 5(a), Figure 5(b) and Figure 3(b)
+const MEASURED = ((; density = 0.66, charge = 0.97, peak = 4.7), (; density = 0.8, charge = 0.34, peak = 2.7), (; density = 1.15, charge = 2.0, peak = 7.0))
+# the pulse's spectrum in the paper's Figure 6(c) in hydrogen at z = 75 µm: the middle and the ends of its strongest, saturated patch on the axis (ω₀), read from the image's pixels
+const PAPER_SPECTRUM = (; peak = 0.65, low = 0.51, high = 0.79)
+const WONG = Makie.wong_colors()
+const PLATEAU = 1.5                                       # 10²⁰ cm⁻³, the paper's simulated plateau, at gas = 1
 const GAS = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_gas.toml"))
 
 "The case `palaiseau-<N>d` with the command line's changes."
@@ -184,9 +194,82 @@ function figure(dirs)
     return save_plot(first(dirs), "palaiseau", fig, Dict("runs" => Dict(runs), "paper" => PAPER, "gas" => GAS, "paper_peaks_MeV" => Dict("measured" => 7.0, "FBPIC" => 8.0)))
 end
 
+"A run of this script or of `fbpic_check.py` in the terms of the comparison with the paper; the beam of both is `beam`'s. `a0` is the pulse's in vacuum."
+function run_record(dir)
+    r = JSON.parsefile(joinpath(dir, "result.json"))
+    s, name = r["series"], basename(normpath(dir))
+    if get(r, "code", "") == "FBPIC"
+        o, f = r["options"], (; (Symbol(k) => Float64.(v) for (k, v) in r["fast"])...)
+        return (; name, code = "FBPIC", gas = parse(Float64, o["gas"]), a0 = 1.0263, neutral = o["ionize"] == "1", ppl = parse(Int, o["ppl"]), series = s, beam = beam(f))
+    end
+    o = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
+    return (; name, code = "ParticleMesh" * (r["solver"] == "m4" ? "" : ", Yee"), gas = Float64(r["gas"]), a0 = o["a0"] == 0 ? 1.0263 : o["a0"], neutral = false,
+            ppl = round(Int, 2π / r["h"][1]), series = s, beam = r["beam"])
+end
+
+function at_z(series, key, z)
+    zs, v = Float64.(series["z_um"]), Float64.(series[key])
+    i = clamp(searchsortedlast(zs, z), 1, length(zs) - 1)
+    return v[i] + (v[i + 1] - v[i]) * (z - zs[i]) / (zs[i + 1] - zs[i])
+end
+
+"The mean distance of a run's a₀, as openPMD-viewer defines it, from the paper's curve in hydrogen over z = −80 to 154 µm."
+curve_distance(s) = (zs = -80:2:154; sum(z -> abs(at_z(s, "a_viewer", z) - at_z(PAPER["hydrogen"], "a0", z)), zs) / length(zs))
+
+"The table of a report, a row per run: the plateau's density, the pulse against the paper's Figure 6(d) and 6(c), and the beam above `FAST_MEV` at the end."
+function table(dirs)
+    println("| run | code | plateau, 10²⁰ cm⁻³ | a₀ | gas at the start | λ₀/Δx | largest field at ω₀, at z (µm) | largest a₀, at z (µm) | mean distance from the paper's a₀ | frequency at z = 75 µm, ω₀ | charge, pC | mean, MeV | peak, MeV | highest, MeV |")
+    println("|", "---|"^14)
+    d(x, n) = string(round(x; digits = n))
+    for r in sort(map(run_record, dirs); by = r -> (-r.gas, r.code, r.name))
+        s, b, has = r.series, r.beam, haskey(r.series, "a_viewer")
+        a, i = has ? findmax(Float64.(s["a_viewer"])) : (0.0, 1)
+        f, j = findmax(Float64.(s["a"]))
+        println("| ", join((r.name, r.code, d(PLATEAU * r.gas, 2), d(r.a0, 2), r.neutral ? "neutral" : "ionized", r.ppl, "$(d(f, 2)), $(d(s["z_um"][j], 0))", has ? "$(d(a, 2)), $(d(s["z_um"][i], 0))" : "", has ? d(curve_distance(s), 3) : "",
+                            has ? d(at_z(s, "main_frequency", 75.0), 2) : "", d(b["charge"], 2), (haskey(b, k) ? d(b[k], 1) : "" for k in ("mean_MeV", "peak_MeV", "max_MeV"))...), " | "), " |")
+    end
+end
+
+"The figure of the report: the pulse's a₀ and frequency along the gas by openPMD-viewer's definitions, and the charge against the plateau's density, of the runs `dirs`, the paper's simulation and its measurements."
+function compare(out, dirs)
+    runs = map(run_record, dirs)
+    fig = Figure(; size = (1500, 480))
+    a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ (openPMD-viewer's definition)", title = "the pulse's a₀ along the gas")
+    w = Axis(fig[1, 2]; xlabel = "z of the pulse (µm)", ylabel = "main frequency (ω₀)", title = "the pulse's main frequency")
+    q = Axis(fig[1, 3]; xlabel = "plateau density (10²⁰ cm⁻³)", ylabel = "charge (pC)", yscale = log10, yticks = [0.1, 0.3, 1, 3, 10, 30, 100], title = "charge against density")
+    lines!(a, PAPER["vacuum"]["z_um"], PAPER["vacuum"]["a0"]; color = :black, linestyle = :dash, label = "vacuum (paper)")
+    lines!(a, PAPER["hydrogen"]["z_um"], PAPER["hydrogen"]["a0"]; color = :black, linewidth = 3, label = "H₂, FBPIC (paper)")
+    drawn = filter(r -> haskey(r.series, "a_viewer") && r.a0 == 1.0263 && r.gas in (0.5, 1.0) && (r.neutral || r.code != "FBPIC") && r.ppl == (r.code == "FBPIC" ? 32 : 16), runs)
+    for r in drawn
+        style = (; label = "$(r.code), $(r.gas == 1 ? "the stated density" : "half density")", color = r.gas == 1 ? WONG[2] : r.code == "FBPIC" ? WONG[1] : WONG[3])
+        z = Float64.(r.series["z_um"])
+        lines!(a, z, Float64.(r.series["a_viewer"]); style...)
+        lines!(w, z, Float64.(r.series["main_frequency"]); style...)
+    end
+    rangebars!(w, [75.0], [PAPER_SPECTRUM.low], [PAPER_SPECTRUM.high]; color = :black, whiskerwidth = 8)
+    scatter!(w, [75.0], [PAPER_SPECTRUM.peak]; color = :black, markersize = 11, label = "paper, Figure 6(c)")
+    for (code, marker, color) in (("FBPIC", :circle, WONG[1]), ("ParticleMesh", :rect, WONG[3]))
+        for (a0, fill) in ((1.0263, true), (0.92, false))
+            rs = filter(r -> r.code == code && r.a0 == a0 && r.beam["charge"] > 0, runs)
+            isempty(rs) || scatter!(q, [PLATEAU * r.gas for r in rs], [r.beam["charge"] for r in rs]; marker, color = fill ? color : :transparent, strokewidth = 1.5, strokecolor = color, markersize = 11,
+                                    label = "$code, a₀ = $(round(a0; digits = 2))")
+        end
+    end
+    scatter!(q, [PLATEAU], [10.06]; marker = :star5, color = :black, markersize = 16, label = "paper's FBPIC, stated density")
+    scatter!(q, [m.density for m in MEASURED], [m.charge for m in MEASURED]; marker = :xcross, color = :red, markersize = 14, label = "measured (paper)")
+    foreach(m -> text!(q, m.density, m.charge; text = "$(m.peak) MeV", fontsize = 11, offset = (8, -5)), MEASURED)
+    xlims!(a, -90, 156); xlims!(w, -90, 156); ylims!(w, 0, 1.15)
+    ylims!(a, 0, 4); ylims!(q, 0.04, 150)
+    axislegend(a; position = :rt, labelsize = 10, padding = 4); axislegend(w; position = :lb, labelsize = 10, padding = 4); axislegend(q; position = :rb, labelsize = 10, padding = 4)
+    records = [Dict(string(k) => v for (k, v) in pairs(r)) for r in runs]
+    return save_plot(out, "palaiseau-3d", fig, Dict("runs" => records, "paper" => PAPER, "spectrum_z75" => Dict(pairs(PAPER_SPECTRUM)), "measured" => [Dict(pairs(m)) for m in MEASURED]))
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    usage = "palaiseau.jl run <2d|3d> <cpu|cuda> [key=value ...] | figure <run dir>..."
+    usage = "palaiseau.jl run <2d|3d> <cpu|cuda> [key=value ...] | figure <run dir>... | table <run dir>... | compare <out dir> <run dir>..."
     length(ARGS) >= 2 || error(usage)
     ARGS[1] == "run" && ARGS[2] in ("2d", "3d") && length(ARGS) >= 3 ? run_palaiseau(parse(Int, ARGS[2][1:1]), ARGS[3], ARGS[4:end]) :
-    ARGS[1] == "figure" ? println(figure(ARGS[2:end])) : error(usage)
+    ARGS[1] == "figure" ? println(figure(ARGS[2:end])) :
+    ARGS[1] == "table" ? table(ARGS[2:end]) :
+    ARGS[1] == "compare" && length(ARGS) >= 3 ? println(compare(ARGS[2], ARGS[3:end])) : error(usage)
 end
