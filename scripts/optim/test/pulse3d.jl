@@ -342,13 +342,13 @@ end
         @test pulse3_box(o) == (; lo = PULSE3_BOX.lo, hi = PULSE3_BOX.hi, scale = PULSE3_BOX.scale)
         @test opt_starts3(o) == pulse3_starts(PULSE3_OPT_DEFAULTS.starts)
         c = pulse3_config(o)
-        @test (c.objective, c.wait, c.tail, c.length_wavelengths) == ("trapped", 0.0, PULSE3_TAIL, PCASE3.length_wavelengths) && pulse3_package(o) == "WP-087"
+        @test (c.objective, c.wait, c.tail, c.length_wavelengths, c.rows) == ("trapped", 0.0, PULSE3_TAIL, PCASE3.length_wavelengths, 128) && pulse3_package(o) == "WP-087"
     end
     x1 = [100.0; zeros(9); 0.02; 0.0; 20.0; -50.0]
     x1[10], x1[11] = 0.02, 0.0                                             # z12 is the tenth
     free = [1, 10, 13, 14]
     @test string.(collect(PCASE3.names))[free] == ["focus", "z12", "gdd", "tod"]
-    o = options("objective=quality", "free=focus,z12,gdd,tod", "gdd=-12:30", "tod=-90:30", "wait=36", "tail=1e-3", "length_wavelengths=18", "starts=r2", "from=" * join(x1, ","))
+    o = options("objective=quality", "free=focus,z12,gdd,tod", "gdd=-12:30", "tod=-90:30", "wait=36", "tail=1e-3", "length_wavelengths=18", "rows=160", "starts=r2", "from=" * join(x1, ","))
     b = pulse3_box(o)
     held = setdiff(1:14, free)
     @test b.lo[held] == b.hi[held] == collect(PCASE3.x0)[held] && (b.lo[free], b.hi[free]) == ([64.0, -0.1, -12.0, -90.0], [110.0, 0.1, 30.0, 30.0])
@@ -362,9 +362,9 @@ end
     @test all(iszero, opt_starts3(options("mirror=1", "free=even")).r1[1 .+ findall(odd_z_modes())])
     @test pulse3_config(options("mirror=1", "free=even")).mirror && !pulse3_config(options()).mirror && !pulse3_config(old).mirror
     @test_throws "lo:hi" pulse3_box(merge(o, Dict("gdd" => "30:-12")))
-    f = pulse3_box(merge(o, Dict("focus_hi" => 140.0)))
-    @test f.hi == [140.0; b.hi[2:end]] && f.lo == b.lo && f.scale == b.scale
-    @test_throws "upper bound" pulse3_box(merge(o, Dict("focus_hi" => 150.0)))
+    f = pulse3_box(merge(o, Dict("focus_hi" => 200.0)))
+    @test f.hi == [200.0; b.hi[2:end]] && f.lo == b.lo && f.scale == b.scale
+    @test_throws "upper bound" pulse3_box(merge(o, Dict("focus_hi" => 210.0)))
     s = opt_starts3(o)
     @test keys(s) == (:r2, :x1) && s.x1 == x1 && s.r2[held] == collect(PCASE3.x0)[held] && 0 < abs(s.r2[10]) <= 0.05
     @test all(b.lo[free] .< s.r2[free] .< b.hi[free])
@@ -377,8 +377,8 @@ end
     # the driver on a quadratic whose maximum lies in the wider box: the held parameters stay, and the point is asked for the free ones' partials
     m = collect(Float64, PCASE3.x0); m[free] = [92.0, -0.04, 21.0, -55.0]
     asked, held_time = Any[], (; wait = 36.0, tail = 1e-3, length_wavelengths = 18)
-    function point(x; objective, directions, grad, wait, tail, length_wavelengths, kw...)
-        push!(asked, (; objective, directions, grad, wait, tail, length_wavelengths))
+    function point(x; objective, directions, grad, wait, tail, length_wavelengths, rows, kw...)
+        push!(asked, (; objective, directions, grad, wait, tail, length_wavelengths, rows))
         g = zeros(14); g[directions] = (-2 .* (x .- m) ./ PULSE3_BOX.scale .^ 2)[directions]
         S = 3.0 - sum(abs2, (x .- m) ./ PULSE3_BOX.scale)
         return Dict{String,Any}("J" => S, "free" => x, "gradient" => g, "a0" => 1.94, "seconds" => 0.0, "quality" => S, "quality_born" => S, "quality_charge" => 0.25, "quality_energy" => 14.0,
@@ -387,7 +387,7 @@ end
     end
     dir = joinpath(mktempdir(), "run")
     main_pulse3_opt(dir, o; point)
-    @test all(==((; objective = "quality", directions = free, grad = true, held_time...)), asked)
+    @test all(==((; objective = "quality", directions = free, grad = true, held_time..., rows = 160)), asked)
     res = load_results(dir)
     @test sort(collect(keys(res))) == ["r2", "x1"] && all(r -> isapprox(r["free"], m; rtol = 1e-3) && r["free"][held] == m[held], values(res))
     mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
@@ -403,7 +403,7 @@ end
     n = length(asked)
     main_pulse3_opt(dir, o; point)
     @test length(asked) == n                                                # done starts are not run again
-    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "ppl" => 32, "mirror" => 1)
+    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "rows" => 128, "ppl" => 32, "mirror" => 1)
         @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
     end
     @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
@@ -416,7 +416,7 @@ end
     @test isempty(pulse3_ablation_plan(["x1" => ([m[1:12]; 10.0; 25.0], 3.0)], [0.0]; ppl = 16, wait = 0.0, tail = PULSE3_TAIL, length_wavelengths = PCASE3.length_wavelengths).left_out)
     mkpath(joinpath(dir, "ablate"))
     for q in ab.plan
-        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, held_time...), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
+        open(io -> JSON.print(io, merge(point(q.x; objective = "quality", directions = free, grad = false, held_time..., rows = 160), q.what, Dict("phase" => q.phase))), joinpath(dir, "ablate", q.id * ".json"), "w")
     end
     pulse3_report(out, dir)
     @test occursin(r"\| x1 \| mean \| -?[0-9][^\n]* \| – \|\n", read(joinpath(out, "tables.md"), String))

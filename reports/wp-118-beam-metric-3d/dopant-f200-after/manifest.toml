@@ -1,0 +1,24 @@
+note = "written by hand after the run; the script does not write one"
+run_id = "wp118-pulse3d-dopant-f200-after"
+work_package = "WP-118"
+commit = "bf2b32102314b4b0483715de2e9ec974eb2a6f22"
+dirty = false
+script = "logs/wp118-after.jl"
+command = "julia +1.13 --project=scripts -t 2 /tmp/wp118-after.jl"
+started = "2026-12-24T15:11:44Z"
+ended = "2026-12-24T15:28:47Z"
+julia = "1.13.3"
+threads = 2
+gpu = "NVIDIA GeForce RTX 4080 SUPER"
+
+[parameters]
+ppl = 16
+nt = 1
+float = "Float32"
+backend = "CUDABackend()"
+grad = false
+objective = "quality_born"
+wait = 36.0
+tail = 1e-3
+length_wavelengths = 18
+rows = 160

@@ -17,7 +17,9 @@
 #       as focus,z12,gdd,tod: the others stay at the reference point, and the gradient takes only
 #       the chunks of these; or even, the nine of a pulse symmetric in z), mirror=1 (half the box, with a
 #       mirror plane through its middle, about half the time and memory; it needs a `free` without the modes
-#       odd in z, such as even: WP-125), focus_hi=110 (the focus's upper bound, up to 140 as in 2D),
+#       odd in z, such as even: WP-125), focus_hi=110 (the focus's upper bound, up to 200),
+#       rows=128 (the box's cross-section in cells, with mirror=1 the whole box's; a focus_hi past 110 needs 160, since
+#       the box of 128 loses laser energy there and hides the plasma's own injection: reports/wp-118-beam-metric-3d.md),
 #       gdd=-12:12 and tod=-30:30 (the chirp's bounds), wait=0, tail=1e-2 and
 #       length_wavelengths=12 (`pulse3_problem`'s, which a chirp past those bounds needs: wait=36
 #       tail=1e-3 length_wavelengths=18 hold GDD -12 to 30 with TOD -90 to 30)
@@ -111,7 +113,7 @@ pulse3_free(o::AbstractDict) = pulse3_free(get(o, "free", "all"); mirror = get(o
     pulse3_box(o) -> (; lo, hi, scale)
 
 The box of a run's options (or manifest parameters): `PULSE3_BOX` with the focus's upper bound
-`o["focus_hi"]`, from 110 (the case's) to 140 (the 2D [`pulse_box`](@ref)'s range), the chirp's bounds `o["gdd"]` and
+`o["focus_hi"]`, from 110 (the case's) to 200 (past 110 with `rows=160`), the chirp's bounds `o["gdd"]` and
 `o["tod"]` ("lo:hi"), and with every parameter that `o["free"]` leaves out
 ([`pulse3_free`](@ref)) held at the reference point by equal bounds. Options from before these are
 the case's.
@@ -125,7 +127,7 @@ function pulse3_box(o)
         lo[i], hi[i] = b
     end
     hi[1] = Float64(get(o, "focus_hi", hi[1]))
-    PULSE3_BOX.hi[1] <= hi[1] <= 140 || error("the focus's upper bound is $(PULSE3_BOX.hi[1]) to 140, got $(hi[1])")
+    PULSE3_BOX.hi[1] <= hi[1] <= 200 || error("the focus's upper bound is $(PULSE3_BOX.hi[1]) to 200, got $(hi[1])")
     held = setdiff(eachindex(lo), pulse3_free(o))
     lo[held] = hi[held] = collect(Float64, PCASE3.x0)[held]
     return (; lo, hi, scale = PULSE3_BOX.scale)
@@ -242,7 +244,7 @@ end
 
 const PULSE3_OPT_DEFAULTS = (ppl = 16, nt = 1, float = 32, backend = "cuda", chunk = 4, maxiters = 20, pgtol = 2.0^-6, starts = "r1,r2,r3,r4",
                              seed = 873, spread = 0.05, from = "", objective = "trapped", free = "all", focus_hi = 110.0, gdd = "-12:12", tod = "-30:30", wait = 0.0, tail = PULSE3_TAIL,
-                             length_wavelengths = PCASE3.length_wavelengths, mirror = 0)
+                             length_wavelengths = PCASE3.length_wavelengths, rows = BCASE.rows, mirror = 0)
 
 """
     check_pulse3_times(m)
@@ -265,7 +267,7 @@ function pulse3_config(o)
     check_pulse3_times(o)
     return (; ppl = o["ppl"], nt = o["nt"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), chunk = o["chunk"],
             objective = string(get(o, "objective", "trapped")), wait = Float64(get(o, "wait", 0.0)), tail = Float64(get(o, "tail", PULSE3_TAIL)),
-            length_wavelengths = Int(get(o, "length_wavelengths", PCASE3.length_wavelengths)), mirror = get(o, "mirror", 0) == 1)
+            length_wavelengths = Int(get(o, "length_wavelengths", PCASE3.length_wavelengths)), rows = Int(get(o, "rows", BCASE.rows)), mirror = get(o, "mirror", 0) == 1)
 end
 
 "The work package a run belongs to: WP-118 for its metric, WP-087 for J."
@@ -295,7 +297,7 @@ the options its records were run with ([`check_settings`](@ref)). `point` runs a
 function main_pulse3_opt(dir, o; point = pulse3_run_point)
     cfg, starts = pulse3_config(o), opt_starts3(o)
     old = dir === nothing ? nothing :
-          check_settings(dir, o, PULSE3_OPT_DEFAULTS, ("ppl", "nt", "float", "maxiters", "pgtol", "seed", "spread", "objective", "free", "focus_hi", "gdd", "tod", "wait", "tail", "length_wavelengths", "mirror"))
+          check_settings(dir, o, PULSE3_OPT_DEFAULTS, ("ppl", "nt", "float", "maxiters", "pgtol", "seed", "spread", "objective", "free", "focus_hi", "gdd", "tod", "wait", "tail", "length_wavelengths", "rows", "mirror"))
     old === nothing || check_points(dir, old["from"], o["from"], pulse3_nparams())
     d = pulse3_manifest(dir, o)
     store = PointStore(joinpath(d, "points"); run = x -> point(x; cfg..., grad = true, directions = pulse3_free(o)))
