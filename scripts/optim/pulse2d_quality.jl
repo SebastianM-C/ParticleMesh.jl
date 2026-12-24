@@ -5,7 +5,7 @@
 #       <dir>/<label>-p<k>.json (`pulse_run_point`, J and the metric with its parts); a point is
 #       `reference` (the unaberrated, transform-limited pulse), five numbers f,p3,p4,gdd,tod, or
 #       <run dir>:<start> (the optimum of a start of a pulse2d_opt.jl run); keys phases=4 ppl=32
-#       ny=2 float=64 backend=cpu (or cuda) gather=compensated; a run already recorded is kept, and
+#       ny=2 float=64 backend=cpu (or cuda) gather=compensated law=adk (or tong-lin); a run already recorded is kept, and
 #       a directory takes more labels but no other settings
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_quality.jl report <out dir> <phases dir> <run dir> ...
 #       the figure (pulse2d_quality.png with its JSON sidecar) and tables.md, from the starts of
@@ -16,7 +16,7 @@ empty!(ARGS)  # the included scripts read ARGS as their own command
 include(joinpath(@__DIR__, "pulse2d_frames.jl"))
 include(joinpath(@__DIR__, "pulse2d_opt_report.jl"))
 
-const QUALITY_PHASE_DEFAULTS = (phases = 4, ppl = 32, ny = 2, float = 64, backend = "cpu", gather = "compensated")
+const QUALITY_PHASE_DEFAULTS = (phases = 4, ppl = 32, ny = 2, float = 64, backend = "cpu", gather = "compensated", law = "adk")
 
 "The five parameters a point names: `reference`, five numbers, or `<run dir>:<start>`."
 function quality_point(at)
@@ -49,7 +49,7 @@ function quality_phases(dir, points, o; point = pulse_run_point)
         f = joinpath(d, "$label-p$k.json")
         isfile(f) && continue
         r = point(x; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]),
-                  gather = opt_gather(o["gather"]), objective = "quality", grad = false, phase = π * k / o["phases"])
+                  gather = opt_gather(o["gather"]), law = o["law"], objective = "quality", grad = false, phase = π * k / o["phases"])
         r["label"], r["commit"], r["dirty"] = label, code.commit, code.dirty
         open(io -> JSON.print(io, r, 2), f, "w")
         println("$label-p$k: S = $(r["quality"]), J = $(r["J_trapped"]) in $(round(r["seconds"]; digits = 1)) s"); flush(stdout)
@@ -123,13 +123,13 @@ and the x of the vacuum beam's brightest point (`vacuum_peak`), which joins the 
 wavefront; its last column counts the distinct points the solver asked for. The second has the points
 of `phasedir` over the carrier phase, with the smallest effective number of macro-particles: a small
 one says that a few of the plasma's own electrons carry the charge. All directories have to share the
-resolution, the precision and the gather. After them, the checks of the gradient ([`gradient_table`](@ref)).
+resolution, the precision, the gather and the rate law. After them, the checks of the gradient ([`gradient_table`](@ref)).
 """
 function quality_report(out, phasedir, dirs)
     mkpath(out)
     starts = Tuple{String,Dict,Any,Vector,Any}[]
-    settings(d) = (o = TOML.parsefile(joinpath(d, "manifest.toml"))["parameters"]; [o[k] for k in ("ppl", "ny", "float", "gather")])
-    allequal(settings.([phasedir; dirs])) || error("the directories were run with different ppl, ny, float or gather")
+    settings(d) = (o = TOML.parsefile(joinpath(d, "manifest.toml"))["parameters"]; [[o[k] for k in ("ppl", "ny", "float", "gather")]; get(o, "law", "adk")])
+    allequal(settings.([phasedir; dirs])) || error("the directories were run with different ppl, ny, float, gather or law")
     all_points = Dict{String,Any}()
     for d in dirs
         points = pulse_points(d)

@@ -411,7 +411,7 @@ end
 The 3D case at the fourteen parameters `x`: [`trapped3d_problem`](@ref) at the base density and
 delay with the [`ShapedLaser`](@ref) of [`pulse3_shape`](@ref) at [`pulse3_a0`](@ref) and the
 carrier `phase` in place of the Gaussian, its pupil sum on `quadrature` samples; the other
-keywords as `trapped3d_problem`'s (Float32 by default, as there). `wait` delays the pulse, the
+keywords as `trapped3d_problem`'s (Float32 and the case's rate `law` by default, as there). `wait` delays the pulse, the
 window's start and the end by the same time: the same run that much later, which gives a pulse with
 a long front time to be launched, and `length_wavelengths` is the window's length, whose front has to
 hold it. `tail` goes to [`check_pulse3_time`](@ref).
