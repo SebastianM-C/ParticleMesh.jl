@@ -56,7 +56,7 @@ function variant(name, commit, patches...)
     end
     Base.include_string(M, s, name)
     Core.eval(M, :(parentmodule(typeof(flux_tiles_kernel!(CPU()).f)))) === M || error("$name: the kernel is not its own")
-    return name => (a -> Base.invokelatest(M.launch_sums!, a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items))
+    return name => (a -> M.launch_sums!(a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items))
 end
 const MAIN = "64759f2"
 slots(n) = "const TILE_SLOTS = 1024" => "const TILE_SLOTS = $n"
