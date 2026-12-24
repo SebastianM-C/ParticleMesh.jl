@@ -6,9 +6,9 @@
     resort_run_state(T; resort, mode, nsteps) -> (; st, sets, nborn)
 
 `ion_window`'s run (the window's refills behind the count after every shift, the dopant's births
-behind the electrons' count, retirements at the back edge) with `EMNumerics(; resort)`: the state, the digest of
-the fields and the particles in every tenth step whatever their slots, and the most electrons born. The run that resorts has
-`checks = :step`, which compares every sort from the last order with the full sort of the same particles.
+behind the electrons' count, retirements at the back edge) with `EMNumerics(; resort)`: the state, its
+`particles_and_fields` after every tenth step, and the most electrons born. The run that resorts has `checks = :step`,
+which compares every sort from the last order with the full sort of the same particles.
 """
 function resort_run_state(::Type{T}; resort, mode = Reference(), nsteps = 150) where {T}
     prob = ion_window(T; nsteps)
@@ -19,7 +19,7 @@ function resort_run_state(::Type{T}; resort, mode = Reference(), nsteps = 150) w
     nborn = 0
     for k in 1:nsteps
         step!(st, p, k)
-        k % 10 == 0 && push!(sets, hash((map(particle_set, depositing(st)[1]), map(bits, map(Array, values(st.fields))))))
+        k % 10 == 0 && push!(sets, particles_and_fields(st))
         nborn = max(nborn, born(st).n)
     end
     return (; st, sets, nborn)
