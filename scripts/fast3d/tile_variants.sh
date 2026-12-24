@@ -9,7 +9,11 @@ set -e
 W=$HOME/tv; mkdir -p "$W/pm" "$W/out"
 unset LD_LIBRARY_PATH
 export PATH=$HOME/.juliaup/bin:$PATH
-find_ncu() { command -v ncu || find / -name ncu -path '*nsight*' -type f 2>/dev/null | sort -V | tail -1; }
+find_ncu() {                     # the newest ncu that runs here: the toolkit also brings builds for other processors
+    { command -v ncu || true; find / -name ncu -path '*nsight*' -type f 2>/dev/null | sort -rV; } | while read -r f; do
+        if "$f" --version > /dev/null 2>&1; then echo "$f"; break; fi
+    done
+}
 
 setup() {
     nvidia-smi --query-gpu=name,driver_version,power.limit,memory.total --format=csv
@@ -21,7 +25,8 @@ setup() {
             dpkg -i /tmp/k.deb; apt-get update -qq; }
         apt-get install -y -qq "$(apt-cache search --names-only '^cuda-nsight-compute-13' | awk '{print $1}' | sort -V | tail -1)" > /dev/null
     fi
-    echo "ncu: $(find_ncu)"; "$(find_ncu)" --version | tail -1
+    n=$(find_ncu); [ -n "$n" ] || { echo "no ncu that runs here"; exit 1; }
+    echo "ncu: $n"; "$n" --version | tail -1
     [ -d "$HOME/.juliaup" ] || curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel 1.13 > /dev/null
     cd "$W/pm"
     if [ ! -d .git ]; then
@@ -50,7 +55,8 @@ run() {
         ONLY=$PROFILE timeout 1500 "$NCU" --profile-from-start off --set detailed --section WarpStateStats --section SchedulerStats --clock-control none \
             -f -o "$o" "$JL" --project=scripts -t 8 $V cuda "$1" "$2" "$3" "$o.toml" > "$o.log" 2>&1 || true
         "$NCU" --import "$o.ncu-rep" --csv --page raw > "$o.csv" 2>> "$o.log" || true
-        unset PROFILE; tail -1 "$o.log"; ls -la "$o.csv"
+        unset PROFILE; tail -1 "$o.log"
+        if [ -s "$o.csv" ]; then ls -la "$o.csv"; else echo "NO COUNTERS: see $o.log"; fi
     }
     stepped() {                                          # name, keys: main and this commit, one after the other
         for tree in main pm; do
