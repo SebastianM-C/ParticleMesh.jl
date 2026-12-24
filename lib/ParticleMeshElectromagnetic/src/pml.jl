@@ -227,10 +227,10 @@ rows, `ψ.Ex`, `ψ.Ez`, `ψ.Jx`, `ψ.Jz` on E's Node() rows; along z: `ψ.Bx`, `
 `ψ.Jx`, `ψ.Jy`), each of the interior's shape with axis `D` cut to its 2·cells
 layer rows (the first `cells` interior rows and the last `cells`), zero at t = 0, and a scratch
 array of their size for the moving window's shift. `n` are the interior cells, `dt` the time step
-the coefficients were made for, `sigma_max` the σ_max they use. A [`FieldModifier`](@ref): a
-correction after each sub-step, with no parameter half.
+the coefficients were made for, `sigma_max` the σ_max they use. A [`FieldModifier`](@ref): an
+[`InteriorCorrection`](@ref) after each sub-step, with no parameter half.
 """
-struct PMLFields{D,V,P<:NamedTuple,M,N,T,S} <: FieldModifier
+struct PMLFields{D,V,P<:NamedTuple,M,N,T,S} <: InteriorCorrection
     node::NTuple{3,V}
     center::NTuple{3,V}
     ψ::P
@@ -275,9 +275,9 @@ B's) the coefficients b, c (τ = Δt) and q = 1/κ − 1 per layer column, the c
 `ψ.By`, `ψ.Bz` (Center() columns) and `ψ.Ey`, `ψ.Ez`, `ψ.Jy`, `ψ.Jz` (Node() columns), each of the interior's
 shape with axis 1 cut to the `cells` layer columns, zero at t = 0, and a scratch of their size for
 the shift. `n`, `dt`, `sigma_max` and `stencil` as in [`PMLFields`](@ref) (σ_max from Δx₁). A
-[`FieldModifier`](@ref) of a moving-window state, after the open axes' PMLs in its tuple.
+[`FieldModifier`](@ref) (an [`InteriorCorrection`](@ref)) of a moving-window state, after the open axes' PMLs in its tuple.
 """
-struct BackPMLFields{V,P<:NamedTuple,M,N,T,S} <: FieldModifier
+struct BackPMLFields{V,P<:NamedTuple,M,N,T,S} <: InteriorCorrection
     node::NTuple{3,V}
     center::NTuple{3,V}
     ψ::P
@@ -337,19 +337,19 @@ pml_side(::BackPMLFields) = BackSide()
     end
 end
 
-function pml_correct!(X, ψ, F, coef, sτ, rd, diff, adv, L::PlacedPML, grid, wgs)
+function pml_correct!(X, ψ, F, coef, sτ, rd, diff, adv, L::PlacedPML, wgs)
     vd = pml_axis(L)
     launcher(pml_correct_kernel!, get_backend(X), wgs)(X, ψ, F, coef..., sτ, rd, diff, adv, Int32(L.g), Int32(L.n[axis_of(vd)]),
                                                          Int32(L.cells), vd, pml_side(L); ndrange = size(ψ))
-    fill_guards!(X, grid; workgroupsize = wgs)
     return X
 end
 axis_of(::Val{d}) where {d} = d
 
 # After a B half step of length h: B_c ± h(q·D⁺_d E_o + ψ) for the two components c of the axis
 # (in ascending order, on their Center() rows along d), the ψ advanced (`adv`) in the second half
-# step only; after the E step of length Δt: E_c ∓ Δt(q·D⁻_d B_o + ψ) on their Node() rows. The
-# guards of E are filled before the B corrections read them and vice versa.
+# step only; after the E step of length Δt: E_c ∓ Δt(q·D⁻_d B_o + ψ) on their Node() rows. The B
+# corrections read E's guards, which the E step's fill left, and vice versa; none reads or fills the
+# guards of what it corrects, which the solve fills once, after the last layer (`InteriorCorrection`).
 function pml_b!(L::PlacedPML, f, grid, h, adv, wgs)
     T = eltype(f.Bx)
     vd = pml_axis(L)
@@ -357,8 +357,8 @@ function pml_b!(L::PlacedPML, f, grid, h, adv, wgs)
     B, E = (f.Bx, f.By, f.Bz), (f.Ex, f.Ey, f.Ez)
     v1, v2 = pml_components(vd)
     sτ(vc) = b_minus(vc, vd) ? -T(h) : T(h)
-    pml_correct!(B[axis_of(v1)], L.ψ[1], E[other_axis(v1, vd)], L.center, sτ(v1), rd, L.stencil, adv, L, grid, wgs)
-    pml_correct!(B[axis_of(v2)], L.ψ[2], E[other_axis(v2, vd)], L.center, sτ(v2), rd, L.stencil, adv, L, grid, wgs)
+    pml_correct!(B[axis_of(v1)], L.ψ[1], E[other_axis(v1, vd)], L.center, sτ(v1), rd, L.stencil, adv, L, wgs)
+    pml_correct!(B[axis_of(v2)], L.ψ[2], E[other_axis(v2, vd)], L.center, sτ(v2), rd, L.stencil, adv, L, wgs)
     return nothing
 end
 function pml_e!(L::PlacedPML, f, grid, dt, wgs)
@@ -368,9 +368,9 @@ function pml_e!(L::PlacedPML, f, grid, dt, wgs)
     B, E = (f.Bx, f.By, f.Bz), (f.Ex, f.Ey, f.Ez)
     v1, v2 = pml_components(vd)
     sτ(vc) = b_minus(vc, vd) ? T(dt) : -T(dt)
-    pml_correct!(E[axis_of(v1)], L.ψ[3], B[other_axis(v1, vd)], L.node, sτ(v1), rd, Backward(), true, L, grid, wgs)
-    pml_correct!(E[axis_of(v2)], L.ψ[4], B[other_axis(v2, vd)], L.node, sτ(v2), rd, Backward(), true, L, grid, wgs)
-    pml_j!(L, f, dt, wgs, grid)
+    pml_correct!(E[axis_of(v1)], L.ψ[3], B[other_axis(v1, vd)], L.node, sτ(v1), rd, Backward(), true, L, wgs)
+    pml_correct!(E[axis_of(v2)], L.ψ[4], B[other_axis(v2, vd)], L.node, sτ(v2), rd, Backward(), true, L, wgs)
+    pml_j!(L, f, dt, wgs)
     return nothing
 end
 
@@ -403,19 +403,18 @@ end
         J[I] = j + s
     end
 end
-function pml_j!(L::PlacedPML, f, dt, wgs, grid)
+function pml_j!(L::PlacedPML, f, dt, wgs)
     vd = pml_axis(L)
     E, J = (f.Ex, f.Ey, f.Ez), (f.Jx, f.Jy, f.Jz)
     v1, v2 = pml_components(vd)
-    pml_j_one!(E[axis_of(v1)], J[axis_of(v1)], L.ψ[5], L, dt, grid, wgs)
-    pml_j_one!(E[axis_of(v2)], J[axis_of(v2)], L.ψ[6], L, dt, grid, wgs)
+    pml_j_one!(E[axis_of(v1)], J[axis_of(v1)], L.ψ[5], L, dt, wgs)
+    pml_j_one!(E[axis_of(v2)], J[axis_of(v2)], L.ψ[6], L, dt, wgs)
     return nothing
 end
-function pml_j_one!(X, J, ψ, L::PlacedPML, dt, grid, wgs)
+function pml_j_one!(X, J, ψ, L::PlacedPML, dt, wgs)
     vd = pml_axis(L)
     launcher(pml_j_kernel!, get_backend(X), wgs)(X, J, ψ, L.node..., eltype(X)(dt), Int32(L.g), Int32(L.n[axis_of(vd)]), Int32(L.cells), vd,
                                                  pml_side(L); ndrange = size(ψ))
-    fill_guards!(X, grid; workgroupsize = wgs)
     return X
 end
 back_b!(L::BackPMLFields, f, grid, h, adv, wgs) = pml_b!(L, f, grid, h, adv, wgs)

@@ -1,4 +1,5 @@
-# WP-057: the one field solve and its tuple of field modifiers, T-750 to T-754 and T-759. The solve walks
+# WP-057: the one field solve and its tuple of field modifiers, T-750 to T-754 and T-759, and its guard fills
+# (WP-130), T-1640 and T-1641. The solve walks
 # whatever tuple it is handed, around the three Yee sub-steps, so the tests add modifiers of their
 # own (defined here, not in the package) and hold the solve against the sub-steps written out. After
 # params.jl (`params_case`), restart.jl (`restart_full`) and boundaries_cases.jl.
@@ -63,6 +64,9 @@ test_dt(::Type{T}) where {T} = T(3 // 10)
 
 # --- T-750: the walk, and a test's modifier among the package's --------------------------------------
 
+"A PML's correction written out: `correct!(L, f, grid, args...)`, then the guards of the components `xs` it corrects filled (the solve fills them once, behind its last PML: T-1640)."
+refilled!(correct!, xs, L, f, grid, args...) = (correct!(L, f, grid, args...); foreach(x -> fill_guards!(x, grid), xs))
+
 """
 The solve of a window state with a PML on the open axis (`L`), a PML on the back edge (`B`),
 antennas and the window's edges, written out sub-step by sub-step: the order of the package's
@@ -77,9 +81,9 @@ function written_out_pml!(f, grid, dt, L, B, antennas, edges, t, extra)
     for (adv, tb) in ((false, t), (true, t + T(dt)))
         yee_b_half!(f, grid, h)
         extra(0, bs)
-        pml_b!(L, f, grid, h, adv, nothing)
+        refilled!(pml_b!, bs, L, f, grid, h, adv, nothing)
         extra(1, bs)
-        back_b!(B, f, grid, h, adv, nothing)
+        refilled!(back_b!, bs, B, f, grid, h, adv, nothing)
         extra(2, bs)
         antenna_b!(antennas, f, h, tb, nothing)
         extra(3, bs)
@@ -88,9 +92,9 @@ function written_out_pml!(f, grid, dt, L, B, antennas, edges, t, extra)
         adv && break
         yee_e!(f, grid, dt)
         extra(0, es)
-        pml_e!(L, f, grid, dt, nothing)
+        refilled!(pml_e!, es, L, f, grid, dt, nothing)
         extra(1, es)
-        back_e!(B, f, grid, dt, nothing)
+        refilled!(back_e!, es, B, f, grid, dt, nothing)
         extra(2, es)
         antenna_e!(antennas, f, dt, t + h, nothing)
         extra(3, es)
@@ -109,7 +113,7 @@ function written_out_layer!(f, grid, dt, A, B, antennas, edges, t, extra)
         absorb_b!(A, f, nothing)
         yee_b_half!(f, grid, h)
         extra(0, bs)
-        back_b!(B, f, grid, h, adv, nothing)
+        refilled!(back_b!, bs, B, f, grid, h, adv, nothing)
         extra(1, bs)
         antenna_b!(antennas, f, h, tb, nothing)
         extra(2, bs)
@@ -121,7 +125,7 @@ function written_out_layer!(f, grid, dt, A, B, antennas, edges, t, extra)
         absorb_e!(A, f, nothing)
         yee_e!(f, grid, dt)
         extra(0, es)
-        back_e!(B, f, grid, dt, nothing)
+        refilled!(back_e!, es, B, f, grid, dt, nothing)
         extra(1, es)
         antenna_e!(antennas, f, dt, t + h, nothing)
         extra(2, es)
@@ -436,6 +440,112 @@ reach(x) = reach!(AbstractArray[], x)
     tv = PME.on_evolved(tagged, map(copy, evolved(tagged)), similar(tagged.K), tagged.recorder)
     @test map(m -> nameof(typeof(m)), tv.modifiers) == (:Idle, :PMLFields, :BackPMLFields, :Affine, :AntennaPlanes, :WindowEdges)
     @test evolved(tagged) === evolved(st)
+end
+
+# --- T-1640, T-1641: one guard fill behind the corrections of the interior ------------------------------
+
+"The solve of the 3D window state `st` at step `k`, written out with the guards filled after the update and after every PML's correction."
+function written_out_3d!(st, solver, p, k)
+    f, grid, dt = st.fields, st.grid, st.dt
+    h, t = dt / 2, (k - 1) * dt
+    bs, es = (f.Bx, f.By, f.Bz), (f.Ex, f.Ey, f.Ez)
+    antennas = window_antennas(map(Antenna, p.lasers, antenna_planes(st)), window_shifts(st, k - 1))
+    pmls = (open_absorbers(st)..., back_absorber(st))
+    b_half!() = solver isa M4 ? m4_b_half!(f, grid, h, faraday_stencil(solver, grid, dt)) : yee_b_half!(f, grid, h)
+    for (adv, tb) in ((false, t), (true, t + dt))
+        b_half!()
+        foreach(L -> refilled!(pml_b!, bs, L, f, grid, h, adv, nothing), pmls)
+        antenna_b!(antennas, f, h, tb, nothing)
+        foreach(a -> zero_x_edges!(window_frame(st), a), bs)
+        adv && break
+        yee_e!(f, grid, dt)
+        foreach(L -> refilled!(pml_e!, es, L, f, grid, dt, nothing), pmls)
+        antenna_e!(antennas, f, dt, t + h, nothing)
+        foreach(a -> zero_x_edges!(window_frame(st), a), es)
+    end
+    return st
+end
+
+function body_T1640(be)
+    k = 40                                               # while the antenna emits
+    for T in TYPES, solver in (Yee(), M4())
+        prob = window_lwfa_3d(T; nsteps = 100, bd = (:open, :open))
+        a, b = ntuple(2) do _
+            st = window_state_3d(prob; be, solver, absorber = PML(; cells = 4, kappa_max = 2, alpha_max = 0.1), back = PML(; cells = 6, alpha_max = 0.2))
+            # fields everywhere, so that every layer and corner corrects something
+            foreach(x -> copyto!(x, seeded.(T, rand(Xoshiro(length(x)), size(x)...) .- 1 // 2)), evolved_arrays(back_absorber(st)))
+            for (i, x) in enumerate(values(st.fields))
+                copyto!(x, seeded.(T, rand(Xoshiro(i), size(x)...) .- 1 // 2))
+                fill_guards!(x, st.grid)
+                zero_x_edges!(window_frame(st), x)
+            end
+            st
+        end
+        ψ(st) = (map(evolved_arrays, open_absorbers(st))..., evolved_arrays(back_absorber(st)))
+        same(x, y) = same_fields(x.fields, y.fields) && all(map((u, v) -> all(map(same_bits, u, v)), ψ(x), ψ(y)))
+        before = map(copy, a.fields)
+        @test same(a, b)
+        solve_fields!(solver, a.fields, a.grid, a.dt, a.modifiers, params(prob), k)
+        written_out_3d!(b, solver, params(prob), k)
+        @test same(a, b)
+        @test !any(map(same_bits, values(before), values(a.fields))[1:6])
+    end
+end
+
+@testset "T-1640 the 3D solve with PMLs on both open axes and the back edge has the bits of the one that fills the guards after every correction [A2, A4, WP-130]" begin
+    body_T1640(CPU())
+end
+
+"The updated components of a sub-step, without the Bx that a B half step leaves alone at N = 1."
+updated(f, ::BHalf) = ndims(f.Bx) == 1 ? (f.By, f.Bz) : (f.Bx, f.By, f.Bz)
+updated(f, ::EStep) = (f.Ex, f.Ey, f.Ez)
+guards_filled(a, grid) = same_bits(a, fill_guards!(copy(a), grid))
+
+"An interior correction of the tests: it adds `c` to the interior of the updated components, and writes down whether it found their guards filled."
+struct Inner{T} <: InteriorCorrection
+    c::T
+    log::Vector{Any}
+end
+"A modifier that writes down whether it finds the guards of the updated components filled, and changes nothing."
+struct Reader <: FieldModifier
+    log::Vector{Any}
+end
+note_guards!(m, f, grid, s) = push!(m.log, map(a -> guards_filled(a, grid), updated(f, s)))
+PME.after_substep!(m::Reader, mp, f, grid, s, wgs) = (note_guards!(m, f, grid, s); nothing)
+function PME.after_substep!(m::Inner, mp, f, grid, s, wgs)
+    note_guards!(m, f, grid, s)
+    foreach(a -> interior_view(a, grid) .+= m.c, updated(f, s))
+    return nothing
+end
+
+function body_T1641(be)
+    for N in (1, 2, 3), T in TYPES
+        grid = N == 3 ? PeriodicGrid((12, 10, 8), (T(1 // 2), T(2 // 3), T(2 // 3)), 3) : test_grid(T, N)
+        f = random_fields(be, T, grid, 90 + N)
+        g = map(copy, f)
+        first_, second, reader, late = ntuple(_ -> Any[], 4)
+        c = seeded(T, 1 // 8)
+        solve_fields!(Yee(), f, grid, test_dt(T), (Inner(c, first_), Inner(c, second), Reader(reader), Inner(c, late)), nothing, 1)
+        # the leading corrections find the guards as the sub-step before left them, not filled for the new
+        # interior: no fill has been spent on them
+        @test length(first_) == length(second) == 3 && !any(any, first_) && !any(any, second)
+        # the modifier behind them finds them filled, and so does the correction behind that one, which changed nothing
+        @test length(reader) == length(late) == 3 && all(all, reader) && all(all, late)
+        # behind the last correction they are filled again: the fields are those of the solve that fills after each
+        @test all(a -> guards_filled(a, grid), values(f))
+        for (update!, h, s) in ((yee_b_half!, test_dt(T) / 2, BHalf(0, 0, false)), (yee_e!, test_dt(T), EStep(0, 0)), (yee_b_half!, test_dt(T) / 2, BHalf(0, 0, true)))
+            update!(g, grid, h)
+            for _ in 1:3, a in updated(g, s)
+                interior_view(a, grid) .+= c
+                fill_guards!(a, grid)
+            end
+        end
+        @test same_fields(f, g)
+    end
+end
+
+@testset "T-1641 the solve fills the guards of a sub-step once behind its interior corrections, and before whoever reads them [A2, WP-130]" begin
+    body_T1641(CPU())
 end
 
 # --- T-759: a modifier with state of its own ----------------------------------------------------------

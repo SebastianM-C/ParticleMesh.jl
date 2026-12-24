@@ -101,13 +101,13 @@ end
         end
         foreach(a -> fill_guards!(a, st.grid), values(st.fields))     # E's guards are refilled after the correction
         before = map(copy, st.fields)
-        pml_j!(L, st.fields, prob.dt, nothing, st.grid)
+        pml_j!(L, st.fields, prob.dt, nothing)
         @test all(c -> bits(Array(getfield(st.fields, c))) == bits(Array(getfield(before, c))), (:Ex, :Ey, :Ez, :Jx, :Jy, :Jz))
         @test all(a -> all(iszero, Array(a)) && bits(Array(a)) == bits(zero(Array(a))), (L.ψ.Jx, L.ψ.Jz))
         # with current on every row
         foreach(J -> (J .= T.(randn(rng, size(J)))), (st.fields.Jx, st.fields.Jy, st.fields.Jz))
         before = map(copy, st.fields)
-        pml_j!(L, st.fields, prob.dt, nothing, st.grid)
+        pml_j!(L, st.fields, prob.dt, nothing)
         @test bits(Array(st.fields.Ey)) == bits(Array(before.Ey))
         @test bits(Array(st.fields.Jy)) == bits(Array(before.Jy))
         for c in (:Ex, :Ez, :Jx, :Jz)
@@ -142,7 +142,7 @@ end
         for m in 1:400
             st.fields.Jx[:, g + row] .= one(T)
             e0 = Float64(st.fields.Ex[g + 3, g + row])
-            pml_j!(L, st.fields, dt, nothing, st.grid)
+            pml_j!(L, st.fields, dt, nothing)
             want = 1 / κ + c * (1 - b^m) / (1 - b)
             took_j = Float64(st.fields.Jx[g + 3, g + row])
             took_e = 1 - (Float64(st.fields.Ex[g + 3, g + row]) - e0) / Float64(dt)     # J + (q·J + ψ) from E's change
