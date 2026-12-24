@@ -62,7 +62,8 @@ end
 function fast_electrons(s, h, front)
     e = @. sqrt(1 + s.u[1]^2 + s.u[2]^2 + s.u[3]^2) - 1
     keep = findall(Array(@. (s.status == PMC.ALIVE) & (e > $(Float32(FAST_MEV / MC2_MEV))) & (s.u[1] > 0)))
-    pick(a) = Float64.(Array(a)[keep])
+    on_device = copyto!(similar(s.cell[1], length(keep)), Int32.(keep))        # so that only these electrons cross to the host
+    pick(a) = Float64.(Array(a[on_device]))
     ux, uy, uz = map(pick, s.u)
     x = (pick(s.cell[1]) .- 1 .+ pick(s.offset[1])) .* h[1]
     unit = WEIGHT_PC * prod(h) / (length(h) == 2 ? UM : 1)
