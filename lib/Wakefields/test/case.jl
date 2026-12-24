@@ -123,7 +123,7 @@ end
     end
     @test occursin("schema", refused(s -> replace(s, "wakefields-1" => "wakefields-0")))
     @test occursin("[laser] has no key wasit", refused(s -> replace(s, "waist = 10.0" => "wasit = 10.0")))
-    @test occursin("[plasma] needs ramp", refused(s -> replace(s, "ramp = 40.0" => "")))
+    @test occursin("[plasma] takes exactly one of ramp and profile", refused(s -> replace(s, "ramp = 40.0" => "")))
     @test occursin("[laser] takes exactly one of a0 and energy", refused(s -> replace(s, "\na0 = 1.9\n" => "\na0 = 1.9\nenergy = 1.0\n")))
     @test occursin("[laser] takes exactly one of a0 and energy", refused(s -> replace(s, "\na0 = 1.9\n" => "\n")))
     @test occursin("[dopant] takes exactly one of density and fraction", refused(s -> replace(s, "density = 0.00072" => "")))
