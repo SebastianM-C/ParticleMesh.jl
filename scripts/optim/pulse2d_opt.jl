@@ -13,13 +13,14 @@
 #       starts=r1,r2,r3,r4,r5 (random starts, `random_start`, drawn in `PULSE_BOX` whatever the
 #       bound), seed=87, focus_hi=110 (the focus's upper bound, up to 140: `pulse_box`),
 #       objective=trapped (J, or quality: WP-118's beam metric √Q·E/ΔE, `beam_quality`),
+#       law=adk (or tong-lin, the dopant's barrier-suppressed ionization rate, WP-128),
 #       from="f,p3,p4,gdd,tod;..." (more starts, x1, x2, ..., at given points such as another
 #       run's optima)
 #   julia +1.13 --project=scripts -t 2 scripts/optim/pulse2d_opt.jl check <dir> [fdppl=32 fdny=2 power=13 backend=cpu]
 #       at the best optimum of <dir>'s starts and at the reference point: a Float64 run with duals
 #       and Float64 central differences at a step 2^-power of each parameter's scale in the five
 #       directions, at fdppl×fdny, into <dir>/check/, on the optimization's backend or `backend`
-#       (Float64 is slow on a consumer GPU); law=adk (or tong-lin), ppc=2 (the plasma's n×n
+#       (Float64 is slow on a consumer GPU); law=<the optimization's> (adk or tong-lin), ppc=2 (the plasma's n×n
 #       particles per cell), ion_ppc=1 (the dopant's), points=best,reference, grad=1 (0: the
 #       run with duals only, no differences; 2: the differences only); a check off the case's
 #       law and particle counts goes to its own directory (`check_dir`)
@@ -150,11 +151,12 @@ function pulse_run_point(x; ppl::Integer, ny::Integer, float::Type{<:AbstractFlo
 end
 
 const PULSE_OPT_DEFAULTS = (ppl = 32, ny = 2, float = 32, backend = "cuda", gather = "compensated", maxiters = 25, pgtol = 2.0^-6,
-                            starts = "r1,r2,r3,r4,r5", seed = 87, focus_hi = 110.0, objective = "trapped", from = "")
+                            starts = "r1,r2,r3,r4,r5", seed = 87, focus_hi = 110.0, objective = "trapped", from = "",
+                            law = PULSE_CASE.dopant.law)
 
 "The run's configuration from its options (or manifest parameters): what every point of a store is run with."
 pulse_config(o) = (; ppl = o["ppl"], ny = o["ny"], float = element_type(o["float"]), backend = opt_backend(o["backend"]), gather = opt_gather(o["gather"]),
-                     objective = string(get(o, "objective", "trapped")))
+                     objective = string(get(o, "objective", "trapped")), law = string(get(o, "law", "adk")))
 
 function pulse_manifest(dir, o)
     starts = opt_starts(o)
@@ -164,7 +166,7 @@ function pulse_manifest(dir, o)
                                                          "na" => pulse_na(), "energy" => budget(PCASE.a0_energy),
                                                          "trapped" => Dict{String,Any}(string(k) => (v isa Tuple ? collect(v) : v) for (k, v) in pairs(TCASE)),
                                                          "start_points" => Dict(string(k) => v for (k, v) in pairs(starts))))
-    return run_dir("pulse2d-opt", @__FILE__; work_package = o["objective"] == "quality" ? "WP-118" : "WP-087", dir, params, backend = opt_backend(o["backend"]))
+    return run_dir("pulse2d-opt", @__FILE__; work_package = o["law"] != "adk" ? "WP-128" : o["objective"] == "quality" ? "WP-118" : "WP-087", dir, params, backend = opt_backend(o["backend"]))
 end
 
 """
@@ -192,7 +194,7 @@ Refuses to continue the run directory `dir` with options that change what its re
 the old one's. More `starts`, and more points at the end of `from`, are allowed.
 """
 function check_resume(dir, o)
-    old = check_settings(dir, o, PULSE_OPT_DEFAULTS, ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective"))
+    old = check_settings(dir, o, PULSE_OPT_DEFAULTS, ("ppl", "ny", "float", "gather", "maxiters", "pgtol", "seed", "focus_hi", "objective", "law"))
     old === nothing || check_points(dir, old["from"], o["from"])
     return nothing
 end
@@ -264,8 +266,8 @@ function check_dir(dir, power, o = PULSE_CHECK_DEFAULTS)
     return joinpath(dir, base * tag)
 end
 
-"The rate law and the particle counts of a check's options: `law`, and `ppc` and `ion_ppc` as n×n."
-check_case(o) = (law = string(o isa NamedTuple ? o.law : o["law"]), ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ppc : o["ppc"]), 2),
+"The rate law and the particle counts of a check's options: `law` (the case's when empty), and `ppc` and `ion_ppc` as n×n."
+check_case(o) = (law = (l = string(o isa NamedTuple ? o.law : o["law"]); isempty(l) ? PULSE_CASE.dopant.law : l), ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ppc : o["ppc"]), 2),
                  ion_ppc = ntuple(_ -> Int(o isa NamedTuple ? o.ion_ppc : o["ion_ppc"]), 2))
 
 function main_pulse_check(dir, o; point = pulse_run_point)
@@ -274,6 +276,7 @@ function main_pulse_check(dir, o; point = pulse_run_point)
     best = argmax(n -> results[n]["J"], collect(keys(results)))
     m = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     cfg = pulse_config(merge(Dict{String,Any}(m), isempty(o["backend"]) ? Dict{String,Any}() : Dict{String,Any}("backend" => o["backend"])))
+    isempty(o["law"]) && (o = merge(o, Dict{String,Any}("law" => cfg.law)))      # the optimization's, so that the check differentiates what was optimized
     cdir = check_dir(dir, o["power"], o)
     mkpath(cdir)
     c = check_case(o)
@@ -292,7 +295,7 @@ function main_pulse_check(dir, o; point = pulse_run_point)
     println("check done: $cdir")
 end
 
-const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference", law = PULSE_CASE.dopant.law,
+const PULSE_CHECK_DEFAULTS = (fdppl = 32, fdny = 2, power = 13, backend = "", points = "best,reference", law = "",
                               ppc = PULSE_CASE.plasma.particles_per_cell[1], ion_ppc = PULSE_CASE.dopant.particles_per_cell[1], grad = 1)
 
 const PULSE_USAGE = "usage: pulse2d_opt.jl opt [dir] [key=value...] | check <dir> [key=value...] | report <out dir> <run dir>"

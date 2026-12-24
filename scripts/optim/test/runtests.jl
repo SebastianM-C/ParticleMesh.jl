@@ -782,6 +782,26 @@ end
     @test launched_fraction(w).interior > 0.9995 && launched_fraction(w).interior > launched_fraction(b).interior
 end
 
+@testset "T-1624 the 2D driver under the barrier-suppressed rate: its points, its manifest, and a check that takes the optimization's law unless another is named [WP-087, WP-128]" begin
+    options(a...) = first(parse_options(["backend=cpu", "float=64", "maxiters=3", "starts=r2", a...], PULSE_OPT_DEFAULTS))
+    m, laws = [90.0, 0.05, -0.1, 3.0, -5.0], String[]
+    function point(x; law, grad, kw...)
+        push!(laws, law)
+        return Dict{String,Any}("J" => 3.0 - sum(abs2, (x .- m) ./ PULSE_BOX.scale), "gradient" => grad ? -2 .* (x .- m) ./ PULSE_BOX.scale .^ 2 : nothing, "free" => collect(Float64, x),
+                                "a0" => 1.9, "seconds" => 0.0)
+    end
+    @test options()["law"] == "adk" && pulse_config(delete!(options(), "law")).law == "adk"
+    dir = joinpath(mktempdir(), "run")
+    main_pulse_opt(dir, options("law=tong-lin"); point)
+    @test length(laws) > 1 && all(==("tong-lin"), laws)
+    mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
+    @test mf["work_package"] == "WP-128" && mf["parameters"]["law"] == "tong-lin"
+    @test_throws "was run with law = tong-lin" main_pulse_opt(dir, options(); point)
+    check(a...) = (empty!(laws); main_pulse_check(dir, first(parse_options(["points=best", a...], PULSE_CHECK_DEFAULTS)); point); unique(laws))
+    @test check() == ["tong-lin"] && isfile(joinpath(dir, "check-tong-lin-ppc2-ion1", "best-f64-grad.json"))
+    @test check("law=adk") == ["adk"] && TOML.parsefile(joinpath(dir, "check", "check.toml"))["law"] == "adk"
+end
+
 @testset "T-1372 the pulse's check takes the dopant's rate law and the particle counts, the case's by default, each case in a directory of its own [WP-087, WP-104]" begin
     # One point at λ₀/8 as in T-1185: the case's law and counts given explicitly change no bit, and
     # the record says what ran.
