@@ -26,11 +26,11 @@ function tunables_periodic(::Type{T}) where {T}
 end
 
 """
-A moving-window 2D description with a density ramp and a witness bunch (the two optional parts
+A moving-window 2D description with a density `profile` (a ramp) and a witness bunch (the two optional parts
 together): one laser and one species, drifting and warm in a window that starts at 0, or cold and
 at rest in one that starts at `start` > 0.
 """
-function tunables_window(::Type{T}; start = 0, ionization = nothing) where {T}
+function tunables_window(::Type{T}; start = 0, ionization = nothing, profile = DensityRamp(; vacuum = T(6), ramp = T(4))) where {T}
     cells = (32, 8)
     h = 2 * T(π) / 8
     pulse = GaussianLaser(; a0 = T(2), waist = T(5), duration = T(3), delay = T(18), focus = T(7), position = 4h, center = 4h)
@@ -39,9 +39,11 @@ function tunables_window(::Type{T}; start = 0, ionization = nothing) where {T}
     wb = WitnessBunch(; inject = 4.0, region = ((2.0, 6.0), (1.0, 3.0)), momentum = T(3), center = (T(4), T(2)), length = T(5) / 4)
     return EMProblem("tunables-window", (cells[1] * h, cells[2] * h), cells, T(95) / 100 * h / sqrt(T(2)), 20, (e,), 3, (1, 0);
                      lasers = (pulse,), boundaries = (:window, :periodic), window = MovingWindow(; start = T(start)),
-                     profile = DensityRamp(; vacuum = T(6), ramp = T(4)), witness = wb, ionization)
+                     profile, witness = wb, ionization)
 end
 tunables_window_late(::Type{T}) where {T} = tunables_window(T; start = 37)
+"The window description with a density table in the ramp's place (WP-124)."
+tunables_table(::Type{T}) where {T} = tunables_window(T; profile = TabulatedProfile(; positions = T.((6, 8, 9, 13)), values = T.((0, 2, 3, 1))))
 
 "A dopant with every tunable a different number and no configuration at its default: two levels, with a section or without."
 function tunables_dopant(::Type{T}; section = true) where {T}
@@ -54,7 +56,7 @@ tunables_ionized(::Type{T}) where {T} = tunables_window(T; ionization = tunables
 
 "The 2D descriptions of T-790 to T-792, each with the names of its tunables."
 const TUNABLE_FIXTURES = ((tunables_periodic, () -> PERIODIC_NAMES), (tunables_window, () -> WINDOW_NAMES), (tunables_window_late, () -> WINDOW_NAMES),
-                          (tunables_ionized, () -> IONIZED_NAMES))
+                          (tunables_ionized, () -> IONIZED_NAMES), (tunables_table, () -> TABLE_NAMES))
 
 # The tunables of a description read field by field, written out a second time, independently of
 # `ParticleMeshElectromagnetic.part_values`: what the vector must hold, and in which order.
@@ -68,7 +70,8 @@ function expected_tunables(p)
     v = eltype(p)[]
     foreach(l -> append!(v, laser_fields(l)), p.lasers)
     foreach(d -> append!(v, species_fields(d)), p.species)
-    p.profile === nothing || append!(v, [p.profile.vacuum, p.profile.ramp])
+    p.profile isa DensityRamp && append!(v, [p.profile.vacuum, p.profile.ramp])
+    p.profile isa TabulatedProfile && append!(v, [p.profile.start, p.profile.values[2], p.profile.values[3], p.profile.values[4]])
     p.witness === nothing || append!(v, witness_fields(p.witness))
     p.ionization === nothing || append!(v, ionization_fields(p.ionization))
     return v
@@ -93,6 +96,8 @@ const WINDOW_NAMES = [:laser1_a0, :laser1_waist, :laser1_duration, :laser1_delay
                       :species1_thermal_x, :species1_thermal_y, :species1_thermal_z, :profile_vacuum, :profile_ramp, :witness_momentum_x,
                       :witness_momentum_y, :witness_momentum_z, :witness_center_x, :witness_center_y, :witness_length, :witness_width]
 
+const TABLE_NAMES = [WINDOW_NAMES[1:16]..., :profile_start, :profile_value2, :profile_value3, :profile_value4, WINDOW_NAMES[19:end]...]
+
 const DOPANT_LEVEL_NAMES = [:ionization_level1_prefactor, :ionization_level1_field, :ionization_level1_power, :ionization_level2_prefactor,
                             :ionization_level2_field, :ionization_level2_power]
 const IONIZED_NAMES = [WINDOW_NAMES..., :ionization_density, :ionization_section_start, :ionization_section_stop, :ionization_section_ramp,
@@ -103,7 +108,8 @@ laser_rest(l) = (l.position, l.center, l.envelope)
 species_rest(d) = (d.name, d.charge, d.mass, d.mode, d.ppc, d.stream, d.momentum)
 witness_rest(b) = b === nothing ? nothing : (b.inject, b.region, b.ppc, b.charge, b.mass)
 ionization_rest(d) = d === nothing ? nothing : (d.ppc, d.every, d.rows, d.capacity, map(l -> l.cutoff, d.levels), d.section === nothing)
-problem_rest(p) = (p.name, p.length, p.cells, p.dt, p.nsteps, p.seed, p.kmode, p.E0, p.B0, p.boundaries, p.window, map(laser_rest, p.lasers),
+profile_rest(r) = r isa TabulatedProfile ? (r.offsets, first(r.values)) : typeof(r)
+problem_rest(p) = (profile_rest(p.profile), p.name, p.length, p.cells, p.dt, p.nsteps, p.seed, p.kmode, p.E0, p.B0, p.boundaries, p.window, map(laser_rest, p.lasers),
                    map(species_rest, p.species), witness_rest(p.witness), ionization_rest(p.ionization))
 
 # New values for a description: every entry changed by its own factor, zeros kept (a window's
@@ -188,6 +194,7 @@ end
         @test (q.witness.charge, q.witness.mass) === (S(p.witness.charge), S(p.witness.mass))
         @test (q.witness.inject, q.witness.region, q.witness.ppc) === (p.witness.inject, p.witness.region, p.witness.ppc)
         @test map(laser_rest, q.lasers) === map(laser_rest, p.lasers)
+        p.profile isa TabulatedProfile && @test q.profile.offsets === S.(p.profile.offsets) && first(q.profile.values) === zero(S)
         if p.ionization !== nothing
             a, b = q.ionization, p.ionization
             @test a isa FieldIonization{S} && map(l -> l.cutoff, a.levels) === map(l -> S(l.cutoff), b.levels)

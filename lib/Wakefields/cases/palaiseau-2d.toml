@@ -1,0 +1,58 @@
+# The hydrogen experiment of Monzac et al. in 2D (WP-124): `palaiseau-3d.toml`'s case on its x–y plane, cheap
+# enough for a CPU. A slab pulse of the same a₀ and Rayleigh length focuses and self-focuses less than the
+# round one, so this case checks the set-up and the gas; its charge and energy are not the experiment's.
+#
+# Every value not named in a comment here is palaiseau-3d.toml's (a test checks that). Units of A1.
+
+schema = "wakefields-1"
+name = "palaiseau2d"
+description = "2D LWFA of the 2.7 mJ hydrogen experiment of Monzac et al. (WP-124): a 4.2 fs pulse of a0 = 1.026 at its vacuum focus into the measured gas profile, peak density 0.12 n_c"
+dimensions = 2
+
+[grid]
+cells_per_wavelength = 16
+y_cells_per_wavelength = 8
+length_wavelengths = 32
+rows = 400
+y_refine = 1
+extend_wavelengths = 0
+transverse = "open"
+
+[time]
+courant = 0.95
+t_end = 2080.0
+
+[laser]
+a0 = 1.0263
+duration = 8.399
+waist = 31.211
+delay = 54.0
+focus = 1021.018
+envelope = "wavefront"
+wavelength = 0.8e-6
+antenna = {cells = 12, cells_per_wavelength = 32, min_cells = 6}
+
+[window]
+start = 213.0
+
+[plasma]
+density = 0.057407
+particles_per_cell = [4, 2]
+
+[plasma.profile]
+positions = [
+    94.248, 157.080, 219.911, 282.743, 345.575, 408.407, 471.239, 534.071, 596.903, 659.734, 722.566,
+    785.398, 848.230, 911.062, 973.894, 1036.726, 1099.557, 1162.389, 1225.221, 1288.053, 1350.885,
+    1413.717, 1476.549, 1539.380, 1602.212, 1665.044, 1727.876, 1790.708, 1853.540, 1916.372,
+]
+values = [
+    0.0, 0.562, 0.833, 1.060, 1.202, 1.287, 1.334, 1.408, 1.598, 1.895, 2.063, 2.089, 2.063, 1.975,
+    1.806, 1.647, 1.613, 1.566, 1.501, 1.452, 1.440, 1.383, 1.312, 1.255, 1.192, 1.114, 1.013, 0.907,
+    0.798, 0.699,
+]
+
+[numerics]
+mode = "reference"
+pml_cells = 12
+back_pml_wavelengths = 0.25
+back_pml_min_cells = 4
