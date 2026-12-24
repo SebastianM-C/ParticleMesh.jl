@@ -16,7 +16,7 @@
 # Yee it is 4 to 8 % below it from the focus on. With M4 the particles gather the grid's fields, since
 # the case's compensated gather is made for Yee's laser.
 #
-# A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the axis, the
+# A run writes result.json: the series along the gas (the pulse's place and largest |E_y| on the axis, its a₀ as openPMD-viewer defines it, the
 # charge above 1.5 MeV, its highest energy and how far behind the window's front 90 % of it is, which shows whether electrons that
 # disappear from it left through the back), the electrons at the end (spectrum, angles, and each one above
 # 1.5 MeV as `fast`: MeV, mrad in y and z, its charge, µm behind the front), the seconds per
@@ -71,14 +71,29 @@ function fast_electrons(s, h, front)
     return (; energy = pick(e) .* MC2_MEV, y = 1.0e3 .* uy ./ ux, z = 1.0e3 .* uz ./ ux, charge = pick(s.w) .* unit, behind = (front .- x) .* UM)
 end
 
-"The largest |E_y| on the axis and its window x, from the two node rows beside it."
+"The largest |E_y| on the axis and its window x, from the two node rows beside it, and the pulse's a₀ and main frequency (ω₀) as openPMD-viewer's `get_a0` has them (`viewer_a0`)."
 function axis_pulse(st)
     g, n = PMC.guards(st.grid), PMC.ncells(st.grid)
     I = (g + 1):(g + n[1])
     mid = map(m -> g + m ÷ 2, Base.tail(n))
     row(j) = Array(length(n) == 2 ? view(st.fields.Ey, I, j) : view(st.fields.Ey, I, j, mid[2] + 1))
-    a, i = findmax(abs, (row(mid[1]) .+ row(mid[1] + 1)) ./ 2)
-    return Float64(a), (i - 1) * Float64(PMC.cellsize(st.grid)[1])
+    ey, h = Float64.(row(mid[1]) .+ row(mid[1] + 1)) ./ 2, Float64(PMC.cellsize(st.grid)[1])
+    a, i = findmax(abs, ey)
+    return (; a, x = (i - 1) * h, viewer_a0(ey, h)...)
+end
+
+"""
+The a₀ of the field `ey` (in units of a₀ at ω₀) at spacing `h` by the definition of openPMD-viewer's `get_a0`: the peak of the envelope over the frequency at which the
+spectrum peaks, so a pulse that shifts to the red has more than its field in units of ω₀. A plain Fourier sum, for some hundred cells.
+"""
+function viewer_a0(ey, h)
+    n = length(ey)
+    F = [sum(ey[j] * cispi(-2 * (j - 1) * k / n) for j in 1:n) for k in 0:((n - 1) ÷ 2)]       # the upper half is the envelope's to drop
+    k = argmax(abs.(F)) - 1
+    k == 0 && return (; a_viewer = 0.0, main_frequency = 0.0)
+    envelope = maximum(abs(F[1] + 2 * sum(F[m + 1] * cispi(2 * (j - 1) * m / n) for m in 1:(length(F) - 1))) / n for j in 1:n)
+    main = 2π * k / (n * h)
+    return (; a_viewer = envelope / main, main_frequency = main)
 end
 
 weighted_quantile(x, w, q) = (p = sortperm(x); c = cumsum(w[p]); x[p][searchsortedfirst(c, q * c[end])])
@@ -113,7 +128,7 @@ function run_palaiseau(N, backend_name, args)
     println("palaiseau.jl: ", prob.cells, " cells, ", PMC.capacity(st.species[1]), " electron slots, ", prob.nsteps, " steps, in ", dir)
     out = Dict{String,Any}("dimensions" => N, "cells" => collect(prob.cells), "h" => collect(h), "steps" => prob.nsteps, "dt" => Float64(prob.dt),
                            "ppc" => collect(prob.species[1].ppc), "solver" => o["solver"], "gas" => o["gas"], "slots" => PMC.capacity(st.species[1]), "charge_unit" => N == 3 ? "pC" : "pC/µm")
-    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "fast_charge", "fast_behind_um", "fast_max_MeV"))
+    series = Dict{String,Any}(k => Float64[] for k in ("t", "z_um", "a", "front_um", "a_viewer", "main_frequency", "fast_charge", "fast_behind_um", "fast_max_MeV"))
     seconds = 0.0
     for k in 1:o["every"]:prob.nsteps
         last = min(k + o["every"] - 1, prob.nsteps)
@@ -122,10 +137,10 @@ function run_palaiseau(N, backend_name, args)
         KernelAbstractions.synchronize(be)
         k == 1 || (seconds += (time_ns() - t0) / 1.0e9)
         back = window_shifts(st, last) * h[1]
-        a, x = axis_pulse(st)
+        (; a, x, a_viewer, main_frequency) = axis_pulse(st)
         isfinite(a) || error("the fields are not finite after step $last")
         f = fast_electrons(st.species[1], h, prob.cells[1] * h[1])
-        for (key, v) in ("t" => last * Float64(prob.dt), "z_um" => (back + x) * UM + Z_ORIGIN, "a" => a, "front_um" => (back + prob.cells[1] * h[1]) * UM + Z_ORIGIN,
+        for (key, v) in ("t" => last * Float64(prob.dt), "z_um" => (back + x) * UM + Z_ORIGIN, "a" => a, "a_viewer" => a_viewer, "main_frequency" => main_frequency, "front_um" => (back + prob.cells[1] * h[1]) * UM + Z_ORIGIN,
                          "fast_charge" => sum(f.charge; init = 0.0), "fast_behind_um" => isempty(f.charge) ? 0.0 : weighted_quantile(f.behind, f.charge, 0.9),
                          "fast_max_MeV" => maximum(f.energy; init = 0.0))
             push!(series[key], v)
