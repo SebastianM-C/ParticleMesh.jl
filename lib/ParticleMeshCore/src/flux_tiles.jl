@@ -1,12 +1,13 @@
 # The Reference() flux tile by tile (WP-122): the particles of a tile of B^N bins, which the sort put
-# next to each other (`TiledBins`), are added by one workgroup into integer sums in its shared memory,
-# which then go to the grid's sums (flux_sums.jl) with one add per node. Where many particles share a
-# node that replaces most of the grid's atomic adds, which limit the plain kernel in Float32.
+# next to each other (`TiledBins`), are added by one workgroup, or by several where they are many
+# (WP-127), into integer sums in its shared memory, which then go to the grid's sums (flux_sums.jl) with
+# one add per node. Where many particles share a node that replaces most of the grid's atomic adds, which
+# limit the plain kernel in Float32.
 #
 # Which particles a workgroup takes, and where its box lies on the grid, matter for the speed alone. The
-# tiles' ranges and the slots behind them cover every slot once whatever has moved since the sort, a
-# particle whose stencil leaves its tile's box adds to the grid's sums itself, and every value becomes
-# its integers before the kernel looks at where they go.
+# workgroups cover every slot once whatever has moved since the sort (`group_slots`), a particle whose
+# stencil leaves its workgroup's box adds to the grid's sums itself, and every value becomes its integers
+# before the kernel looks at where they go.
 
 """
     TileBounds(start, shift)
@@ -93,28 +94,52 @@ check_tile(::TiledBins{B}, N, T) where {B} = (component_bytes(Float64(B)^N, B, T
 # with one the CPU backend's compiled kernel adds every particle twice (T-1560).
 tile_items(N) = N == 3 ? 64 : 128
 
+# The most slots a workgroup takes: a tile with more is split over several workgroups, each with a box of its own, so
+# that no workgroup keeps the card waiting (the electrons that ionization frees gather in a few tiles of the wake).
+const TILE_SLOTS = 1024
 """
-    TileSums{W}(nodes, sums, origin, inside)
+    group_size(capacity) -> (slots, low)
+
+The most slots a workgroup takes of a species with `capacity` slots, and the bits in the low part of its shared sums.
+An integer, at most `2^(62 - h)` in size with `2^h` at least the capacity (flux_sums.jl), is kept as two 32-bit sums,
+of its `low` lowest bits and of the rest. With at most `2^c` slots per workgroup, `low = 32 - c` and `2c ≤ h`,
+neither can overflow, so no add has to wait for another one's carry.
+"""
+function group_size(capacity)
+    slots = min(TILE_SLOTS, 1 << (Base.top_set_bit(capacity - 1) ÷ 2))
+    return slots, 32 - Base.top_set_bit(slots - 1)
+end
+
+"""
+    TileSums{W}(nodes, sums, origin, inside, low)
 
 Component `nodes` (a `ScaledNodes`) as a tile's workgroup adds to it: `sums` points at the component's
-integers in shared memory, a box of `W` nodes per axis whose first node is `origin .+ 1`. The integers of a
-value go there where the particle's stencil is `inside` the box, and to the grid's sums otherwise.
+integers in shared memory, a box of `W` nodes per axis whose first node is `origin .+ 1`, each integer as
+two 32-bit sums ([`group_size`](@ref)). The integers of a value go there where the particle's stencil is
+`inside` the box, and to the grid's sums otherwise.
 """
 struct TileSums{W,N,J<:ScaledNodes,P}
     nodes::J
     sums::P
     origin::NTuple{N,Int}
     inside::Bool
+    low::Int32
 end
-TileSums{W}(nodes::J, sums::P, origin::NTuple{N,Int}, inside) where {W,N,J,P} = TileSums{W,N,J,P}(nodes, sums, origin, inside)
+TileSums{W}(nodes::J, sums::P, origin::NTuple{N,Int}, inside, low) where {W,N,J,P} = TileSums{W,N,J,P}(nodes, sums, origin, inside, low)
 
-# A 64-bit add in shared memory as two of 32 bits, the second with the carry that the first one's old
-# value tells: exact in any order.
-@inline function shared_add!(p, r::Int64)
+@inline function local_add!(p, r::UInt32)
+    UnsafeAtomics.modify!(p, +, r, UnsafeAtomics.monotonic, UnsafeAtomics.device)
+    return nothing
+end
+# An integer's two parts, and the integer that a pair of sums of them stands for: the second sum, which is signed,
+# in the upper half of the 64 bits.
+@inline shared_parts(r::Int64, low::Int32) = ((r & ((Int64(1) << low) - 1)) % UInt32, (r >> low) % UInt32)
+@inline shared_sum(v::Int64, low::Int32) = ((v >> 32) << low) + (v & 0xffffffff)
+@inline function shared_add!(p, r::Int64, low::Int32)
     q = reinterpret(Core.LLVMPtr{UInt32,3}, p)
-    lo, hi = r % UInt32, (r >> 32) % UInt32
-    old = first(UnsafeAtomics.modify!(q, +, lo, UnsafeAtomics.monotonic, UnsafeAtomics.device))
-    UnsafeAtomics.modify!(q + 4, +, hi + UInt32((old + lo) < lo), UnsafeAtomics.monotonic, UnsafeAtomics.device)
+    a, b = shared_parts(r, low)
+    local_add!(q, a)
+    local_add!(q + 4, b)
     return nothing
 end
 @inline grid_add!(q, l, r::Int64) = (UnsafeAtomics.modify!(pointer(q, l), +, r, UnsafeAtomics.monotonic, UnsafeAtomics.device); nothing)
@@ -131,7 +156,7 @@ end
         for (a, value) in parts
             i = Symbol(:i, a)
             push!(integers, :($i = unsafe_trunc(Int64, $value)))
-            push!(shared, :(shared_add!(p + $(8 * prod(W) * (a - 1)), $i)))
+            push!(shared, :(shared_add!(p + $(8 * prod(W) * (a - 1)), $i, t.low)))
             push!(grid, :(grid_add!(q[$a], l, $i)))
         end
     end
@@ -152,9 +177,9 @@ end
 end
 
 # Particle `i`'s components `CS`, the `m`th of them into the `m`th box of the shared sums at `p`.
-@generated function add_tile_components!(J::NTuple{3,ScaledNodes{L,S}}, p, origin::NTuple{N,Int}, inside, ::Val{W}, ::Val{CS}, s, i, ax, b, sx,
+@generated function add_tile_components!(J::NTuple{3,ScaledNodes{L,S}}, p, origin::NTuple{N,Int}, inside, low, ::Val{W}, ::Val{CS}, s, i, ax, b, sx,
                                          quantities, full) where {L,S,N,W,CS}
-    adds = [:(@inline add_component!(TileSums{$W}(J[$C], p + $(8 * prod(W) * S * L * (m - 1)), origin, inside), Val($C), s, i, ax, b, sx,
+    adds = [:(@inline add_component!(TileSums{$W}(J[$C], p + $(8 * prod(W) * S * L * (m - 1)), origin, inside, low), Val($C), s, i, ax, b, sx,
                                      quantities[$C], full)) for (m, C) in enumerate(CS)]
     return Expr(:block, Expr(:meta, :inline), adds..., :(return nothing))
 end
@@ -169,56 +194,123 @@ end
 # lies in the `W` nodes behind `box`.
 @inline in_box(b, full, box, W, P) = all(map((x, f, o, m) -> (x > o) & (x + P + f <= o + m), b, full, box, W))
 
-# The `k`th slot of tile `t`: its own, from the last sort, then its share of the slots behind the sorted ones
-# (particles added since, and free slots), which the tiles divide between them. `tile_slots` counts them.
-@inline function tile_slots(start, t, cap)
-    @inbounds own, stop, behind = Int(start[t]), Int(start[t + 1]), Int(start[length(start)])
-    share = cld(cap + 1 - behind, length(start) - 1)
-    tail = behind + (t - 1) * share
-    return (; own, tail, nown = stop - own, count = stop - own + clamp(cap + 1 - tail, 0, share))
-end
-@inline tile_slot(r, k) = k <= r.nown ? r.own + k - 1 : r.tail + k - r.nown - 1
+"The workgroups that take `cap` slots: one per tile, and as many as it takes to cover the slots with `K` each, and one."
+tile_groups(ntiles, cap, K) = ntiles + cld(cap, K) + 1
 
-# One workgroup per tile, of `G` work items; `M` shared sums, a box of `W` nodes per axis for each integer of the
-# components `CS`. `origin` is the field index before the box's first node for the first tile. A tile to which the sort
-# gave no particle leaves its box alone, zeros and flush included: its share of the slots behind adds to the grid.
+"""
+    group_slots(start, q, cap, K) -> (; tile, first, count)
+
+The slots `first .+ (0:(count - 1))`, at most `K`, that workgroup `q` takes, and the tile whose box it keeps, 0 for
+none. The first workgroups take a tile each. One with more than `K` slots is cut into equal pieces, the others of
+which go to the workgroups after them: the `j`th of these (from 0) is anchored at slot `j·K + 1`, and a tile has
+enough of the anchors for its pieces. Those anchored behind the sorted slots divide the slots there (particles added
+since the sort, and free slots) between them. So the launch's size does not depend on the particles.
+"""
+@inline function group_slots(start, q::Int32, cap::Int32, K::Int32)
+    nt = length(start) % Int32 - Int32(1)
+    behind = @inbounds start[nt + Int32(1)]
+    t, j = q, q - nt - Int32(1)
+    if j >= Int32(0) && j * K + Int32(1) < behind                # the tile that holds slot j·K + 1
+        lo, hi = Int32(1), nt
+        while lo < hi
+            mid = (lo + hi + Int32(1)) >> 1
+            below = @inbounds start[mid] <= j * K + Int32(1)
+            lo = ifelse(below, mid, lo)
+            hi = ifelse(below, hi, mid - Int32(1))
+        end
+        t = lo
+    end
+    if t <= nt
+        @inbounds own, stop = start[t], start[t + Int32(1)]
+        n = stop - own
+        pieces = cld(n, K)
+        h = ifelse(j < Int32(0), Int32(0), j - cld(own - Int32(1), K) + Int32(1))
+        h < pieces || return (; tile = Int32(0), first = own, count = Int32(0))
+        len = cld(n, pieces)
+        return (; tile = t, first = own + h * len, count = min(len, n - h * len))
+    end
+    first = behind + (j - cld(behind - Int32(1), K)) * K
+    return (; tile = Int32(0), first, count = clamp(cap + Int32(1) - first, Int32(0), K))
+end
+
+# One axis of a particle whose old and new stencils start on the same node, on their `P + 1` nodes: `flux_axis_frame`
+# without its last node, on which both weights are zero.
+@inline function staying_axis(shape::Shape, stagger::Stagger, δ, δ0)
+    f, w1 = @inline shape_weights(shape, stagger, δ)
+    _, w0 = @inline shape_weights(shape, stagger, δ0)
+    return (f, w0, w1)
+end
+@inline staying_axes(s::Species{N}, i, shape, st::NTuple{N,Stagger}) where {N} =
+    map((stg, δ, δ0) -> (@inline; staying_axis(shape, stg, δ, δ0)), st, particle_offset(s, i, Val(N)), old_position(s, i)[2])
+
+# Particle `i` with the stencil axes `ax` into the box or the grid.
+@inline function add_tile_particle!(J, p, box, has_box, low, vW::Val{W}, vC, s::Species{N}, i, shape::Shape{P}, g, sx, quantities, ax, reaches, full) where {W,N,P}
+    b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
+    @inline add_tile_components!(J, p, box, has_box && in_box(b, reaches, box, W, P), low, vW, vC, s, i, ax, b, sx, quantities, full)
+    return nothing
+end
+
+# Workgroups of `G` work items, each with at most `most` slots and `M` shared sums: a box of `W` nodes per axis for each integer of the components
+# `CS`. `origin` is the field index before the box's first node for the first tile. A workgroup first adds its
+# particles whose old and new stencils start on the same nodes, on `P + 1` nodes per axis, and lists the others, which it
+# then adds on `P + 2` nodes. Most particles cross no node in a step, but in most warps of a GPU one of 32 does, and
+# with one path for both every warp would go through the adds of the larger stencil, 144 instead of 54 at order 2
+# (N = 3). Which path a particle takes depends on the particle alone, so its values do not depend on the launch.
 @kernel function flux_tiles_kernel!(targets, s::Species{N}, shape::Shape{P}, st::NTuple{N,Stagger}, n::NTuple{N,Int32}, g::Int32, sx, quantities,
-                                    flags, @Const(start), tiles::NTuple{N,Int}, origin::NTuple{N,Int}, ::Val{B}, ::Val{W}, vC::Val{CS}, ::Val{M},
-                                    ::Val{G}) where {N,P,B,W,CS,M,G}
-    t = @index(Group, Linear)
-    w = @index(Local, Linear)
+                                    flags, @Const(start), tiles::NTuple{N,Int}, origin::NTuple{N,Int}, most::Int32, low::Int32, ::Val{B},
+                                    vW::Val{W}, vC::Val{CS}, ::Val{M}, ::Val{G}) where {N,P,B,W,CS,M,G}
+    q = @index(Group, Linear) % Int32
+    w = @index(Local, Linear) % Int32
     sums = @localmem Int64 (M,)
-    slots = tile_slots(start, t, capacity(s))
-    used = slots.nown > 0
-    j = used ? w : M + 1
-    while j <= M
+    crossing = @localmem UInt16 (TILE_SLOTS,)
+    ncrossing = @localmem UInt32 (1,)
+    slots = group_slots(start, q, capacity(s) % Int32, most)
+    has_box = slots.tile > Int32(0)
+    j = has_box ? w : (M + 1) % Int32
+    while j <= M % Int32
         @inbounds sums[j] = 0
-        j += G
+        j += G % Int32
+    end
+    if w == Int32(1)
+        @inbounds ncrossing[1] = 0
     end
     @synchronize
     J = map(loaded, targets)
-    box = box_origin(t, tiles, origin, B)
+    box = box_origin(Int(slots.tile), tiles, origin, B)
     k = w
     while k <= slots.count
-        i = tile_slot(slots, k)
+        i = slots.first + k - Int32(1)
         @inbounds if s.status[i] == ALIVE
             flag_long_move!(flags, s, i, n)
             if takes(J[1], s, i)
-                ax = particle_axes(s, i, shape, st, n)
-                full = particle_full(s, i, shape, st, n)
-                b = map((c, a) -> Int(c + a[1] + g), particle_cell(s, i, Val(N)), ax)
-                add_tile_components!(J, pointer(sums), box, used && in_box(b, full, box, W, P), Val(W), vC, s, i, ax, b, sx, quantities, full)
+                if any(particle_full(s, i, shape, st, n))
+                    l = first(UnsafeAtomics.modify!(pointer(ncrossing), +, UInt32(1), UnsafeAtomics.monotonic, UnsafeAtomics.device))
+                    crossing[l + 1] = k % UInt16
+                else
+                    add_tile_particle!(J, pointer(sums), box, has_box, low, vW, vC, s, i, shape, g, sx, quantities, staying_axes(s, i, shape, st),
+                                       map(_ -> false, st), map(_ -> true, st))
+                end
             end
         end
-        k += G
+        k += G % Int32
     end
     @synchronize
-    j = used ? w : M + 1
-    while j <= M
+    k = w
+    while k <= (@inbounds ncrossing[1])
+        i = slots.first + (@inbounds crossing[k]) % Int32 - Int32(1)
+        full = particle_full(s, i, shape, st, n)
+        add_tile_particle!(J, pointer(sums), box, has_box, low, vW, vC, s, i, shape, g, sx, quantities, particle_axes(s, i, shape, st, n), full, full)
+        k += G % Int32
+    end
+    @synchronize
+    j = has_box ? w : (M + 1) % Int32
+    while j <= M % Int32
         v = @inbounds sums[j]
-        a, node = (j - 1) ÷ prod(W), (j - 1) % prod(W)
-        v == 0 || flush_sum!(J, vC, a, map(+, box, cartesian_cell(node + 1, W)), v)
-        j += G
+        if v != 0
+            a, node = divrem(j - Int32(1), prod(W) % Int32)
+            flush_sum!(J, vC, Int(a), map(+, box, cartesian_cell(Int(node) + 1, W)), shared_sum(v, low))
+        end
+        j += G % Int32
     end
 end
 
@@ -231,9 +323,11 @@ function launch_sums!(bins::TiledBins{B}, nodes, s::Species{N,T}, shape, st, gri
     bytes = component_bytes(prod(W), B, T)
     tiles = ntiles(bins, nbins(bins, grid.n))
     items = workgroupsize === nothing ? tile_items(N) : max(Int(prod(workgroupsize)), 2)
+    K, low = group_size(capacity(s))
+    groups = tile_groups(prod(tiles), capacity(s), K)
     launch(vC::Val{CS}) where {CS} = launcher(flux_tiles_kernel!, get_backend(s), items)(nodes, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, ws.flags,
-                                                                     ws.tiles.start, tiles, origin, Val(B), Val(W), vC, Val(bytes ÷ 8 * length(CS)),
-                                                                     Val(items); ndrange = items * prod(tiles))
+                                                                     ws.tiles.start, tiles, origin, Int32(K), Int32(low), Val(B), Val(W), vC,
+                                                                     Val(bytes ÷ 8 * length(CS)), Val(items); ndrange = items * groups)
     # one launch for the three components where their boxes fit: it forms the particles' weights once
     3 * bytes <= TILE_BYTES ? launch(Val((1, 2, 3))) : foreach(launch, (Val((1,)), Val((2,)), Val((3,))))
     return nothing
