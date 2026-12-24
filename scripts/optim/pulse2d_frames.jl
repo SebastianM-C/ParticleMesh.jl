@@ -8,7 +8,7 @@
 #       plasma's fast electrons and E_x on the axis, as trapped2d_frames.jl writes them, and J's two
 #       parts over time, and the trapped electrons' spectrum at the end (beam_spectrum.jl); keys as
 #       trapped2d_frames.jl (ppl=32 ny=2 float=32 backend=cpu gather=compensated frames=50
-#       sample=2500), and with phases=<n> every label at the carrier phases kπ/n (as <label>-p<k>,
+#       sample=2500) and law=<the run dir's> (adk or tong-lin), and with phases=<n> every label at the carrier phases kπ/n (as <label>-p<k>,
 #       k from 0); writes <out dir>/manifest.toml and <out dir>/<label>.json, and refuses an
 #       <out dir> that holds runs already
 #   julia +1.13 --project=scripts scripts/optim/pulse2d_frames.jl vacuum <out dir> <run dir> <label>=<point> ...
@@ -26,7 +26,7 @@ include(joinpath(@__DIR__, "pulse2d_opt.jl"))
 include(joinpath(@__DIR__, "beam_spectrum.jl"))
 include(joinpath(@__DIR__, "phases.jl"))
 
-const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phases = 1)
+const PULSE_FRAME_DEFAULTS = (; FRAME_DEFAULTS..., phases = 1, law = "")
 
 "The five parameters a point names: `best`, a start's name, `reference`, or five numbers."
 function pulse_point(at, rundir)
@@ -56,7 +56,7 @@ function pulse_frames(dir, label, free, o, phase = 0.0)
     backend = opt_backend(o["backend"])
     gather = opt_gather(o["gather"])
     energy = budget(PCASE.a0_energy)
-    prob = pulse_problem(F.(free); energy = F(energy), phase = F(phase), ppl = o["ppl"], ny = o["ny"], float = F)
+    prob = pulse_problem(F.(free); energy = F(energy), phase = F(phase), ppl = o["ppl"], ny = o["ny"], float = F, law = o["law"])
     st, p, _ = start_of(prob; ppl = o["ppl"], ny = o["ny"], backend, gather)
     h = Float64.(value_of.(cellsize(st.grid)))
     n = ncells(st.grid)
@@ -89,7 +89,7 @@ function pulse_frames(dir, label, free, o, phase = 0.0)
     ionization_lost(st) == 0 || error("$(ionization_lost(st)) births found no free slot")
     shape = pulse_shape(free)
     lf = launched_fraction(pulse_problem(free; energy, ppl = o["ppl"], ny = o["ny"]))
-    res = Dict{String,Any}("label" => label, "free" => free, "phase" => phase, "a0" => pulse_a0(shape; energy), "J" => Float64(value_of(trapped_energy(st))),
+    res = Dict{String,Any}("label" => label, "free" => free, "phase" => phase, "law" => o["law"], "a0" => pulse_a0(shape; energy), "J" => Float64(value_of(trapped_energy(st))),
                            "strehl" => strehl(shape), "launched_interior" => lf.interior, "launched_box" => lf.box,
                            "envelope_duration" => PulseShapes.envelope_extent(shape.envelope)[2],
                            "L" => collect(L), "nb" => collect(nb), "dx" => h, "dt" => dt, "nsteps" => prob.nsteps, "fade" => collect(TCASE.fade),
@@ -179,6 +179,7 @@ if length(PULSE_FRAME_ARGS) >= 3
     if cmd == "frames"
         keys_ = filter(a -> any(k -> startswith(a, string(k) * "="), keys(PULSE_FRAME_DEFAULTS)), PULSE_FRAME_ARGS[4:end])
         o, _ = parse_options(keys_, PULSE_FRAME_DEFAULTS)
+        o["law"] = run_law(rundir, o["law"])
         labels = pulse_labels(setdiff(PULSE_FRAME_ARGS[4:end], keys_))
         points = Dict(l => pulse_point(at, rundir) for (l, at) in labels)
         refuse_records(out; but = ("vacuum.json",))

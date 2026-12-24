@@ -1,10 +1,10 @@
-# Tests of the 3D half of WP-087 (T-1230 to T-1239) and of WP-118's metric on it (T-1527 to T-1529), included by runtests.jl and runnable alone:
+# Tests of the 3D half of WP-087 (T-1230 to T-1239) of WP-118's metric on it (T-1527 to T-1529) and of WP-128's rate law (T-1621 to T-1623), included by runtests.jl and runnable alone:
 #   julia +1.13 --project=scripts -t 4 scripts/optim/test/pulse3d.jl
 # The runs take a small 3D box on the CPU (`SMALL3`), about 4 minutes each at four threads and three
 # times that on one; `PM_TEST_LONG=0` skips the testsets that make them (`long_tests`).
 using Test
 using ForwardDiff: ForwardDiff
-include(joinpath(@__DIR__, "..", "pulse3d_quality.jl"))     # with pulse3d_opt.jl and pulse3d_opt_report.jl
+include(joinpath(@__DIR__, "..", "pulse3d_scores.jl"))     # with pulse3d_quality.jl, pulse3d_opt.jl and pulse3d_opt_report.jl
 using ParticleMeshElectromagnetic: ParticleMeshElectromagnetic, PulseShapes, EMState, PlaneTable, antenna_planes
 using Wakefields: BoundedEnvelope
 using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil_sample
@@ -12,7 +12,7 @@ using ParticleMeshElectromagnetic.PulseShapes: zernike_index, radial_node, pupil
 """
     long_tests(env = get(ENV, "PM_TEST_LONG", "")) -> Bool
 
-Whether the testsets that run the 3D box (T-1231, T-1233, T-1234, T-1236, T-1528 and the summary in T-1235,
+Whether the testsets that run the 3D box (T-1231, T-1233, T-1234, T-1236, T-1528, T-1623 and the summary in T-1235,
 about 3 hours on one thread) run. Unset, empty or `1`: they do, so a plain run of this file is the
 whole suite. `0`: they are skipped with one line each, as CI does on a pull request that does not
 touch this file or the 3D driver; CI's weekly run sets 1. Any other value throws.
@@ -464,6 +464,174 @@ end
         put("x1-p1.json", record(1; tod = 0.0))
         @test_throws "several shapes" quality3_records(joinpath(dir, "x1-"))
     end
+end
+
+@testset "T-1621 the 3D driver under the barrier-suppressed rate: every point and every later series runs with the optimization's law, and a directory keeps the one it has [WP-128]" begin
+    options(a...) = first(parse_options(["backend=cpu", "maxiters=20", "starts=r2", "free=focus,z12,gdd,tod", a...], PULSE3_OPT_DEFAULTS))
+    @test options()["law"] == "adk" && pulse3_config(delete!(options(), "law")).law == "adk"                  # a run from before the option had ADK
+    @test [pulse3_package(options(a...)) for a in ((), ("objective=quality",), ("law=tong-lin",), ("law=tong-lin", "objective=quality"))] == ["WP-087", "WP-118", "WP-128", "WP-128"]
+    m = collect(Float64, PCASE3.x0); m[[1, 10, 13, 14]] = [92.0, -0.04, 4.0, -10.0]
+    laws = String[]
+    function point(x; law, grad, ppl, nt, float, kw...)
+        push!(laws, law)
+        J = 3.0 - sum(abs2, (x .- m) ./ PULSE3_BOX.scale)
+        return Dict{String,Any}("J" => J, "free" => x, "gradient" => grad ? -2 .* (x .- m) ./ PULSE3_BOX.scale .^ 2 : nothing, "a0" => 1.94, "seconds" => 0.0, "law" => law,
+                                "ppl" => ppl, "nt" => nt, "eltype" => string(float))
+    end
+    mktempdir() do top
+        dir = joinpath(top, "run")
+        main_pulse3_opt(dir, options("law=tong-lin"); point)
+        @test length(laws) > 3 && all(==("tong-lin"), laws)
+        mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
+        @test mf["work_package"] == "WP-128" && mf["parameters"]["law"] == "tong-lin" && pulse3_config(mf["parameters"]).law == "tong-lin"
+        n = length(laws)
+        @test_throws "was run with law = tong-lin" main_pulse3_opt(dir, options(); point)
+        @test length(laws) == n
+        # a series of plain runs takes the law of its configuration, and refuses records of the other
+        plan = [(; id = "r2-p0", x = m, phase = 0.0, what = Dict{String,Any}("start" => "r2"))]
+        d, cfg = joinpath(dir, "plain"), pulse3_config(mf["parameters"])
+        pulse3_plain_runs("spectra", d, mf["parameters"], cfg, plan; run = point)
+        @test laws[end] == "tong-lin" && JSON.parsefile(joinpath(d, "r2-p0.json"))["law"] == "tong-lin"
+        @test pulse3_check_records(d, plan, cfg; cfg.wait, cfg.tail, cfg.length_wavelengths) === nothing
+        for other in ((; law = "adk"), (; rows = 160))
+            @test_throws "not one of the runs" pulse3_check_records(d, plan, merge(cfg, other); cfg.wait, cfg.tail, cfg.length_wavelengths)
+        end
+        @test TOML.parsefile(joinpath(d, "manifest.toml"))["work_package"] == "WP-128"
+        # a record from before the law was recorded is ADK's, and the box's width is a record's cells over nt
+        f = joinpath(d, "r2-p0.json"); r = JSON.parsefile(f)
+        records(new) = open(io -> JSON.print(io, new, 2), f, "w")
+        records(delete!(copy(r), "law"))
+        @test_throws "not one of the runs" pulse3_check_records(d, plan, cfg; cfg.wait, cfg.tail, cfg.length_wavelengths)
+        @test pulse3_check_records(d, plan, merge(cfg, (; law = "adk")); cfg.wait, cfg.tail, cfg.length_wavelengths) === nothing
+        records(merge(r, Dict("nt" => 2, "cells" => [192, 2BCASE.rows, 2BCASE.rows])))
+        @test pulse3_check_records(d, plan, merge(cfg, (; nt = 2)); cfg.wait, cfg.tail, cfg.length_wavelengths) === nothing
+        # a series is not continued across a change of the case's times
+        records(r)
+        mp = TOML.parsefile(joinpath(d, "manifest.toml"))
+        mp["parameters"]["pulse"]["delay"] += 2
+        open(io -> TOML.print(io, mp), joinpath(d, "manifest.toml"), "w")
+        @test_throws "manifest has delay" pulse3_plain_runs("spectra", d, mf["parameters"], cfg, plan; run = point)
+        # the commands that run plain points at the optimum: the check, the ablations, the spectra and the chirp map
+        o(defaults, a...) = first(parse_options(collect(String, a), defaults))
+        for (sub, n, command) in (("check", 8, () -> main_pulse3_check(dir, o(PULSE3_CHECK_DEFAULTS, "steps=5", "directions=2"); run = point)),
+                                  ("ablate", 7, () -> main_pulse3_ablate(dir, o(PULSE3_ABLATE_DEFAULTS, "phases=1"); run = point)),
+                                  ("spectra", 2, () -> main_pulse3_spectra(dir, o(PULSE3_ABLATE_DEFAULTS, "phases=1"); run = point)),
+                                  ("chirpmap", 2, () -> main_pulse3_chirpmap(dir, o(PULSE3_CHIRPMAP_DEFAULTS, "phases=1", "gdd=4", "tod=-15,0"); run = point)))
+            empty!(laws)
+            redirect_stdout(command, devnull)
+            @test length(laws) == n && all(==("tong-lin"), laws)
+            files = filter(endswith(".json"), readdir(joinpath(dir, sub); join = true))
+            @test length(files) == n && all(f -> JSON.parsefile(f)["law"] == "tong-lin", files)
+            sub == "check" && continue                                            # its manifest is the optimization's
+            ms = TOML.parsefile(joinpath(dir, sub, "manifest.toml"))
+            @test (ms["work_package"], ms["parameters"]["law"]) == ("WP-128", "tong-lin")
+        end
+    end
+end
+
+@testset "T-1622 the scores of the same shapes under both rates: what runs, and the table's ratios at equal carrier phase [WP-128]" begin
+    mktempdir() do top
+        x = collect(Float64, PCASE3.x0); x[[1, 10, 13, 14]] = [110.0, -0.07, 6.0, 20.0]
+        shape = joinpath(top, "result.json")
+        open(io -> JSON.print(io, Dict("free" => x, "start" => x .+ 1, "J" => 0.6)), shape, "w")
+        @test pulse3_score_points(["r5=$shape"]) == [("reference", collect(PCASE3.x0)), ("r5", x)]
+        @test_throws "<label>=<record.json>" pulse3_score_points([shape])
+        @test_throws "<label>=<record.json>" pulse3_score_points(["r-5=$shape"])
+        @test_throws "label of its own" pulse3_score_points(["reference=$shape"])
+        shape2 = joinpath(top, "result2d.json")
+        open(io -> JSON.print(io, Dict("free" => x[1:5])), shape2, "w")
+        @test_throws "5 parameters, not 14" pulse3_score_points(["r5=$shape2"])
+        @test all(k -> PULSE3_SCORE_DEFAULTS[k] == PULSE3_OPT_DEFAULTS[k], (:ppl, :nt, :float, :backend, :rows, :wait, :tail, :length_wavelengths))     # an optimum is scored as it was found
+        @test (PULSE3_SCORE_DEFAULTS.laws, PULSE3_SCORE_DEFAULTS.phases) == ("adk,tong-lin", 4)
+        ran = Any[]
+        # Every quantity falls with the phase under ADK, and grows by a factor of its own under the other rate that differs between the two phases: a ratio of means, or one quantity in another's place, would be another number.
+        base = Dict("J_trapped" => 1.0, "quality" => 2.0, "quality_born" => 3.0, "quality_charge" => 5.0, "quality_born_charge" => 7.0, "quality_energy" => 11.0, "dark_weight" => 13.0, "dark" => 17.0)
+        gain = Dict("J_trapped" => 1.5, "quality" => 2.0, "quality_born" => 3.0, "quality_charge" => 4.0, "quality_born_charge" => 5.0, "quality_energy" => 6.0, "dark_weight" => 7.0, "dark" => 8.0)
+        value(k, law, p) = base[k] * (p == 0 ? 1.0 : 0.25) * (law == "adk" ? 1.0 : gain[k] * (p == 0 ? 1.0 : 2.0))
+        function run(x; phase, law, rows, wait, tail, length_wavelengths, ppl, nt, float, objective, grad, kw...)
+            push!(ran, (; x, phase, law, rows, wait, grad, objective))
+            r = Dict{String,Any}(k => value(k, law, phase) for k in keys(base) if k != "dark")
+            dark = value("dark", law, phase)
+            return merge(r, Dict{String,Any}("J" => 100.0, "spectrum" => Dict("de" => 0.2, "dark" => [0.25dark, 0.75dark]), "free" => x, "law" => law, "objective" => objective, "ppl" => ppl, "nt" => nt,
+                                             "eltype" => string(float), "cells" => [192, rows * nt, rows * nt], "seconds" => 0.0))
+        end
+        o(a...) = first(parse_options(["backend=cpu", "phases=2", "rows=160", "wait=36", a...], PULSE3_SCORE_DEFAULTS))
+        dir = joinpath(top, "scores")
+        main_pulse3_score(dir, ["r5=$shape"], o(); run)
+        @test length(ran) == 8 && all(r -> !r.grad && r.rows == 160 && r.wait == 36 && r.objective == "trapped", ran)
+        @test sort(unique((r.law, r.phase, r.x) for r in ran)) == sort([(l, p, y) for l in ("adk", "tong-lin") for p in (0.0, π / 2) for y in (collect(PCASE3.x0), x)])
+        mf = TOML.parsefile(joinpath(dir, "tong-lin", "manifest.toml"))
+        @test mf["work_package"] == "WP-128" == TOML.parsefile(joinpath(dir, "adk", "manifest.toml"))["work_package"]
+        @test (mf["parameters"]["law"], mf["parameters"]["rows"], mf["parameters"]["shapes"]["r5"]) == ("tong-lin", 160, x)
+        main_pulse3_score(dir, ["r5=$shape"], o(); run)
+        @test length(ran) == 8                                                    # nothing runs twice
+        @test_throws "not one of the runs" main_pulse3_score(dir, ["r5=$shape"], o("rows=128"); run)
+        @test_throws "laws is" main_pulse3_score(dir, ["r5=$shape"], o("laws=bsi"); run)
+        @test_throws "laws is" main_pulse3_score(dir, ["r5=$shape"], o("laws=adk,adk"); run)
+        out = joinpath(top, "out")
+        main_scores([out, dir])
+        t = split(read(joinpath(out, "scores.md"), String), '\n')
+        both(k, law; unit = 1.0) = p3range([unit * value(k, law, p) for p in (0.0, π / 2)]; d = 3)
+        row(law, name) = "| r5 | 160 | 110.0, -0.07, 6.0, 20.0, 0.0 | $name | " * join([both("J_trapped", law), both("quality", law), both("quality_born", law), both("quality_charge", law; unit = WEIGHT3_PC),
+                                                                                       both("quality_energy", law), both("dark", law; unit = WEIGHT3_PC), both("dark_weight", law; unit = WEIGHT3_PC)], " | ") * " |"
+        @test filter(startswith("| r5 |"), t) == [row("adk", "ADK"), row("tong-lin", "Tong–Lin"),
+                                                  "| r5 | " * join([p3range([gain[k], 2gain[k]]; d = 3) for k in ("J_trapped", "quality", "quality_born", "quality_born_charge")], " | ") * " |"]
+        @test findfirst(startswith("| reference"), t) < findfirst(startswith("| r5"), t)
+        header = filter(startswith("| shape |"), t)
+        @test [count("|", l) for l in header] == [count("|", row("adk", "ADK")), 6]
+        side = JSON.parsefile(joinpath(out, "pulse3d_scores.json"))
+        @test side["r5"]["J_trapped tong-lin"] == [1.5, 0.75] && side["r5"]["quality adk"] == [2.0, 0.5] && isfile(joinpath(out, "pulse3d_scores.png"))
+        @test law_ratio(r -> 0.0, only(filter(s -> s.label == "r5", score_sets([dir]))).records, "tong-lin", "adk") == "–"
+        # shapes run in boxes of two widths: the reference, which every directory has, and a shape in both stand once per box
+        narrow, other = joinpath(top, "narrow"), joinpath(top, "other.json")
+        open(io -> JSON.print(io, Dict("free" => x .* 0.9)), other, "w")
+        main_pulse3_score(narrow, ["r5=$shape", "r1=$other"], o("rows=128"); run)
+        sets = score_sets([dir, narrow])
+        @test [(s.label, s.rows) for s in sets] == [("reference (160)", 160), ("r5 (160)", 160), ("reference (128)", 128), ("r1", 128), ("r5 (128)", 128)]
+        main_scores([joinpath(top, "two"), dir, narrow])
+        t2 = read(joinpath(top, "two", "scores.md"), String)
+        @test occursin("| reference (160) | 160 |", t2) && occursin("| reference (128) | 128 |", t2) && length(JSON.parsefile(joinpath(top, "two", "pulse3d_scores.json"))) >= 5
+        @test_throws "a box of 160 cells is in more than one directory" score_sets([dir, dir])
+        renamed = joinpath(top, "renamed")
+        main_pulse3_score(renamed, ["r5=$other"], o("rows=128"); run)
+        @test_throws "r5 names another shape" score_sets([dir, renamed])
+        @test_throws "no directory of a rate law" score_sets([mktempdir()])
+        # two laws that did not run alike are not compared
+        f = joinpath(dir, "adk", "r5-p1.json"); r = JSON.parsefile(f)
+        for change in ("phase" => 1.0, "ppl" => 24, "nt" => 2, "cells" => [192, 128, 128], "wait" => 0.0, "tail" => 0.5, "length_wavelengths" => 99, "eltype" => "Float64")
+            @test r[change[1]] != change[2]
+            open(io -> JSON.print(io, merge(r, Dict(change))), f, "w")
+            @test_throws "not run alike" score_sets([dir])
+        end
+        open(io -> JSON.print(io, r), f, "w")
+        p0 = joinpath(dir, "adk", "r5-p0.json"); r0 = JSON.parsefile(p0)                 # another shape at every phase
+        foreach(((g, q),) -> open(io -> JSON.print(io, merge(q, Dict("free" => x .+ 1))), g, "w"), ((f, r), (p0, r0)))
+        @test_throws "not run alike" score_sets([dir])
+        open(io -> JSON.print(io, r0), p0, "w")
+        open(io -> JSON.print(io, merge(r, Dict("law" => "tong-lin"))), f, "w")
+        @test_throws "another law" score_sets([dir])
+        rm(f); rm(joinpath(dir, "adk", "r5-p0.json"))
+        @test_throws "finish the series" score_sets([dir])
+    end
+end
+
+if LONG3
+    @testset "T-1623 a 3D point under the barrier-suppressed rate: the dopant's electrons differ from ADK's, and the duals' gradient is the central difference [A3, A7, WP-063, WP-128]" begin
+        # the small box of T-1528, with enough energy that it ionizes the dopant and counts its electrons
+        x = random_start3(2)
+        kw = (; SMALL3..., energy = 8 * budget3(PCASE3.a0_energy), read = SMALL3_READ, objective = "quality_born")
+        rec = pulse3_run_point(x; kw..., grad = true, chunk = 2, directions = [1, 13], law = "tong-lin")
+        adk = pulse3_run_point(x; kw..., grad = false)
+        @test rec["law"] == "tong-lin" && adk["law"] == "adk" && rec["weight_born"] > 0 && adk["weight_born"] > 0
+        @test abs(rec["weight_born"] / adk["weight_born"] - 1) > 1e-3
+        for i in (1, 13)
+            h = PULSE3_BOX.scale[i] * 2.0^-16
+            f(s) = (y = copy(x); y[i] += s * h; pulse3_run_point(y; kw..., grad = false, law = "tong-lin")["J"])
+            @test rec["gradient"][i] ≈ (f(1) - f(-1)) / 2h rtol = 1.0e-3
+        end
+    end
+else
+    skip_long("T-1623")
 end
 
 @testset "T-1237 the 3D check's directions and central differences from records [WP-087]" begin

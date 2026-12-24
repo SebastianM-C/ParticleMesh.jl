@@ -640,7 +640,7 @@ end
     Q.quality_phases(pdir, points, o; point)                               # nothing runs twice, and a label keeps its point
     @test length(seen) == 8
     @test_throws "take another label" Q.quality_phases(pdir, ["x1" => collect(PCASE.x0)], o; point)
-    for (k, v) in ("phases" => 8, "ppl" => 48, "ny" => 4, "float" => 32, "gather" => "plain", "backend" => "cuda")
+    for (k, v) in ("phases" => 8, "ppl" => 48, "ny" => 4, "float" => 32, "gather" => "plain", "backend" => "cuda", "law" => "tong-lin")
         @test_throws "was run with $k" Q.quality_phases(pdir, points, merge(o, Dict(k => v)); point)
     end
     @test length(seen) == 8
@@ -671,6 +671,11 @@ end
     # runs at another resolution, or a label without all its phases, are not averaged or set side by side
     coarse = joinpath(mktempdir(), "coarse")
     Q.quality_phases(coarse, points, merge(o, Dict("ppl" => 16)); point)
+    # the phases run with the law of their options, and are not set beside an optimization with the other law
+    laws, other = String[], joinpath(mktempdir(), "other")
+    Q.quality_phases(other, points, merge(o, Dict("law" => "tong-lin")); point = (x; law, kw...) -> (push!(laws, law); point(x; kw...)))
+    @test length(laws) == 8 && all(==("tong-lin"), laws)
+    @test_throws "gather or law" Q.quality_report(out, other, [dir])
     @test_throws "different ppl" Q.quality_report(out, coarse, [dir])
     rm(joinpath(pdir, "x1-p2.json"))
     @test_throws "3 of the 4 carrier phases of x1" Q.quality_report(out, pdir, [dir])
@@ -780,6 +785,28 @@ end
     @test w.lasers[1].center ≈ 96 * BCASE.dy rtol = 1e-14
     @test w.ionization.rows[2] - w.ionization.rows[1] ≈ b.ionization.rows[2] - b.ionization.rows[1] rtol = 1e-14
     @test launched_fraction(w).interior > 0.9995 && launched_fraction(w).interior > launched_fraction(b).interior
+end
+
+@testset "T-1624 the 2D driver under the barrier-suppressed rate: its points, its manifest, and a check that takes the optimization's law unless another is named [WP-087, WP-128]" begin
+    options(a...) = first(parse_options(["backend=cpu", "float=64", "maxiters=3", "starts=r2", a...], PULSE_OPT_DEFAULTS))
+    m, laws = [90.0, 0.05, -0.1, 3.0, -5.0], String[]
+    function point(x; law, grad, kw...)
+        push!(laws, law)
+        return Dict{String,Any}("J" => 3.0 - sum(abs2, (x .- m) ./ PULSE_BOX.scale), "gradient" => grad ? -2 .* (x .- m) ./ PULSE_BOX.scale .^ 2 : nothing, "free" => collect(Float64, x),
+                                "a0" => 1.9, "seconds" => 0.0)
+    end
+    @test options()["law"] == "adk" && pulse_config(delete!(options(), "law")).law == "adk"
+    dir = joinpath(mktempdir(), "run")
+    main_pulse_opt(dir, options("law=tong-lin"); point)
+    @test length(laws) > 1 && all(==("tong-lin"), laws)
+    mf = TOML.parsefile(joinpath(dir, "manifest.toml"))
+    @test mf["work_package"] == "WP-128" && mf["parameters"]["law"] == "tong-lin"
+    @test_throws "was run with law = tong-lin" main_pulse_opt(dir, options(); point)
+    check(a...) = (empty!(laws); main_pulse_check(dir, first(parse_options(["points=best", a...], PULSE_CHECK_DEFAULTS)); point); unique(laws))
+    @test check() == ["tong-lin"] && isfile(joinpath(dir, "check-tong-lin-ppc2-ion1", "best-f64-grad.json"))
+    @test TOML.parsefile(joinpath(dir, "check-tong-lin-ppc2-ion1", "check.toml"))["law"] == "tong-lin"
+    @test run_law(dir, "") == "tong-lin" && run_law(dir, "adk") == "adk" && run_law(mktempdir(), "") == "adk"      # single runs at its optimum
+    @test check("law=adk") == ["adk"] && TOML.parsefile(joinpath(dir, "check", "check.toml"))["law"] == "adk"
 end
 
 @testset "T-1372 the pulse's check takes the dopant's rate law and the particle counts, the case's by default, each case in a directory of its own [WP-087, WP-104]" begin
