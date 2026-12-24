@@ -91,8 +91,8 @@ cells above the plane become as many below it, the offset again in [0, 1).
 """
 @inline function mirrored_place(c::Int32, δ::T) where {T}
     δ′ = one(T) - δ
-    up = δ′ >= one(T)
-    return (Int32(1) - c + Int32(up), ifelse(up, δ′ - one(T), δ′))
+    k = floor(Int32, δ′)     # 1 for an offset of 0 (or one that rounds away); a comparison of duals would read the partials too
+    return (Int32(1) - c + k, δ′ - T(k))
 end
 
 # A particle that crossed a face of axis d in this step has a cell that jumped across the periodic
