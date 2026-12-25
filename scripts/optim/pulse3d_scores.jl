@@ -112,7 +112,7 @@ function scores_figure(out, sets)
             end
         end
         ylims!(ax, 0, nothing)
-        c == 1 && axislegend(ax; position = :lt)
+        c == 1 && Legend(fig[1, 3], ax)
     end
     save_plot(out, "pulse3d_scores", fig, sidecar)
 end
