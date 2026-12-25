@@ -1,0 +1,28 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+commit = "1e0fff9aa834dbfead1a7f93a9a41be26164c661"
+cpu = "Intel(R) Core(TM) i9-14900K"
+cudacore = "6.5.1"
+dirty = false
+families = "flux2d_digests,flux3d_digests,m4_digests"
+generator = "scripts/digest/unfused.jl"
+gpu = "NVIDIA GeForce RTX 4080 SUPER"
+gpu_total_memory_bytes = 16763518976
+julia = "1.13.3"
+run_id = "wp127-unfused"
+threads = 8
+updated = "2026-12-25T09:20:29.224Z"
+
+[changed]
+
+[inputs]
+
+[other_tree]
+commit = "869e961d4dd1bef8c6363f5685f894b01d2b9502"
+dirty = false
+
+[outputs]
+"other-compiled/digests.txt" = "sha256:c9eba0812c29a95ecd8729b51937efc9fa04f68c3b726d957c5197c1d2be6da3"
+"other-unfused/digests.txt" = "sha256:5bd7a1a8999d48cc8f5c0d2ecd45b194c9a8bfb095d4c1cb84dc50423deefcde"
+"result.toml" = "sha256:2ad1cc3a8a6a48d700be9a919da4c625e4d142be79d71d46b919f37fae9f05d1"
+"this-compiled/digests.txt" = "sha256:4009cc7e63708963b807a7f7325cd9c1451357bd59fb3da86205c47ed16095a3"
+"this-unfused/digests.txt" = "sha256:5bd7a1a8999d48cc8f5c0d2ecd45b194c9a8bfb095d4c1cb84dc50423deefcde"

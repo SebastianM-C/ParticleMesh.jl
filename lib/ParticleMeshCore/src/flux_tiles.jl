@@ -96,8 +96,8 @@ tile_items(N) = N == 3 ? 64 : 128
 
 # The most slots a workgroup takes, half of them at most from a tile: a tile with more is split over several workgroups,
 # each with a box of its own, so that no workgroup keeps the card waiting (the electrons that ionization frees gather in
-# a few tiles of the wake). Of 512, 1024 and 2048, 512 was the fastest in Float32 in trapped wakes in two and three
-# dimensions on an RTX PRO 6000; a uniform plasma of 1024 particles per tile is faster with more (WP-127).
+# a few tiles of the wake). In trapped wakes on an RTX 4080 SUPER, 1024 is 7 % slower than 512 in three dimensions in Float32
+# and 2 to 4 % faster with 4 partials and late in a two-dimensional run (WP-127).
 const TILE_SLOTS = 512
 """
     group_size(capacity) -> (slots, low)

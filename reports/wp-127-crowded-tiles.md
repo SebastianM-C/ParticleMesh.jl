@@ -10,10 +10,10 @@
 | | |
 |---|---|
 | Work package | WP-127 (`trace/wp/WP-127-split-crowded-tiles.md`); goals A2, A4, A8 |
-| Code | `scripts/fast3d/trapped.jl` and `scripts/fast3d/tile_variants.jl`; `main` at commit `869e961d`, the change at commit `19d7b2d1`; `dirty = false` in every manifest |
-| Runs | `wp-127-crowded-tiles/`: `<main or branch>-<n>-<case>` with `result.toml` and `manifest.toml`; for each case `main`, the change, then for the trapped cases the change and `main` again. `cpu-*`: a small 2D case on the CPU, in the same order. `variants-*.toml`: the deposit's launches alone. `fused-operations.txt`: the fluxes with partials on the card and on the CPU |
+| Code | `scripts/fast3d/trapped.jl` and `scripts/fast3d/tile_variants.jl`; `main` at commit `869e961d`, the change at commit `19d7b2d1`, and for the runs on the RTX 4080 SUPER at `1e0fff9a`, whose flux code is the same; `dirty = false` in every manifest |
+| Runs | `wp-127-crowded-tiles/`: `<main or branch>-<n>-<case>` with `result.toml` and `manifest.toml`; for each case `main`, the change, then for the trapped cases the change and `main` again. `cpu-*`: a small 2D case on the CPU, in the same order. `variants-*`: the deposit's launches alone (`tile_variants.jl`). `fused-operations`: digests and fluxes with partials without fused multiply-adds (`scripts/digest/unfused.jl`) |
 | Input hashes | SHA-256 of `result.toml` in each `manifest.toml` |
-| Environment | Julia 1.13.5, CUDA backend, one rented NVIDIA RTX PRO 6000 Blackwell Server Edition (driver 580.196.07, 600 W limit; clocks not locked), AMD EPYC 9555 host, nothing else running on the machine during the timings |
+| Environment | Julia 1.13.5, CUDA backend, one rented NVIDIA RTX PRO 6000 Blackwell Server Edition (driver 580.196.07, 600 W limit; clocks not locked), AMD EPYC 9555 host, nothing else running on the machine during the timings. `variants-*` and `fused-operations`: Julia 1.13.3, an NVIDIA GeForce RTX 4080 SUPER (driver 620.85.02, 320 W limit) that also drives a desktop, Intel Core i9-14900K, no other compute job during the timings |
 | Status | measured, two runs per row in the trapped cases and one in the uniform ones; two adversarial checks before the pull request left draft (its description), no independent review |
 
 ## Results
@@ -48,8 +48,8 @@
 | 3D uniform, 8 per cell | Float32 | reference-sort4 | 869e961d | 1 | 1.66 | 1.06 | 0.0 | 6.74 | 0.15 | 9.61 | 0.98 | 10.45 | 0.98 | 0.0 | 0 |
 
 - The two runs of a row differ by 0.6 % or less in time, and have the same J.
-- Where the time went: the electrons that ionization frees gather in few tiles, up to 8554 in one at step 1601 of the 2D case, where the plasma's fullest tile holds 707. Their deposit by tiles took 0.39 ms on `main`, one workgroup per tile, and takes 0.038 ms now (0.055 ms without tiles).
-- A workgroup takes at most 512 slots, half of them from one tile. For both species together the launches take 0.087 ms with 512 and 0.100 ms with 1024 or 2048 in 2D at step 1201, 1.47, 1.64 and 1.83 ms in 3D, and 7.97, 7.85 and 9.36 ms in 3D with 4 partials.
+- Where the time went: the electrons that ionization frees gather in few tiles, up to 8554 in one at step 1601 of the 2D case, where the plasma's fullest tile holds 707. On the RTX 4080 SUPER their launch takes 0.29 ms with `main`'s tiles, one workgroup per tile, and 0.040 ms now (0.079 ms without tiles; `variants-2d-f32`).
+- A workgroup takes at most 512 slots, half of them from one tile. With 512, 1024 and 2048 the launches of both species take 2.54, 2.72 and 3.03 ms in 3D on the RTX 4080 SUPER, 14.52, 14.19 and 16.57 ms in 3D with 4 partials, 0.107 ms with each in 2D at step 1201, and 0.109, 0.104 and 0.104 ms at step 1601 (`variants-*`). So 512 is the fastest in 3D in Float32 and within 5 % of the fastest elsewhere.
 - In the uniform 2D plasma tiles take 4.40 ms instead of `main`'s 4.36 ms, one run each.
 - On the CPU backend tiles are slower than the default, and the change makes them slower: 23.0 instead of 18.5 ms per step in the small 2D case (`cpu-*`, 4 threads of a shared Intel Xeon), against 17.7 and 17.0 ms without tiles, means of two runs that differ by up to 7 %.
 
@@ -57,10 +57,10 @@
 
 - On the CPU backend the flux by tiles has the default's bits, also with a whole species in one tile, a buffer filled to its last slot and species of 1 to 9 slots (T-1560, T-1611, T-1612, T-1614, T-1615), and so have whole runs with a moving window and ionization in 2D and 3D (T-1566).
 - On the same card, at commit `19d7b2d1`, all CUDA testsets pass: 21 of ParticleMeshCore (7275 tests) and 46 of ParticleMeshElectromagnetic (57301). Among them T-1568 compares the flux by tiles with the default's, T-1613 covers crowded tiles and small species, T-1569 compares whole runs with and without tiles, and T-1316 the default's flux with the exact sums of the values.
-- The tiles' sums differ from the default's on the card by at most 3.6·10⁻⁷ of the largest sum in the trapped cases (`variants-*.toml`). On `main` they had the default's bits in Float32; now the compiler fuses other multiplies and adds in the tiles' kernel than in the default's. On the CPU backend the bits are still the same.
-- Of the 621 Reference digests of `scripts/digest/digest.jl cuda`, 596 agree with `main`'s, all of Float32 and Float64 among them. The other 25 are of Dual{Float32,3}: 12 of the 2D flux, 12 of the 3D flux and one M4 run. They come from fused multiply-adds alone. With every fused multiply-add of the compiled kernels that rounds to nearest written as a multiply and an add, the 84 digests of these three families agree on the card, and the fluxes with partials have the CPU's bits on both commits. As compiled, `main`'s and the change's fluxes differ by at most 0.89 eps(Float32) of a component's largest entry, in partials only, and each by at most 1.53 eps from the CPU's (`fused-operations.txt`).
+- The tiles' sums differ from the default's on the card by at most 3.6·10⁻⁷ of the largest sum in the trapped cases (`variants-*`). On `main` they had the default's bits in Float32; now the compiler fuses other multiplies and adds in the tiles' kernel than in the default's. On the CPU backend the bits are still the same.
+- Of the 621 Reference digests of `scripts/digest/digest.jl cuda`, 596 agree with `main`'s, all of Float32 and Float64 among them. The other 25 are of Dual{Float32,3}: 12 of the 2D flux, 12 of the 3D flux and one M4 run. They come from fused multiply-adds alone: on the RTX 4080 SUPER 25 of the 84 digests of these three families differ as well, and none does with every fused multiply-add of the compiled kernels that rounds to nearest written as a multiply and an add, where the fluxes with partials have the CPU's bits on both commits. As compiled, `main`'s and the change's fluxes differ by at most 0.89 eps(Float32) of a component's largest entry, in partials only, and each by at most 1.53 eps from the CPU's (`fused-operations`).
 
 ## Not shown
 
-- Other cards. WP-122's timings are from an RTX 5090.
+- Whole steps on other cards. WP-122's timings are from an RTX 5090.
 - Dense plasmas in Float64 and with partials, which WP-122 timed before this change.
