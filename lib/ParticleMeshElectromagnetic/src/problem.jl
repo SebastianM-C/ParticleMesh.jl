@@ -112,7 +112,10 @@ with a `center` of two coordinates, WP-073), and the
 `boundaries`, one `Symbol` per axis: `:periodic` (the default on every axis), or `:open` on axis 2
 at N = 2 and on axis 2, axis 3 or both at N = 3, an open transverse boundary (WP-027, WP-072), where
 fields leave through the numerics' [`AbsorbingLayer`](@ref) or [`PML`](@ref) (the same on every
-open axis) and particles that cross the box edge are retired, or `:window` on
+open axis) and particles that cross the box edge are retired, or `:mirror` on one of these axes, half
+a box that is symmetric about its lower face (WP-125, [`MirrorEdges`](@ref)): the box's coordinate 0 is the
+mirror plane, on which the lasers are centered and in which they are polarized
+([`mirror_asymmetry`](@ref)), and its upper face is open, or `:window` on
 axis 1 at N = 2 and 3 with a [`MovingWindow`](@ref) as `window` (WP-028, WP-074): the box moves at c along
 axis 1, its x edges are not periodic, and the plasma, of the longitudinal `profile` (a
 [`DensityRamp`](@ref) or a [`TabulatedProfile`](@ref), or `nothing` for a uniform one), starts neutral against an immobile
@@ -138,7 +141,7 @@ checks that every species has the problem's dimension (an integer `mode` and `pp
 of each at N = 2, three at N = 3), that the cells and the particles per cell are positive, at
 N = 2 and 3 that `kmode` is not the zero mode, that the lasers fit the dimension (a `center` of one
 coordinate at N = 2, of two at N = 3, no laser at N = 1), and that the
-boundaries are `:periodic` or `:open`, one per axis, with axis 1 periodic, or `:window` on axis 1
+boundaries are `:periodic`, `:open` or `:mirror`, one per axis, with axis 1 periodic, or `:window` on axis 1
 together with a `window` and the conditions above at N = 2 and 3, and that an `ionization`'s
 lattice has N entries in `ppc` and the `rows` of its N (an `ArgumentError` otherwise).
 """
@@ -190,10 +193,10 @@ function EMProblem(name, box, cells, dt::T, nsteps::Integer, species::Tuple, see
     boundaries isa Union{Symbol,AbstractString} &&
         throw(ArgumentError("boundaries = $(repr(boundaries)): one of :periodic, :open and :window per axis, a tuple of $N"))
     bd = boundaries === nothing ? ntuple(_ -> :periodic, N) : Tuple(Symbol.(boundaries))
-    length(bd) == N && all(in((:periodic, :open, :window)), bd) ||
-        throw(ArgumentError("boundaries = $boundaries: one of :periodic, :open and :window per axis, $N of them"))
-    first(bd) in (:periodic, :window) && all(b -> b in (:periodic, :open), bd[2:end]) ||
-        throw(ArgumentError("boundaries = $bd: axis 1 is :periodic or :window (the moving window), the transverse axes :periodic or :open (an open transverse boundary)"))
+    length(bd) == N && all(in((:periodic, :open, :window, :mirror)), bd) ||
+        throw(ArgumentError("boundaries = $boundaries: one of :periodic, :open, :window and :mirror per axis, $N of them"))
+    first(bd) in (:periodic, :window) && all(b -> b in (:periodic, :open, :mirror), bd[2:end]) ||
+        throw(ArgumentError("boundaries = $bd: axis 1 is :periodic or :window (the moving window), the transverse axes :periodic, :open (an open transverse boundary) or :mirror (a mirror plane at the lower face, the upper one open)"))
     moving = first(bd) === :window
     moving && N == 1 && throw(ArgumentError("the moving window is implemented at N = 2 and 3 only"))
     moving == (window !== nothing) ||
@@ -219,6 +222,7 @@ function EMProblem(name, box, cells, dt::T, nsteps::Integer, species::Tuple, see
         end
     end
     witness === nothing || witness isa WitnessBunch || throw(ArgumentError("witness must be a WitnessBunch, got $witness"))
+    check_mirror_problem(bd, species, lasers, witness)
     witness === nothing || N >= 2 || throw(ArgumentError("a witness bunch is implemented at N = 2 and 3 only"))
     witness === nothing || witness isa WitnessBunch{<:Any,N} ||
         throw(ArgumentError("the witness bunch of a problem at N = $N needs a region, ppc and center of $N axes, got $(length(witness.region))"))
@@ -278,7 +282,8 @@ work-items, as PoCL reported it, #297), and a launch it does not fit stops the s
 `ArgumentError` that names the size and the kernel; `nothing` fits every kernel. `current` is [`Esirkepov`](@ref)`()`, the charge-conserving current, or
 [`NoCurrent`](@ref)`()` (prescribed fields), at N = 1, 2 and 3; a state refuses any other. `filter` is the [`BinomialFilter`](@ref) the step applies to the folded current
 before the mesh solve, with no passes by default. `absorber` realizes an open boundary of the
-problem: an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) when a transverse axis of the problem is `:open` (at N = 2
+problem: an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) when a transverse axis of the problem is `:open`, a
+`PML` when one is `:mirror` (at N = 2
 axis 2, at N = 3 axis 2, 3 or both, each open axis getting its own placed layer; required then,
 refused otherwise), `nothing` for a periodic box; with filter passes the absorber has at least
 the guard width plus the passes of cells ([`check_filter_fits`](@ref)). `back_absorber` is a [`PML`](@ref) on
@@ -290,7 +295,7 @@ that stay in the window longer than the plasma at rest (a refill that finds no f
 counted, [`window_lost`](@ref)); other states ignore it. `resort`, which needs `sort_every = 1`,
 sorts the particles of a step from their order of the last sort (the engine's `resort_by_cell!`, WP-041),
 with the particles a window refill or a birth added since merged in; `false` sorts every key
-anew (`sort_by_cell!`). Both give the same bits. The default is `false`: on the CPU the full sort
+anew (`sort_by_cell!`). The `Reference()` fields and particles are the same bits, the particles in other slots. The default is `false`: on the CPU the full sort
 of the keys is as fast (WP-041's step timings), and on an RTX 5090 the sort from the last order
 is about 10 % faster in Float32 at 0.9 and 3.8 million particles but 10 to 20 % slower in Float64
 and duals at 3.8 million (`git show 1333cd0:scripts/sort/gather_bench.jl`). `node_bins` groups the
@@ -318,8 +323,11 @@ which allocates, costs more than the sort it saves, and throws its own `Argument
 the step, before the flags are read). `:off` builds the kernels without the
 flags. The checks change no bits.
 
-`sort_every` sorts the particles by cell (the engine's `sort_by_cell!`) before the current of every
-step `k` with `(k - 1) % sort_every == 0`; `0` never does, `4` is the default (WP-106, WP-116).
+`sort_every` sorts the particles by cell (the engine's `sort_by_cell!`) at the start of every
+step `k` with `(k - 1) % sort_every == 0`; `0` never does, `4` is the default (WP-106, WP-116). The cell is
+the one that the step's push is about to bring a particle to, by its momentum before the push, so that
+the step's current finds the order fresh while no old position has to be moved (WP-129); with `resort = true`
+the sort comes behind the push instead, by the cell the particle is in.
 Neither deposition mode needs the order, but particles that leave it spread each warp's gathers and
 atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma at one and eight particles
 per cell (Float32), a sort every 5 steps made the `Fast()` step 2.7 to 2.9 times faster than none.
@@ -327,8 +335,10 @@ From `2` on, a window's refills and a dopant's births between two sorts go behin
 without a sort of their own, and the state allocates the slots for them; with `0` and `1` the
 particles are sorted at each window shift, and with `0` the born electrons before each birth step.
 `Reference()`'s fields do not depend on the order, so not on `sort_every`, as long as the slots it
-adds do not take a species past a power of two (the scale of the integer sums is taken from the
-capacity). Without a current (`NoCurrent()`) it counts as `0`.
+adds do not take the species' slots together past a power of two (the scale of the integer sums is taken
+from the sum of their capacities). That scale is one for all species that deposit, so in `Float32` the
+current of a species of much lighter particles loses digits where it is alone: with `2^20` slots its error, relative to its own
+largest current, was `3.5e-7` at particles `10^4` times lighter than the heaviest and `2.7e-5` at `10^6` times (WP-129). Without a current (`NoCurrent()`) it counts as `0`.
 
 `tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
 adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's

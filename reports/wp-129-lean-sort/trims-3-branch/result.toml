@@ -1,0 +1,50 @@
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+ppl = 16
+
+[base.trimmed]
+J = [0.017502620816230774]
+alive = [851968, 6197579]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.907751559
+steps = 887
+
+[base-dual4.trimmed]
+J = [0.017502646893262863, 0.003269237233325839, -0.4309197664260864, 0.0012272277381271124, 0.00019153155153617263]
+alive = [851968, 6197579]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 15.558118905
+steps = 887
+
+[focus110-chirped.trimmed]
+J = [0.5469438433647156]
+alive = [851968, 6198622]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.791940205
+steps = 887
+
+[gdd-12-tod-30.trimmed]
+J = [0.004618134815245867]
+alive = [851968, 6196612]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.797322107
+steps = 887
+
+[gdd12-tod-30.trimmed]
+J = [0.02460465021431446]
+alive = [851968, 6198400]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.742502877
+steps = 887
+
+[gdd12-tod30.trimmed]
+J = [0.020531952381134033]
+alive = [851968, 6198056]
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.748013109
+steps = 887
