@@ -1,5 +1,5 @@
 # The Bayesian optimizer on analytic objectives.
-using CaseOptimization: bayesopt, latin_hypercube, reach, runs, uniform01, fit_gp, gp_nll, gram, posterior, propose, expected_improvement, θbounds
+using CaseOptimization: bayesopt, latin_hypercube, reach, runs, uniform01, fit_gp, gp_nll, gram, posterior, propose, expected_improvement, θbounds, gp_nll_gradient!, ℓprior, log_expected_improvement
 
 @testset "T-620 the Latin hypercube puts one point in each stratum and repeats bit for bit [WP-048]" begin
     for (n, d, seed) in ((5, 2, 1), (17, 3, 42))
@@ -166,4 +166,72 @@ end
     @test reach([0.5, 0.9], [1.0, 2.0], 1.0, 0.05) === nothing
     @test reach([8.0, 9.6], [1.0, 2.0], 10.0, 0.05) == (; calls = 2, seconds = 2.0)      # ε is relative to |J*|
     @test reach([-2.0, -1.04], [1.0, 2.0], -1.0, 0.05) == (; calls = 2, seconds = 2.0)
+end
+
+@testset "T-1570 the likelihood's closed-form gradient, the length-scale prior and the improvement's logarithm [WP-123]" begin
+    d, n = 5, 30
+    X = [[uniform01(3, 7, d * (i - 1) + j) for j in 1:d] for i in 1:n]
+    y = [sin(3x[1]) + x[2]^2 for x in X]
+    θ = [log.([0.3, 0.5, 0.8, 1.2, 4.0]); 0.3; log(1e-2)]
+    @test gp_nll_gradient!(zeros(d + 2), θ, X, y) ≈ ForwardDiff.gradient(t -> gp_nll(t, X, y), θ) rtol = 1e-10
+    # The fit is a stationary point of the posterior density: likelihood plus the log-normal prior of
+    # each length scale, with the signal variance held at 1.
+    ys = (y .- sum(y) / n) ./ sqrt(sum(abs2, y .- sum(y) / n) / (n - 1))
+    m, s = ℓprior(d)
+    @test (m, s) == (sqrt(2) + log(d) / 2, sqrt(3))
+    fit = fit_gp(X, ys; prior = :dimension)
+    neglog(ℓ) = log(ℓ) + (log(ℓ) - m)^2 / 2s^2                     # −log of the log-normal density, up to a constant
+    @test fit.nll ≈ gp_nll(fit.θ, X, ys) + sum(neglog, exp.(fit.θ[1:d])) && fit.θ[d + 1] == 0
+    g = ForwardDiff.gradient(t -> gp_nll([t; 0.0; fit.θ[end]], X, ys) + sum(neglog, exp.(t)), fit.θ[1:d])
+    @test maximum(abs, g) < 1e-2
+    # The parameters the data does not depend on get long length scales; the two it does, short ones.
+    @test maximum(fit.θ[1:2]) < minimum(fit.θ[3:5])
+    @test_throws ArgumentError fit_gp(X, ys; prior = :flat)
+    # log EI equals the logarithm of EI where that is a number, keeps going where it underflows, and
+    # is continuous across its three forms.
+    for z in (3.0, 0.0, -0.999, -1.001, -5.0, -20.0)
+        @test log_expected_improvement(0.2 + 0.7z, 0.7, 0.1, 0.1) ≈ log(expected_improvement(0.2 + 0.7z, 0.7, 0.1, 0.1)) rtol = 1e-9
+    end
+    @test expected_improvement(-50.0, 1.0, 0.0, 0.0) == 0
+    @test log_expected_improvement(-50.0, 1.0, 0.0, 0.0) ≈ -1250 - log(2π) / 2 - log(2500.0) rtol = 1e-5        # φ(z)/z² for z → −∞
+    @test log_expected_improvement(-1e4 * (1 - 1e-9), 1.0, 0.0, 0.0) ≈ log_expected_improvement(-1e4 * (1 + 1e-9), 1.0, 0.0, 0.0) rtol = 1e-8
+    @test ForwardDiff.derivative(z -> log_expected_improvement(z, 1.0, 0.0, 0.0), -50.0) ≈ 50 + 2 / 50 rtol = 1e-4
+end
+
+@testset "T-1571 with the prior, local candidates and a start, the search finds the optimum of a function of fourteen parameters [WP-123]" begin
+    # Four parameters carry a narrow maximum of value 1, off the box's centre, and ten only take away from it.
+    c = [0.8, 0.3, 0.7, 0.4]
+    f(u) = exp(-sum(abs2, (u[1:4] .- c) ./ 0.4) - sum(abs2, (u[5:14] .- 0.5) ./ 0.8))
+    x0 = fill(0.45, 14)
+    kw = (; budget = 90, seed = 1, x0, prior = :dimension, nlocal = 1024)
+    r = bayesopt(f, zeros(14), ones(14); kw...)
+    println("fourteen parameters: ", f(x0), " at the start, ", r.best_y, " after 90 evaluations")
+    @test r.x[1] == x0 && r.x[2:29] ≈ latin_hypercube(28, 14, 1) && length(r.y) == 90
+    @test r.best_y > 0.95 && maximum(abs, r.best_x[1:4] .- c) < 0.1
+    @test all(u -> all(0 .<= u .<= 1), r.x)
+    # as a solver, from the problem's u0; without `start` u0 is not used
+    box = (lo = fill(-1.0, 14), hi = fill(3.0, 14), scale = fill(2.0, 14))
+    prob = case_problem((x...) -> f((collect(x) .+ 1) ./ 4), box, Tuple(4 .* x0 .- 1))
+    sol = solve(prob, BayesianEI(; start = true, prior = :dimension, nlocal = 1024); maxiters = 33)
+    @test sol.original.x[1] ≈ prob.u0
+    @test sol.original.y ≈ r.y[1:33] rtol = 1e-4
+    @test solve(prob, BayesianEI(); maxiters = 1).original.x[1] ≈ prob.lb .+ latin_hypercube(29, 14, 1)[1] .* (prob.ub .- prob.lb)
+    @test_throws "outside the box" bayesopt(f, zeros(14), ones(14); budget = 3, x0 = fill(1.1, 14))
+    # The local candidates lie about the best point, and only the last `nlocal` are local.
+    X, θ = [fill(0.2, 14), fill(0.6, 14)], [fill(0.0, 14); 0.0; log(1e-4)]
+    near, _ = propose(X, [0.0, 1.0], θ, 1, 2; ncand = 1, nlocal = 1, nrefine = 0)
+    far, _ = propose(X, [0.0, 1.0], θ, 1, 2; ncand = 1, nlocal = 0, nrefine = 0)
+    @test 0 < maximum(abs, near .- 0.6) < 0.5 && far == [uniform01(1, 1002, j) for j in 1:14]
+    @test_throws ArgumentError propose(X, [0.0, 1.0], θ, 1, 2; ncand = 4, nlocal = 5)
+    # A normal sample about the best point, wherever that is in the list, of the width that the counter gives.
+    X, σ = [fill(0.6, 14), fill(0.2, 14)], 10.0^(-3 + 2uniform01(1, 1002, 15))
+    near, _ = propose(X, [1.0, 0.0], θ, 1, 2; ncand = 1, nlocal = 1, nrefine = 0)
+    @test near ≈ [clamp(0.6 + σ * sqrt(2) * CaseOptimization.erfinv(2uniform01(1, 1002, j) - 1), 0, 1) for j in 1:14]
+    # An optimum in a corner, where moving a local candidate into the box can give the best point itself.
+    for apart in (1e-6, 0.05)
+        r = bayesopt(sum, zeros(4), ones(4); budget = 40, x0 = fill(0.45, 4), prior = :dimension, nlocal = 1024, apart)
+        @test r.best_y ≈ 4 && all(u -> all(0 .<= u .<= 1), r.x)
+        @test minimum(norm(r.x[i] .- r.x[j]) for i in 11:40 for j in 1:(i - 1)) > apart
+        @test all(t -> t[5] == 0, r.θ)                                       # the prior reaches the fit: its signal variance is held
+    end
 end

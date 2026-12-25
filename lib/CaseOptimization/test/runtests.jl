@@ -4,7 +4,7 @@ using CaseOptimization
 using Aqua: Aqua
 using ForwardDiff: ForwardDiff
 using JSON: JSON
-using LinearAlgebra: Symmetric, cholesky
+using LinearAlgebra: Symmetric, cholesky, norm
 using MadNLP: MadNLP
 using Optimization: OptimizationFunction, OptimizationProblem, AutoForwardDiff, MaxSense, ReturnCode, solve
 using OptimizationBase: OptimizationBase

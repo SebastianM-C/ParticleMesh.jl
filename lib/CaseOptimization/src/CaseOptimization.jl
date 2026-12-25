@@ -27,7 +27,7 @@ using Optimization: OptimizationFunction, OptimizationProblem, AutoForwardDiff, 
 using OptimizationBase: OptimizationBase, OptimizationCache, OptimizationState, OptimizationStats
 using OptimizationLBFGSB: LBFGSB
 using SciMLBase: SciMLBase
-using SpecialFunctions: erfc
+using SpecialFunctions: erfc, erfcx, erfinv
 using TimerOutputs: TimerOutputs, TimerOutput, @timeit
 
 export case_problem, value_gradient, Record

@@ -848,5 +848,8 @@ include(joinpath(@__DIR__, "pulse2d_screen.jl"))
 # the 3D pulse-shape case and its optimizer (WP-087)
 include(joinpath(@__DIR__, "pulse3d.jl"))
 
+# Bayesian optimization against L-BFGS-B on it (WP-123)
+include(joinpath(@__DIR__, "pulse3d_bayes.jl"))
+
 # the analysis of long-horizon gradients (WP-104), in a module of its own
 include(joinpath(@__DIR__, "horizon2d.jl"))
