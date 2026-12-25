@@ -34,10 +34,6 @@ end
 as_staggers(st::Stagger) = (st,)
 as_staggers(st::Tuple) = st
 
-"One shape per axis: `shape` on every axis, or the per-axis shapes of a gather as given."
-@inline axis_shapes(shape::Shape, ::Val{N}) where {N} = ntuple(_ -> shape, Val(N))
-@inline axis_shapes(shape::NTuple{N,Shape}, ::Val{N}) where {N} = shape
-
 """
     gather_slopes_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape, stagger::NTuple{N}, g) -> NTuple{N,T}
 

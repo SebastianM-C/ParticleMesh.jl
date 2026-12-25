@@ -165,7 +165,7 @@ status = "proposed"
 quantity = "2D gather of a + b·x + c·y + d·x·y against the exact value"
 scale = "|a| + |b|·L₁ + |c|·L₂ + |d|·L₁·L₂"
 C = 4
-measured = { Float32 = 2.0, Float64 = 1.33, "Dual{Float32,3}" = 2.0 }
+measured = { Float32 = 1.33, Float64 = 1.33, "Dual{Float32,3}" = 1.33 }
 status = "proposed"
 
 ["T-265"]
@@ -190,7 +190,7 @@ quantity = "2D Reference deposit summed over y against the 1D deposit of the sam
 scale = "n_y·max|ρ_1D|; max|f|"
 C = 4
 C_gather = 4
-measured = { Float32 = 1.52, Float64 = 1.47, "Dual{Float32,3}" = 1.52, gather_Float32 = 0.776, gather_Float64 = 1.55, "gather_Dual{Float32,3}" = 0.776 }
+measured = { Float32 = 1.52, Float64 = 1.47, "Dual{Float32,3}" = 1.52, gather_Float32 = 0.776, gather_Float64 = 0.776, "gather_Dual{Float32,3}" = 0.776 }
 status = "proposed"
 
 # WP-020: the flux deposition at N = 2 (grids of 16 × 12 cells of 1/4 × 3/8, displacements up to
@@ -382,7 +382,7 @@ C = 8
 C_gather = 4
 C_adjoint = 2
 C_nodes = 8
-measured = { Float32 = 0.0376, Float64 = 0.428, "Dual{Float32,3}" = 2.57, gather_Float32 = 0.874, gather_Float64 = 0.699, "gather_Dual{Float32,3}" = 0.874, adjoint_Float32 = 0.12, adjoint_Float64 = 0.128, "adjoint_Dual{Float32,3}" = 1.1, nodes_Float32 = 3.66, nodes_Float64 = 3.18 }
+measured = { Float32 = 0.0376, Float64 = 0.428, "Dual{Float32,3}" = 2.57, gather_Float32 = 0.699, gather_Float64 = 0.525, "gather_Dual{Float32,3}" = 0.699, adjoint_Float32 = 0.143, adjoint_Float64 = 0.135, "adjoint_Dual{Float32,3}" = 0.882, nodes_Float32 = 3.66, nodes_Float64 = 3.18 }
 status = "proposed"
 
 ["T-874"]
@@ -617,4 +617,18 @@ scale = "eps(T)"
 C = 8
 C_continuity = 8
 measured = { Float32 = 2.78, Float64 = 2.6, "Dual{Float32,3}" = 1.62, "continuity Float32" = 2.06, "continuity Float64" = 2.71, "continuity Dual{Float32,3}" = 2.35 }
+status = "proposed"
+
+["T-1660"]
+quantity = "gather_at of a field and offsets of order one, partials included, against the tensor-product sum in BigFloat, orders 0 to 2 per axis, N = 1 to 3, max |a - b|"
+scale = "eps(T)"
+C = 4
+measured = { Float32 = 0.95, Float64 = 0.812, "Dual{Float32,3}" = 1.82 }
+status = "proposed"
+
+["T-1662"]
+quantity = "Enzyme's adjoints of gather_at for a field of order one: the offsets' against gather_slopes_at, the field's against the weights, max |a - b|"
+scale = "eps(T)"
+C = 4
+measured = { Float32 = 1.0, Float64 = 0.25 }
 status = "proposed"

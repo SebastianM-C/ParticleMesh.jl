@@ -23,22 +23,13 @@ struct Node <: Stagger end
 struct Center <: Stagger end
 
 """
-    unrolled_foldl(op, init, t::Tuple)
+    unrolled_prod(t::Tuple)
 
-`op(…op(op(init, t[1]), t[2])…, t[end])`: the order of `foldl(op, t; init)`, written out and inlined.
-Base folds a tuple through `afoldl`, which a device compiler leaves as a call once the terms are
-large (duals): the call passes them through the stack, so every term is a local-memory store and
-load (WP-091's push kernel).
+The product of a tuple's entries left to right, as `prod(t)`, written out and inlined. Base folds a tuple through `afoldl`,
+which a device compiler leaves as a call once the entries are large (duals): the call passes them through the stack, so
+every entry is a local-memory store and load (WP-091).
 """
-@generated function unrolled_foldl(op, init, t::Tuple)
-    ex = :init
-    for i in 1:fieldcount(t)
-        ex = :(op($ex, t[$i]))
-    end
-    return Expr(:block, Expr(:meta, :inline), ex)
-end
-"The product of a tuple's entries left to right, as `prod` of a tuple, through `unrolled_foldl`."
-@inline unrolled_prod(t::Tuple) = unrolled_foldl(*, first(t), Base.tail(t))
+@generated unrolled_prod(t::Tuple) = Expr(:block, Expr(:meta, :inline), foldl((x, y) -> :($x * $y), [:(t[$i]) for i in 1:fieldcount(t)]))
 
 @inline stagger_offset(::Node, ::Type{T}) where {T} = zero(T)
 @inline stagger_offset(::Center, ::Type{T}) where {T} = one(T) / 2
