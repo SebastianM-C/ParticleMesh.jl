@@ -131,8 +131,8 @@ function fluxargs(st, m)
     h = Base.top_set_bit(sum(PMC.capacity, PME.deposited_species(st)) - 1)
     nodes = ntuple(C -> PMC.integer_nodes(ws.flux, T, C, max(C - N, 0), C <= N ? sx[C] : one(T), h, size(st.fields.Jx), ws.flags), 3)
     # the exponents of the bounds, which a deposit leaves in the sums that the species share
-    PMC._deposit_flux!(Reference(), (st.fields.Jx, st.fields.Jy, st.fields.Jz), PME.deposited_species(st), st.numerics.shape, sts, st.grid,
-                       PME.deposited_workspaces(st), sx, q, nothing)
+    PMC.deposit_flux!(Reference(), st.fields.Jx, st.fields.Jy, st.fields.Jz, PME.deposited_species(st), st.numerics.shape, PME.rho_stagger(vN), st.grid,
+                      PME.deposited_workspaces(st); dt = st.dt, PME.transverse_currents(vN)...)
     return (; s, ws, sts, q, sx, nodes, grid = st.grid, shape = st.numerics.shape, items = nothing)
 end
 zero!(a) = foreach(q -> foreach(x -> fill!(x, 0), q), a.ws.flux.q)
