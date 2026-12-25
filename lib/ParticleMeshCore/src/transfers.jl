@@ -140,10 +140,12 @@ sums along axis 2, and so on, every sum from its first term on. That is `M + M²
 weights per axis, where a product of all weights per node takes `3M³`, and for a `Dual` each product costs its partials, too.
 
 The sums are written out, not left to loops: a reverse-mode AD of the kernel (Enzyme) then keeps what each product needs in
-its fixed-size tape, where for a loop it allocates device memory per work item and step (WP-050).
+its fixed-size tape, where for a loop it allocates device memory per work item and step (WP-050). The offsets `k - 1` are
+`Int`, not `Int32`: a sum of `Int32`s may wrap, so a GPU's compiler then forms every node's address anew (8 % more instructions
+in the 3D push with 4 partials, 16 % without).
 """
 @generated function sum_by_axes(a, i::NTuple{N,Int32}, w::NTuple{N,Tuple}) where {N}
-    node(k) = :(a[$((:(i[$d] + $(Int32(k[d] - 1))) for d in 1:N)...)])
+    node(k) = :(a[$((:(i[$d] + $(k[d] - 1)) for d in 1:N)...)])
     along(d, k) = d == 0 ? node(k) : foldl((x, y) -> :($x + $y), [:(w[$d][$m] * $(along(d - 1, (m, k...)))) for m in 1:fieldcount(fieldtype(w, d))])
     return Expr(:block, Expr(:meta, :inline), :(@inbounds $(along(N, ()))))
 end
