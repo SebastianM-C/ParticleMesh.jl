@@ -61,22 +61,26 @@ interior node once from its two neighbours along the axis, and alternates betwee
 images. Deterministic: every output is written by one work item from fixed inputs, so the bits do
 not depend on the launch shape. `passes = 0` returns `a` untouched. With `edges` a moving
 window's [`WindowFrame`](@ref) the x-guards are set to zero after every guard fill (the window's
-outside is field-free), so the filter does not wrap along axis 1; `nothing` (the default) changes
-nothing.
+outside is field-free), so the filter does not wrap along axis 1; with `mirror` a state's
+[`MirrorEdges`](@ref) the guards of its axis are the mirror's for the field's `stagger`; `nothing`
+(the default of both) changes nothing.
 """
-function binomial!(a, scratch, grid::PeriodicGrid{N}, passes::Integer; workgroupsize = nothing, edges = nothing) where {N}
+function binomial!(a, scratch, grid::PeriodicGrid{N}, passes::Integer; workgroupsize = nothing, edges = nothing, mirror = nothing,
+                   stagger = nothing) where {N}
     passes == 0 && return a
     size(scratch) == size(a) || throw(DimensionMismatch("scratch of size $(size(scratch)) for a field of size $(size(a))"))
     src, dst = a, scratch
     launch = launcher(binomial_pass_kernel!, get_backend(a), workgroupsize)
     for _ in 1:passes, d in 1:N
         fill_guards!(src, grid; workgroupsize)
+        mirror_guards!(mirror, src, grid, stagger; workgroupsize)
         zero_x_edges!(edges, src; workgroupsize)
         launch(dst, src, CartesianIndex(ntuple(k -> k == d ? 1 : 0, Val(N))), guards(grid); ndrange = grid.n)
         src, dst = dst, src
     end
     src === a || device_copy!(a, src, workgroupsize)   # an odd number of axis passes ends in the scratch (N = 1 and 3)
     fill_guards!(a, grid; workgroupsize)
+    mirror_guards!(mirror, a, grid, stagger; workgroupsize)
     zero_x_edges!(edges, a; workgroupsize)
     return a
 end
@@ -88,11 +92,13 @@ The step's current filter: [`binomial!`](@ref) with `filter.passes` on Jx, Jy an
 (folded, guards zero), through `scratch`. With zero passes nothing is touched, so the step keeps
 its bits; otherwise the guards of the three components hold their periodic images on return.
 """
-function filter_current!(f::BinomialFilter, fields::NamedTuple, grid::PeriodicGrid, scratch; workgroupsize = nothing, edges = nothing)
+function filter_current!(f::BinomialFilter, fields::NamedTuple, grid::PeriodicGrid{N}, scratch; workgroupsize = nothing, edges = nothing,
+                         mirror = nothing) where {N}
     f.passes == 0 && return fields
-    binomial!(fields.Jx, scratch, grid, f.passes; workgroupsize, edges)
-    binomial!(fields.Jy, scratch, grid, f.passes; workgroupsize, edges)
-    binomial!(fields.Jz, scratch, grid, f.passes; workgroupsize, edges)
+    L = gather_layout(Val(N))
+    binomial!(fields.Jx, scratch, grid, f.passes; workgroupsize, edges, mirror, stagger = L.Jx)
+    binomial!(fields.Jy, scratch, grid, f.passes; workgroupsize, edges, mirror, stagger = L.Jy)
+    binomial!(fields.Jz, scratch, grid, f.passes; workgroupsize, edges, mirror, stagger = L.Jz)
     return fields
 end
 

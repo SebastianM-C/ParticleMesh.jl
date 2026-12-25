@@ -62,7 +62,15 @@ S spreads by 20 % over these runs at phase 0 and by 14 % at π/2, without a tren
 
 ## The focus up to 200, in a wider box
 
-Past a focus of 110 the beam at the antenna outgrows the box of 128 cells across (16 λ₀): the share of the budget's energy inside the absorbers' interior falls from 0.99 at 110 to 0.88 at 180. With `rows=160` (20 λ₀) it is 0.976 at 180. All runs of this section are on an RTX 4080 SUPER at commit `bf2b3210`, with S of the dopant's electrons as the objective (`objective=quality_born`).
+Past a focus of 110 the beam at the antenna outgrows the box of 128 cells across (16 λ₀): a growing part of the budget's energy falls outside the absorbers' interior. `launched_interior` of the runs' records, the share inside:
+
+| shape | 128 cells | 160 (20 λ₀) |
+|---|---|---|
+| S's optimum (r4), focus 110 | 0.991 | 0.999 |
+| the dopant's optimum, focus 140 | 0.960 | 0.994 |
+| the same with focus 180 | 0.881 | 0.976 |
+
+`launched_share3` on the CPU at λ₀/16 gives the same four digits for these shapes, and 0.979 and 0.996 for the unaberrated pulse at focus 110. All runs of this section are on an RTX 4080 SUPER at commit `bf2b3210`, with S of the dopant's electrons as the objective (`objective=quality_born`).
 
 **The box.** S of the dopant's electrons, and J of the plasma's own electrons in brackets, at carrier phase 0 (`logs/wp118-box.log`, which has phase π/2 too):
 

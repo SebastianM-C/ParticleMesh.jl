@@ -87,10 +87,11 @@ export BinomialFilter, binomial!, filter_current!, binomial_transfer
 export CompensatedGather, sharpening_beta, gather_transfer, sharpen_x!, particle_fields, sharpen_gather!
 export GalerkinGather, GalerkinRead, read_shape, component_shape
 export AbsorbingLayer, LayerFactors, PML, PMLFields, BackPMLFields
+export MirrorEdges, mirror_copies, mirror_asymmetry
 export WitnessBunch, witness_gains, witness_energy_gain, witness_alive
 export IonizationLevel, ionization_rate, rate_peak_ratio, ADKLevel, adk_rate, TongLinLevel, DopantSection, FieldIonization, IonizationParams
 export ionization_electrons, ionization_state, ionization_lost, ionization_charge!
-export MovingWindow, DensityRamp, WindowFrame, WindowEdges, WindowClock, window_load, window_shifts, window_back_band, window_lost, window_superluminal, window_charge!, window_background!
+export MovingWindow, LongitudinalProfile, DensityRamp, TabulatedProfile, density_factor, WindowFrame, WindowEdges, WindowClock, window_load, window_shifts, window_back_band, window_lost, window_superluminal, window_charge!, window_background!
 
 include("PulseShapes/PulseShapes.jl")
 using .PulseShapes: PulseShapes, TemporalEnvelope, GaussianEnvelope, SpectralEnvelope, TransverseProfile, GaussianBeam, PupilBeam,
@@ -115,7 +116,8 @@ include("zernike_antenna.jl")
 include("m4_antenna.jl")
 include("boundaries.jl")
 include("pml.jl")
-public level_as, ionization_frame, witness_frame
+include("mirror.jl")
+public level_as, ionization_frame, witness_frame, zernike_odd
 
 include("window.jl")
 include("witness.jl")

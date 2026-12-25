@@ -36,7 +36,7 @@ import AcceleratedKernels as AK
 export PeriodicGrid, ncells, cellsize, guards, field, interior, interior_view, linear_cell, cartesian_cell
 export Species, capacity, alive_count
 export Shape, Linear, Quadratic, Node, Center, order, guard_width, shape_weights, tensor_weights, advance
-export fill_guards!, fold_guards!
+export fill_guards!, fold_guards!, fill_mirror!, fold_mirror!, mirror_species!, mirrored_place
 export Reference, Fast, Atomic, Sorted, accumulation, effective_mode
 export Workspace, sort_by_cell!, resort_by_cell!, forget_order!, with_sorted_by_cell, deposit!, gather!, ChargeWeight, CellBins, NodeBins, TiledBins, note_shift!
 export cumsum_periodic!
@@ -65,6 +65,7 @@ include("transfers.jl")
 include("mesh_ops.jl")
 include("spectral.jl")
 include("flux.jl")
+include("mirror.jl")
 include("flux_sums.jl")
 include("flux_tiles.jl")
 include("pullbacks.jl")

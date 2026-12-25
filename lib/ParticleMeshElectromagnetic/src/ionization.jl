@@ -452,7 +452,7 @@ function IonizationFrame(problem::EMProblem{N,T}, grid, backend, numerics, windo
     # a birth step adds one electron slot per atom slot behind the electrons' count; the atoms keep
     # cells, since the shift refills a column's atoms in the slots of the back column's
     on = checks_on(numerics)
-    ews = Workspace(electrons, grid; flux, append = sort_append(numerics, natoms), bins = sort_bins(numerics, Val(N); window = window !== nothing),
+    ews = Workspace(electrons, grid; flux, append = sort_append(numerics, natoms), bins = sort_bins(numerics, Val(N); window = window !== nothing, mirror = findfirst(==(:mirror), problem.boundaries)),
                     checks = on)
     return IonizationFrame(atoms, Workspace(atoms, grid; checks = on), electrons, ews, d.every, c0, nc, ppc,
                            KernelAbstractions.zeros(backend, Int32, 1), KernelAbstractions.zeros(backend, Int32, natoms),
@@ -776,7 +776,6 @@ function ionization_charge!(ρ, st::EMState{N}) where {N}
     mode = deposit_mode(st, a)
     dep(a) = deposit!(mode, ρ, a, numerics.shape, rho_stagger(Val(N)), grid, fr.atoms_ws; quantity = EmittedCharge())
     mode isa Reference ? with_sorted_by_cell(dep, a, grid, fr.atoms_ws) : dep(a)
-    zero_x_edges!(window_frame(st), ρ)
-    fold_guards!(ρ, grid)
+    fold_deposit!(st, ρ, gather_rho_stagger(Val(N)))
     return ρ
 end

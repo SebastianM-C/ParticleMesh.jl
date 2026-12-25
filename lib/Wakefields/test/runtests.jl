@@ -185,9 +185,11 @@ include("cases2d.jl")
 include("quality.jl")
 include("cases3d.jl")
 include("pulses.jl")
+include("mirror.jl")
 include("readouts.jl")
 include("wake.jl")
 include("rate_fidelity.jl")
+include("palaiseau.jl")
 
 using Aqua
 @testset "T-1243 Wakefields patches nothing: no piracy, no eval, no stale dependencies or missing compat [A6, A9, WP-092]" begin

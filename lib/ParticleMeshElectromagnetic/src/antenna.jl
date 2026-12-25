@@ -348,13 +348,14 @@ plane on more columns and rows; then `k` is M4's wavenumber of ω₀ ([`m4_waven
 `ρ = sin(Δt/2)·Δx/(Δt·sin(kΔx/2))` the ratio of B to E of its discrete plane wave at ω₀, which
 scales the incident B of the E correction (one for Yee, exactly).
 
-    AntennaPlane(position, grid::PeriodicGrid{N}, dt, solver = Yee())
+    AntennaPlane(position, grid::PeriodicGrid{N}, dt, solver = Yee(); mirror = nothing)
 
 The plane on the primal column nearest to `position` for the time step `dt` (whose type is the
 element type) and the solver, which must leave at least the grid's guard width of interior
 columns on either side of the corrected columns (`ia − 1` and `ia` for Yee, `ia − 2` to `ia` for
 M4), so the corrections never touch an x-guard and the plane is not split by the periodic seam
-(an `ArgumentError` otherwise).
+(an `ArgumentError` otherwise). `mirror` is the axis with a mirror plane at its lower face
+([`MirrorEdges`](@ref)), zero for none, whose `len` is that of the whole box, twice the grid's.
 """
 struct AntennaPlane{T,N,S}
     ia::Int32
@@ -367,10 +368,11 @@ struct AntennaPlane{T,N,S}
     ht::T
     stencil::S
     ρ::T
+    mirror::Int32
 end
-AntennaPlane(ia, xa::T, dx, g, n, len, hx, ht) where {T} = AntennaPlane(ia, xa, dx, g, n, len, hx, ht, YeeStencil(), one(T))
+AntennaPlane(ia, xa::T, dx, g, n, len, hx, ht) where {T} = AntennaPlane(ia, xa, dx, g, n, len, hx, ht, YeeStencil(), one(T), Int32(0))
 
-function AntennaPlane(position, grid::PeriodicGrid{N}, dt::T, solver = Yee()) where {N,T}
+function AntennaPlane(position, grid::PeriodicGrid{N}, dt::T, solver = Yee(); mirror = nothing) where {N,T}
     n, h, g = ncells(grid), cellsize(grid), guards(grid)
     st = faraday_stencil(solver, grid, dt)
     r = solver_reach(st)
@@ -379,7 +381,8 @@ function AntennaPlane(position, grid::PeriodicGrid{N}, dt::T, solver = Yee()) wh
         throw(ArgumentError("antenna position $(position) is column $ia; it must lie in columns $(g + 1 + r) to $(n[1] - g) of the $(n[1]) cells, away from the periodic seam"))
     hx = T(h[1]) / 2
     k, ρ = plane_wavenumber(st, dt, T(h[1]))
-    return AntennaPlane(Int32(ia), T((ia - 1) * h[1]), T.(h), Int32(g), Int32.(n), ntuple(d -> T(n[d] * h[d]), Val(N)), hx, k * hx, st, ρ)
+    len = ntuple(d -> T((d === mirror ? 2 : 1) * n[d] * h[d]), Val(N))
+    return AntennaPlane(Int32(ia), T((ia - 1) * h[1]), T.(h), Int32(g), Int32.(n), len, hx, k * hx, st, ρ, Int32(something(mirror, 0)))
 end
 
 # The wavenumber of ω₀ = 1 along x in the solver's scheme and the B/E ratio of its plane wave.
@@ -494,13 +497,14 @@ struct Antenna{L,T,N,S}
     ht::T
     stencil::S
     ρ::T
+    mirror::Int32
 end
-Antenna(l, ia, xa::T, dx, g, n, len, hx, ht) where {T} = Antenna(l, ia, xa, dx, g, n, len, hx, ht, YeeStencil(), one(T))
+Antenna(l, ia, xa::T, dx, g, n, len, hx, ht) where {T} = Antenna(l, ia, xa, dx, g, n, len, hx, ht, YeeStencil(), one(T), Int32(0))
 
-Antenna(l, a::AntennaPlane) = Antenna(l, a.ia, a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ)
+Antenna(l, a::AntennaPlane) = Antenna(l, a.ia, a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ, a.mirror)
 Antenna(l, grid::PeriodicGrid, dt::T, solver = Yee()) where {T} = Antenna(convert_laser(T, l), AntennaPlane(l.position, grid, dt, solver))
 # The antenna moved back by `s` columns, a moving window's (`window_antennas`).
-shift_antenna(a::Antenna, s) = Antenna(a.laser, a.ia - Int32(s), a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ)
+shift_antenna(a::Antenna, s) = Antenna(a.laser, a.ia - Int32(s), a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ, a.mirror)
 
 function convert_laser(::Type{T}, l::GaussianLaser) where {T}
     c = center_as(T, l.center)
