@@ -26,19 +26,49 @@ Draft: the runs on the CPU box (branches `runs/wp118-review-a`, `-b`, `-c`) are 
 | S of all electrons at x1: 1.82 (1.45–2.30) | 1.819 (1.451–2.301) | as arithmetic only, see 4 |
 | the finer runs at x1: 2.10, 2.00, spread 20 % and 14 % | log: 2.101, 2.002, 20 %, 14 % | as arithmetic only, see 4 |
 
-## Rerun on a CPU
+## Reruns on a CPU
 
-r4's optimum at λ₀/16 in a box of 160 cells and phase 0, on 4 threads of an Intel Xeon (2.10 GHz): S = 0.42083516 against 0.42083521 on the RTX 4080 SUPER, a relative difference of 1.2·10⁻⁷. The runs in wider boxes and on finer grids are pending.
+Twenty-seven plain runs at the report's points (`box-wp118-review-a`, `-b` and `-c`, each `manifest.toml` and `published.toml`; AMD EPYC 9655, 16 threads, Float32, Reference mode, the code of `24f585f9`), all in a box of 160 cells of λ₀/8 (20 λ₀) across, 2 plasma particles per cell. "Dark" is the charge above u_x = 5 behind the first bucket. "Transverse λ₀/16" halves Δy and Δz.
+
+r4's optimum, S with the focus to 110 (no plasma electron in the first bucket in any run, so S is the dopant's):
+
+| grid | phase | S | S (√pC) | counted charge (pC) | dark charge (pC) | dark macro-electrons | dark above 4 MeV (pC) | highest dark energy (MeV) |
+|---|---|---|---|---|---|---|---|---|
+| λ₀/16 | 0 | 0.4208 | 0.33 | 0.026 | 0.04 | 4 | 0 | 2.6 |
+| λ₀/16 | π/4 | 0.4223 | 0.35 | 0.026 | 0 | 0 | 0 | |
+| λ₀/16 | π/2 | 0.4198 | 0.35 | 0.027 | 0 | 0 | 0 | |
+| λ₀/16 | 3π/4 | 0.4177 | 0.33 | 0.026 | 0.23 | 23 | 0.12 | 5.1 |
+| λ₀/24 | 0 | 0.4081 | 0.34 | 0.028 | 0.53 | 79 | 0.29 | 5.2 |
+| λ₀/24 | π/2 | 0.4048 | 0.34 | 0.029 | 0.88 | 131 | 0.68 | 6.9 |
+| λ₀/32 | 0 | 0.4090 | 0.34 | 0.029 | 0.60 | 119 | 0.32 | 5.7 |
+| λ₀/32 | π/2 | 0.4061 | 0.34 | 0.029 | 1.24 | 246 | 0.95 | 7.2 |
+| λ₀/16, transverse λ₀/16 | 0 | 0.4668 | 0.34 | 0.025 | 1.74 | 691 | 1.28 | 8.4 |
+| λ₀/16, transverse λ₀/16 | π/2 | 0.4771 | 0.38 | 0.025 | 1.71 | 680 | 1.05 | 8.2 |
+
+At phase 0 on the first grid the same code on 4 threads of an Intel Xeon (2.10 GHz) and on the EPYC gives 0.42083516, and the RTX 4080 SUPER 0.42083521.
+
+The other shapes, all electrons counted unless named:
+
+| shape | grid | phases | S | S, dopant only | dark charge (pC) | fewest effective macro-electrons |
+|---|---|---|---|---|---|---|
+| J's optimum r2 | λ₀/16 | four | 0.333 (0.329–0.339) | the same | 1.4–2.3 | 9800 |
+| J's optimum r2 | λ₀/24 | 0 | 0.305 | the same | 2.3 | 23 100 |
+| J's optimum r2 | λ₀/32 | 0 | 0.299 | the same | 2.4 | 38 900 |
+| J's optimum r2 | λ₀/16, transverse λ₀/16 | 0 | 1.416 | 0.379 | 2.0 | 489 |
+| x1 | λ₀/16 | four | 1.97 (1.44–2.40) | 0.477 (0.413–0.541) | 1.7–2.3 | 256 |
+| dopant's optimum, focus 152 | λ₀/16 | 0 | 1.869 | 0.7726 | 2.1 | 225 |
+| dopant's optimum and x1 | finer grids | | pending (`runs/wp118-review-c`) | | | |
 
 ## Findings
 
-1. **S compares the first bucket only, and with the electrons behind it the order turns round.** In the report's box of 128 cells, J's optima carry 0.3 to 2.1 pC of dark charge against 0.03 pC counted. With those electrons in the spectrum S is 2.2 to 2.6 (means) at J's four optima and 0.42 at S's own; by the published reading 1.4 to 2.0 √pC against 0.34. The dark charge is a few low-weight samples (30 to 210 macro-electrons), so these are not scores to quote either. They show that "0.42 against 0.33" is a statement about the electrons of the first bucket, not about the beam that leaves the plasma. The report says the metric leaves the dark charge out, but its summary compares the scores without saying it next to them.
-2. **"No dark charge" at the optimum with the focus to 110 depends on the box.** From 160 cells on there are 0.04 to 0.06 pC at phase 0, which is 1.5 to 2.3 times all the counted charge (0.026 pC), carried by 4 to 6 macro-electrons. The report gives the pC and not that ratio. In my rerun at 160 cells these are 4 macro-electrons at 2.4 to 2.6 MeV, well below the beam's peak at 6.7 MeV, so an energy cut separates them; with them S falls from 0.421 to 0.397. Only phases 0 and π/2 were run in a wider box.
-3. **0.784 is not the score of a beam.** The dopant's electrons are 3.5 to 7.5 % of the counted charge there. All counted electrons give 1.71 (1.13 to 1.99), from 108 to 225 effective macro-electrons. The report says so; outside it the number needs that sentence with it. It is also a value at λ₀/16 whose optimization ended on a wrong-signed gradient with the TOD on its bound, so it is the best point found.
-4. **1.8 should not be used.** The arithmetic of the refinement runs is right, but they all sit in the 128-cell box that the report itself shows to be too narrow at focus 140, and they refine only Δx and the particle count. The one transverse refinement of the report, at another shape, took S of all electrons from 0.72 to 3.19. Four phases were run at the coarsest grid only. A spread of 20 % over runs that share one error does not bound that error.
-5. **Most of the gain over J's optima was already in WP-087's chirp scan.** J's optima were found with the GDD up to 12. At r5's focus and modes with GDD 20 and TOD −60 WP-087 has 0.33 √pC (0.317 to 0.342, two phases), against 0.34 (0.327 to 0.354) here. So the metric's optimization confirms that scan and adds about 3 %, less than the range over the carrier phase; the 40 % over J's optima is the wider chirp box.
-6. **The scores belong to the 0.5 MeV resolution.** The smooth S at r4's optimum is 0.489, 0.472, 0.422 and 0.330 for a resolution of 0.15, 0.25, 0.5 and 1 MeV rms, at J's r2 0.364, 0.357, 0.334 and 0.287, and for the dopant at focus 152 0.96, 0.91, 0.78 and 0.56. The order holds, and the gain is 15 to 34 %. Quote the resolution with the score.
-7. **The headline has no resolution check in the report.** 0.422 and 0.334 are at λ₀/16 only; the refinements are at x1 and at focus 152. The runs that check it are pending.
+1. **The order of the two optima holds for the dopant's electrons, on every grid.** At phase 0 S's optimum scores 28 % above J's best at λ₀/16, 34 % at λ₀/24, 37 % at λ₀/32 and 23 % with the finer transverse grid.
+2. **The value 0.42 is not converged.** It falls by 3 % with Δx refined and rises by 11 to 14 % with Δy and Δz halved; the report refines neither at this point. A value of 0.4 to 0.5 is what these runs support. The two directions were not refined together, and the optimization itself ran on the coarsest grid only.
+3. **"This optimum has no dark charge" is wrong.** It holds in the box of 128 cells at λ₀/16. In the box of 160 cells there are 0.23 pC at phase 3π/4, a phase the report did not run there, and every finer grid gives 0.5 to 1.7 pC, 19 to 69 times the counted charge, carried by 79 to 691 macro-electrons. Its energies reach past the beam's peak at 6.5 to 7.1 MeV, so an energy cut does not separate it. The amount still grows with the transverse grid.
+4. **S scores the first bucket only.** With the dark electrons in the spectrum S at S's optimum is 1.4 to 2.4 on the finer grids and 1.9 to 3.8 at J's best in the box of 160 cells. These are not scores to quote. They show that "0.42 against 0.33" is a statement about the dopant's electrons in the first bucket, not about the beam that leaves the plasma. On the finer transverse grid the plasma also injects into the first bucket at J's optimum, so there the metric as defined, over all counted electrons, puts J's optimum first (1.42 against 0.47).
+5. **0.784 is not the score of a beam.** The dopant's electrons are 3.5 to 7.5 % of the counted charge there. All counted electrons give 1.71 (1.13 to 1.99), from 108 to 225 effective macro-electrons. The report says so; outside it the number needs that sentence with it. The optimization ended on a wrong-signed gradient with the TOD on its bound, so it is the best point found. Its finer grids are pending.
+6. **1.8 should not be used.** The arithmetic of the report's refinement runs is right, but they all sit in the box of 128 cells, too narrow at focus 140, and refine only Δx and the particle count. In the box of 160 cells the mean is 1.97 (1.44 to 2.40). Its finer grids are pending.
+7. **Most of the gain over J's optima was already in WP-087's chirp scan.** J's optima were found with the GDD up to 12. At r5's focus and modes with GDD 20 and TOD −60 WP-087 has 0.33 √pC (0.317 to 0.342, two phases), against 0.34 (0.327 to 0.354) here. So the metric's optimization confirms that scan and adds about 3 %, less than the range over the carrier phase; the 40 % over J's optima is the wider chirp box.
+8. **The scores belong to the 0.5 MeV resolution.** The smooth S at r4's optimum is 0.489, 0.472, 0.422 and 0.330 for a resolution of 0.15, 0.25, 0.5 and 1 MeV rms, at J's r2 0.364, 0.357, 0.334 and 0.287, and for the dopant at focus 152 0.96, 0.91, 0.78 and 0.56. The order holds, and the gain is 15 to 34 %. Quote the resolution with the score.
 
 ## Not checkable from what is published
 

@@ -3,11 +3,11 @@
 **Summary.**
 - L-BFGS-B maximized S = √Q·E/ΔE of the trapped electrons (`beam_quality`, the metric of Backhouse et al., Phys. Rev. Accel. Beams 28, 121301 (2025), in a smooth form) on WP-087's 3D case at a fixed laser energy, over the focus, the balanced spherical mode, the GDD and the TOD.
 - With the focus up to 110, as in WP-087, S reaches 0.422 (mean over four carrier phases) against 0.334 at the best of J's optima and 0.065 for the unaberrated pulse. By the published reading that is 0.34 √pC against 0.24. Three starts end within 0.3 % of each other, at GDD 21 to 22 and TOD −62 to −73, past WP-087's chirp box.
-- This optimum has no dark charge (electrons above u_x = 5 behind the first bucket), and at most 0.06 pC in a wider box. J's optima r5 and r2 have 0.9 and 1.7 pC of it, 30 to 70 times the charge in their peak.
+- The order holds on finer grids, the value does not: S is 0.41 with Δx refined and 0.47 to 0.48 with Δy and Δz halved, against 0.30 to 0.38 of the dopant's electrons at J's optimum.
+- Neither beam is clean. Behind the first bucket S's optimum leaves 0 to 0.23 pC above u_x = 5 (dark charge) on the optimization's grid and 0.5 to 1.7 pC on every finer one, against 0.03 pC counted, at energies up to the beam's own and past it. J's optima leave 0.9 to 2.4 pC.
 - With the focus up to 200 and only the dopant's electrons counted, S reaches 0.784 at focus 152, against 0.705 at the best point with the focus up to 140 (both in a box of 160 cells across). The TOD ends on its lower bound of −90.
-- From focus 140 to 170 the plasma injects its own electrons as well, so S of the dopant alone is not the metric of the beam a spectrometer would see there. The box of 128 cells, which the runs with the focus up to 140 used, hides this injection; in boxes of 160 to 224 cells it is there. The optimum with the focus up to 110 has none in any box and S = 0.42 in all of them.
-- With the focus up to 140 and every electron counted, the plasma injects its own electrons and S reaches 2.30 at the optimization's phase, 1.82 in the mean. The plasma's electrons carry 85 to 96 % of the charge. Two starts reach it.
-- The self-injected beam does not go away with more particles or cells: S is 2.10 with four times the plasma particles and 2.00 at λ₀/32. It depends on the carrier phase (1.45 to 2.30 at x1, 0.76 to 2.28 at x2).
+- From focus 140 to 170 the plasma injects its own electrons as well, so S of the dopant alone is not the metric of the beam a spectrometer would see there. The box of 128 cells, which the runs with the focus up to 140 used, hides this injection; in boxes of 160 to 224 cells it is there. The optimum with the focus up to 110 has no plasma electron in the first bucket in any box or on any grid run.
+- With the focus up to 140 and every electron counted, the plasma injects its own electrons and S reaches 2.30 at the optimization's phase and 1.82 (1.45 to 2.30) in the mean, in a box that is too narrow there; in one of 160 cells the mean is 1.97 (1.44 to 2.40). This is not a converged number. The plasma's electrons carry 85 to 96 % of the charge. Two starts reach it.
 - The gradient fails at the self-injected optimum and at the dopant's optimum near focus 152: central differences disagree with the duals in sign. These points are the best ones found, not optima shown by the gradient.
 - With the focus up to 110 or 140 every optimum has it on its upper bound; those of r4 and x1 at 110 also have the spherical mode on its bound of −0.1 waves.
 
@@ -19,7 +19,8 @@
 | Input hashes | the inputs are fixed by the commit in each run's `manifest.toml` under `wp-118-beam-metric-3d/`; every file's SHA-256 in its `published.toml` |
 | Environment | Julia 1.13.5 on one rented NVIDIA GeForce RTX 5090, Julia 1.13.3 on an NVIDIA GeForce RTX 4080 SUPER for the focus to 200; KernelAbstractions CUDA, Reference mode, Float32, λ₀/16, compensated gather |
 | Figures | `wp-118-beam-metric-3d/pulse3d_quality.png` and `focus200/pulse3d_quality.png`, each with its JSON sidecar |
-| Status | measured, one run per point; not independently reviewed, so no number here is to leave the repository before that review |
+| Review | numerics-reviewer role, model claude-opus-5-6, 2026-12-25, a fresh session: every number recomputed from the spectra or read against the logs, and 27 runs of its own in a wider box and on finer grids, `wp-118-beam-metric-3d/review.md`. Its findings are applied here |
+| Status | measured, one run per point, and reviewed; which numbers may be quoted outside the repository, and with which words, is in the review's verdict |
 
 ## Results
 
@@ -60,6 +61,19 @@ Plain runs at x1's optimum (`logs/converge.log` of `-quality-f140`):
 
 S spreads by 20 % over these runs at phase 0 and by 14 % at π/2, without a trend. S of the dopant's electrons falls by 10 to 13 % from λ₀/16 to λ₀/32. Only Δx was refined, not Δy and Δz. In 2D the same situation left 60 to 70 macro-electrons, which was not a resolved beam (`wp-118-beam-metric-2d.md`).
 
+## The optimum with the focus up to 110 on finer grids
+
+The review's runs in a box of 160 cells (20 λ₀) across, on an AMD EPYC 9655 (`box-wp118-review-a` and `-b`), S of the dopant's electrons and the dark charge at the phases run:
+
+| grid | phases | S's optimum (r4) | dark charge (pC) | J's optimum (r2), phase 0 | dark charge (pC) |
+|---|---|---|---|---|---|
+| λ₀/16, Δy = Δz = λ₀/8 | 0, π/4, π/2, 3π/4 | 0.421, 0.422, 0.420, 0.418 | 0.04, 0, 0, 0.23 | 0.329 | 2.3 |
+| λ₀/24 | 0, π/2 | 0.408, 0.405 | 0.53, 0.88 | 0.305 | 2.3 |
+| λ₀/32 | 0, π/2 | 0.409, 0.406 | 0.60, 1.24 | 0.299 | 2.4 |
+| λ₀/16, Δy = Δz = λ₀/16 | 0, π/2 | 0.467, 0.477 | 1.74, 1.71 | 0.379 | 2.0 |
+
+No plasma electron is in the first bucket in these runs, except at J's optimum on the last grid, where S of all electrons is 1.42.
+
 ## The focus up to 200, in a wider box
 
 Past a focus of 110 the beam at the antenna outgrows the box of 128 cells across (16 λ₀): a growing part of the budget's energy falls outside the absorbers' interior. `launched_interior` of the runs' records, the share inside:
@@ -82,8 +96,8 @@ Past a focus of 110 the beam at the antenna outgrows the box of 128 cells across
 | the same with focus 150 | 0.712 (0) | 0.741 (18.0) | 0.740 (20.7) | 0.739 (21.0) |
 
 - S of the dopant's electrons at 160 cells is within 2 % of its value at 224 at both phases. J of the plasma's electrons at 160 is up to 15 % below.
-- At 128 cells no plasma electron is counted at focus 140 and 150, at 160 to 224 cells they dominate the counted charge, and the effective number of macro-electrons falls from 12 000 or more to between 120 and 300. The runs of the table above with the focus at 140 (x1, x2 and the dopant's) are in the box of 128 cells and miss part of the plasma's injection.
-- The r4 optimum has 0.04 to 0.06 pC of dark charge at phase 0 from 160 cells on, and none at phase π/2.
+- At 128 cells no plasma electron is counted at focus 140 and 150, at 160 to 224 cells they dominate the counted charge, and the effective number of macro-electrons falls from 11 700 or more to between 120 and 300. The runs of the table above with the focus at 140 (x1, x2 and the dopant's) are in the box of 128 cells and miss part of the plasma's injection.
+- The r4 optimum has 0.04 to 0.06 pC of dark charge at phase 0 from 160 cells on, none at phase π/2, and 0.23 pC at 3π/4 with 160 cells.
 
 **The scan.** With the other parameters of the dopant's optimum held, S of the dopant's electrons at 160 cells is 0.696, 0.741, 0.715, 0.608, 0.459 and 0.151 at focus 140, 150, 160, 170, 180 and 200 (`logs/wp118-probe.log`).
 
@@ -127,6 +141,7 @@ The differences grow as the step shrinks, so they do not give a derivative eithe
 ## Not shown
 
 - That the self-injected beam is physical: the transverse grid was refined only once, in a box too narrow for it, and no other code ran the case.
-- J's optima and the runs of x1 and x2 in a box wider than 128 cells.
+- J's optima r1, r4 and r5 and the runs of x2 in a box wider than 128 cells.
+- Any point refined in all three directions together, or an optimization on a finer transverse grid: the dark charge of S's optimum still grows with it.
 - The optimum of S averaged over the carrier phase, a TOD below −90, S of all electrons with the focus past 110 in a box of 160 cells or more, and the wavefront's odd modes, which a start without them never reaches.
 - That any S here predicts an experiment's: the ionization is ADK without barrier suppression, the case is far smaller than the experiment, and the metric leaves out the dark charge that a spectrometer would see.
