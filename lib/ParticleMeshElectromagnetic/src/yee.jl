@@ -97,11 +97,23 @@ of E along the resolved axes; then fill the guards of every component it changed
 `By[j] += h·(Ez[j+1] − Ez[j])/Δx`, `Bz[j] −= h·(Ey[j+1] − Ey[j])/Δx`, and Bx (constant in 1D) is
 not touched; at N ≥ 2 all three components are dynamic.
 """
-function yee_b_half!(f::NamedTuple, grid::PeriodicGrid{N}, h; workgroupsize = nothing) where {N}
+function yee_b_half!(f::NamedTuple, grid::PeriodicGrid, h; workgroupsize = nothing)
+    yee_b_interior!(f, grid, h; workgroupsize)
+    return fill_b_guards!(f, grid; workgroupsize)
+end
+
+# The update of `yee_b_half!` on the interior alone, B's guards left as they are: what the solve calls, which
+# fills them after the corrections of its modifiers (`substep!`).
+function yee_b_interior!(f::NamedTuple, grid::PeriodicGrid, h; workgroupsize = nothing)
     T = eltype(f.Bz)
     hd = map(d -> T(h) / d, grid.dx)
     launcher(yee_b_kernel!, get_backend(f.Bz), workgroupsize)((f.Bx, f.By, f.Bz), (f.Ex, f.Ey, f.Ez), hd, guards(grid);
                                                               ndrange = grid.n)
+    return f
+end
+
+"Fill the guards of the components of B that a B half step changes: all three, but for Bx at N = 1."
+function fill_b_guards!(f::NamedTuple, grid::PeriodicGrid{N}; workgroupsize = nothing) where {N}
     N >= 2 && fill_guards!(f.Bx, grid; workgroupsize)
     fill_guards!(f.By, grid; workgroupsize)
     fill_guards!(f.Bz, grid; workgroupsize)
@@ -116,11 +128,22 @@ Advance the E components of the fields `f` (guards of B filled, the currents fol
 their guards. At N = 1: `Ex[j] −= dt·Jx[j]`, `Ey[j] −= dt·((Bz[j] − Bz[j−1])/Δx + Jy[j])`,
 `Ez[j] += dt·((By[j] − By[j−1])/Δx − Jz[j])`.
 """
-function yee_e!(f::NamedTuple, grid::PeriodicGrid{N}, dt; workgroupsize = nothing) where {N}
+function yee_e!(f::NamedTuple, grid::PeriodicGrid, dt; workgroupsize = nothing)
+    yee_e_interior!(f, grid, dt; workgroupsize)
+    return fill_e_guards!(f, grid; workgroupsize)
+end
+
+# The update of `yee_e!` on the interior alone, as `yee_b_interior!`.
+function yee_e_interior!(f::NamedTuple, grid::PeriodicGrid, dt; workgroupsize = nothing)
     T = eltype(f.Ex)
     kd = map(d -> T(dt) / d, grid.dx)
     launcher(yee_e_kernel!, get_backend(f.Ex), workgroupsize)((f.Ex, f.Ey, f.Ez), (f.Bx, f.By, f.Bz), (f.Jx, f.Jy, f.Jz),
                                                               kd, T(dt), guards(grid); ndrange = grid.n)
+    return f
+end
+
+"Fill the guards of the three components of E."
+function fill_e_guards!(f::NamedTuple, grid::PeriodicGrid; workgroupsize = nothing)
     fill_guards!(f.Ex, grid; workgroupsize)
     fill_guards!(f.Ey, grid; workgroupsize)
     fill_guards!(f.Ez, grid; workgroupsize)
