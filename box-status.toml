@@ -1,0 +1,20 @@
+branch = "runs/wp118-review-c"
+request_commit = "24e0c38836fef7bb891fc1f746cc69f5c5195c24"
+started = "2026-12-25T01:29:22Z"
+category = "validation"
+outputs = ["scripts/runs/wp118-review-c"]
+finished = "2026-12-25T05:09:54Z"
+ok = true
+files_returned = 7
+dumps_over_20MB = []
+
+[hardware]
+cpu = "AMD EPYC 9655 96-Core Processor"
+cpus = 16
+
+[[steps]]
+kind = "julia"
+class = "compute"
+start = "2026-12-25T01:29:22Z"
+exit = 0
+seconds = 13232
