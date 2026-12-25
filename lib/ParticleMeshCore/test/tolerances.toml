@@ -610,3 +610,11 @@ scale = "eps(T) times the component's largest |value|"
 C = 4
 measured = { Float32 = 0.0, Float64 = 0.0, "Dual{Float32,3} on CUDABackend" = 0.781, "Float32 on CUDABackend" = 0.0, "Float64 on CUDABackend" = 0.0 }
 status = "proposed; the CPU backend is held to the same bits by the test itself; on CUDA (an RTX 5090, T-1568) the two kernels' multiply-adds are fused in different ways"
+
+["T-1592"]
+quantity = "90 particles within 3 cells of a mirror plane, moved by up to 0.9 cells: charge and flux of the mirrored half box against the whole box with every particle and its image, max |a - b| over max |b| (C); the continuity residual at every node of the half box over max |rho|/dt (C_continuity)"
+scale = "eps(T)"
+C = 8
+C_continuity = 8
+measured = { Float32 = 2.78, Float64 = 2.6, "Dual{Float32,3}" = 1.62, "continuity Float32" = 2.06, "continuity Float64" = 2.71, "continuity Dual{Float32,3}" = 2.35 }
+status = "proposed"

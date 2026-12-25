@@ -37,8 +37,8 @@ each species; none without species), the default [`HistoryRecorder`](@ref) for `
 of the mesh solve ([`field_modifiers`](@ref): the absorber placed on each open transverse axis,
 axis 2 before axis 3, the absorbing layer's [`LayerFactors`](@ref) or the PML's
 [`PMLFields`](@ref); the back edge's [`BackPMLFields`](@ref); the [`AntennaPlanes`](@ref) of the
-problem's lasers, where each plane lies on the grid, not the laser; the window's
-[`WindowEdges`](@ref)), and in `aux`: the spectral workspace and the potential `φ` of the initial
+problem's lasers, where each plane lies on the grid, not the laser; a mirror plane's
+[`MirrorEdges`](@ref); the window's [`WindowEdges`](@ref)), and in `aux`: the spectral workspace and the potential `φ` of the initial
 solve, the moving window's [`WindowFrame`](@ref) (`window`, `nothing` without one; its species
 buffers then hold `(1 + numerics.headroom)` times the window's particles, and with
 `numerics.sort_every ≥ 2` that many columns more for the refills between two sorts), the
@@ -52,7 +52,7 @@ atomics). Throws an
 `ArgumentError` unless the current is `Esirkepov()` or [`NoCurrent`](@ref)`()`, unless
 `problem.dt` is below the Courant limit of the numerics' solver ([`check_courant`](@ref)), unless
 the numerics' `absorber` is an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) exactly when a
-transverse axis of the problem is `:open` (each placed absorber also checks its fit on its axis:
+transverse axis of the problem is `:open` or `:mirror` (a `PML` then; each placed absorber also checks its fit on its axis:
 at least the guard width plus the filter's passes, [`check_filter_fits`](@ref)), unless the
 `back_absorber` is `nothing` or a [`PML`](@ref), and only with a moving window, unless a
 `gather`'s wavenumber is resolved along x ([`sharpening_beta`](@ref)), and unless the problem's
@@ -67,13 +67,18 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     grid = PeriodicGrid(n, problem.length ./ n, em_guard_width(numerics.shape, numerics.solver))
     check_courant(numerics.solver, grid, problem.dt)
     check_gather(numerics.gather, numerics.shape, grid)
-    open = filter(d -> problem.boundaries[d] === :open, ntuple(d -> d + 1, Val(N - 1)))
+    open = filter(d -> problem.boundaries[d] in (:open, :mirror), ntuple(d -> d + 1, Val(N - 1)))
+    mirror = findfirst(==(:mirror), problem.boundaries)
+    check_mirror_numerics(mirror, numerics, record)
     !isempty(open) && !(numerics.absorber isa Union{AbsorbingLayer,PML}) &&
         throw(ArgumentError("$(axes_text(open)) of the problem $(length(open) == 1 ? "is" : "are") open: EMNumerics needs absorber = AbsorbingLayer(...) or PML(...), got $(numerics.absorber)"))
     isempty(open) && numerics.absorber !== nothing &&
         throw(ArgumentError("absorber = $(numerics.absorber) needs an open transverse axis in the problem (boundaries with :open on axis 2$(N == 3 ? " or 3" : ""))"))
     isempty(open) || check_filter_fits(numerics.filter, numerics.absorber, grid)
-    layers = map(d -> place_absorber(numerics.absorber, grid, problem.dt; axis = d, backend, workgroupsize = wgs, solver = numerics.solver), open)
+    layers = map(open) do d
+        side = d === mirror ? (; side = FarSide()) : (;)
+        place_absorber(numerics.absorber, grid, problem.dt; axis = d, backend, workgroupsize = wgs, solver = numerics.solver, side...)
+    end
     numerics.back_absorber === nothing || numerics.back_absorber isa PML ||
         throw(ArgumentError("back_absorber = $(numerics.back_absorber): the window's back edge takes a PML(...) or nothing"))
     problem.window === nothing && numerics.back_absorber !== nothing &&
@@ -81,7 +86,7 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     window = problem.window === nothing ? nothing : WindowFrame(problem, grid, backend, numerics.shape, numerics.filter.passes)
     back = numerics.back_absorber === nothing ? nothing : BackPMLFields(numerics.back_absorber, grid, problem.dt; backend, workgroupsize = wgs,
                                                                         solver = numerics.solver)
-    planes = map(l -> AntennaPlane(l.position, grid, problem.dt, numerics.solver), problem.lasers)
+    planes = map(l -> AntennaPlane(l.position, grid, problem.dt, numerics.solver; mirror), problem.lasers)
     periodic = ntuple(d -> problem.boundaries[d + 1] === :periodic, Val(N - 1))
     foreach((a, l) -> check_laser_fit(a, l; periodic), planes, problem.lasers)
     window === nothing || check_window_antennas(window, back, map(Antenna, params(problem).lasers, planes))
@@ -95,7 +100,7 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     end
     # a window refills one column (the cells across it) of a species behind its count after each shift's sort
     ws = map((s, d) -> Workspace(s, grid; flux, append = sort_append(numerics, window === nothing ? 0 : column_cells(grid) * prod(d.ppc)),
-                                 bins = sort_bins(numerics, Val(N); window = window !== nothing), checks = checks_on(numerics)), species, problem.species)
+                                 bins = sort_bins(numerics, Val(N); window = window !== nothing, mirror), checks = checks_on(numerics)), species, problem.species)
     nK = sum(s -> cld(capacity(s), KINETIC_CHUNK), (species..., born_species(ionization)...); init = 0)
     recorder = HistoryRecorder(backend, T, grid, problem.length, problem.kmode, problem.nsteps; workgroupsize = wgs, every, record)
     aux = (spectral = SpectralWorkspace(backend, T, grid; workgroupsize = wgs), φ = field(backend, T, grid),
@@ -103,7 +108,7 @@ function EMState(problem::EMProblem{N,T}, numerics::EMNumerics; backend = CPU(),
     fields = em_fields(backend, T, grid)
     return EMState(numerics, grid, problem.dt, species, ws, fields, gather_scratch(numerics.gather, fields), field(backend, T, grid),
                    KernelAbstractions.zeros(backend, T, nK), recorder, map(species_setup, problem.species),
-                   field_modifiers(layers, back, planes, window), aux, Ref(false))
+                   field_modifiers(layers, back, planes, window, mirror === nothing ? nothing : MirrorEdges{mirror}()), aux, Ref(false))
 end
 
 axes_text(axes::Tuple) = length(axes) == 1 ? "axis $(axes[1])" : "axes " * join(axes, " and ")
@@ -128,18 +133,20 @@ function check_filter_fits(f::BinomialFilter, absorber, grid)
 end
 
 """
-    field_modifiers(layers::Tuple, back, planes, window) -> Tuple
+    field_modifiers(layers::Tuple, back, planes, window, mirror = nothing) -> Tuple
 
 The [`FieldModifier`](@ref)s of a 2D or 3D state, in the order the mesh solve walks them
 ([`solve_fields!`](@ref)), from what the state placed on its grid (each `nothing` or empty where
 the problem has none): the open axes' absorbers `layers` (one per open axis, in the axes' order),
-the back edge's PML `back`, the antenna `planes` and the moving window's frame. Around each Yee
+the back edge's PML `back`, the antenna `planes`, the moving window's frame and a mirror plane's
+[`MirrorEdges`](@ref). Around each Yee
 sub-step that is
 
     before:  the absorbing layers' half damping
     the Yee update
     after:   the open axes' PML corrections, the back edge's PML correction, the antennas'
-             corrections, the absorbing layers' half damping, the window's zero x-guards
+             corrections, the absorbing layers' half damping, a mirror plane's guards, the
+             window's zero x-guards
 
 so a PML corrects the curl the update has just taken before a source is added to it, the
 absorbing layer damps what the sub-step and its source left (symmetric splitting), and the
@@ -147,8 +154,8 @@ window's edges are set last, over whatever the others wrote into the x-guards. T
 tuple's: the PMLs first, the absorbing layers after the antennas (the open axes have one kind or
 the other), the edges last.
 """
-field_modifiers(layers::Tuple, back, planes::Tuple, window) =
-    (each_first(layers)..., present(back)..., antenna_modifier(planes, window)..., each_late(layers)..., present(edges_of(window))...)
+field_modifiers(layers::Tuple, back, planes::Tuple, window, mirror = nothing) =
+    (each_first(layers)..., present(back)..., antenna_modifier(planes, window)..., each_late(layers)..., present(mirror)..., present(edges_of(window))...)
 
 each_first(::Tuple{}) = ()
 each_first(ls::Tuple) = (modifier_first(first(ls))..., each_first(Base.tail(ls))...)

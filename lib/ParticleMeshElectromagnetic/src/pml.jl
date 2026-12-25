@@ -160,21 +160,31 @@ end
 struct TwoSided end
 "How a layer sits along its axis: on the first columns only, a moving window's back edge."
 struct BackSide end
+"How a layer sits along its axis: on the last rows only, the open face across from a mirror plane ([`MirrorEdges`](@ref))."
+struct FarSide end
 
 # The interior row j₀ (0-based) of layer row k: the first `cells` rows and the last `cells` on an open
-# axis of n rows, k − 1 on the back edge. The number of layer rows is `layer_rows`.
+# axis of n rows, k − 1 on the back edge, the last `cells` across from a mirror plane. The number of layer rows is `layer_rows`.
 @inline pml_row(k::Int32, n2::Int32, cells::Int32) = ifelse(k <= cells, k - Int32(1), n2 - Int32(2) * cells + k - Int32(1))
 @inline layer_row(::TwoSided, k::Int32, nd::Int32, cells::Int32) = pml_row(k, nd, cells)
 @inline layer_row(::BackSide, k::Int32, nd::Int32, cells::Int32) = k - Int32(1)
+@inline layer_row(::FarSide, k::Int32, nd::Int32, cells::Int32) = nd - cells + k - Int32(1)
 layer_rows(::TwoSided, cells) = 2 * cells
 layer_rows(::BackSide, cells) = cells
+layer_rows(::FarSide, cells) = cells
+
+# The half row p of an axis of nd rows and the rows of the box whose profile it takes. Across from a mirror plane
+# that is the whole box: the profile measures from the nearer of its two faces, and the half box has one.
+@inline profile_row(side, p::Int32, nd::Int32) = (p, nd)
+@inline profile_row(::FarSide, p::Int32, nd::Int32) = (p + Int32(2) * nd, Int32(2) * nd)
 
 # The coefficients per layer row k of a stagger sh along the axis (0 Node(), 1 Center()) and a
 # sub-step τ, the profile at the half row 2j₀ + sh of an axis of nd rows.
 @kernel function pml_coef_kernel!(b, c, q, sm, km, am, a0, orders::NTuple{3,Int}, sh::Int32, τ, nd::Int32, cells::Int32, side)
     k = Int32(@index(Global, Linear))
     j0 = layer_row(side, k, nd, cells)
-    σ, κ, α = pml_profile(sm, km, am, a0, orders, Int32(2) * j0 + sh, nd, cells)
+    p, n2 = profile_row(side, Int32(2) * j0 + sh, nd)
+    σ, κ, α = pml_profile(sm, km, am, a0, orders, p, n2, cells)
     bb, cc, qq = pml_coefficients(σ, κ, α, τ)
     @inbounds b[k] = bb
     @inbounds c[k] = cc
@@ -226,11 +236,12 @@ components along the layer, named by their component (along y: `ψ.Bx`, `ψ.Bz` 
 rows, `ψ.Ex`, `ψ.Ez`, `ψ.Jx`, `ψ.Jz` on E's Node() rows; along z: `ψ.Bx`, `ψ.By`, `ψ.Ex`, `ψ.Ey`,
 `ψ.Jx`, `ψ.Jy`), each of the interior's shape with axis `D` cut to its 2·cells
 layer rows (the first `cells` interior rows and the last `cells`), zero at t = 0, and a scratch
-array of their size for the moving window's shift. `n` are the interior cells, `dt` the time step
+array of their size for the moving window's shift. Across from a mirror plane (`side`, a [`FarSide`](@ref)
+in place of the [`TwoSided`](@ref) of an open axis) the layer is the last `cells` rows alone. `n` are the interior cells, `dt` the time step
 the coefficients were made for, `sigma_max` the σ_max they use. A [`FieldModifier`](@ref): a
 correction after each sub-step, with no parameter half.
 """
-struct PMLFields{D,V,P<:NamedTuple,M,N,T,S} <: FieldModifier
+struct PMLFields{D,V,P<:NamedTuple,M,N,T,S,SD} <: FieldModifier
     node::NTuple{3,V}
     center::NTuple{3,V}
     ψ::P
@@ -241,29 +252,32 @@ struct PMLFields{D,V,P<:NamedTuple,M,N,T,S} <: FieldModifier
     dt::T
     sigma_max::T
     stencil::S
+    side::SD
 end
-PMLFields{D}(node::NTuple{3,V}, center, ψ::P, scratch::M, cells, g, n::NTuple{N,Int}, dt::T, sm, st::S = YeeStencil()) where {D,V,P,M,N,T,S} =
-    PMLFields{D,V,P,M,N,T,S}(node, center, ψ, scratch, cells, g, n, dt, sm, st)
+PMLFields{D}(node::NTuple{3,V}, center, ψ::P, scratch::M, cells, g, n::NTuple{N,Int}, dt::T, sm, st::S = YeeStencil(),
+             side::SD = TwoSided()) where {D,V,P,M,N,T,S,SD} =
+    PMLFields{D,V,P,M,N,T,S,SD}(node, center, ψ, scratch, cells, g, n, dt, sm, st, side)
 
 """
-    PMLFields(pml::PML, grid::PeriodicGrid, dt; axis = 2, backend, workgroupsize = nothing, solver = Yee())
+    PMLFields(pml::PML, grid::PeriodicGrid, dt; axis = 2, backend, workgroupsize = nothing, solver = Yee(), side = TwoSided())
 
 Place `pml` on the open `axis` of `grid` (N = 2 or 3) for the step `dt` (whose type is the element
 type) and the `solver`: write the coefficients once and allocate the convolution fields, zero. Throws an
 `ArgumentError` unless `guards(grid) ≤ pml.cells` and `2·cells < n_axis` (interior rows remain
-between the two layers).
+between the two layers; `cells < n_axis` beside the one of a [`FarSide`](@ref)).
 """
-place_absorber(l::PML, grid, dt; axis::Integer = 2, backend, workgroupsize = nothing, solver = Yee()) =
-    PMLFields(l, grid, dt; axis, backend, workgroupsize, solver)
+place_absorber(l::PML, grid, dt; axis::Integer = 2, backend, workgroupsize = nothing, solver = Yee(), side = TwoSided()) =
+    PMLFields(l, grid, dt; axis, backend, workgroupsize, solver, side)
 
-function PMLFields(l::PML, grid::PeriodicGrid{N}, dt::T; axis::Integer = 2, backend, workgroupsize = nothing, solver = Yee()) where {N,T}
+function PMLFields(l::PML, grid::PeriodicGrid{N}, dt::T; axis::Integer = 2, backend, workgroupsize = nothing, solver = Yee(),
+                   side = TwoSided()) where {N,T}
     n, g = ncells(grid), guards(grid)
     2 <= axis <= N || throw(ArgumentError("an open axis' PML lies on axis 2 or 3 of the grid, got axis $axis at N = $N"))
     g <= l.cells || throw(ArgumentError("the PML of $(l.cells) cells must be at least as thick as the $g guard cells"))
-    2 * l.cells < n[axis] ||
-        throw(ArgumentError("two PMLs of $(l.cells) cells leave no interior rows of the $(n[axis]) cells along axis $axis"))
-    sets, ψ, scratch, sm = place_layer(l, grid, dt, axis, TwoSided(); backend, workgroupsize)
-    return PMLFields{axis}(sets..., ψ, scratch, l.cells, g, n, dt, sm, faraday_stencil(solver, grid, dt))
+    layer_rows(side, l.cells) < n[axis] ||
+        throw(ArgumentError("$(layer_rows(side, 1)) PML(s) of $(l.cells) cells leave no interior rows of the $(n[axis]) cells along axis $axis"))
+    sets, ψ, scratch, sm = place_layer(l, grid, dt, axis, side; backend, workgroupsize)
+    return PMLFields{axis}(sets..., ψ, scratch, l.cells, g, n, dt, sm, faraday_stencil(solver, grid, dt), side)
 end
 
 """
@@ -310,7 +324,7 @@ end
 const PlacedPML = Union{PMLFields,BackPMLFields}
 pml_axis(::PMLFields{D}) where {D} = Val(D)
 pml_axis(::BackPMLFields) = Val(1)
-pml_side(::PMLFields) = TwoSided()
+pml_side(L::PMLFields) = L.side
 pml_side(::BackPMLFields) = BackSide()
 
 # One correction: one work item per layer entry K of X (ψ's index). Along the axis d the layer row
@@ -453,7 +467,7 @@ end
 # `initialize!` zeroes them (so step 1's first B half step reads ψ_B = 0, not c·D⁺ E⁰).
 evolved_arrays(L::PlacedPML) = values(L.ψ)
 on_arrays(L::PMLFields{D}, ψ::NTuple{6,Any}) where {D} =
-    PMLFields{D}(L.node, L.center, NamedTuple{keys(L.ψ)}(ψ), L.scratch, L.cells, L.g, L.n, L.dt, L.sigma_max, L.stencil)
+    PMLFields{D}(L.node, L.center, NamedTuple{keys(L.ψ)}(ψ), L.scratch, L.cells, L.g, L.n, L.dt, L.sigma_max, L.stencil, L.side)
 on_arrays(L::BackPMLFields, ψ::NTuple{6,Any}) =
     BackPMLFields(L.node, L.center, NamedTuple{keys(L.ψ)}(ψ), L.scratch, L.cells, L.g, L.n, L.dt, L.sigma_max, L.stencil)
 

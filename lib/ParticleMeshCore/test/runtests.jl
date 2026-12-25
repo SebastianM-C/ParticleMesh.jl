@@ -12,6 +12,7 @@ const TEST_FILES = [
     "flux.jl",
     "engine2d.jl",
     "flux2d.jl",        # WP-020: T-300 to T-309, the flux deposition at N = 2
+    "mirror.jl",        # WP-125: T-1590 to T-1592, the mirror plane of an axis (after flux2d.jl, whose helpers it uses)
     "resort.jl",        # WP-041: T-850, T-851, the sort from the order of the last sort
     "bins.jl",          # WP-041: T-860 to T-864, nearest-node bins (after resort.jl, whose helpers it uses)
     "swap.jl",          # WP-041: T-920 to T-924, the gather into swapped spare arrays (after resort.jl, whose helpers it uses)
