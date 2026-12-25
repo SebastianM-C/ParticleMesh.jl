@@ -42,11 +42,11 @@ const Z_ORIGIN = -90.0                                    # the paper's z of the
 const WEIGHT_PC = 1 / (4π * (FINE_STRUCTURE * HC_EV_M / ELECTRON_REST_ENERGY_EV / 2π) * (2π / 0.8e-6)) * 1.602176634e-19 * 1.0e12
 const FAST_MEV = 1.5
 const PAPER = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_a0.toml"))
-# the paper's measured beams in hydrogen: plateau density (10²⁰ cm⁻³), charge (pC; 2 is the middle of the 1 to 3 pC given for the
-# densities above 0.9), energy of the spectrum's peak (MeV); Figure 5(a), Figure 5(b) and Figure 3(b)
+# the paper's measured beams in hydrogen: plateau density (10²⁰ cm⁻³), charge (pC) and energy of the spectrum's
+# peak (MeV); Figure 5(a), Figure 5(b) and Figure 3
 const MEASURED = ((; density = 0.66, charge = 0.97, peak = 4.7), (; density = 0.8, charge = 0.34, peak = 2.7), (; density = 1.15, charge = 2.0, peak = 7.0))
-# the pulse's spectrum in the paper's Figure 6(c) in hydrogen at z = 75 µm: the middle and the ends of its strongest, saturated patch on the axis (ω₀), read from the image's pixels
-const PAPER_SPECTRUM = (; peak = 0.65, low = 0.51, high = 0.79)
+# the two saturated patches on the axis of the pulse's spectrum in hydrogen at z = 75 µm (ω₀), in the paper's Figure 6(c), read from the image's pixels against its ticks
+const PAPER_SPECTRUM = ((; low = 0.53, high = 0.80), (; low = 0.92, high = 1.00))
 const WONG = Makie.wong_colors()
 const PLATEAU = 1.5                                       # 10²⁰ cm⁻³, the paper's simulated plateau, at gas = 1
 const GAS = TOML.parsefile(joinpath(pkgdir(Wakefields), "data", "palaiseau_gas.toml"))
@@ -172,7 +172,7 @@ end
 
 "The runs of `dirs` against the paper: a₀ and the fast electrons' charge along the gas, and the spectra at the end."
 function figure(dirs)
-    runs = [(basename(normpath(d)), JSON.parsefile(joinpath(d, "result.json"))) for d in dirs]
+    runs = [(basename(rstrip(d, '/')), JSON.parsefile(joinpath(d, "result.json"))) for d in dirs]
     fig = Figure(; size = (1500, 420))
     a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ on the axis; gas density (10²⁰ cm⁻³)", title = "the pulse along the gas")
     band!(a, GAS["z_um"], zeros(length(GAS["z_um"])), GAS["density_1e20_cm3"]; color = (:gray, 0.25), label = "gas (paper)")
@@ -197,7 +197,7 @@ end
 "A run of this script or of `fbpic_check.py` in the terms of the comparison with the paper; the beam of both is `beam`'s. `a0` is the pulse's in vacuum."
 function run_record(dir)
     r = JSON.parsefile(joinpath(dir, "result.json"))
-    s, name = r["series"], basename(normpath(dir))
+    s, name = r["series"], basename(rstrip(dir, '/'))
     if get(r, "code", "") == "FBPIC"
         o, f = r["options"], (; (Symbol(k) => Float64.(v) for (k, v) in r["fast"])...)
         return (; name, code = "FBPIC", gas = parse(Float64, o["gas"]), a0 = 1.0263, neutral = o["ionize"] == "1", ppl = parse(Int, o["ppl"]), series = s, beam = beam(f))
@@ -226,7 +226,7 @@ function table(dirs)
         a, i = has ? findmax(Float64.(s["a_viewer"])) : (0.0, 1)
         f, j = findmax(Float64.(s["a"]))
         println("| ", join((r.name, r.code, d(PLATEAU * r.gas, 2), d(r.a0, 2), r.neutral ? "neutral" : "ionized", r.ppl, "$(d(f, 2)), $(d(s["z_um"][j], 0))", has ? "$(d(a, 2)), $(d(s["z_um"][i], 0))" : "", has ? d(curve_distance(s), 3) : "",
-                            has ? d(at_z(s, "main_frequency", 75.0), 2) : "", d(b["charge"], 2), (haskey(b, k) ? d(b[k], 1) : "" for k in ("mean_MeV", "peak_MeV", "max_MeV"))...), " | "), " |")
+                            has ? d(s["main_frequency"][argmin(abs.(s["z_um"] .- 75.0))], 2) : "", d(b["charge"], 2), (haskey(b, k) ? d(b[k], 1) : "" for k in ("mean_MeV", "peak_MeV", "max_MeV"))...), " | "), " |")
     end
 end
 
@@ -246,8 +246,7 @@ function compare(out, dirs)
         lines!(a, z, Float64.(r.series["a_viewer"]); style...)
         lines!(w, z, Float64.(r.series["main_frequency"]); style...)
     end
-    rangebars!(w, [75.0], [PAPER_SPECTRUM.low], [PAPER_SPECTRUM.high]; color = :black, whiskerwidth = 8)
-    scatter!(w, [75.0], [PAPER_SPECTRUM.peak]; color = :black, markersize = 11, label = "paper, Figure 6(c)")
+    rangebars!(w, [75.0, 75.0], [p.low for p in PAPER_SPECTRUM], [p.high for p in PAPER_SPECTRUM]; color = :black, linewidth = 3, whiskerwidth = 8, label = "paper, Figure 6(c): saturated")
     for (code, marker, color) in (("FBPIC", :circle, WONG[1]), ("ParticleMesh", :rect, WONG[3]))
         for (a0, fill) in ((1.0263, true), (0.92, false))
             rs = filter(r -> r.code == code && r.a0 == a0, runs)
@@ -262,7 +261,7 @@ function compare(out, dirs)
     ylims!(a, 0, 4); ylims!(q, 0.04, 150)
     axislegend(a; position = :rt, labelsize = 10, padding = 4); axislegend(w; position = :lb, labelsize = 10, padding = 4); axislegend(q; position = :rb, labelsize = 10, padding = 4)
     records = [Dict(string(k) => v for (k, v) in pairs(r)) for r in runs]
-    return save_plot(out, "palaiseau-3d", fig, Dict("runs" => records, "paper" => PAPER, "spectrum_z75" => Dict(pairs(PAPER_SPECTRUM)), "measured" => [Dict(pairs(m)) for m in MEASURED]))
+    return save_plot(out, "palaiseau-3d", fig, Dict("runs" => records, "paper" => PAPER, "spectrum_z75" => [Dict(pairs(p)) for p in PAPER_SPECTRUM], "measured" => [Dict(pairs(m)) for m in MEASURED]))
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
