@@ -10,7 +10,7 @@
 #       Latin hypercube, then one expected-improvement point at a time, until the runs have taken
 #       `budget` seconds. Into <dir>/<start>/result.json and <dir>/points/; keys: ppl, nt, float,
 #       backend, starts, seed, spread, objective, free, focus_hi, gdd, tod, wait, tail,
-#       length_wavelengths and rows as in pulse3d_opt.jl, and budget. A stopped search continues from its
+#       length_wavelengths, rows, mirror and law as in pulse3d_opt.jl, and budget. A stopped search continues from its
 #       records on the same path (the linear algebra runs on one thread, so that its bits do not
 #       depend on the thread count).
 #   julia +1.13 --project=scripts scripts/optim/pulse3d_bayes.jl compare <out dir> <label>=<gradient dir>,<bayes dir> ...
@@ -36,7 +36,7 @@ using Optimization: solve
 using LinearAlgebra: BLAS
 using Statistics: mean
 
-const PULSE3_BAYES_KEYS = (:ppl, :nt, :float, :backend, :starts, :seed, :spread, :objective, :free, :focus_hi, :gdd, :tod, :wait, :tail, :length_wavelengths, :rows)
+const PULSE3_BAYES_KEYS = (:ppl, :nt, :float, :backend, :starts, :seed, :spread, :objective, :free, :focus_hi, :gdd, :tod, :wait, :tail, :length_wavelengths, :rows, :mirror, :law)
 const PULSE3_GRADIENT_DEFAULTS = merge(PULSE3_OPT_DEFAULTS, (; starts = "r1,r2,r3,r4,r5"))
 const PULSE3_BAYES_DEFAULTS = merge(PULSE3_GRADIENT_DEFAULTS[PULSE3_BAYES_KEYS], (; budget = 0.0))
 
@@ -85,7 +85,7 @@ is not recorded (the compilation). A directory is continued only with the option
 run with. `point` runs a point.
 """
 function main_pulse3_bayes(dir, o; point = pulse3_run_point)
-    cfg, box, free = pulse3_config(merge(o, Dict("chunk" => PULSE3_OPT_DEFAULTS.chunk))), pulse3_box(o), pulse3_free(o["free"])     # a plain run has no chunks
+    cfg, box, free = pulse3_config(merge(o, Dict("chunk" => PULSE3_OPT_DEFAULTS.chunk))), pulse3_box(o), pulse3_free(o)     # a plain run has no chunks
     check_settings(dir, o, PULSE3_BAYES_DEFAULTS, string.(filter(k -> !(k in (:backend, :starts)), keys(PULSE3_BAYES_DEFAULTS))))
     isfile(joinpath(dir, "manifest.toml")) && check_pulse3_times(TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"])
     starts = opt_starts3(o)
@@ -110,7 +110,7 @@ end
 
 "[`main_pulse3_opt`](@ref) after one gradient at the reference point that is not recorded, for the compilation."
 function main_pulse3_gradient(dir, o; point = pulse3_run_point)
-    point(collect(Float64, PCASE3.x0); pulse3_config(o)..., grad = true, directions = pulse3_free(o["free"]))
+    point(collect(Float64, PCASE3.x0); pulse3_config(o)..., grad = true, directions = pulse3_free(o))
     return main_pulse3_opt(dir, o; point)
 end
 
@@ -175,8 +175,10 @@ function check_same_case(gdir, bdir)
     for k in ("ppl", "nt", "float", "objective", "free", "wait", "tail", "length_wavelengths", "box", "pulse", "energy", "trapped", "start_points")
         g["parameters"][k] == b["parameters"][k] || error("$gdir and $bdir differ in $k: $(g["parameters"][k]) and $(b["parameters"][k])")
     end
-    rows(m) = get(m["parameters"], "rows", BCASE.rows)               # a manifest from before the option is of the case's box
-    rows(g) == rows(b) || error("$gdir and $bdir differ in rows: $(rows(g)) and $(rows(b))")
+    for k in ("rows", "mirror", "law")                               # a manifest from before the option has its default
+        was(m) = get(m["parameters"], k, PULSE3_OPT_DEFAULTS[Symbol(k)])
+        was(g) == was(b) || error("$gdir and $bdir differ in $k: $(was(g)) and $(was(b))")
+    end
     hw(m) = get(m, "gpu", m["cpu"])
     hw(g) == hw(b) || error("$gdir ran on $(hw(g)) and $bdir on $(hw(b))")
     finished_starts(gdir) == finished_starts(bdir) || error("the finished starts differ: $(finished_starts(gdir)) in $gdir and $(finished_starts(bdir)) in $bdir")

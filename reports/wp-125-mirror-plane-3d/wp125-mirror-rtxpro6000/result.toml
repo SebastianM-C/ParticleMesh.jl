@@ -1,0 +1,110 @@
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+ppl = 16
+
+[base.mirror]
+J = [0.01749739609658718]
+alive = [425984, 3098790]
+bytes = 1122173160
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 2.457341302
+steps = 887
+
+[base.trimmed]
+J = [0.01750263199210167]
+alive = [851968, 6197578]
+bytes = 2227109144
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.976206106
+steps = 887
+
+[base-dual4.mirror]
+J = [0.017497384920716286, 0.0032685028854757547, -0.43089163303375244, 0.0012264560209587216, 0.00019145035184919834]
+alive = [425984, 3098790]
+bytes = 3789478872
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 9.621635354
+steps = 887
+
+[base-dual4.trimmed]
+J = [0.01750262640416622, 0.003269233275204897, -0.4309183657169342, 0.0012272305320948362, 0.000191531638847664]
+alive = [851968, 6197578]
+bytes = 7495971288
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 16.494194224
+steps = 887
+
+[focus110-chirped.mirror]
+J = [0.5467627048492432]
+alive = [425984, 3099310]
+bytes = 1122173160
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 2.459599278
+steps = 887
+
+[focus110-chirped.trimmed]
+J = [0.5469436049461365]
+alive = [851968, 6198621]
+bytes = 2227109144
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.983939795
+steps = 887
+
+[gdd-12-tod-30.mirror]
+J = [0.004617662634700537]
+alive = [425984, 3098310]
+bytes = 1122173160
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 2.458786803
+steps = 887
+
+[gdd-12-tod-30.trimmed]
+J = [0.004618134815245867]
+alive = [851968, 6196612]
+bytes = 2227109144
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.97599824
+steps = 887
+
+[gdd12-tod-30.mirror]
+J = [0.024592585861682892]
+alive = [425984, 3099201]
+bytes = 1122173160
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 2.426721803
+steps = 887
+
+[gdd12-tod-30.trimmed]
+J = [0.024604633450508118]
+alive = [851968, 6198400]
+bytes = 2227109144
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.910664034
+steps = 887
+
+[gdd12-tod30.mirror]
+J = [0.02052285335958004]
+alive = [425984, 3099028]
+bytes = 1122173160
+capacity = 3997696
+cells = [192, 128, 64]
+seconds = 2.440566001
+steps = 887
+
+[gdd12-tod30.trimmed]
+J = [0.020531952381134033]
+alive = [851968, 6198056]
+bytes = 2227109144
+capacity = 7995392
+cells = [192, 128, 128]
+seconds = 3.943219537
+steps = 887

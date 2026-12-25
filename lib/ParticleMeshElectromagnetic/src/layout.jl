@@ -81,6 +81,8 @@ const FIELD_LAYOUT_3D = field_layout(Val(3))
 @inline rho_stagger(::Val{1}) = RHO_STAGGER
 @inline rho_stagger(::Val{2}) = RHO_STAGGER_2D
 @inline rho_stagger(::Val{3}) = (RHO_STAGGER, RHO_STAGGER, RHO_STAGGER)
+"The stagger of ρ with one `Stagger` per axis at every N."
+@inline gather_rho_stagger(::Val{N}) where {N} = ntuple(_ -> RHO_STAGGER, Val(N))
 
 """
     em_fields(backend, T, grid::PeriodicGrid{N})

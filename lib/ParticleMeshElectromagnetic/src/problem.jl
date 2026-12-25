@@ -112,10 +112,13 @@ with a `center` of two coordinates, WP-073), and the
 `boundaries`, one `Symbol` per axis: `:periodic` (the default on every axis), or `:open` on axis 2
 at N = 2 and on axis 2, axis 3 or both at N = 3, an open transverse boundary (WP-027, WP-072), where
 fields leave through the numerics' [`AbsorbingLayer`](@ref) or [`PML`](@ref) (the same on every
-open axis) and particles that cross the box edge are retired, or `:window` on
+open axis) and particles that cross the box edge are retired, or `:mirror` on one of these axes, half
+a box that is symmetric about its lower face (WP-125, [`MirrorEdges`](@ref)): the box's coordinate 0 is the
+mirror plane, on which the lasers are centered and in which they are polarized
+([`mirror_asymmetry`](@ref)), and its upper face is open, or `:window` on
 axis 1 at N = 2 and 3 with a [`MovingWindow`](@ref) as `window` (WP-028, WP-074): the box moves at c along
 axis 1, its x edges are not periodic, and the plasma, of the longitudinal `profile` (a
-[`DensityRamp`](@ref), or `nothing` for a uniform one), starts neutral against an immobile
+[`DensityRamp`](@ref) or a [`TabulatedProfile`](@ref), or `nothing` for a uniform one), starts neutral against an immobile
 background of its own profile (so every species' `amplitude` is zero and `E0`, `B0` are zero) and
 is refilled behind the front, every species with `momentum = :gaussian_velocity` (the window's
 loads draw in velocity); a window that starts later than t = 0 takes only cold species at
@@ -138,7 +141,7 @@ checks that every species has the problem's dimension (an integer `mode` and `pp
 of each at N = 2, three at N = 3), that the cells and the particles per cell are positive, at
 N = 2 and 3 that `kmode` is not the zero mode, that the lasers fit the dimension (a `center` of one
 coordinate at N = 2, of two at N = 3, no laser at N = 1), and that the
-boundaries are `:periodic` or `:open`, one per axis, with axis 1 periodic, or `:window` on axis 1
+boundaries are `:periodic`, `:open` or `:mirror`, one per axis, with axis 1 periodic, or `:window` on axis 1
 together with a `window` and the conditions above at N = 2 and 3, and that an `ionization`'s
 lattice has N entries in `ppc` and the `rows` of its N (an `ArgumentError` otherwise).
 """
@@ -190,16 +193,17 @@ function EMProblem(name, box, cells, dt::T, nsteps::Integer, species::Tuple, see
     boundaries isa Union{Symbol,AbstractString} &&
         throw(ArgumentError("boundaries = $(repr(boundaries)): one of :periodic, :open and :window per axis, a tuple of $N"))
     bd = boundaries === nothing ? ntuple(_ -> :periodic, N) : Tuple(Symbol.(boundaries))
-    length(bd) == N && all(in((:periodic, :open, :window)), bd) ||
-        throw(ArgumentError("boundaries = $boundaries: one of :periodic, :open and :window per axis, $N of them"))
-    first(bd) in (:periodic, :window) && all(b -> b in (:periodic, :open), bd[2:end]) ||
-        throw(ArgumentError("boundaries = $bd: axis 1 is :periodic or :window (the moving window), the transverse axes :periodic or :open (an open transverse boundary)"))
+    length(bd) == N && all(in((:periodic, :open, :window, :mirror)), bd) ||
+        throw(ArgumentError("boundaries = $boundaries: one of :periodic, :open, :window and :mirror per axis, $N of them"))
+    first(bd) in (:periodic, :window) && all(b -> b in (:periodic, :open, :mirror), bd[2:end]) ||
+        throw(ArgumentError("boundaries = $bd: axis 1 is :periodic or :window (the moving window), the transverse axes :periodic, :open (an open transverse boundary) or :mirror (a mirror plane at the lower face, the upper one open)"))
     moving = first(bd) === :window
     moving && N == 1 && throw(ArgumentError("the moving window is implemented at N = 2 and 3 only"))
     moving == (window !== nothing) ||
         throw(ArgumentError("boundaries = $bd with window = $window: a :window axis 1 and a MovingWindow come together"))
     window === nothing || window isa MovingWindow || throw(ArgumentError("window must be a MovingWindow, got $window"))
-    profile === nothing || profile isa DensityRamp || throw(ArgumentError("profile must be a DensityRamp, got $profile"))
+    profile === nothing || profile isa LongitudinalProfile ||
+        throw(ArgumentError("profile must be a DensityRamp or a TabulatedProfile, got $profile"))
     profile !== nothing && !moving && throw(ArgumentError(PROFILE_NEEDS_WINDOW))
     if moving
         for d in species
@@ -218,6 +222,7 @@ function EMProblem(name, box, cells, dt::T, nsteps::Integer, species::Tuple, see
         end
     end
     witness === nothing || witness isa WitnessBunch || throw(ArgumentError("witness must be a WitnessBunch, got $witness"))
+    check_mirror_problem(bd, species, lasers, witness)
     witness === nothing || N >= 2 || throw(ArgumentError("a witness bunch is implemented at N = 2 and 3 only"))
     witness === nothing || witness isa WitnessBunch{<:Any,N} ||
         throw(ArgumentError("the witness bunch of a problem at N = $N needs a region, ppc and center of $N axes, got $(length(witness.region))"))
@@ -277,7 +282,8 @@ work-items, as PoCL reported it, #297), and a launch it does not fit stops the s
 `ArgumentError` that names the size and the kernel; `nothing` fits every kernel. `current` is [`Esirkepov`](@ref)`()`, the charge-conserving current, or
 [`NoCurrent`](@ref)`()` (prescribed fields), at N = 1, 2 and 3; a state refuses any other. `filter` is the [`BinomialFilter`](@ref) the step applies to the folded current
 before the mesh solve, with no passes by default. `absorber` realizes an open boundary of the
-problem: an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) when a transverse axis of the problem is `:open` (at N = 2
+problem: an [`AbsorbingLayer`](@ref) or a [`PML`](@ref) when a transverse axis of the problem is `:open`, a
+`PML` when one is `:mirror` (at N = 2
 axis 2, at N = 3 axis 2, 3 or both, each open axis getting its own placed layer; required then,
 refused otherwise), `nothing` for a periodic box; with filter passes the absorber has at least
 the guard width plus the passes of cells ([`check_filter_fits`](@ref)). `back_absorber` is a [`PML`](@ref) on
@@ -431,7 +437,7 @@ and [`step!`](@ref) read as numbers, in the state's element type `T`:
 - `lasers`: the [`GaussianLaser`](@ref)s and [`ShapedLaser`](@ref)s, read by the antennas' source in every step;
 - `species`: one [`SpeciesParams`](@ref) per mobile species, read by the initial load and by the
   moving window's refill;
-- `profile`: the [`DensityRamp`](@ref) of a moving-window plasma, or `nothing`, read where the
+- `profile`: the [`DensityRamp`](@ref) or [`TabulatedProfile`](@ref) of a moving-window plasma, or `nothing`, read where the
   species' densities are;
 - `witness`: the [`WitnessParams`](@ref) of a witness bunch, or `nothing`, read at its injection
   step and by [`witness_gains`](@ref);
@@ -478,7 +484,7 @@ end
 function EMParams{T}(; species::Tuple, lasers::Tuple = (), profile = nothing, witness = nothing, ionization = nothing, seed::Integer,
                      E0 = ntuple(_ -> zero(T), 3), B0 = ntuple(_ -> zero(T), 3)) where {T}
     lz = map(l -> convert_laser(T, l), lasers)
-    pr = profile === nothing ? nothing : DensityRamp{T}(T(profile.vacuum), T(profile.ramp))
+    pr = convert_profile(T, profile)
     iz = ionization_params(T, ionization)
     return EMParams{T,typeof(lz),typeof(species),typeof(pr),typeof(witness),typeof(iz)}(lz, species, pr, witness, iz, Int(seed),
                                                                                       T.(Tuple(E0)), T.(Tuple(B0)))

@@ -46,30 +46,43 @@ struct NoIncident{T} end
     return ifelse(dq > Int32(0), e, -e)
 end
 
+# The row whose incident E the guard row j along `axis` has, and whether the incident wave is there at all: j
+# itself, whose row the antenna wraps periodically, but on the axis of a mirror plane the image above
+# the plane (the driven component is even in the distance from it, at `Node()` along the axis), and
+# nothing past the open face, where the guards of E are zero.
+@inline function incident_row(a::Antenna, axis, j::Int32)
+    a.mirror == Int32(axis) || return (j, true)
+    k = j - a.g - Int32(1)
+    return (a.g + Int32(1) + min(abs(k), a.n[axis] - Int32(1)), k < a.n[axis])
+end
+
 # E_inc of component C at the column ia + m and the transverse array index J (rows, and layers
 # at N = 3), from the laser's field at the plane: the beam at x_a + mΔx, a time m·kΔx later.
 @inline function incident_e(l::GaussianLaser, a::Antenna, t, m::Int32, vc::Val{C}, J::NTuple{1}) where {C}
     T = typeof(a.xa)
     ξ = a.xa + T(m) * a.dx[1] - l.focus
     s = t - l.delay - T(m) * 2 * a.ht
-    e, _, _ = laser_field(l, ξ, antenna_dy(a, Int32(J[1]), C == 2 ? one(T) / 2 : zero(T)), s)
-    return polarized(l, e, vc)
+    j, inside = incident_row(a, 2, Int32(J[1]))
+    e, _, _ = laser_field(l, ξ, antenna_dy(a, j, C == 2 ? one(T) / 2 : zero(T)), s)
+    return ifelse(inside, polarized(l, e, vc), zero(T))
 end
 @inline function incident_e(l::GaussianLaser, a::Antenna, t, m::Int32, vc::Val{C}, J::NTuple{2}) where {C}
     T = typeof(a.xa)
     ξ = a.xa + T(m) * a.dx[1] - l.focus
     s = t - l.delay - T(m) * 2 * a.ht
     h = one(T) / 2
-    dy = antenna_d(a, 2, l.center[1], Int32(J[1]), C == 2 ? h : zero(T))
-    dz = antenna_d(a, 3, l.center[2], Int32(J[2]), C == 3 ? h : zero(T))
+    (j, in2), (k, in3) = incident_row(a, 2, Int32(J[1])), incident_row(a, 3, Int32(J[2]))
+    dy = antenna_d(a, 2, l.center[1], j, C == 2 ? h : zero(T))
+    dz = antenna_d(a, 3, l.center[2], k, C == 3 ? h : zero(T))
     e, _, _, _ = laser_field(l, ξ, dy, dz, s)
-    return polarized(l, e, vc)
+    return ifelse(in2 & in3, polarized(l, e, vc), zero(T))
 end
 @inline function incident_e(l::ShapedLaser, a::Antenna, g::NTuple{3}, m::Int32, vc::Val{C}, J::NTuple{1}) where {C}
     T = typeof(a.xa)
     ξ = a.xa + T(m) * a.dx[1] - l.focus
-    e, _, _ = shaped_field(l, ξ, antenna_dy(a, Int32(J[1]), C == 2 ? one(T) / 2 : zero(T)), g[m + Int32(2)])
-    return polarized(l, e, vc)
+    j, inside = incident_row(a, 2, Int32(J[1]))
+    e, _, _ = shaped_field(l, ξ, antenna_dy(a, j, C == 2 ? one(T) / 2 : zero(T)), g[m + Int32(2)])
+    return ifelse(inside, polarized(l, e, vc), zero(T))
 end
 # A tabulated 3D ShapedLaser (zernike_antenna.jl): the table's U on the column ia + m at the place
 # p (1: Ey's, 2: Ez's) of the row j, layer k, the first of the twelve numbers at the plane and an
@@ -80,8 +93,11 @@ end
     o = ifelse(m == Int32(0), 6 * (p - 1) + 1, 4 * (p - 1) + ifelse(m < Int32(0), 13, 15))
     @inbounds return Complex(V[j0, k0, o], V[j0, k0, o + 1])
 end
-@inline incident_e(l::ShapedLaser, a::Antenna, g::NTuple{3}, m::Int32, vc::Val{C}, J::NTuple{2}) where {C} =
-    polarized(l, real(column_value(a, C - 1, m, Int32(J[1]), Int32(J[2])) * g[m + Int32(2)]), vc)
+@inline function incident_e(l::ShapedLaser, a::Antenna, g::NTuple{3}, m::Int32, vc::Val{C}, J::NTuple{2}) where {C}
+    (j, in2), (k, in3) = incident_row(a, 2, Int32(J[1])), incident_row(a, 3, Int32(J[2]))
+    e = polarized(l, real(column_value(a, C - 1, m, j, k) * g[m + Int32(2)]), vc)
+    return ifelse(in2 & in3, e, zero(e))
+end
 @inline polarized(l, e, ::Val{2}) = e * cos(l.polarization)
 @inline polarized(l, e, ::Val{3}) = e * sin(l.polarization)
 
