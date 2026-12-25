@@ -3,7 +3,7 @@
 #
 #   julia +1.13 --project=scripts scripts/lowdisp/lund.jl <out> <ppl> Yee|M4 [key=value ...]
 #
-# Options: backend=cuda|cpu, gather=compensated|plain, ppcx, ppcy (electrons per cell), ionx (atoms per
+# Options: backend=cuda|cpu, gather=compensated|plain|galerkin, filter (binomial passes on the current), ppcx, ppcy (electrons per cell), ionx (atoms per
 # cell along x), ycells (cells per λ₀ along y), t_end, outputs, tile.
 # Float32, Reference mode. Writes to <out>: rows.json (the readouts at the outputs), axis-<i>.f32
 # (E_x, E_y on the axis), beam-<i>.f32 (window x, y, u_x, u_y, weight, born?1:0 of the electrons
@@ -12,7 +12,7 @@ include(joinpath(@__DIR__, "..", "common.jl"))
 using Wakefields, ParticleMeshElectromagnetic
 using Wakefields: case_with, read_case
 using ParticleMeshElectromagnetic.ParticleMeshCore: ALIVE
-using ParticleMeshElectromagnetic: CompensatedGather, Yee, M4, ionization_lost, ionization_electrons, window_lost, window_shifts, window_back_band,
+using ParticleMeshElectromagnetic: CompensatedGather, GalerkinGather, BinomialFilter, Yee, M4, ionization_lost, ionization_electrons, window_lost, window_shifts, window_back_band,
                                    cellsize, guards, ncells
 
 const FAST = 5.0        # u_x above which an electron is written
@@ -68,11 +68,12 @@ function readout(st, k, dt, ppl, out, i)
 end
 
 function main(args)
-    opts, rest = parse_options(args, (; backend = "cuda", gather = "compensated", ppcx = 2, ppcy = 2, ionx = 1, ycells = 2, t_end = 0.0, outputs = 20, tile = 0))
+    opts, rest = parse_options(args, (; backend = "cuda", gather = "compensated", ppcx = 2, ppcy = 2, ionx = 1, ycells = 2, t_end = 0.0, outputs = 20, tile = 0, filter = 0))
     length(rest) == 3 || error("lund.jl <out> <ppl> Yee|M4 [key=value ...]")
     out, ppl = rest[1], parse(Int, rest[2])
     solver = rest[3] == "M4" ? M4() : rest[3] == "Yee" ? Yee() : error("solver: Yee or M4")
-    gather = opts["gather"] == "compensated" ? CompensatedGather(; k = 1) : opts["gather"] == "plain" ? nothing : error("gather: compensated or plain")
+    gathers = Dict("compensated" => CompensatedGather(; k = 1), "plain" => nothing, "galerkin" => GalerkinGather(; compensate = CompensatedGather(; k = 1)))
+    haskey(gathers, opts["gather"]) || error("gather: compensated, plain or galerkin")
     base = read_case(joinpath(@__DIR__, "lund-2d.toml"))
     yc = opts["ycells"]
     yc % base.grid.y_cells_per_wavelength == 0 || error("ycells must be a multiple of $(base.grid.y_cells_per_wavelength)")
@@ -84,7 +85,9 @@ function main(args)
     mkpath(out)
     prob = EMProblem(case; float = Float32)
     dt = Float64(prob.dt)
-    st = EMState(prob, EMNumerics(case; solver, gather, tile = opts["tile"]); record = (), backend = backend_named(opts["backend"]))
+    num = EMNumerics(case; solver, gather = gathers[opts["gather"]], tile = opts["tile"])
+    opts["filter"] == 0 || (num = EMNumerics((k === :filter ? BinomialFilter(opts["filter"]) : getfield(num, k) for k in fieldnames(EMNumerics))...))
+    st = EMState(prob, num; record = (), backend = backend_named(opts["backend"]))
     p = params(prob)
     initialize!(st, p)
     # the outputs at the same times whatever Δt: the nearest step
