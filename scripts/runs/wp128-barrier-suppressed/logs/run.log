@@ -1,0 +1,2314 @@
+== call at 2026-12-25T05:21:32Z, budget 30 min
+model name	: AMD EPYC 9555 64-Core Processor
+30 cores
+Mem:              88           1          86           0           0          86
+name, driver_version, memory.total [MiB], memory.used [MiB], power.limit [W]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 580.196.07, 97887 MiB, 0 MiB, 600.00 W
+
+info: downloading installer
+Welcome to Julia!
+
+This will download and install the official Julia Language distribution
+and its version manager Juliaup.
+
+Juliaup will be installed into the Juliaup home directory, located at:
+
+  ~/.juliaup
+
+The julia, juliaup and other commands will be added to
+Juliaup's bin directory, located at:
+
+  ~/.juliaup/bin
+
+This path will then be added to your PATH environment variable by
+modifying the profile files located at:
+
+  ~/.bashrc
+  ~/.profile
+
+Julia will look for a new version of Juliaup itself every 1440 minutes when you start julia.
+
+You can uninstall at any time with juliaup self uninstall and these
+changes will be reverted.
+
+Now installing Juliaup
+    Checking for new Julia versions
+  Installing Julia 1.13.5+0.x64.linux.gnu
+         Add Installed Julia channel '1.13'
+   Configure Default Julia version set to '1.13'.
+Julia was successfully installed on your system.
+
+Depending on which shell you are using, run one of the following
+commands to reload the PATH environment variable:
+
+  . ~/.bashrc
+  . ~/.profile
+
+5865b665a37f6e1ff20b27c342334d0510350163 WP-124: 3D runs of the Palaiseau hydrogen experiment against the paper and FBPIC (#712)
+  Installing known registries into `~/.julia`
+       Added `General` registry to ~/.julia/registries
+     Cloning git-repo `https://github.com/SebastianM-C/GPUDiagnostics.jl`
+    Updating git-repo `https://github.com/SebastianM-C/GPUDiagnostics.jl`
+     Cloning git-repo `https://github.com/SebastianM-C/KernelAbstractions.jl`
+   Installed s2n_tls_jll ───────────────── v1.7.12+0
+   Installed PolygonOps ────────────────── v0.1.2
+   Installed MSVCRuntime_jll ───────────── v14.51.36247+0
+   Installed MosaicViews ───────────────── v0.3.4
+   Installed libaom_jll ────────────────── v3.15.3+0
+   Installed ImageIO ───────────────────── v0.6.10
+   Installed Cairo_jll ─────────────────── v1.18.8+1
+   Installed Bzip2_jll ─────────────────── v1.0.11
+   Installed Libuuid_jll ───────────────── v2.42.4+0
+   Installed HarfBuzz_jll ──────────────── v100.15002.0+0
+   Installed libass_jll ────────────────── v0.17.5+0
+   Installed Libtiff_jll ───────────────── v4.7.3+0
+   Installed NLPModels ─────────────────── v0.21.12
+   Installed GPUCompiler ───────────────── v2.32.0
+   Installed AdaptiveArrayPools ────────── v0.3.12
+   Installed MUMPS_seq_jll ─────────────── v500.900.200+1
+   Installed OrderedCollections ────────── v2.0.3
+   Installed Xorg_libpciaccess_jll ─────── v0.19.1+0
+   Installed Sobol ─────────────────────── v1.5.0
+   Installed MPIABI_jll ────────────────── v1.0.2+0
+   Installed Graphite2_jll ─────────────── v1.3.16+0
+   Installed PreallocationTools ────────── v1.7.2
+   Installed QuadGK ────────────────────── v2.11.3
+   Installed NVML ──────────────────────── v6.5.1
+   Installed ArgCheck ──────────────────── v2.5.0
+   Installed HelpPlots ─────────────────── v1.1.1
+   Installed FileIO ────────────────────── v1.20.0
+   Installed Fontconfig_jll ────────────── v2.18.4+0
+   Installed UnitfulAtomic ─────────────── v1.0.0
+   Installed ThreadTeams ───────────────── v2.0.1
+   Installed NaNMath ───────────────────── v1.2.0
+   Installed Graphics ──────────────────── v1.1.3
+   Installed CoreMath_jll ──────────────── v0.1.0+0
+   Installed aws_c_s3_jll ──────────────── v1.3.1+0
+   Installed ScopedValues ──────────────── v1.6.2
+   Installed OptimizationMadNLP ────────── v2.4.1
+   Installed Giflib_jll ────────────────── v6.1.3+0
+   Installed HDF5_jll ──────────────────── v2.3.0+0
+   Installed OptimizationLBFGSB ────────── v1.6.1
+   Installed Opus_jll ──────────────────── v1.6.1+0
+   Installed Tables ────────────────────── v1.14.0
+   Installed WoodburyMatrices ──────────── v1.1.0
+   Installed OpenSpecFun_jll ───────────── v0.5.6+0
+   Installed libva_jll ─────────────────── v2.24.1+0
+   Installed Ogg_jll ───────────────────── v1.3.6+0
+   Installed AdaptivePredicates ────────── v1.2.0
+   Installed Mendeleev ─────────────────── v1.0.3
+   Installed EnumX ─────────────────────── v1.0.7
+   Installed Xorg_libxcb_jll ───────────── v1.17.1+0
+   Installed InverseFunctions ──────────── v0.1.18
+   Installed Reexport ──────────────────── v1.2.2
+   Installed Missings ──────────────────── v1.2.1
+   Installed GPUToolbox ────────────────── v3.10.0
+   Installed KernelInterface ───────────── v0.4.7
+   Installed SortingAlgorithms ─────────── v1.2.3
+   Installed Preferences ───────────────── v1.6.1
+   Installed LERC_jll ──────────────────── v4.3.1
+   Installed CUDATools ─────────────────── v6.5.1
+   Installed TableTraits ───────────────── v1.0.1
+   Installed HDF5DocURLs ───────────────── v1.1.0
+   Installed LLVMOpenMP_jll ────────────── v23.1.1+0
+   Installed LaTeXStrings ──────────────── v1.4.1
+   Installed Imath_jll ─────────────────── v3.2.2+0
+   Installed Crayons ───────────────────── v4.2.0
+   Installed MappedArrays ──────────────── v0.4.3
+   Installed RecursiveArrayTools ───────── v4.6.2
+   Installed libdrm_jll ────────────────── v2.4.134+0
+   Installed Format ────────────────────── v1.3.7
+   Installed aws_c_auth_jll ────────────── v1.0.1+0
+   Installed Inflate ───────────────────── v0.1.5
+   Installed ADTypes ───────────────────── v1.25.0
+   Installed MacroTools ────────────────── v0.5.17
+   Installed DataStructures ────────────── v0.19.7
+   Installed CRlibm ────────────────────── v1.2.0
+   Installed RangeArrays ───────────────── v0.3.2
+   Installed MathTeXEngine ─────────────── v0.6.9
+   Installed ColorBrewer ───────────────── v0.4.2
+   Installed CodecZstd ─────────────────── v0.8.7
+   Installed FillArrays ────────────────── v1.19.0
+   Installed AbstractTrees ─────────────── v0.4.5
+   Installed DiffResults ───────────────── v1.1.0
+   Installed NVTX ──────────────────────── v1.0.3
+   Installed cuRAND ────────────────────── v6.5.1
+   Installed Packing ───────────────────── v0.5.1
+   Installed OpenEXR_jll ───────────────── v3.5.5+0
+   Installed SparseMatrixColorings ─────── v0.4.30
+   Installed libaec_jll ────────────────── v1.1.8+0
+   Installed LazyModules ───────────────── v0.3.1
+   Installed StatsBase ─────────────────── v0.34.14
+   Installed DelimitedFiles ────────────── v1.9.1
+   Installed libdeflate_jll ────────────── v1.27.0+0
+   Installed Cairo ─────────────────────── v1.1.1
+   Installed UnicodeFun ────────────────── v0.4.1
+   Installed ExprTools ─────────────────── v0.1.11
+   Installed aws_c_common_jll ──────────── v1.0.3+1
+   Installed Observables ───────────────── v0.5.7
+   Installed x264_jll ──────────────────── v10165.0.0+0
+   Installed CUDA ──────────────────────── v6.5.1
+   Installed ArrayInterface ────────────── v7.31.0
+   Installed ConsoleProgressMonitor ────── v0.1.2
+   Installed Xorg_libXau_jll ───────────── v1.0.13+0
+   Installed Xorg_libXfixes_jll ────────── v6.0.2+0
+   Installed CairoMakie ────────────────── v0.15.17
+   Installed mpg123_jll ────────────────── v1.34.0
+   Installed RandomNumbers ─────────────── v1.6.0
+   Installed FastInterpolations ────────── v0.4.20
+   Installed CEnum ─────────────────────── v0.5.0
+   Installed DataValueInterfaces ───────── v1.0.0
+   Installed OptimizationNLPModels ─────── v1.6.2
+   Installed StructUtils ───────────────── v2.12.1
+   Installed LoggingExtras ─────────────── v1.3.0
+   Installed CommonSubexpressions ──────── v0.3.1
+   Installed mpif_jll ──────────────────── v1.0.1+0
+   Installed JuliaNVTXCallbacks_jll ────── v0.2.2+0
+   Installed Libffi_jll ────────────────── v3.4.7+0
+   Installed SparseConnectivityTracer ──── v1.2.5
+   Installed Pixman_jll ────────────────── v0.46.4+0
+   Installed Expat_jll ─────────────────── v2.11.0+0
+   Installed GPUArraysCore ─────────────── v0.2.2
+   Installed libpng_jll ────────────────── v1.6.59+1
+   Installed CUDA_Runtime_jll ──────────── v0.25.0+3
+   Installed IrrationalConstants ───────── v0.2.7
+   Installed Contour ───────────────────── v0.6.3
+   Installed Makie ─────────────────────── v0.24.17
+   Installed TerminalLoggers ───────────── v0.1.8
+   Installed ColorVectorSpace ──────────── v0.11.3
+   Installed IntegerMathUtils ──────────── v0.1.4
+   Installed isoband_jll ───────────────── v0.2.4+0
+   Installed SimpleTraits ──────────────── v0.9.6
+   Installed Roots ─────────────────────── v3.0.18
+   Installed tree_sitter_ptx_jll ───────── v0.1.0+0
+   Installed RoundingEmulator ──────────── v0.2.2
+   Installed Interpolations ────────────── v0.16.3
+   Installed Hwloc_jll ─────────────────── v2.16.0+0
+   Installed aws_c_io_jll ──────────────── v1.0.0+0
+   Installed OpenMPI_jll ───────────────── v5.0.14+0
+   Installed LeftChildRightSiblingTrees ── v0.3.0
+   Installed L_BFGS_B_jll ──────────────── v3.0.1+0
+   Installed libfdk_aac_jll ────────────── v3.0.0+0
+   Installed ColorSchemes ──────────────── v3.32.0
+   Installed Scratch ───────────────────── v1.3.0
+   Installed libsixel_jll ──────────────── v1.80.702+0
+   Installed ImageMetadata ─────────────── v0.9.10
+   Installed FFMPEG_jll ────────────────── v9.1.0+0
+   Installed AcceleratedKernels ────────── v0.5.15
+   Installed libwebp_jll ───────────────── v1.6.1+0
+   Installed ShaderAbstractions ────────── v0.5.2
+   Installed ImageCore ─────────────────── v0.10.5
+   Installed BFloat16s ─────────────────── v0.6.5
+   Installed OptimizationBase ──────────── v5.10.4
+   Installed AxisArrays ────────────────── v0.4.8
+   Installed PDMats ────────────────────── v0.11.41
+   Installed aws_c_compression_jll ─────── v1.0.0+1
+   Installed CRlibm_jll ────────────────── v1.0.3+0
+   Installed DocStringExtensions ───────── v0.9.5
+   Installed ForwardDiff ───────────────── v1.5.1
+   Installed JpegTurbo ─────────────────── v0.1.6
+   Installed OpenJPH_jll ───────────────── v0.32.0+0
+   Installed CommonSolve ───────────────── v0.2.14
+   Installed CompositionsBase ──────────── v0.1.2
+   Installed PNGFiles ──────────────────── v0.4.5
+   Installed FindFirstFunctions ────────── v3.4.1
+   Installed Rmath_jll ─────────────────── v0.5.2+0
+   Installed DifferentiationInterface ──── v0.7.22
+   Installed FreeType ──────────────────── v4.1.1
+   Installed LibTracyClient_jll ────────── v0.13.1+0
+   Installed OpenBLASConsistentFPCSR_jll ─ v0.3.34+0
+   Installed LBFGSB ────────────────────── v0.4.1
+   Installed PkgVersion ────────────────── v0.3.4
+   Installed RelocatableFolders ────────── v1.0.1
+   Installed AliasTables ───────────────── v1.1.3
+   Installed KernelDensity ─────────────── v0.6.13
+   Installed MPICH_jll ─────────────────── v5.0.4+0
+   Installed aws_c_cal_jll ─────────────── v1.0.0+0
+   Installed CUDA_Compiler_jll ─────────── v0.6.9+0
+   Installed MicrosoftMPI_jll ──────────── v10.1.5+0
+   Installed IteratorInterfaceExtensions ─ v1.0.0
+   Installed HashArrayMappedTries ──────── v0.2.0
+   Installed MadNLP ────────────────────── v0.11.0
+   Installed StackViews ────────────────── v0.1.2
+   Installed RecipesBase ───────────────── v1.4.0
+   Installed DataAPI ───────────────────── v1.16.0
+   Installed LDLFactorizations ─────────── v0.10.2
+   Installed NVTX_jll ──────────────────── v3.2.2+0
+   Installed FunctionWrappersWrappers ──── v1.13.1
+   Installed SciMLOperators ────────────── v1.30.5
+   Installed SIMD ──────────────────────── v3.10.1
+   Installed StaticArrays ──────────────── v1.9.26
+   Installed Netpbm ────────────────────── v1.1.1
+   Installed StaticArraysCore ──────────── v1.4.5
+   Installed Colors ────────────────────── v0.13.4
+   Installed SciMLStructures ───────────── v1.10.6
+   Installed GPUArrays ─────────────────── v12.2.0
+   Installed LLVM ──────────────────────── v10.12.0
+   Installed ColorTypes ────────────────── v0.12.5
+   Installed LMDB_jll ──────────────────── v1.0.4+0
+   Installed Libglvnd_jll ──────────────── v1.7.2+0
+   Installed StringManipulation ────────── v0.6.1
+   Installed Requires ──────────────────── v1.3.1
+   Installed ComputePipeline ───────────── v0.1.9
+   Installed ImageAxes ─────────────────── v0.6.12
+   Installed AxisAlgorithms ────────────── v1.1.0
+   Installed AbstractFFTs ──────────────── v1.5.0
+   Installed SciMLPublic ───────────────── v1.3.1
+   Installed LogExpFunctions ───────────── v1.0.6
+   Installed Glib_jll ──────────────────── v2.90.3+0
+   Installed SPIRV_Tools_jll ───────────── v2025.4.0+0
+   Installed QOI ───────────────────────── v1.0.3
+   Installed FunctionWrappers ──────────── v1.1.3
+   Installed BaseDirs ──────────────────── v1.4.0
+   Installed JSON ──────────────────────── v1.14.0
+   Installed Parsers ───────────────────── v3.0.6
+   Installed Distributions ─────────────── v0.25.136
+   Installed DiffRules ─────────────────── v1.18.1
+   Installed OpenBLAS32_jll ────────────── v0.3.34+2
+   Installed Gamma ─────────────────────── v1.2.2
+   Installed FreeTypeAbstraction ───────── v0.10.8
+   Installed SciMLBase ─────────────────── v3.63.0
+   Installed PrettyTables ──────────────── v3.5.1
+   Installed FastClosures ──────────────── v0.3.2
+   Installed cuBLAS ────────────────────── v6.5.1
+   Installed StatsFuns ─────────────────── v2.3.1
+   Installed cuSPARSE ──────────────────── v6.5.1
+   Installed FilePaths ─────────────────── v0.9.0
+   Installed UnsafeAtomics ─────────────── v0.4.0
+   Installed Unitful ───────────────────── v1.29.0
+   Installed Rmath ─────────────────────── v0.9.0
+   Installed GridLayoutBase ────────────── v0.11.3
+   Installed Xorg_libXdmcp_jll ─────────── v1.1.6+0
+   Installed pocl_standalone_jll ───────── v7.2.3+10
+   Installed OpenEXR ───────────────────── v0.3.3
+   Installed aws_c_http_jll ────────────── v1.0.0+0
+   Installed SignedDistanceFields ──────── v0.4.1
+   Installed JLLWrappers ───────────────── v1.8.0
+   Installed XZ_jll ────────────────────── v5.8.5+0
+   Installed Primes ────────────────────── v0.5.7
+   Installed IterTools ─────────────────── v1.11.0
+   Installed x265_jll ──────────────────── v4.2.0+0
+   Installed ExactPredicates ───────────── v2.3.0
+   Installed DelaunayTriangulation ─────── v1.7.0
+   Installed Pango_jll ─────────────────── v1.58.3+0
+   Installed LLVMExtra_jll ─────────────── v0.0.62+0
+   Installed TiffImages ────────────────── v0.11.10
+   Installed SPIRV_LLVM_Backend_jll ────── v23.1.4+7
+   Installed GeometryBasics ────────────── v0.5.13
+   Installed Xorg_xtrans_jll ───────────── v1.6.0+0
+   Installed Accessors ─────────────────── v0.1.46
+   Installed LLVMLoopInfo ──────────────── v1.0.0
+   Installed CUPTI ─────────────────────── v6.5.1
+   Installed Adapt ─────────────────────── v4.8.1
+   Installed FFTA ──────────────────────── v0.3.3
+   Installed cuSOLVER ──────────────────── v6.5.1
+   Installed JpegTurbo_jll ─────────────── v3.2.2
+   Installed FilePathsBase ─────────────── v0.9.25
+   Installed PaddedViews ───────────────── v0.5.12
+   Installed HypergeometricFunctions ───── v0.3.31
+   Installed SolverCore ────────────────── v0.3.11
+   Installed tree_sitter_gcn_jll ───────── v0.1.0+0
+   Installed RuntimeGeneratedFunctions ─── v0.5.27
+   Installed Libmount_jll ──────────────── v2.42.4+0
+   Installed ConstructionBase ──────────── v1.6.1
+   Installed CompilerCaching ───────────── v0.6.1
+   Installed Optimization ──────────────── v5.9.2
+   Installed CUDACore ──────────────────── v6.5.1
+   Installed TriplotBase ───────────────── v0.1.0
+   Installed TranscodingStreams ────────── v0.11.3
+   Installed Compat ────────────────────── v4.18.1
+   Installed Sixel ─────────────────────── v0.1.7
+   Installed SymbolicIndexingInterface ─── v0.3.57
+   Installed demumble_jll ──────────────── v1.3.0+0
+   Installed Xorg_libX11_jll ───────────── v1.8.14+1
+   Installed CoreMath ──────────────────── v0.1.0
+   Installed EarCut_jll ────────────────── v2.2.4+0
+   Installed PlotUtils ─────────────────── v1.5.1
+   Installed ProgressLogging ───────────── v0.1.6
+   Installed Random123 ─────────────────── v1.7.1
+   Installed Statistics ────────────────── v1.11.5
+   Installed Atomix ────────────────────── v1.7.0
+   Installed PrecompileTools ───────────── v1.4.0
+   Installed StatsAPI ──────────────────── v1.8.0
+   Installed tree_sitter_llvm_jll ──────── v1.1.0+0
+   Installed ImageBase ─────────────────── v0.1.7
+   Installed dlfcn_win32_jll ───────────── v1.4.3
+   Installed StructArrays ──────────────── v0.7.5
+   Installed ProgressMeter ─────────────── v1.13.0
+   Installed LinearOperators ───────────── v2.14.4
+   Installed OffsetArrays ──────────────── v1.18.0
+   Installed Animations ────────────────── v0.4.2
+   Installed TimerOutputs ──────────────── v1.2.3
+   Installed TensorCore ────────────────── v0.1.1
+   Installed NVPTX_LLVM_Backend_jll ────── v23.1.2+5
+   Installed WebP ──────────────────────── v0.1.3
+   Installed Tracy ─────────────────────── v0.1.6
+   Installed ChainRulesCore ────────────── v1.27.0
+   Installed CUDA_Runtime_Discovery ────── v2.1.2
+   Installed Ratios ────────────────────── v0.4.5
+   Installed GettextRuntime_jll ────────── v0.22.4+0
+   Installed FriBidi_jll ───────────────── v1.0.19+0
+   Installed LMDB ──────────────────────── v3.0.2
+   Installed AMD ───────────────────────── v0.5.4
+   Installed LAME_jll ──────────────────── v4.1.0
+   Installed Isoband ───────────────────── v0.1.1
+   Installed Xorg_libXrender_jll ───────── v0.9.13+0
+   Installed IntervalArithmetic ────────── v1.0.16
+   Installed libvorbis_jll ─────────────── v1.3.8+0
+   Installed PtrArrays ─────────────────── v1.4.0
+   Installed aws_checksums_jll ─────────── v1.0.1+1
+   Installed CUDA_Driver_jll ───────────── v13.5.1+0
+   Installed aws_c_sdkutils_jll ────────── v1.0.0+0
+   Installed MuladdMacro ───────────────── v0.2.8
+   Installed IntervalSets ──────────────── v0.7.15
+   Installed SciMLLogging ──────────────── v2.1.1
+   Installed XML2_jll ──────────────────── v2.15.6
+   Installed SpecialFunctions ──────────── v2.9.2
+   Installed FixedPointNumbers ─────────── v0.8.6
+   Installed cuFFT ─────────────────────── v6.5.1
+   Installed Libiconv_jll ──────────────── v1.18.2
+   Installed SLEEF_jll ─────────────────── v3.9.0+2
+   Installed FreeType2_jll ─────────────── v2.14.3+1
+   Installed MPItrampoline_jll ─────────── v5.5.7+0
+   Installed MPIPreferences ────────────── v0.1.12
+   Installed HDF5 ──────────────────────── v0.17.5
+   Installed Automa ────────────────────── v1.2.0
+   Installed Xorg_libXext_jll ──────────── v1.3.8+0
+   Installed LazyJLLWrappers ───────────── v1.2.7
+   Installed tree_sitter_spirv_jll ─────── v0.1.0+0
+   Installed METIS_jll ─────────────────── v5.1.4+1
+   Installed SPIRVIntrinsics ───────────── v1.6.2
+   Installed IndirectArrays ────────────── v1.0.0
+  Installing 97 artifacts
+   Installed artifact Bzip2                   191.8 KiB
+   Installed artifact OpenJPH                 267.9 KiB
+   Installed artifact Pixman                  343.0 KiB
+   Installed artifact Pango                   893.9 KiB
+   Installed artifact FreeType2               1.2 MiB
+   Installed artifact LibTracyClient          362.4 KiB
+   Installed artifact EarCut                  60.5 KiB
+   Installed artifact MUMPS_seq               2.2 MiB
+   Installed artifact CoreMath                451.0 KiB
+   Installed artifact Libmount                3.4 MiB
+   Installed artifact Giflib                  83.5 KiB
+   Installed artifact GettextRuntime          345.6 KiB
+   Installed artifact x264                    908.8 KiB
+   Installed artifact CRlibm                  151.9 KiB
+   Installed artifact NVTX                    11.8 KiB
+   Installed artifact FFMPEG                  10.7 MiB
+   Installed artifact Xorg_libXdmcp           49.9 KiB
+   Installed artifact libdeflate              68.4 KiB
+   Installed artifact libva                   188.2 KiB
+   Installed artifact Rmath                   111.3 KiB
+   Installed artifact Fontconfig              496.5 KiB
+   Installed artifact aws_c_cal               943.6 KiB
+   Installed artifact tree_sitter_gcn         11.5 KiB
+   Installed artifact aws_c_sdkutils          57.5 KiB
+   Installed artifact isoband                 21.1 KiB
+   Installed artifact FriBidi                 71.5 KiB
+   Installed artifact libdrm                  304.7 KiB
+   Installed artifact Xorg_libpciaccess       23.4 KiB
+   Installed artifact Xorg_xtrans             39.5 KiB
+   Installed artifact aws_c_auth              112.3 KiB
+   Installed artifact LAME                    343.4 KiB
+   Installed artifact Xorg_libX11             2.3 MiB
+   Installed artifact libaom                  4.1 MiB
+   Installed artifact aws_checksums           83.4 KiB
+   Installed artifact MPICH                   5.8 MiB
+   Installed artifact s2n_tls                 1.4 MiB
+   Installed artifact Opus                    792.2 KiB
+   Installed artifact aws_c_s3                143.8 KiB
+   Installed artifact Cairo                   792.8 KiB
+   Installed artifact Xorg_libxcb             1.3 MiB
+   Installed artifact libaec                  31.5 KiB
+   Installed artifact Libiconv                1.1 MiB
+   Installed artifact XZ                      1.1 MiB
+   Installed artifact tree_sitter_llvm        109.2 KiB
+   Installed artifact OpenBLASConsistentFPCSR 4.9 MiB
+   Installed artifact HarfBuzz                1.8 MiB
+   Installed artifact x265                    1.1 MiB
+   Installed artifact Hwloc                   3.0 MiB
+   Installed artifact Graphite2               109.8 KiB
+   Installed artifact Glib                    4.3 MiB
+   Installed artifact Imath                   146.9 KiB
+   Installed artifact tree_sitter_ptx         19.7 KiB
+   Installed artifact XML2                    1.8 MiB
+   Installed artifact libass                  361.1 KiB
+   Installed artifact Libuuid                 1.9 MiB
+   Installed artifact mpg123                  1.0 MiB
+   Installed artifact METIS                   405.1 KiB
+   Installed artifact OpenSpecFun             105.4 KiB
+   Installed artifact Xorg_libXfixes          41.4 KiB
+   Installed artifact LLVMOpenMP              568.7 KiB
+   Installed artifact tree_sitter_spirv       5.8 KiB
+   Installed artifact libfdk_aac              3.9 MiB
+   Installed artifact Xorg_libXext            187.3 KiB
+   Installed artifact libvorbis               226.3 KiB
+   Installed artifact aws_c_compression       12.7 KiB
+   Installed artifact LLVMExtra               3.8 MiB
+   Installed artifact JuliaNVTXCallbacks      7.4 KiB
+   Installed artifact demumble                281.4 KiB
+   Installed artifact OpenEXR                 909.5 KiB
+   Installed artifact SPIRV_LLVM_Backend      7.4 MiB
+   Installed artifact libwebp                 1.7 MiB
+   Installed artifact libpng                  234.6 KiB
+   Installed artifact LMDB                    402.7 KiB
+   Installed artifact Libglvnd                481.0 KiB
+   Installed artifact JpegTurbo               711.3 KiB
+   Installed artifact Expat                   275.4 KiB
+   Installed artifact OpenBLAS32              5.0 MiB
+   Installed artifact Libtiff                 1.7 MiB
+   Installed artifact SLEEF                   2.8 MiB
+   Installed artifact MakieAssets             23.3 MiB
+   Installed artifact Ogg                     213.4 KiB
+   Installed artifact HDF5                    4.1 MiB
+   Installed artifact aws_c_common            244.8 KiB
+   Installed artifact Xorg_libXau             25.8 KiB
+   Installed artifact SPIRV_Tools             2.1 MiB
+   Installed artifact LERC                    255.5 KiB
+   Installed artifact aws_c_http              218.5 KiB
+   Installed artifact libsixel                547.0 KiB
+   Installed artifact aws_c_io                154.9 KiB
+   Installed artifact Libffi                  39.2 KiB
+   Installed artifact NVPTX_LLVM_Backend      7.9 MiB
+   Installed artifact L_BFGS_B                41.6 KiB
+   Installed artifact Xorg_libXrender         172.5 KiB
+   Installed artifact pocl_standalone         77.3 MiB
+   Installed artifact CUDA_Driver             108.2 MiB
+   Installed artifact CUDA_Compiler           160.5 MiB
+   Installed artifact CUDA_Runtime            948.4 MiB
+Precompiling packages...
+   0.1 s  ✓ Reexport
+   0.1 s  ✓ PolygonOps
+   0.2 s  ✓ TensorCore
+   0.2 s  ✓ DataValueInterfaces
+   0.2 s  ✓ StatsAPI
+   0.2 s  ✓ RoundingEmulator
+   0.2 s  ✓ MappedArrays
+   0.2 s  ✓ HelpPlots
+   0.2 s  ✓ ConstructionBase
+   0.2 s  ✓ Observables
+   0.3 s  ✓ IntervalSets
+   0.3 s  ✓ IterTools
+   0.2 s  ✓ CEnum
+   0.2 s  ✓ LaTeXStrings
+   0.2 s  ✓ ArgCheck
+   0.2 s  ✓ Contour
+   0.2 s  ✓ Inflate
+   0.1 s  ✓ PtrArrays
+   0.3 s  ✓ TranscodingStreams
+   0.1 s  ✓ LLVMLoopInfo
+   0.2 s  ✓ DataAPI
+   0.3 s  ✓ StaticArraysCore
+   0.2 s  ✓ Adapt
+   0.3 s  ✓ KernelInterface
+   0.3 s  ✓ Statistics
+   0.2 s  ✓ LazyModules
+   0.1 s  ✓ CompositionsBase
+   0.2 s  ✓ InverseFunctions
+   0.6 s  ✓ Format
+   0.7 s  ✓ IrrationalConstants
+   0.7 s  ✓ CUDA_Runtime_Discovery
+   0.2 s  ✓ EnumX
+   0.2 s  ✓ IntegerMathUtils
+   0.2 s  ✓ ExprTools
+   0.3 s  ✓ AbstractFFTs
+   0.3 s  ✓ AbstractTrees
+   0.2 s  ✓ TriplotBase
+   0.6 s  ✓ GPUToolbox
+   0.2 s  ✓ IndirectArrays
+   0.1 s  ✓ RangeArrays
+   0.5 s  ✓ RandomNumbers
+   0.3 s  ✓ BFloat16s
+   0.2 s  ✓ HashArrayMappedTries
+   0.1 s  ✓ FastClosures
+   0.1 s  ✓ IteratorInterfaceExtensions
+   0.7 s  ✓ ChainRulesCore
+   0.2 s  ✓ ProgressLogging
+   0.3 s  ✓ OrderedCollections
+   0.8 s  ✓ AdaptivePredicates
+   0.3 s  ✓ DocStringExtensions
+   0.3 s  ✓ FunctionWrappers
+   0.2 s  ✓ NaNMath
+   0.4 s  ✓ ProgressMeter
+   0.3 s  ✓ Scratch
+   1.3 s  ✓ MacroTools
+   0.3 s  ✓ LoggingExtras
+   0.2 s  ✓ Compat
+   0.3 s  ✓ PkgVersion
+   0.8 s  ✓ FillArrays
+   0.3 s  ✓ WoodburyMatrices
+   0.3 s  ✓ SuiteSparse
+   0.1 s  ✓ ConstructionBase → ConstructionBaseLinearAlgebraExt
+   0.4 s  ✓ Requires
+   0.1 s  ✓ IntervalSets → IntervalSetsRandomExt
+   0.1 s  ✓ ConstructionBase → ConstructionBaseIntervalSetsExt
+   0.7 s  ✓ OffsetArrays
+   0.2 s  ✓ AliasTables
+   0.4 s  ✓ Preferences
+   0.2 s  ✓ DiffResults
+   0.7 s  ✓ Crayons
+   0.2 s  ✓ Missings
+   0.3 s  ✓ ArrayInterface
+   0.2 s  ✓ GPUArraysCore
+   0.3 s  ✓ Adapt → AdaptSparseArraysExt
+   0.1 s  ✓ IntervalSets → IntervalSetsStatisticsExt
+   0.1 s  ✓ CompositionsBase → CompositionsBaseInverseFunctionsExt
+   0.3 s  ✓ Statistics → SparseArraysExt
+   0.3 s  ✓ InverseFunctions → InverseFunctionsTestExt
+   0.3 s  ✓ InverseFunctions → InverseFunctionsDatesExt
+   0.2 s  ✓ LeftChildRightSiblingTrees
+   0.7 s  ✓ UnicodeFun
+   0.5 s  ✓ CodecZstd
+   0.1 s  ✓ TableTraits
+   0.2 s  ✓ ScopedValues
+   0.8 s  ✓ StructUtils
+   0.3 s  ✓ Primes
+   0.6 s  ✓ SignedDistanceFields
+   0.2 s  ✓ ConsoleProgressMonitor
+   0.2 s  ✓ AbstractFFTs → AbstractFFTsChainRulesCoreExt
+   0.3 s  ✓ ChainRulesCore → ChainRulesCoreSparseArraysExt
+   0.2 s  ✓ ProgressMeter → ProgressMeterDistributedExt
+   0.2 s  ✓ CommonSubexpressions
+   0.3 s  ✓ RelocatableFolders
+   0.2 s  ✓ Compat → CompatLinearAlgebraExt
+   0.4 s  ✓ LogExpFunctions
+   0.5 s  ✓ Random123
+   0.2 s  ✓ FillArrays → FillArraysStatisticsExt
+   0.4 s  ✓ SimpleTraits
+   0.2 s  ✓ Ratios
+   1.5 s  ✓ BaseDirs
+   0.2 s  ✓ OffsetArrays → OffsetArraysAdaptExt
+   0.7 s  ✓ AbstractFFTs → AbstractFFTsTestExt
+   0.2 s  ✓ StackViews
+   0.2 s  ✓ PaddedViews
+   0.4 s  ✓ AxisAlgorithms
+   0.4 s  ✓ FillArrays → FillArraysSparseArraysExt
+   0.6 s  ✓ NaNMath → ChainRulesCoreExt
+   0.5 s  ✓ PDMats
+   0.2 s  ✓ ArrayInterface → ArrayInterfaceChainRulesCoreExt
+   0.2 s  ✓ ArrayInterface → ArrayInterfaceStaticArraysCoreExt
+   0.2 s  ✓ ArrayInterface → ArrayInterfaceFillArraysExt
+   0.2 s  ✓ ArrayInterface → ArrayInterfaceGPUArraysCoreExt
+   0.3 s  ✓ PrecompileTools
+   1.1 s  ✓ FixedPointNumbers
+   0.3 s  ✓ LazyJLLWrappers
+   0.5 s  ✓ AxisArrays
+   0.4 s  ✓ JLLWrappers
+   0.4 s  ✓ ComputePipeline
+   0.1 s  ✓ LogExpFunctions → LogExpFunctionsInverseFunctionsExt
+   0.4 s  ✓ ArrayInterface → ArrayInterfaceSparseArraysExt
+   0.2 s  ✓ StructUtils → StructUtilsStaticArraysCoreExt
+   0.4 s  ✓ TerminalLoggers
+   1.1 s  ✓ DataStructures
+   0.2 s  ✓ MosaicViews
+   0.4 s  ✓ Gamma
+   0.3 s  ✓ FillArrays → FillArraysPDMatsExt
+   0.3 s  ✓ CommonSolve
+   0.5 s  ✓ FilePathsBase
+   0.7 s  ✓ Tables
+   0.3 s  ✓ SciMLPublic
+   0.6 s  ✓ LogExpFunctions → LogExpFunctionsChainRulesCoreExt
+   1.0 s  ✓ AdaptiveArrayPools
+   0.5 s  ✓ MuladdMacro
+   0.5 s  ✓ ADTypes
+   0.4 s  ✓ SciMLStructures
+   0.5 s  ✓ SciMLLogging
+   0.2 s  ✓ Ratios → RatiosFixedPointNumbersExt
+   0.9 s  ✓ RecipesBase
+   1.5 s  ✓ Accessors
+   1.9 s  ✓ FileIO
+   1.6 s  ✓ ThreadTeams
+   1.1 s  ✓ RuntimeGeneratedFunctions
+   0.4 s  ✓ LibTracyClient_jll
+   1.0 s  ✓ ColorTypes
+   0.4 s  ✓ Libffi_jll
+   0.9 s  ✓ Bzip2_jll
+   0.9 s  ✓ LERC_jll
+   1.7 s  ✓ FindFirstFunctions
+   0.5 s  ✓ EarCut_jll
+   0.4 s  ✓ SPIRV_LLVM_Backend_jll
+   1.1 s  ✓ mpg123_jll
+   2.1 s  ✓ StringManipulation
+   0.4 s  ✓ isoband_jll
+   0.4 s  ✓ Rmath_jll
+   0.9 s  ✓ JpegTurbo_jll
+   0.4 s  ✓ XZ_jll
+   0.3 s  ✓ Xorg_xtrans_jll
+   1.0 s  ✓ Libiconv_jll
+   0.4 s  ✓ Opus_jll
+   0.3 s  ✓ CRlibm_jll
+   0.4 s  ✓ libpng_jll
+   0.4 s  ✓ NVPTX_LLVM_Backend_jll
+   0.4 s  ✓ LLVMExtra_jll
+   0.4 s  ✓ tree_sitter_llvm_jll
+   0.4 s  ✓ Libmount_jll
+   0.4 s  ✓ Imath_jll
+   0.6 s  ✓ SPIRV_Tools_jll
+   0.3 s  ✓ MSVCRuntime_jll
+   0.5 s  ✓ x265_jll
+   0.5 s  ✓ libfdk_aac_jll
+   2.8 s  ✓ SIMD
+   0.4 s  ✓ Libuuid_jll
+   0.4 s  ✓ tree_sitter_ptx_jll
+   0.4 s  ✓ Ogg_jll
+   0.4 s  ✓ Xorg_libXau_jll
+   0.4 s  ✓ tree_sitter_spirv_jll
+   0.4 s  ✓ FriBidi_jll
+   0.4 s  ✓ CoreMath_jll
+   0.4 s  ✓ LMDB_jll
+   0.5 s  ✓ Graphite2_jll
+   0.4 s  ✓ Xorg_libpciaccess_jll
+   0.5 s  ✓ x264_jll
+   0.4 s  ✓ libdeflate_jll
+   0.4 s  ✓ Xorg_libXdmcp_jll
+   0.4 s  ✓ tree_sitter_gcn_jll
+   0.4 s  ✓ libaom_jll
+   0.4 s  ✓ Giflib_jll
+   0.5 s  ✓ LLVMOpenMP_jll
+   0.4 s  ✓ OpenBLASConsistentFPCSR_jll
+   0.4 s  ✓ Expat_jll
+   0.4 s  ✓ OpenSpecFun_jll
+   0.3 s  ✓ SortingAlgorithms
+   0.4 s  ✓ L_BFGS_B_jll
+   0.2 s  ✓ FilePathsBase → FilePathsBaseMmapExt
+   0.3 s  ✓ FilePaths
+   0.2 s  ✓ StructUtils → StructUtilsTablesExt
+   0.5 s  ✓ QuadGK
+   0.2 s  ✓ ADTypes → ADTypesConstructionBaseExt
+   0.6 s  ✓ FilePathsBase → FilePathsBaseTestExt
+   0.5 s  ✓ FunctionWrappersWrappers
+   0.5 s  ✓ StructArrays
+   0.6 s  ✓ HypergeometricFunctions
+   0.2 s  ✓ ADTypes → ADTypesChainRulesCoreExt
+   1.5 s  ✓ CUDA_Driver_jll
+   0.6 s  ✓ FFTA
+   0.7 s  ✓ PreallocationTools
+   0.3 s  ✓ IntervalSets → IntervalSetsRecipesBaseExt
+   0.3 s  ✓ Accessors → LinearAlgebraExt
+   0.3 s  ✓ ColorTypes → StyledStringsExt
+   0.4 s  ✓ Accessors → IntervalSetsExt
+   0.4 s  ✓ Accessors → TestExt
+   4.2 s  ✓ StaticArrays
+   0.9 s  ✓ DifferentiationInterface
+   0.6 s  ✓ FreeType2_jll
+   0.5 s  ✓ Isoband
+   0.5 s  ✓ Rmath
+   0.6 s  ✓ Libtiff_jll
+   4.9 s  ✓ Automa
+   0.4 s  ✓ CRlibm
+   1.0 s  ✓ LAME_jll
+   0.4 s  ✓ libsixel_jll
+   1.1 s  ✓ ColorVectorSpace
+   1.3 s  ✓ Tracy
+   0.6 s  ✓ GettextRuntime_jll
+   0.3 s  ✓ CoreMath
+   0.4 s  ✓ libdrm_jll
+   0.9 s  ✓ XML2_jll
+   0.3 s  ✓ Pixman_jll
+   0.6 s  ✓ libvorbis_jll
+   0.5 s  ✓ SLEEF_jll
+   0.6 s  ✓ LMDB
+   0.2 s  ✓ StructArrays → LinearAlgebraExt
+   0.2 s  ✓ LBFGSB
+   0.2 s  ✓ StructArrays → AdaptExt
+   0.2 s  ✓ StructArrays → GPUArraysCoreExt
+   0.2 s  ✓ Accessors → StructArraysExt
+   2.6 s  ✓ SparseConnectivityTracer
+   0.4 s  ✓ StructArrays → SparseArraysExt
+   1.0 s  ✓ Xorg_libxcb_jll
+   2.3 s  ✓ Colors
+   0.3 s  ✓ StaticArrays → StaticArraysStatisticsExt
+   0.5 s  ✓ StaticArrays → StaticArraysChainRulesCoreExt
+   0.7 s  ✓ QOI
+   0.9 s  ✓ SymbolicIndexingInterface
+   1.5 s  ✓ SpecialFunctions
+   0.5 s  ✓ ConstructionBase → ConstructionBaseStaticArraysExt
+   1.6 s  ✓ StatsBase
+   0.4 s  ✓ FillArrays → FillArraysStaticArraysExt
+   0.4 s  ✓ Adapt → AdaptStaticArraysExt
+   0.2 s  ✓ DifferentiationInterface → DifferentiationInterfaceGPUArraysCoreExt
+   0.5 s  ✓ Accessors → StaticArraysExt
+   3.9 s  ✓ SparseMatrixColorings
+   0.3 s  ✓ DifferentiationInterface → DifferentiationInterfaceStaticArraysExt
+   0.5 s  ✓ StructArrays → StaticArraysExt
+   0.4 s  ✓ DifferentiationInterface → DifferentiationInterfaceSparseArraysExt
+   1.7 s  ✓ Roots
+   0.3 s  ✓ DifferentiationInterface → DifferentiationInterfaceChainRulesCoreExt
+   0.8 s  ✓ Fontconfig_jll
+   0.7 s  ✓ OpenJPH_jll
+   0.8 s  ✓ FreeType
+   0.7 s  ✓ SciMLLogging → SciMLLoggingTracyExt
+   0.7 s  ✓ Glib_jll
+   0.6 s  ✓ Hwloc_jll
+   3.1 s  ✓ CUDA_Compiler_jll
+   0.7 s  ✓ CompilerCaching
+   0.7 s  ✓ Xorg_libX11_jll
+   0.9 s  ✓ SparseConnectivityTracer → SparseConnectivityTracerChainRulesCoreExt
+   0.8 s  ✓ DifferentiationInterface → DifferentiationInterfaceSparseConnectivityTracerExt
+   3.2 s  ✓ SciMLOperators
+   1.0 s  ✓ SparseConnectivityTracer → SparseConnectivityTracerLogExpFunctionsExt
+  11.1 s  ✓ Unitful
+   0.4 s  ✓ Animations
+   0.5 s  ✓ Graphics
+   6.1 s  ✓ FastInterpolations
+   1.3 s  ✓ SparseConnectivityTracer → SparseConnectivityTracerNaNMathExt
+   0.4 s  ✓ DiffRules
+   0.4 s  ✓ ColorVectorSpace → SpecialFunctionsExt
+   0.4 s  ✓ PDMats → StatsBaseExt
+   2.4 s  ✓ IntervalArithmetic
+   0.8 s  ✓ StatsFuns
+   0.3 s  ✓ Roots → RootsChainRulesCoreExt
+   0.6 s  ✓ SparseMatrixColorings → SparseMatrixColoringsColorsExt
+   9.9 s  ✓ Parsers
+   1.1 s  ✓ SpecialFunctions → SpecialFunctionsChainRulesCoreExt
+   0.9 s  ✓ SparseConnectivityTracer → SparseConnectivityTracerSpecialFunctionsExt
+   0.6 s  ✓ DifferentiationInterface → DifferentiationInterfaceSparseMatrixColoringsExt
+   0.4 s  ✓ pocl_standalone_jll
+   0.5 s  ✓ OpenEXR_jll
+   0.3 s  ✓ Unitful → ConstructionBaseUnitfulExt
+   0.4 s  ✓ Xorg_libXfixes_jll
+   0.4 s  ✓ Xorg_libXrender_jll
+   1.3 s  ✓ Interpolations
+   0.5 s  ✓ Xorg_libXext_jll
+   0.3 s  ✓ Unitful → InverseFunctionsUnitfulExt
+   0.6 s  ✓ SciMLOperators → SciMLOperatorsSparseArraysExt
+   0.4 s  ✓ Unitful → PrintfExt
+   0.3 s  ✓ ArrayInterface → ArrayInterfaceUnitfulExt
+   0.3 s  ✓ Unitful → NaNMathExt
+   0.4 s  ✓ Accessors → UnitfulExt
+   0.4 s  ✓ Roots → RootsUnitfulExt
+   0.4 s  ✓ FastInterpolations → FastInterpolationsColorVectorSpaceExt
+   0.3 s  ✓ FastInterpolations → FastInterpolationsRecipesBaseExt
+   0.3 s  ✓ FastInterpolations → FastInterpolationsChainRulesCoreExt
+   0.4 s  ✓ IntervalArithmetic → IntervalArithmeticIrrationalConstantsExt
+   0.4 s  ✓ IntervalArithmetic → IntervalArithmeticSparseArraysExt
+   0.3 s  ✓ IntervalArithmetic → IntervalArithmeticRecipesBaseExt
+   0.3 s  ✓ IntervalArithmetic → IntervalArithmeticDiffRulesExt
+   0.3 s  ✓ StatsFuns → InverseFunctionsExt
+   0.3 s  ✓ IntervalArithmetic → IntervalArithmeticIntervalSetsExt
+   2.5 s  ✓ RecursiveArrayTools
+   2.5 s  ✓ ColorSchemes
+   0.5 s  ✓ IntervalArithmetic → IntervalArithmeticLinearAlgebraExt
+   0.4 s  ✓ libva_jll
+   0.5 s  ✓ Interpolations → InterpolationsUnitfulExt
+   0.7 s  ✓ StatsFuns → ChainRulesCoreExt
+   0.6 s  ✓ Cairo_jll
+   0.8 s  ✓ Libglvnd_jll
+   1.0 s  ✓ OpenEXR
+   0.4 s  ✓ RecursiveArrayTools → RecursiveArrayToolsTablesExt
+   0.4 s  ✓ RecursiveArrayTools → RecursiveArrayToolsStatisticsExt
+   0.6 s  ✓ RecursiveArrayTools → RecursiveArrayToolsSparseArraysExt
+   0.5 s  ✓ RecursiveArrayTools → RecursiveArrayToolsStructArraysExt
+   5.7 s  ✓ GeometryBasics
+   2.5 s  ✓ CUDA_Runtime_jll
+   1.2 s  ✓ UnitfulAtomic
+   0.5 s  ✓ HarfBuzz_jll
+   0.4 s  ✓ GeometryBasics → IntervalSetsExt
+   2.2 s  ✓ ForwardDiff
+   0.6 s  ✓ libwebp_jll
+   0.7 s  ✓ Packing
+   0.5 s  ✓ libass_jll
+   0.5 s  ✓ Pango_jll
+   0.4 s  ✓ ArrayInterface → ArrayInterfaceForwardDiffExt
+   1.1 s  ✓ ShaderAbstractions
+   1.0 s  ✓ FreeTypeAbstraction
+   0.6 s  ✓ ForwardDiff → ForwardDiffStaticArraysExt
+   0.7 s  ✓ PreallocationTools → PreallocationToolsForwardDiffExt
+   0.4 s  ✓ DifferentiationInterface → DifferentiationInterfaceForwardDiffExt
+   1.9 s  ✓ ExactPredicates
+   0.4 s  ✓ Roots → RootsForwardDiffExt
+   0.4 s  ✓ FastInterpolations → FastInterpolationsForwardDiffExt
+   0.5 s  ✓ Unitful → ForwardDiffExt
+   0.3 s  ✓ IntervalArithmetic → IntervalArithmeticForwardDiffExt
+   2.9 s  ✓ Distributions
+   0.3 s  ✓ RecursiveArrayTools → RecursiveArrayToolsForwardDiffExt
+   0.5 s  ✓ Interpolations → InterpolationsForwardDiffExt
+   0.7 s  ✓ FFMPEG_jll
+   0.7 s  ✓ Cairo
+   0.5 s  ✓ Distributions → DistributionsSparseConnectivityTracerExt
+   0.7 s  ✓ Distributions → DistributionsTestExt
+   0.7 s  ✓ Distributions → DistributionsChainRulesCoreExt
+   3.3 s  ✓ GridLayoutBase
+   1.3 s  ✓ KernelDensity
+  12.8 s  ✓ PrettyTables
+   4.6 s  ✓ PlotUtils
+   0.4 s  ✓ SymbolicIndexingInterface → SymbolicIndexingInterfacePrettyTablesExt
+   3.0 s  ✓ DelaunayTriangulation
+   5.1 s  ✓ Mendeleev
+   3.9 s  ✓ MathTeXEngine
+  13.8 s  ✓ LLVM
+   6.2 s  ✓ SciMLBase
+   7.6 s  ✓ JSON
+   0.4 s  ✓ LLVM → BFloat16sExt
+  10.2 s  ✓ ImageCore
+   0.3 s  ✓ JSON → JSONSerializationExt
+   0.7 s  ✓ SciMLBase → SciMLBaseDifferentiationInterfaceExt
+   0.7 s  ✓ SciMLBase → SciMLBaseForwardDiffExt
+   0.5 s  ✓ ColorBrewer
+   0.8 s  ✓ SciMLBase → SciMLBaseChainRulesCoreExt
+   0.8 s  ✓ SciMLBase → SciMLBaseStaticArraysExt
+   0.9 s  ✓ SciMLBase → SciMLBaseSparseArraysExt
+   1.1 s  ✓ SciMLBase → SciMLBaseDistributionsExt
+   1.3 s  ✓ UnsafeAtomics
+   0.6 s  ✓ Atomix
+   4.5 s  ✓ TimerOutputs
+   2.2 s  ✓ WebP
+   2.3 s  ✓ Sixel
+   2.3 s  ✓ ImageBase
+   2.3 s  ✓ JpegTurbo
+   2.3 s  ✓ PNGFiles
+  15.4 s  ✓ TiffImages
+   2.1 s  ✓ OptimizationBase
+   0.3 s  ✓ OptimizationBase → OptimizationForwardDiffExt
+   2.2 s  ✓ SPIRVIntrinsics
+   0.8 s  ✓ ImageAxes
+   0.7 s  ✓ OptimizationBase → OptimizationChainRulesCoreExt
+   0.7 s  ✓ Optimization
+   0.8 s  ✓ OptimizationLBFGSB
+   0.5 s  ✓ SPIRVIntrinsics → SPIRVIntrinsicsSpecialFunctionsExt
+   0.5 s  ✓ ImageMetadata
+   0.8 s  ✓ Netpbm
+   1.1 s  ✓ CaseOptimization
+   1.5 s  ✓ SPIRVIntrinsics → SPIRVIntrinsicsSIMDExt
+   0.5 s  ✓ ImageIO
+   0.6 s  ✓ SPIRVIntrinsics → SPIRVIntrinsicsSIMDSpecialFunctionsExt
+  20.5 s  ✓ GPUCompiler
+   0.5 s  ✓ UnsafeAtomics → UnsafeAtomicsGPUCompilerExt
+  11.4 s  ✓ KernelAbstractions
+   0.8 s  ✓ KernelAbstractions → LinearAlgebraExt
+   0.8 s  ✓ StructArrays → KernelAbstractionsExt
+   0.8 s  ✓ RecursiveArrayTools → RecursiveArrayToolsKernelAbstractionsExt
+   0.9 s  ✓ KernelAbstractions → StaticArraysExt
+   0.9 s  ✓ KernelAbstractions → SparseArraysExt
+   0.7 s  ✓ RunManifests
+   2.1 s  ✓ AcceleratedKernels
+   1.7 s  ✓ ParticleMeshCore
+   2.4 s  ✓ GPUArrays
+   0.8 s  ✓ ParticleMesh
+   0.8 s  ✓ ParticleMeshCore → ParticleMeshCoreForwardDiffExt
+   1.0 s  ✓ SparseMatrixColorings → SparseMatrixColoringsGPUArraysExt
+   2.1 s  ✓ ParticleMeshElectromagnetic
+   0.8 s  ✓ ParticleMeshElectromagnetic → ParticleMeshElectromagneticSciMLStructuresExt
+   1.0 s  ✓ ParticleMeshElectromagnetic → ParticleMeshElectromagneticSciMLExt
+   2.9 s  ✓ Wakefields
+  20.1 s  ✓ CUDACore
+   1.9 s  ✓ RunManifests → RunManifestsCUDACoreExt
+   2.0 s  ✓ CUDACore → ChainRulesCoreExt
+   2.0 s  ✓ CUDACore → SpecialFunctionsExt
+   2.1 s  ✓ CUDACore → StaticArraysExt
+   7.3 s  ✓ AcceleratedKernels → CUDACoreExt
+  66.4 s  ✓ Makie
+   2.5 s  ✓ IntervalArithmetic → IntervalArithmeticMakieExt
+   2.6 s  ✓ SciMLBase → SciMLBaseMakieExt
+   2.8 s  ✓ IntervalSets → IntervalSetsMakieExt
+  17.1 s  ✓ CairoMakie
+  425 dependencies successfully precompiled in 113 seconds. 41 already precompiled.
+card: NVIDIA RTX PRO 6000 Blackwell Server Edition
+== mirrorcheck at 2.9 min
+half box against whole box: JSON.Object{String, Any}("J" => 0.0003258893988864475, "S" => 0.0008369203516821466, "dS" => 0.0763379795157838), ok = false, seconds 60.437660143 and 14.015070956
+== mirrorcheck: done, 2 runs in 1.4 min
+== scores-128 at 4.4 min
+reference-p0: J = 0.017478041350841522 in 20.9 s
+Jr1-p0: J = 0.6073541641235352 in 5.2 s
+Jr2-p0: J = 0.5839419364929199 in 5.1 s
+Jr4-p0: J = 0.5922693610191345 in 5.2 s
+Jr5-p0: J = 0.6168714165687561 in 5.2 s
+Sr4-p0: J = 0.48889946937561035 in 6.5 s
+reference-p1: J = 0.015500546433031559 in 5.1 s
+Jr1-p1: J = 0.5749409198760986 in 5.2 s
+Jr2-p1: J = 0.589151918888092 in 5.1 s
+Jr4-p1: J = 0.5655964612960815 in 5.2 s
+Jr5-p1: J = 0.5827997326850891 in 5.2 s
+Sr4-p1: J = 0.4920435845851898 in 5.2 s
+reference-p2: J = 0.009653382003307343 in 5.1 s
+Jr1-p2: J = 0.5782833695411682 in 5.2 s
+Jr2-p2: J = 0.6011209487915039 in 5.1 s
+Jr4-p2: J = 0.5869753360748291 in 5.2 s
+Jr5-p2: J = 0.5790237784385681 in 5.2 s
+Sr4-p2: J = 0.49480703473091125 in 5.2 s
+reference-p3: J = 0.01174846664071083 in 5.1 s
+Jr1-p3: J = 0.6101593971252441 in 5.2 s
+Jr2-p3: J = 0.593994140625 in 5.1 s
+Jr4-p3: J = 0.6135499477386475 in 5.2 s
+Jr5-p3: J = 0.6119416356086731 in 5.2 s
+Sr4-p3: J = 0.4917213022708893 in 5.2 s
+scores under adk done: ~/wp128/results/scores-128/adk
+reference-p0: J = 0.019797150045633316 in 6.1 s
+Jr1-p0: J = 0.6502020955085754 in 5.2 s
+Jr2-p0: J = 0.631280243396759 in 5.1 s
+Jr4-p0: J = 0.6347864866256714 in 5.2 s
+Jr5-p0: J = 0.6593396067619324 in 5.2 s
+Sr4-p0: J = 0.5391110181808472 in 5.8 s
+reference-p1: J = 0.01794496551156044 in 5.1 s
+Jr1-p1: J = 0.6200569272041321 in 5.2 s
+Jr2-p1: J = 0.6355047225952148 in 5.1 s
+Jr4-p1: J = 0.6094298958778381 in 5.2 s
+Jr5-p1: J = 0.627953052520752 in 5.2 s
+Sr4-p1: J = 0.5415451526641846 in 5.2 s
+reference-p2: J = 0.011400938965380192 in 5.1 s
+Jr1-p2: J = 0.6216254234313965 in 5.2 s
+Jr2-p2: J = 0.6449141502380371 in 5.1 s
+Jr4-p2: J = 0.6283605694770813 in 5.2 s
+Jr5-p2: J = 0.6227660179138184 in 5.2 s
+Sr4-p2: J = 0.5448189973831177 in 5.2 s
+reference-p3: J = 0.01339471060782671 in 5.1 s
+Jr1-p3: J = 0.6511920094490051 in 5.2 s
+Jr2-p3: J = 0.6387174725532532 in 5.1 s
+Jr4-p3: J = 0.6534515619277954 in 5.2 s
+Jr5-p3: J = 0.6529767513275146 in 5.2 s
+Sr4-p3: J = 0.5424540042877197 in 5.2 s
+scores under tong-lin done: ~/wp128/results/scores-128/tong-lin
+== scores-128: done, 48 runs in 8.5 min
+== scores-160 at 12.8 min
+reference-p0: J = 0.017617981880903244 in 7.8 s
+D140-p0: J = 13.249570846557617 in 8.0 s
+D152-p0: J = 16.758670806884766 in 7.9 s
+reference-p1: J = 0.015582551248371601 in 7.8 s
+D140-p1: J = 4.389904975891113 in 8.0 s
+D152-p1: J = 8.355046272277832 in 8.0 s
+reference-p2: J = 0.009815264493227005 in 7.8 s
+D140-p2: J = 10.944072723388672 in 8.0 s
+D152-p2: J = 9.208864212036133 in 8.0 s
+reference-p3: J = 0.011985103599727154 in 7.8 s
+D140-p3: J = 17.33739471435547 in 8.0 s
+D152-p3: J = 17.023794174194336 in 8.0 s
+scores under adk done: ~/wp128/results/scores-160/adk
+reference-p0: J = 0.0199494156986475 in 7.8 s
+D140-p0: J = 13.301033020019531 in 8.0 s
+D152-p0: J = 16.799100875854492 in 8.0 s
+reference-p1: J = 0.01802678592503071 in 7.8 s
+D140-p1: J = 4.443349838256836 in 8.0 s
+D152-p1: J = 8.39653491973877 in 8.0 s
+reference-p2: J = 0.01157594844698906 in 7.8 s
+D140-p2: J = 10.993684768676758 in 8.0 s
+D152-p2: J = 9.257140159606934 in 8.0 s
+reference-p3: J = 0.013656670227646828 in 7.8 s
+D140-p3: J = 17.38768196105957 in 8.0 s
+D152-p3: J = 17.060314178466797 in 8.0 s
+scores under tong-lin done: ~/wp128/results/scores-160/tong-lin
+== scores-160: done, 24 runs in 5.5 min
+== opt-J-tong-lin at 18.3 min
+reference point: J = 0.01982535608112812 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.291522778570652, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.048723697662353516, 0.0, 0.0, 0.01350745209492743, 0.005102459545014426], pgtol 0.004555043415166438
+start x1 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07724787550456674, 0.0, 0.0, 5.890727198629352, 30.0]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77248, 0.0, 0.0, 0.58907, 1.2]  objective = 0.6593779921531677  18.6 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.81816, 0.0, 0.0, 0.59022, 1.2]  objective = 0.6571829319000244  36.2 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77601, 0.0, 0.0, 0.58916, 1.2]  objective = 0.6592870950698853  53.5 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77292, 0.0, 0.0, 0.58908, 1.2]  objective = 0.6594202518463135  70.8 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77339, 0.0, 0.0, 0.5891, 1.2]  objective = 0.659462034702301  88.1 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7747, 0.0, 0.0, 0.58913, 1.2]  objective = 0.6593259572982788  105.4 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77348, 0.0, 0.0, 0.5891, 1.2]  objective = 0.6594655513763428  122.7 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77828, 0.0, 0.0, 0.58896, 1.2]  objective = 0.6591675281524658  140.1 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77403, 0.0, 0.0, 0.58908, 1.2]  objective = 0.6594634652137756  157.4 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  174.7 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58906, 1.2]  objective = 0.6594698429107666  192.0 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594699025154114  209.3 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594696640968323  226.6 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  244.0 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  261.3 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  278.6 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  295.9 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  313.2 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  330.6 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  347.9 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  365.2 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77375, 0.0, 0.0, 0.58909, 1.2]  objective = 0.6594701409339905  365.2 s
+start x1: J = 0.6594701409339905 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07737476909504004, 0.0, 0.0, 5.89089716408724, 30.0], Success after 3 iterations, 21 points run in 365.2 s
+start x2 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07304237458311424, 0.0, 0.0, 12.0, -17.937907133435676]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73042, 0.0, 0.0, 1.2, -0.71752]  objective = 0.6344723105430603  17.1 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80762, 0.0, 0.0, 1.2, -0.72526]  objective = 0.6356289982795715  34.3 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79524, 0.0, 0.0, 1.2, -0.72648]  objective = 0.6354924440383911  51.4 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80494, 0.0, 0.0, 1.2, -0.72552]  objective = 0.635368824005127  68.5 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80728, 0.0, 0.0, 1.2, -0.72529]  objective = 0.635637104511261  85.7 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80672, 0.0, 0.0, 1.2, -0.72535]  objective = 0.6355441808700562  102.8 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80722, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356462240219116  119.9 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80701, 0.0, 0.0, 1.2, -0.72532]  objective = 0.635611355304718  137.0 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80719, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356492042541504  154.1 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80709, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356467604637146  171.2 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80715, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356513500213623  188.3 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80714, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356509327888489  205.4 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80685, 0.0, 0.0, 1.2, -0.72605]  objective = 0.6355863213539124  222.6 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80713, 0.0, 0.0, 1.2, -0.72534]  objective = 0.6356513500213623  239.7 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80681, 0.0, 0.0, 1.2, -0.73005]  objective = 0.6357216238975525  256.8 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80612, 0.0, 0.0, 1.2, -0.73948]  objective = 0.6358674764633179  273.9 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80482, 0.0, 0.0, 1.2, -0.75738]  objective = 0.6361067295074463  291.0 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80343, 0.0, 0.0, 1.2, -0.77714]  objective = 0.6363596320152283  308.1 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.8015, 0.0, 0.0, 1.2, -0.80458]  objective = 0.6366875171661377  325.2 s
+== opt-J-tong-lin: stopped, out of time, 41 runs in 11.9 min
+3 of 13 steps done, failed: none
+mirrorcheck: done, 2 runs in 1.4 min
+scores-128: done, 48 runs in 8.5 min
+scores-160: done, 24 runs in 5.5 min
+opt-J-tong-lin: stopped, out of time, 41 runs in 11.9 min
+# wp128-gpu finished: NOT complete, run it again to continue, 30 min in this call, results in ~/wp128/results
+== call at 2026-12-25T06:25:39Z, budget 142 min
+model name	: AMD EPYC 9555 64-Core Processor
+30 cores
+Mem:              88           2          79           0           7          85
+name, driver_version, memory.total [MiB], memory.used [MiB], power.limit [W]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 580.196.07, 97887 MiB, 0 MiB, 600.00 W
+5865b665a37f6e1ff20b27c342334d0510350163 WP-124: 3D runs of the Palaiseau hydrogen experiment against the paper and FBPIC (#712)
+Precompiling packages...
+   0.4 s  ✓ NVTX → NVTXColorsExt
+   2.7 s  ✓ SparseMatrixColorings → SparseMatrixColoringsCUDAExt
+   2.7 s  ✓ RecursiveArrayTools → RecursiveArrayToolsCUDAExt
+   2.8 s  ✓ ArrayInterface → ArrayInterfaceCUDAExt
+   2.9 s  ✓ AdaptiveArrayPools → AdaptiveArrayPoolsCUDAExt
+  5 dependencies successfully precompiled in 4 seconds. 479 already precompiled.
+card: NVIDIA RTX PRO 6000 Blackwell Server Edition
+== mirrorcheck at 0.4 min
+quality at the S-optimum: the half box is 0.0008369203516821466 off in the value and 0.0763379795157838 in the partials; the whole box at a GDD 1e-6 away 1.6337221353524e-7 and 0.0013630986534095924
+    whole  value 0.4383716331054067, partials in z [1.0146634986842131, -0.08332487359712248, 0.02735173869154705, -0.0017767962128886318], 65.218471585 s
+    moved  value 0.43837170472315073, partials in z [1.0132804122354928, -0.0825562277274901, 0.027179369419829694, -0.0017841431282214454], 23.336878647 s
+    half   value 0.43800475096406066, partials in z [1.0921208600621821, -0.12147316452760255, 0.03748207379602376, -0.0018380823335046872], 14.850806694 s
+quality at the J-optimum: the half box is 0.00025576278924965834 off in the value and 0.0007104174576144588 in the partials; the whole box at a GDD 1e-6 away 6.329416594175186e-7 and 0.00486673618509687
+    whole  value 0.331768979717652, partials in z [0.08892300599680777, 0.21976656761842786, -0.055000245457854605, 0.021197926035137808], 25.98634214 s
+    moved  value 0.33176876972724345, partials in z [0.08785346008990463, 0.2204192058113383, -0.05523139650992118, 0.021197223550134935], 25.047718497 s
+    half   value 0.3316841255580129, partials in z [0.08888832435009764, 0.21984148772161488, -0.05508376130702971, 0.02104180002890167], 13.419562671 s
+trapped at the J-optimum: the half box is 0.00016995659014129583 off in the value and 0.0024963638874505455 in the partials; the whole box at a GDD 1e-6 away 4.517719036645218e-7 and 0.000507115991969289
+    whole  value 0.6596763134002686, partials in z [1.7706875503063202, 0.083865624666214, -0.041853864677250385, 0.01840790209826082], 24.587349804 s
+    moved  value 0.6596760153770447, partials in z [1.769789606332779, 0.08442047834396363, -0.04204901400953531, 0.018403329886496067], 29.355398603 s
+    half   value 0.659564197063446, partials in z [1.7662672698497772, 0.08577857613563539, -0.042649293318390846, 0.01852409477578476], 24.206692882 s
+half box used for: trapped, values
+== mirrorcheck: done, 9 runs in 4.8 min
+== scores-128 at 5.3 min
+scores under adk done: ~/wp128/results/scores-128/adk
+scores under tong-lin done: ~/wp128/results/scores-128/tong-lin
+== scores-128: done, 0 runs in 0.0 min
+== scores-160 at 5.3 min
+scores under adk done: ~/wp128/results/scores-160/adk
+scores under tong-lin done: ~/wp128/results/scores-160/tong-lin
+== scores-160: done, 0 runs in 0.0 min
+== scan at 5.3 min
+reference-p0: J = 0.017472658306360245 in 22.9 s
+Jr5-p0: J = 0.6171225905418396 in 3.7 s
+Jr5_z12_1-p0: J = 0.5899152755737305 in 2.9 s
+Jr5_z12_2-p0: J = 0.6059933304786682 in 2.8 s
+Jr5_z12_3-p0: J = 0.6114693284034729 in 3.1 s
+Jr5_z12_4-p0: J = 0.6148430109024048 in 2.8 s
+Jr5_z12_5-p0: J = 0.6183944940567017 in 2.7 s
+Jr5_z12_6-p0: J = 0.619558572769165 in 2.8 s
+Jr5_z12_7-p0: J = 0.6168807148933411 in 2.7 s
+Jr5_z12_8-p0: J = 0.6091113686561584 in 2.8 s
+Jr5_gdd_1-p0: J = 0.3779853880405426 in 3.1 s
+Jr5_gdd_2-p0: J = 0.5588372945785522 in 2.7 s
+Jr5_gdd_3-p0: J = 0.6071256399154663 in 2.8 s
+Jr5_gdd_4-p0: J = 0.588809609413147 in 2.7 s
+Jr5_gdd_5-p0: J = 0.5312659740447998 in 3.4 s
+Jr5_gdd_6-p0: J = 0.42856457829475403 in 10.3 s
+Jr5_gdd_7-p0: J = 0.2682056128978729 in 3.0 s
+Jr5_gdd_8-p0: J = 0.11274784803390503 in 2.8 s
+Jr5_tod_1-p0: J = 0.405231773853302 in 3.3 s
+Jr5_tod_2-p0: J = 0.4627266228199005 in 2.9 s
+Jr5_tod_3-p0: J = 0.5235717296600342 in 5.1 s
+Jr5_tod_4-p0: J = 0.584333062171936 in 5.8 s
+Jr5_tod_5-p0: J = 0.6047182679176331 in 3.4 s
+Jr5_tod_6-p0: J = 0.6196318864822388 in 2.9 s
+Jr5_tod_7-p0: J = 0.6143496632575989 in 2.8 s
+Jr5_focus_1-p0: J = 0.38883209228515625 in 3.2 s
+Jr5_focus_2-p0: J = 0.5024685859680176 in 3.5 s
+Sr4-p0: J = 0.4887492060661316 in 3.1 s
+Sr4_z12_1-p0: J = 0.44346773624420166 in 3.0 s
+Sr4_z12_2-p0: J = 0.4679263234138489 in 3.0 s
+Sr4_z12_3-p0: J = 0.4980919063091278 in 3.4 s
+Sr4_z12_4-p0: J = 0.5057351589202881 in 3.2 s
+Sr4_z12_5-p0: J = 0.5126157999038696 in 3.2 s
+Sr4_z12_6-p0: J = 0.5183759331703186 in 3.0 s
+Sr4_z12_7-p0: J = 0.5267676711082458 in 2.9 s
+Sr4_z12_8-p0: J = 0.5300067067146301 in 2.8 s
+Sr4_gdd_1-p0: J = 0.3903655707836151 in 3.2 s
+Sr4_gdd_2-p0: J = 0.529960036277771 in 2.9 s
+Sr4_gdd_3-p0: J = 0.5666543245315552 in 2.9 s
+Sr4_gdd_4-p0: J = 0.5424392223358154 in 3.6 s
+Sr4_gdd_5-p0: J = 0.419132262468338 in 3.3 s
+Sr4_gdd_6-p0: J = 0.32424139976501465 in 3.1 s
+Sr4_gdd_7-p0: J = 0.23517584800720215 in 3.1 s
+Sr4_tod_1-p0: J = 0.3903990387916565 in 2.9 s
+Sr4_tod_2-p0: J = 0.43437299132347107 in 3.0 s
+Sr4_tod_3-p0: J = 0.47062236070632935 in 2.7 s
+Sr4_tod_4-p0: J = 0.4822692275047302 in 3.1 s
+Sr4_tod_5-p0: J = 0.4912651777267456 in 3.1 s
+Sr4_tod_6-p0: J = 0.4867936074733734 in 2.9 s
+Sr4_focus_1-p0: J = 0.31504425406455994 in 3.1 s
+Sr4_focus_2-p0: J = 0.40306997299194336 in 2.8 s
+scores under adk done: ~/wp128/results/scan/adk
+reference-p0: J = 0.019790994003415108 in 3.9 s
+Jr5-p0: J = 0.6595644354820251 in 2.8 s
+Jr5_z12_1-p0: J = 0.6353313326835632 in 2.8 s
+Jr5_z12_2-p0: J = 0.6503224968910217 in 2.8 s
+Jr5_z12_3-p0: J = 0.6551256775856018 in 3.0 s
+Jr5_z12_4-p0: J = 0.6576715111732483 in 3.3 s
+Jr5_z12_5-p0: J = 0.6605017185211182 in 3.8 s
+Jr5_z12_6-p0: J = 0.6608121991157532 in 4.0 s
+Jr5_z12_7-p0: J = 0.6562748551368713 in 6.7 s
+Jr5_z12_8-p0: J = 0.6466585993766785 in 2.8 s
+Jr5_gdd_1-p0: J = 0.41036975383758545 in 4.3 s
+Jr5_gdd_2-p0: J = 0.5974650382995605 in 2.9 s
+Jr5_gdd_3-p0: J = 0.6478265523910522 in 3.2 s
+Jr5_gdd_4-p0: J = 0.6326419115066528 in 3.7 s
+Jr5_gdd_5-p0: J = 0.5753699541091919 in 2.7 s
+Jr5_gdd_6-p0: J = 0.47063231468200684 in 3.4 s
+Jr5_gdd_7-p0: J = 0.3019249141216278 in 3.0 s
+Jr5_gdd_8-p0: J = 0.131507009267807 in 2.9 s
+Jr5_tod_1-p0: J = 0.4412497580051422 in 2.7 s
+Jr5_tod_2-p0: J = 0.5015559196472168 in 2.9 s
+Jr5_tod_3-p0: J = 0.5646154880523682 in 2.7 s
+Jr5_tod_4-p0: J = 0.6265197992324829 in 2.9 s
+Jr5_tod_5-p0: J = 0.6470572352409363 in 3.6 s
+Jr5_tod_6-p0: J = 0.662091076374054 in 3.3 s
+Jr5_tod_7-p0: J = 0.6568723320960999 in 2.9 s
+Jr5_focus_1-p0: J = 0.42113956809043884 in 2.8 s
+Jr5_focus_2-p0: J = 0.5402144193649292 in 3.0 s
+Sr4-p0: J = 0.5389354825019836 in 2.8 s
+Sr4_z12_1-p0: J = 0.49233493208885193 in 2.9 s
+Sr4_z12_2-p0: J = 0.5176703333854675 in 2.9 s
+Sr4_z12_3-p0: J = 0.5484172105789185 in 3.1 s
+Sr4_z12_4-p0: J = 0.5560008883476257 in 3.0 s
+Sr4_z12_5-p0: J = 0.5627512335777283 in 2.8 s
+Sr4_z12_6-p0: J = 0.5683146119117737 in 3.0 s
+Sr4_z12_7-p0: J = 0.5760939121246338 in 3.0 s
+Sr4_z12_8-p0: J = 0.5783544778823853 in 2.9 s
+Sr4_gdd_1-p0: J = 0.4274011552333832 in 2.9 s
+Sr4_gdd_2-p0: J = 0.5764870643615723 in 2.9 s
+Sr4_gdd_3-p0: J = 0.6175827383995056 in 2.7 s
+Sr4_gdd_4-p0: J = 0.5941845774650574 in 2.8 s
+Sr4_gdd_5-p0: J = 0.4657958149909973 in 2.7 s
+Sr4_gdd_6-p0: J = 0.3643576204776764 in 2.7 s
+Sr4_gdd_7-p0: J = 0.26747483015060425 in 2.7 s
+Sr4_tod_1-p0: J = 0.43609780073165894 in 2.7 s
+Sr4_tod_2-p0: J = 0.48288649320602417 in 2.7 s
+Sr4_tod_3-p0: J = 0.5206906795501709 in 2.7 s
+Sr4_tod_4-p0: J = 0.5325555801391602 in 2.7 s
+Sr4_tod_5-p0: J = 0.5410089492797852 in 2.7 s
+Sr4_tod_6-p0: J = 0.5354315042495728 in 2.7 s
+Sr4_focus_1-p0: J = 0.3521364629268646 in 2.7 s
+Sr4_focus_2-p0: J = 0.4471672475337982 in 2.7 s
+scores under tong-lin done: ~/wp128/results/scan/tong-lin
+== scan: done, 102 runs in 12.5 min
+== opt-J-tong-lin at 17.9 min
+reference point: J = 0.01982535608112812 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.291522778570652, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.048723697662353516, 0.0, 0.0, 0.01350745209492743, 0.005102459545014426], pgtol 0.004555043415166438
+start x1: done
+start x2 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07304237458311424, 0.0, 0.0, 12.0, -17.937907133435676]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73042, 0.0, 0.0, 1.2, -0.71752]  objective = 0.6344723105430603  1.3 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80762, 0.0, 0.0, 1.2, -0.72526]  objective = 0.6356289982795715  1.4 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79524, 0.0, 0.0, 1.2, -0.72648]  objective = 0.6354924440383911  1.4 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80494, 0.0, 0.0, 1.2, -0.72552]  objective = 0.635368824005127  1.4 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80728, 0.0, 0.0, 1.2, -0.72529]  objective = 0.635637104511261  1.4 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80672, 0.0, 0.0, 1.2, -0.72535]  objective = 0.6355441808700562  1.4 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80722, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356462240219116  1.4 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80701, 0.0, 0.0, 1.2, -0.72532]  objective = 0.635611355304718  1.4 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80719, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356492042541504  1.4 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80709, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356467604637146  1.4 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80715, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356513500213623  1.4 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80714, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356509327888489  1.4 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80685, 0.0, 0.0, 1.2, -0.72605]  objective = 0.6355863213539124  1.4 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80713, 0.0, 0.0, 1.2, -0.72534]  objective = 0.6356513500213623  1.4 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80681, 0.0, 0.0, 1.2, -0.73005]  objective = 0.6357216238975525  1.4 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80612, 0.0, 0.0, 1.2, -0.73948]  objective = 0.6358674764633179  1.4 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80482, 0.0, 0.0, 1.2, -0.75738]  objective = 0.6361067295074463  1.4 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80343, 0.0, 0.0, 1.2, -0.77714]  objective = 0.6363596320152283  1.4 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.8015, 0.0, 0.0, 1.2, -0.80458]  objective = 0.6366875171661377  1.4 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80103, 0.0, 0.0, 1.2, -0.81106]  objective = 0.6367083787918091  19.6 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79917, 0.0, 0.0, 1.2, -0.83697]  objective = 0.6371421217918396  36.9 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79712, 0.0, 0.0, 1.2, -0.86547]  objective = 0.6375008821487427  54.1 s
+== opt-J-tong-lin: stopped, out of time, 3 runs in 0.9 min
+4 of 14 steps done, failed: none
+mirrorcheck: done, 2 runs in 1.4 min
+scores-128: done, 48 runs in 8.5 min
+scores-160: done, 24 runs in 5.5 min
+opt-J-tong-lin: stopped, out of time, 41 runs in 11.9 min
+mirrorcheck: done, 9 runs in 4.8 min
+scores-128: done, 0 runs in 0.0 min
+scores-160: done, 0 runs in 0.0 min
+scan: done, 102 runs in 12.5 min
+opt-J-tong-lin: stopped, out of time, 3 runs in 0.9 min
+# wp128-gpu finished: NOT complete, run it again to continue, 18 min in this call, results in ~/wp128/results
+== call at 2026-12-25T07:00:58Z, budget 107 min
+model name	: AMD EPYC 9555 64-Core Processor
+30 cores
+Mem:              88           7          74           0           7          81
+name, driver_version, memory.total [MiB], memory.used [MiB], power.limit [W]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 580.196.07, 97887 MiB, 3 MiB, 600.00 W
+5865b665a37f6e1ff20b27c342334d0510350163 WP-124: 3D runs of the Palaiseau hydrogen experiment against the paper and FBPIC (#712)
+card: NVIDIA RTX PRO 6000 Blackwell Server Edition
+== mirrorcheck at 0.4 min
+quality at the S-optimum: the half box is 0.0008369203516821466 off in the value and 0.0763379795157838 in the partials; the whole box at a GDD 1e-6 away 1.6337221353524e-7 and 0.0013630986534095924
+    whole  value 0.4383716331054067, partials in z [1.0146634986842131, -0.08332487359712248, 0.02735173869154705, -0.0017767962128886318], 65.218471585 s
+    moved  value 0.43837170472315073, partials in z [1.0132804122354928, -0.0825562277274901, 0.027179369419829694, -0.0017841431282214454], 23.336878647 s
+    half   value 0.43800475096406066, partials in z [1.0921208600621821, -0.12147316452760255, 0.03748207379602376, -0.0018380823335046872], 14.850806694 s
+quality at the J-optimum: the half box is 0.00025576278924965834 off in the value and 0.0007104174576144588 in the partials; the whole box at a GDD 1e-6 away 6.329416594175186e-7 and 0.00486673618509687
+    whole  value 0.331768979717652, partials in z [0.08892300599680777, 0.21976656761842786, -0.055000245457854605, 0.021197926035137808], 25.98634214 s
+    moved  value 0.33176876972724345, partials in z [0.08785346008990463, 0.2204192058113383, -0.05523139650992118, 0.021197223550134935], 25.047718497 s
+    half   value 0.3316841255580129, partials in z [0.08888832435009764, 0.21984148772161488, -0.05508376130702971, 0.02104180002890167], 13.419562671 s
+trapped at the J-optimum: the half box is 0.00016995659014129583 off in the value and 0.0024963638874505455 in the partials; the whole box at a GDD 1e-6 away 4.517719036645218e-7 and 0.000507115991969289
+    whole  value 0.6596763134002686, partials in z [1.7706875503063202, 0.083865624666214, -0.041853864677250385, 0.01840790209826082], 24.587349804 s
+    moved  value 0.6596760153770447, partials in z [1.769789606332779, 0.08442047834396363, -0.04204901400953531, 0.018403329886496067], 29.355398603 s
+    half   value 0.659564197063446, partials in z [1.7662672698497772, 0.08577857613563539, -0.042649293318390846, 0.01852409477578476], 24.206692882 s
+half box used for: trapped, values
+== mirrorcheck: done, 0 runs in 0.0 min
+== scores-128 at 0.4 min
+scores under adk done: ~/wp128/results/scores-128/adk
+scores under tong-lin done: ~/wp128/results/scores-128/tong-lin
+== scores-128: done, 0 runs in 0.0 min
+== scores-160 at 0.4 min
+scores under adk done: ~/wp128/results/scores-160/adk
+scores under tong-lin done: ~/wp128/results/scores-160/tong-lin
+== scores-160: done, 0 runs in 0.0 min
+== scan at 0.5 min
+scores under adk done: ~/wp128/results/scan/adk
+scores under tong-lin done: ~/wp128/results/scan/tong-lin
+== scan: done, 0 runs in 0.0 min
+== mirrorwhy at 0.5 min
+gdd-1e-3-whole.json    S 0.43851416071290633, partials in z [0.2565294666226621, 0.2943648951270896, -0.08134964656129193, 0.003164268548324884]
+gdd-1e-3-half.json     S 0.4381665345628772, partials in z [0.6194383876306319, 0.12240454777290144, -0.03699626052664112, 0.005171724631547437]
+gdd+1e-3-whole.json    S 0.43837527267580484, partials in z [0.9201272254881137, -0.03728399502703011, 0.012281730218006595, 0.004761371991993036]
+gdd+1e-3-half.json     S 0.4380171564100576, partials in z [1.0087691134131822, -0.08503959227725355, 0.025685293588469205, 0.004377482915200838]
+gdd-1e-2-whole.json    S 0.43839391473090433, partials in z [0.9105024275437507, -0.0433766931665985, 0.016284714115036045, 0.007211094568390762]
+gdd-1e-2-half.json     S 0.43804146396912175, partials in z [0.9414680137997161, -0.05856254231945962, 0.020928059122382364, 0.006831674313629024]
+gdd+1e-2-whole.json    S 0.43839860424122307, partials in z [0.5462803667908047, 0.14275790112621364, -0.048528234172992395, 0.005491029721317762]
+gdd+1e-2-half.json     S 0.438053707877005, partials in z [0.5857429431372041, 0.12142070594396404, -0.04340495506067931, 0.005328441284842248]
+rows160-whole.json     S 0.43969967870119714, partials in z [0.6201744597676702, 0.045161298924129845, -0.049520891422365945, 0.04542510980688918]
+rows160-half.json      S 0.4396892427658216, partials in z [0.6020633682513739, 0.05647589646482373, -0.05337778263177565, 0.046214182615825036]
+== mirrorwhy: done, 10 runs in 4.7 min
+== slopes at 5.2 min
+reference-p0: J = 0.019790994003415108 in 19.0 s
+Sr4_z12_h1p-p0: J = 0.5394456386566162 in 4.0 s
+Sr4_z12_h1m-p0: J = 0.5383565425872803 in 2.7 s
+Sr4_z12_h2p-p0: J = 0.5406169295310974 in 2.7 s
+Sr4_z12_h2m-p0: J = 0.5371149778366089 in 2.7 s
+Sr4_z12_h3p-p0: J = 0.5445082187652588 in 2.7 s
+Sr4_z12_h3m-p0: J = 0.5330542325973511 in 2.7 s
+Sr4_gdd_h1p-p0: J = 0.5381606817245483 in 2.7 s
+Sr4_gdd_h1m-p0: J = 0.5397310853004456 in 2.7 s
+Sr4_gdd_h2p-p0: J = 0.5362756252288818 in 2.7 s
+Sr4_gdd_h2m-p0: J = 0.5415911078453064 in 2.7 s
+Sr4_gdd_h3p-p0: J = 0.5309478044509888 in 2.7 s
+Sr4_gdd_h3m-p0: J = 0.5464958548545837 in 2.7 s
+Sr4_tod_h1p-p0: J = 0.5388839840888977 in 2.7 s
+Sr4_tod_h1m-p0: J = 0.5389817357063293 in 2.7 s
+Sr4_tod_h2p-p0: J = 0.5387234091758728 in 2.7 s
+Sr4_tod_h2m-p0: J = 0.5390920639038086 in 2.7 s
+Sr4_tod_h3p-p0: J = 0.5383489727973938 in 2.7 s
+Sr4_tod_h3m-p0: J = 0.539553165435791 in 2.7 s
+Jr5_z12_h1p-p0: J = 0.6597786545753479 in 2.7 s
+Jr5_z12_h1m-p0: J = 0.6593650579452515 in 2.7 s
+Jr5_z12_h2p-p0: J = 0.6598624587059021 in 2.7 s
+Jr5_z12_h2m-p0: J = 0.6588295102119446 in 2.7 s
+Jr5_z12_h3p-p0: J = 0.6602095365524292 in 2.7 s
+Jr5_z12_h3m-p0: J = 0.6574240922927856 in 2.7 s
+Jr5_gdd_h1p-p0: J = 0.6594696640968323 in 2.7 s
+Jr5_gdd_h1m-p0: J = 0.6596494317054749 in 2.7 s
+Jr5_gdd_h2p-p0: J = 0.6592042446136475 in 2.7 s
+Jr5_gdd_h2m-p0: J = 0.6599380970001221 in 2.7 s
+Jr5_gdd_h3p-p0: J = 0.6582260131835938 in 2.7 s
+Jr5_gdd_h3m-p0: J = 0.6601323485374451 in 2.7 s
+Jr5_tod_h1p-p0: J = 0.6596234440803528 in 2.7 s
+Jr5_tod_h1m-p0: J = 0.6595129370689392 in 2.7 s
+Jr5_tod_h2p-p0: J = 0.6597633361816406 in 2.7 s
+Jr5_tod_h2m-p0: J = 0.6593908667564392 in 2.7 s
+Jr5_tod_h3p-p0: J = 0.6601204872131348 in 2.7 s
+Jr5_tod_h3m-p0: J = 0.6589939594268799 in 2.7 s
+scores under tong-lin done: ~/wp128/results/slopes/tong-lin
+== slopes: done, 37 runs in 4.4 min
+== search-S-tong-lin at 9.6 min
+reference-p0: J = 0.019790994003415108 in 2.6 s
+x_405b800000000000_bfb70a3d70a3d70b_403594c0593a93f8_c050c00000000000-p0: J = 0.55023193359375 in 2.7 s
+x_405b800000000000_bfb999999999999a_403394c0593a93f8_c050c00000000000-p0: J = 0.5842121839523315 in 2.7 s
+x_405b800000000000_bfb999999999999a_403794c0593a93f8_c050c00000000000-p0: J = 0.4684872627258301 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c052c00000000000-p0: J = 0.5400331616401672 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c04d800000000000-p0: J = 0.5187479853630066 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c050b8554b785400-p0: J = 0.5269149541854858 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 1: quality 0.43955006617696585 at z12, GDD, TOD [-0.1, 21.58106000595214, -67.0], steps / 1
+x_405b800000000000_bfb70a3d70a3d70b_4035c41a0750e869_c050b8554b785400-p0: J = 0.5444434285163879 in 2.7 s
+x_405b800000000000_bfb999999999999a_4033c41a0750e869_c050b8554b785400-p0: J = 0.5803996324539185 in 2.7 s
+x_405b800000000000_bfb999999999999a_4037c41a0750e869_c050b8554b785400-p0: J = 0.4620904326438904 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c052b8554b785400-p0: J = 0.5351503491401672 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c04d70aa96f0a800-p0: J = 0.5125200152397156 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_4035c1f25bb2dba9_c050c973ea3e0125-p0: J = 0.5275467038154602 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 2: quality 0.43955295357051427 at z12, GDD, TOD [-0.1, 21.766022164585966, -66.88020598173898], steps / 1
+x_405b800000000000_bfb851eb851eb852_4035c41a0750e869_c050b8554b785400-p0: J = 0.5368877649307251 in 2.7 s
+x_405b800000000000_bfb999999999999a_4034c41a0750e869_c050b8554b785400-p0: J = 0.5556264519691467 in 2.7 s
+x_405b800000000000_bfb999999999999a_4036c41a0750e869_c050b8554b785400-p0: J = 0.49564629793167114 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c051b8554b785400-p0: J = 0.5318616628646851 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c04f70aa96f0a800-p0: J = 0.5204084515571594 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_4035c401cedbb90b_c050d49df0b249b4-p0: J = 0.5275371670722961 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 3: quality 0.43955295357051427 at z12, GDD, TOD [-0.1, 21.766022164585966, -66.88020598173898], steps / 2
+x_405b800000000000_bfb8f5c28f5c28f6_4035c41a0750e869_c050b8554b785400-p0: J = 0.5319456458091736 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035441a0750e869_c050b8554b785400-p0: J = 0.541397750377655 in 2.7 s
+x_405b800000000000_bfb999999999999a_4036441a0750e869_c050b8554b785400-p0: J = 0.511874794960022 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c05138554b785400-p0: J = 0.5296942591667175 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035c41a0750e869_c05038554b785400-p0: J = 0.5239880681037903 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_4035a0c35f051c82_c050ba11232d372e-p0: J = 0.5309962630271912 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 4: quality 0.43955295357051427 at z12, GDD, TOD [-0.1, 21.766022164585966, -66.88020598173898], steps / 4
+x_405b800000000000_bfb8f5c28f5c28f6_4035a0c35f051c82_c050ba11232d372e-p0: J = 0.5360686779022217 in 2.7 s
+x_405b800000000000_bfb999999999999a_403520c35f051c82_c050ba11232d372e-p0: J = 0.5454422235488892 in 2.7 s
+x_405b800000000000_bfb999999999999a_403620c35f051c82_c050ba11232d372e-p0: J = 0.51613450050354 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035a0c35f051c82_c0513a11232d372e-p0: J = 0.5335809588432312 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035a0c35f051c82_c0503a11232d372e-p0: J = 0.5281941890716553 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5314614772796631 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 5: quality 0.4396098000499761 at z12, GDD, TOD [-0.1, 21.627981127498522, -66.90729598441678], steps / 4
+x_405b800000000000_bfb8f5c28f5c28f6_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5365417003631592 in 2.7 s
+x_405b800000000000_bfb999999999999a_40351e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5458928346633911 in 2.7 s
+x_405b800000000000_bfb999999999999a_40361e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5166285037994385 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c05144e7210809c1-p0: J = 0.5339950323104858 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c05044e7210809c1-p0: J = 0.52871173620224 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_4035a0d7977a13be_c050c759503a7e4c-p0: J = 0.5312496423721313 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 6: quality 0.439647508019756 at z12, GDD, TOD [-0.1, 21.619366835983502, -67.07660699639293], steps / 4
+x_405b800000000000_bfb947ae147ae148_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5339405536651611 in 2.7 s
+x_405b800000000000_bfb999999999999a_40355e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5387799739837646 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035de8ed330c6b1_c050c4e7210809c1-p0: J = 0.5242761373519897 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c05104e7210809c1-p0: J = 0.5328323841094971 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c05084e7210809c1-p0: J = 0.5301368236541748 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb999999999999a_40359ec675f41df3_c050c08797fb6904-p0: J = 0.5313518047332764 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  S-tong-lin 7: quality 0.439647508019756 at z12, GDD, TOD [-0.1, 21.619366835983502, -67.07660699639293], steps / 8
+search S-tong-lin: quality = 0.439647508019756 at [-0.1, 21.619366835983502, -67.07660699639293]
+== search-S-tong-lin: done, 43 runs in 4.8 min
+== search-S-adk at 14.4 min
+reference-p0: J = 0.017472658306360245 in 3.8 s
+x_405b800000000000_bfb70a3d70a3d70b_403594c0593a93f8_c050c00000000000-p0: J = 0.49977171421051025 in 3.3 s
+x_405b800000000000_bfb999999999999a_403394c0593a93f8_c050c00000000000-p0: J = 0.5321435928344727 in 2.7 s
+x_405b800000000000_bfb999999999999a_403794c0593a93f8_c050c00000000000-p0: J = 0.42134636640548706 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c052c00000000000-p0: J = 0.48993003368377686 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c04d800000000000-p0: J = 0.46872544288635254 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_40358391431bbbd9_c050f12797297e5f-p0: J = 0.4850100576877594 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 1: quality 0.41970408938015735 at z12, GDD, TOD [-0.1, 21.58106000595214, -67.0], steps / 1
+x_405b800000000000_bfb851eb851eb852_403594c0593a93f8_c050c00000000000-p0: J = 0.49195897579193115 in 2.7 s
+x_405b800000000000_bfb999999999999a_403494c0593a93f8_c050c00000000000-p0: J = 0.5092196464538574 in 2.7 s
+x_405b800000000000_bfb999999999999a_403694c0593a93f8_c050c00000000000-p0: J = 0.45311835408210754 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c051c00000000000-p0: J = 0.4868701696395874 in 2.7 s
+x_405b800000000000_bfb999999999999a_403594c0593a93f8_c04f800000000000-p0: J = 0.47613629698753357 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_40357ebe564e35c6_c050e1f192b89504-p0: J = 0.485158771276474 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 2: quality 0.41970408938015735 at z12, GDD, TOD [-0.1, 21.58106000595214, -67.0], steps / 2
+x_405b800000000000_bfb851eb851eb852_40357ebe564e35c6_c050e1f192b89504-p0: J = 0.49499645829200745 in 2.7 s
+x_405b800000000000_bfb999999999999a_40347ebe564e35c6_c050e1f192b89504-p0: J = 0.5118445158004761 in 2.7 s
+x_405b800000000000_bfb999999999999a_40367ebe564e35c6_c050e1f192b89504-p0: J = 0.45657211542129517 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357ebe564e35c6_c051e1f192b89504-p0: J = 0.48962780833244324 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357ebe564e35c6_c04fc3e325712a08-p0: J = 0.4795435965061188 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.48541656136512756 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 3: quality 0.4198338397625988 at z12, GDD, TOD [-0.1, 21.495091814131023, -67.53036945367427], steps / 2
+x_405b800000000000_bfb851eb851eb852_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.4952574074268341 in 2.7 s
+x_405b800000000000_bfb999999999999a_40347dbd32e25572_c050eacef9a52e1e-p0: J = 0.5120297074317932 in 2.7 s
+x_405b800000000000_bfb999999999999a_40367dbd32e25572_c050eacef9a52e1e-p0: J = 0.4569173753261566 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c051eacef9a52e1e-p0: J = 0.4898350238800049 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c04fd59df34a5c3c-p0: J = 0.479878306388855 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_40357cc6b6e045c3_c050ea4978336368-p0: J = 0.48551180958747864 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 4: quality 0.4198681503191083 at z12, GDD, TOD [-0.1, 21.49116819406249, -67.6688827622497], steps / 2
+x_405b800000000000_bfb8f5c28f5c28f6_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.4906424880027771 in 2.8 s
+x_405b800000000000_bfb999999999999a_4034fdbd32e25572_c050eacef9a52e1e-p0: J = 0.4992378354072571 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035fdbd32e25572_c050eacef9a52e1e-p0: J = 0.4716501533985138 in 2.8 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c0516acef9a52e1e-p0: J = 0.48782068490982056 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c0506acef9a52e1e-p0: J = 0.48285117745399475 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_40357640bb26d31d_c050defd3305aaca-p0: J = 0.4860433042049408 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 5: quality 0.4198681503191083 at z12, GDD, TOD [-0.1, 21.49116819406249, -67.6688827622497], steps / 4
+x_405b800000000000_bfb947ae147ae148_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.48806139826774597 in 2.7 s
+x_405b800000000000_bfb999999999999a_40353dbd32e25572_c050eacef9a52e1e-p0: J = 0.49231404066085815 in 2.7 s
+x_405b800000000000_bfb999999999999a_4035bdbd32e25572_c050eacef9a52e1e-p0: J = 0.47868964076042175 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c0512acef9a52e1e-p0: J = 0.4867299497127533 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c050aacef9a52e1e-p0: J = 0.4842322766780853 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb999999999999a_403575f439368470_c050e1423f927975-p0: J = 0.4861418306827545 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  S-adk 6: quality 0.4198681503191083 at z12, GDD, TOD [-0.1, 21.49116819406249, -67.6688827622497], steps / 8
+search S-adk: quality = 0.4198681503191083 at [-0.1, 21.49116819406249, -67.6688827622497]
+== search-S-adk: done, 37 runs in 4.2 min
+== search-Swide-tong-lin at 18.6 min
+x_405b800000000000_bfbc28f5c28f5c29_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5104175209999084 in 2.7 s
+x_405b800000000000_bfb70a3d70a3d70b_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5491328835487366 in 2.7 s
+x_405b800000000000_bfb999999999999a_40339e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5833662152290344 in 2.7 s
+x_405b800000000000_bfb999999999999a_40379e8ed330c6b1_c050c4e7210809c1-p0: J = 0.46736934781074524 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c052c4e7210809c1-p0: J = 0.539145290851593 in 2.7 s
+x_405b800000000000_bfb999999999999a_40359e8ed330c6b1_c04d89ce42101382-p0: J = 0.5175685882568359 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfbc28f5c28f5c29_4035c0927d5bbe2a_c050b21e0247ae73-p0: J = 0.5059714317321777 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 1: quality 0.439647508019756 at z12, GDD, TOD [-0.1, 21.619366835983502, -67.07660699639293], steps / 1
+x_405b800000000000_bfbeb851eb851eb8_40359e8ed330c6b1_c050c4e7210809c1-p0: J = 0.4849918484687805 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40339e8ed330c6b1_c050c4e7210809c1-p0: J = 0.5627376437187195 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40379e8ed330c6b1_c050c4e7210809c1-p0: J = 0.44647637009620667 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40359e8ed330c6b1_c052c4e7210809c1-p0: J = 0.5176622271537781 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40359e8ed330c6b1_c04d89ce42101382-p0: J = 0.49667593836784363 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfbeb851eb851eb8_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.49132320284843445 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 2: quality 0.44339294263495554 at z12, GDD, TOD [-0.11, 21.619366835983502, -67.07660699639293], steps / 1
+x_405b800000000000_bfc0a3d70a3d70a4_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4637965261936188 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.517140805721283 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40336d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.5420004725456238 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40376d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.42967772483825684 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40356d7a56e3b278_c052f4d5d1544dcd-p0: J = 0.49773335456848145 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40356d7a56e3b278_c04de9aba2a89b9a-p0: J = 0.4790806174278259 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfbfb96f22f09fee_403527f3681c754f_c0510156e9feac74-p0: J = 0.4890388250350952 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 3: quality 0.4467093320900134 at z12, GDD, TOD [-0.12, 21.427648001279948, -67.82555039627842], steps / 1
+x_405b800000000000_bfc0000000000000_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4777543544769287 in 2.7 s
+x_405b800000000000_bfbd70a3d70a3d70_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.5047744512557983 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40346d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.5191113352775574 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40366d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4620629847049713 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40356d7a56e3b278_c051f4d5d1544dcd-p0: J = 0.49533358216285706 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40356d7a56e3b278_c04fe9aba2a89b9a-p0: J = 0.48592278361320496 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfbf76c94304908a_40353ebc9ecff3c9_c050f9da57e84642-p0: J = 0.4894161820411682 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 4: quality 0.4467093320900134 at z12, GDD, TOD [-0.12, 21.427648001279948, -67.82555039627842], steps / 2
+x_405b800000000000_bfc0000000000000_40346d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.5052536129951477 in 2.7 s
+x_405b800000000000_bfc0000000000000_40366d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.44826391339302063 in 2.7 s
+x_405b800000000000_bfc0000000000000_40356d7a56e3b278_c051f4d5d1544dcd-p0: J = 0.4819076359272003 in 2.7 s
+x_405b800000000000_bfc0000000000000_40356d7a56e3b278_c04fe9aba2a89b9a-p0: J = 0.4724738597869873 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfbf9d1828052ed8_4035250fd1a3ae0d_c05109ff23db13e7-p0: J = 0.49076542258262634 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 5: quality 0.4468497702043508 at z12, GDD, TOD [-0.125, 21.427648001279948, -67.82555039627842], steps / 2
+x_405b800000000000_bfc051eb851eb852_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4706078767776489 in 2.7 s
+x_405b800000000000_bfbf5c28f5c28f5c_40356d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4852694869041443 in 2.7 s
+x_405b800000000000_bfc0000000000000_4034ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.49198177456855774 in 2.7 s
+x_405b800000000000_bfc0000000000000_4035ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.46312859654426575 in 2.7 s
+x_405b800000000000_bfc0000000000000_40356d7a56e3b278_c05174d5d1544dcd-p0: J = 0.48009562492370605 in 2.7 s
+x_405b800000000000_bfc0000000000000_40356d7a56e3b278_c05074d5d1544dcd-p0: J = 0.47539135813713074 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc02ca0df38bf5a_403533a8ab557074_c0510857951a99d2-p0: J = 0.480797678232193 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 6: quality 0.4468497702043508 at z12, GDD, TOD [-0.125, 21.427648001279948, -67.82555039627842], steps / 4
+x_405b800000000000_bfc051eb851eb852_4034ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4845825433731079 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4035ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.45668062567710876 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40356d7a56e3b278_c05174d5d1544dcd-p0: J = 0.47301751375198364 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40356d7a56e3b278_c05074d5d1544dcd-p0: J = 0.4681132733821869 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc02d8424236231_40351d33f18af711_c050eb8f6efcee11-p0: J = 0.48267772793769836 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 7: quality 0.4468853308365813 at z12, GDD, TOD [-0.1275, 21.427648001279948, -67.82555039627842], steps / 4
+x_405b800000000000_bfc0a3d70a3d70a4_4034ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.47769755125045776 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40346d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.49771106243133545 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ed7a56e3b278_c05174d5d1544dcd-p0: J = 0.4863513112068176 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ed7a56e3b278_c05074d5d1544dcd-p0: J = 0.48243388533592224 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc03fcb3c2e5f42_4034faca524a8f64_c0511eb1a64c748d-p0: J = 0.48551908135414124 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 8: quality 0.4470972908285161 at z12, GDD, TOD [-0.1275, 20.927648001279948, -67.82555039627842], steps / 4
+x_405b800000000000_bfc07ae147ae147b_4034ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4806502163410187 in 2.7 s
+x_405b800000000000_bfc028f5c28f5c29_4034ed7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4881618320941925 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ad7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4913548529148102 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40352d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.47754475474357605 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ed7a56e3b278_c05134d5d1544dcd-p0: J = 0.48548218607902527 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ed7a56e3b278_c050b4d5d1544dcd-p0: J = 0.4835001826286316 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc051eb851eb852_40352d7a56e3b278_c050d67e55885810-p0: J = 0.4771008789539337 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 9: quality 0.4470972908285161 at z12, GDD, TOD [-0.1275, 20.927648001279948, -67.82555039627842], steps / 8
+x_405b800000000000_bfc07ae147ae147b_4034ad7a56e3b278_c050f4d5d1544dcd-p0: J = 0.4874367415904999 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_40352d7a56e3b278_c050f4d5d1544dcd-p0: J = 0.47426116466522217 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ed7a56e3b278_c05134d5d1544dcd-p0: J = 0.48157772421836853 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ed7a56e3b278_c050b4d5d1544dcd-p0: J = 0.4796862006187439 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc0716c7bc96601_4034dac8b1d556eb_c0512ebd6a01b3c9-p0: J = 0.4843819737434387 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 10: quality 0.44753380362576756 at z12, GDD, TOD [-0.12875, 20.927648001279948, -67.82555039627842], steps / 8
+x_405b800000000000_bfc0a3d70a3d70a4_4034ed7a56e3b278_c05134d5d1544dcd-p0: J = 0.4786003530025482 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ad7a56e3b278_c05134d5d1544dcd-p0: J = 0.4882844388484955 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_40352d7a56e3b278_c05134d5d1544dcd-p0: J = 0.475263386964798 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ed7a56e3b278_c05174d5d1544dcd-p0: J = 0.48250612616539 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfc072d9d7ca3683_4034daf022870e59_c0511f80c5a087e8-p0: J = 0.48402735590934753 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Swide-tong-lin 11: quality 0.44757415413158047 at z12, GDD, TOD [-0.12875, 20.927648001279948, -68.82555039627842], steps / 8
+search Swide-tong-lin: quality = 0.44757415413158047 at [-0.12875, 20.927648001279948, -68.82555039627842]
+== search-Swide-tong-lin: done, 66 runs in 7.4 min
+== search-Swide-adk at 26.0 min
+x_405b800000000000_bfbc28f5c28f5c29_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.4650699198246002 in 2.7 s
+x_405b800000000000_bfb70a3d70a3d70b_40357dbd32e25572_c050eacef9a52e1e-p0: J = 0.5029976963996887 in 2.7 s
+x_405b800000000000_bfb999999999999a_40337dbd32e25572_c050eacef9a52e1e-p0: J = 0.5341311097145081 in 2.7 s
+x_405b800000000000_bfb999999999999a_40377dbd32e25572_c050eacef9a52e1e-p0: J = 0.42551085352897644 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c052eacef9a52e1e-p0: J = 0.49237218499183655 in 2.7 s
+x_405b800000000000_bfb999999999999a_40357dbd32e25572_c04dd59df34a5c3c-p0: J = 0.4727270007133484 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfbc28f5c28f5c29_403587d90ae862c1_c050eb88f2cf4766-p0: J = 0.46395981311798096 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 1: quality 0.4198681503191083 at z12, GDD, TOD [-0.1, 21.49116819406249, -67.6688827622497], steps / 1
+x_405b800000000000_bfbeb851eb851eb8_403587d90ae862c1_c050eb88f2cf4766-p0: J = 0.4393061697483063 in 2.7 s
+x_405b800000000000_bfb999999999999a_403587d90ae862c1_c050eb88f2cf4766-p0: J = 0.4845125079154968 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_403387d90ae862c1_c050eb88f2cf4766-p0: J = 0.5130873322486877 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_403787d90ae862c1_c050eb88f2cf4766-p0: J = 0.4040069282054901 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_403587d90ae862c1_c052eb88f2cf4766-p0: J = 0.4707019031047821 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_403587d90ae862c1_c04dd711e59e8ecc-p0: J = 0.45119619369506836 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfbeb851eb851eb8_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4500068724155426 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 2: quality 0.4227664809506755 at z12, GDD, TOD [-0.11, 21.530655557379536, -67.68023367158966], steps / 1
+x_405b800000000000_bfc0a3d70a3d70a4_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4233745336532593 in 2.7 s
+x_405b800000000000_bfbc28f5c28f5c29_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.47470131516456604 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40332c2f9c9daaea_c05120a84f9424be-p0: J = 0.49606865644454956 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40372c2f9c9daaea_c05120a84f9424be-p0: J = 0.3930990695953369 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40352c2f9c9daaea_c05320a84f9424be-p0: J = 0.45497995615005493 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40352c2f9c9daaea_c04e41509f28497c-p0: J = 0.4392329454421997 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfbf828fe3dd5fb9_4034e0fefa8da176_c051411f128195d2-p0: J = 0.45017436146736145 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 3: quality 0.4253755043094069 at z12, GDD, TOD [-0.12, 21.17260149812038, -68.51027287928716], steps / 1
+x_405b800000000000_bfc0000000000000_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.43690434098243713 in 2.7 s
+x_405b800000000000_bfbd70a3d70a3d70_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4625534415245056 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40342c2f9c9daaea_c05120a84f9424be-p0: J = 0.47525855898857117 in 2.7 s
+x_405b800000000000_bfbeb851eb851eb8_40362c2f9c9daaea_c05120a84f9424be-p0: J = 0.4228266775608063 in 2.9 s
+x_405b800000000000_bfbeb851eb851eb8_40352c2f9c9daaea_c05220a84f9424be-p0: J = 0.4532375633716583 in 3.7 s
+x_405b800000000000_bfbeb851eb851eb8_40352c2f9c9daaea_c05020a84f9424be-p0: J = 0.44529828429222107 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfbf76cf8985cfd5_4034fef4122a7636_c0513614c88b24de-p0: J = 0.4476213753223419 in 3.2 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 4: quality 0.4253755043094069 at z12, GDD, TOD [-0.12, 21.17260149812038, -68.51027287928716], steps / 2
+x_405b800000000000_bfc0000000000000_40342c2f9c9daaea_c05120a84f9424be-p0: J = 0.4615982472896576 in 7.8 s
+x_405b800000000000_bfc0000000000000_40362c2f9c9daaea_c05120a84f9424be-p0: J = 0.40948864817619324 in 8.2 s
+x_405b800000000000_bfc0000000000000_40352c2f9c9daaea_c05220a84f9424be-p0: J = 0.44031378626823425 in 3.8 s
+x_405b800000000000_bfc0000000000000_40352c2f9c9daaea_c05020a84f9424be-p0: J = 0.43218550086021423 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfbf7cddfea88075_4034c1a1a09cc0b1_c05135ec432008d7-p0: J = 0.45327088236808777 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 5: quality 0.42545503591291006 at z12, GDD, TOD [-0.125, 21.17260149812038, -68.51027287928716], steps / 2
+x_405b800000000000_bfc051eb851eb852_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4298948049545288 in 2.7 s
+x_405b800000000000_bfbf5c28f5c28f5c_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4437757432460785 in 2.8 s
+x_405b800000000000_bfc0000000000000_4034ac2f9c9daaea_c05120a84f9424be-p0: J = 0.4497582018375397 in 2.7 s
+x_405b800000000000_bfc0000000000000_4035ac2f9c9daaea_c05120a84f9424be-p0: J = 0.4234556257724762 in 2.7 s
+x_405b800000000000_bfc0000000000000_40352c2f9c9daaea_c051a0a84f9424be-p0: J = 0.43879809975624084 in 2.9 s
+x_405b800000000000_bfc0000000000000_40352c2f9c9daaea_c050a0a84f9424be-p0: J = 0.43468496203422546 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc051eb851eb852_4034d8141382e2cc_c0511dae52f3fa5c-p0: J = 0.43837156891822815 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 6: quality 0.42545503591291006 at z12, GDD, TOD [-0.125, 21.17260149812038, -68.51027287928716], steps / 4
+x_405b800000000000_bfc051eb851eb852_4034ac2f9c9daaea_c05120a84f9424be-p0: J = 0.4428378641605377 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4035ac2f9c9daaea_c05120a84f9424be-p0: J = 0.41689425706863403 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40352c2f9c9daaea_c051a0a84f9424be-p0: J = 0.4316962659358978 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40352c2f9c9daaea_c050a0a84f9424be-p0: J = 0.4276958405971527 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc036a9c2230117_4034f74fed028d30_c0513bfc23ca01a2-p0: J = 0.4380667209625244 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 7: quality 0.42563533440012963 at z12, GDD, TOD [-0.1275, 21.17260149812038, -68.51027287928716], steps / 4
+x_405b800000000000_bfc07ae147ae147b_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.4266095459461212 in 2.7 s
+x_405b800000000000_bfc028f5c28f5c29_40352c2f9c9daaea_c05120a84f9424be-p0: J = 0.43353787064552307 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ec2f9c9daaea_c05120a84f9424be-p0: J = 0.4363843500614166 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40356c2f9c9daaea_c05120a84f9424be-p0: J = 0.4232858717441559 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40352c2f9c9daaea_c05160a84f9424be-p0: J = 0.43080824613571167 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_40352c2f9c9daaea_c050e0a84f9424be-p0: J = 0.4288238286972046 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc04c3ad41976ec_40350224b191890e_c05160a84f9424be-p0: J = 0.43558990955352783 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 8: quality 0.42563533440012963 at z12, GDD, TOD [-0.1275, 21.17260149812038, -68.51027287928716], steps / 8
+x_405b800000000000_bfc07ae147ae147b_4034ec2f9c9daaea_c05120a84f9424be-p0: J = 0.4326961636543274 in 2.7 s
+x_405b800000000000_bfc028f5c28f5c29_4034ec2f9c9daaea_c05120a84f9424be-p0: J = 0.4398610293865204 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ec2f9c9daaea_c05160a84f9424be-p0: J = 0.43728235363960266 in 2.7 s
+x_405b800000000000_bfc051eb851eb852_4034ec2f9c9daaea_c050e0a84f9424be-p0: J = 0.43542322516441345 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc051eb851eb852_4034fd246631e88c_c0512751d410706e-p0: J = 0.43476423621177673 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 9: quality 0.42570380537956587 at z12, GDD, TOD [-0.1275, 20.92260149812038, -68.51027287928716], steps / 8
+x_405b800000000000_bfc0a3d70a3d70a4_4034ec2f9c9daaea_c05120a84f9424be-p0: J = 0.42979711294174194 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ac2f9c9daaea_c05120a84f9424be-p0: J = 0.4390223026275635 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ec2f9c9daaea_c05160a84f9424be-p0: J = 0.4335995018482208 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ec2f9c9daaea_c050e0a84f9424be-p0: J = 0.43170809745788574 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc06edf3e985565_4034ce1d33fea9d1_c05160a84f9424be-p0: J = 0.43758633732795715 in 2.9 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 10: quality 0.42601917645298787 at z12, GDD, TOD [-0.12875, 20.92260149812038, -68.51027287928716], steps / 8
+x_405b800000000000_bfc0a3d70a3d70a4_4034ec2f9c9daaea_c05160a84f9424be-p0: J = 0.4305776357650757 in 2.9 s
+x_405b800000000000_bfc07ae147ae147b_4034ac2f9c9daaea_c05160a84f9424be-p0: J = 0.43982449173927307 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_40352c2f9c9daaea_c05160a84f9424be-p0: J = 0.42764467000961304 in 2.7 s
+x_405b800000000000_bfc07ae147ae147b_4034ec2f9c9daaea_c051a0a84f9424be-p0: J = 0.43449336290359497 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfc071a6c7b13065_4034d0eaef75b613_c0514320a0f0eb62-p0: J = 0.4367852807044983 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Swide-adk 11: quality 0.42603232942263053 at z12, GDD, TOD [-0.12875, 20.92260149812038, -69.51027287928716], steps / 8
+search Swide-adk: quality = 0.42603232942263053 at [-0.12875, 20.92260149812038, -69.51027287928716]
+== search-Swide-adk: done, 67 runs in 7.7 min
+== search-Jwide-tong-lin at 33.8 min
+x_405b800000000000_bfaeb851eb851eb9_4017901aca6f1543_403e000000000000-p0: J = 0.6562748551368713 in 2.8 s
+x_405b800000000000_bfb1eb851eb851ec_400f203594de2a86_403e000000000000-p0: J = 0.657315731048584 in 2.7 s
+x_405b800000000000_bfb1eb851eb851ec_401f901aca6f1543_403e000000000000-p0: J = 0.6471399068832397 in 2.7 s
+x_405b800000000000_bfb1eb851eb851ec_4017901aca6f1543_4036000000000000-p0: J = 0.6510927677154541 in 2.7 s
+x_405b800000000000_bfb1eb851eb851ec_4017901aca6f1543_4043000000000000-p0: J = 0.6633085608482361 in 2.8 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb227201bea2974_4015312f24766ffe_404261ea0d70748a-p0: J = 0.6650835275650024 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 1: J_trapped 0.6608121926454125 at z12, GDD, TOD [-0.07, 5.890727198629352, 30.0], steps / 1
+x_405b800000000000_bfb4b67c44dfec03_4015312f24766ffe_404261ea0d70748a-p0: J = 0.6631324291229248 in 2.8 s
+x_405b800000000000_bfaf2f87e5e8cdc9_4015312f24766ffe_404261ea0d70748a-p0: J = 0.6622552275657654 in 2.8 s
+x_405b800000000000_bfb227201bea2974_400a625e48ecdffc_404261ea0d70748a-p0: J = 0.6607440114021301 in 2.8 s
+x_405b800000000000_bfb227201bea2974_401d312f24766ffe_404261ea0d70748a-p0: J = 0.6522932648658752 in 2.8 s
+x_405b800000000000_bfb227201bea2974_4015312f24766ffe_403cc3d41ae0e914-p0: J = 0.6603015065193176 in 2.7 s
+x_405b800000000000_bfb227201bea2974_4015312f24766ffe_404661ea0d70748a-p0: J = 0.6648887395858765 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb26344f524ff18_40133801bccb3832_404439d5c46b0f10-p0: J = 0.6666017174720764 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 2: J_trapped 0.6650835390487053 at z12, GDD, TOD [-0.07090950662146672, 5.298031396607255, 36.76495521536806], steps / 1
+x_405b800000000000_bfb4f2a11e1ac1a7_40133801bccb3832_404439d5c46b0f10-p0: J = 0.6634753942489624 in 2.7 s
+x_405b800000000000_bfafa7d1985e7911_40133801bccb3832_404439d5c46b0f10-p0: J = 0.6643570065498352 in 2.7 s
+x_405b800000000000_bfb26344f524ff18_4006700379967064_404439d5c46b0f10-p0: J = 0.6597732901573181 in 2.7 s
+x_405b800000000000_bfb26344f524ff18_401b3801bccb3832_404439d5c46b0f10-p0: J = 0.656055212020874 in 2.7 s
+x_405b800000000000_bfb26344f524ff18_40133801bccb3832_404039d5c46b0f10-p0: J = 0.6628113389015198 in 2.7 s
+x_405b800000000000_bfb26344f524ff18_40133801bccb3832_404839d5c46b0f10-p0: J = 0.665123701095581 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb22d7bfa29e5d6_40125ce1431c8efc_40451a90d8837fc8-p0: J = 0.6677160263061523 in 2.8 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 3: J_trapped 0.6666016969568922 at z12, GDD, TOD [-0.071827230310188, 4.804694127944503, 40.45183615901453], steps / 1
+x_405b800000000000_bfb4bcd8231fa865_40125ce1431c8efc_40451a90d8837fc8-p0: J = 0.6636396050453186 in 2.8 s
+x_405b800000000000_bfaf3c3fa268468d_40125ce1431c8efc_40451a90d8837fc8-p0: J = 0.6634032130241394 in 2.8 s
+x_405b800000000000_bfb22d7bfa29e5d6_4004b9c286391df8_40451a90d8837fc8-p0: J = 0.6599212288856506 in 2.8 s
+x_405b800000000000_bfb22d7bfa29e5d6_401a5ce1431c8efc_40451a90d8837fc8-p0: J = 0.6577650904655457 in 2.7 s
+x_405b800000000000_bfb22d7bfa29e5d6_40125ce1431c8efc_40411a90d8837fc8-p0: J = 0.6639171242713928 in 2.7 s
+x_405b800000000000_bfb22d7bfa29e5d6_40125ce1431c8efc_40491a90d8837fc8-p0: J = 0.6639980673789978 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40452014392d22c9-p0: J = 0.6678981781005859 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 4: J_trapped 0.6677159958372059 at z12, GDD, TOD [-0.07100653512488661, 4.590703056924891, 42.207545341690604], steps / 1
+x_405b800000000000_bfb4c6139b4e4a65_4011e0763f016a60_40452014392d22c9-p0: J = 0.6636021733283997 in 2.7 s
+x_405b800000000000_bfaf4eb692c58a8d_4011e0763f016a60_40452014392d22c9-p0: J = 0.6635099649429321 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4003c0ec7e02d4c0_40452014392d22c9-p0: J = 0.6586472392082214 in 2.8 s
+x_405b800000000000_bfb236b7725887d6_4019e0763f016a60_40452014392d22c9-p0: J = 0.6588535904884338 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40412014392d22c9-p0: J = 0.6637985110282898 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40492014392d22c9-p0: J = 0.6643984317779541 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb23a324b08add9_4011ec02f1a9ab0d_40454880448e5972-p0: J = 0.6677110195159912 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 5: J_trapped 0.6678981466981604 at z12, GDD, TOD [-0.07114740888258039, 4.4692010731328935, 42.250617167510036], steps / 1
+x_405b800000000000_bfb37e6586d3691e_4011e0763f016a60_40452014392d22c9-p0: J = 0.6664533019065857 in 2.7 s
+x_405b800000000000_bfb0ef095ddda68e_4011e0763f016a60_40452014392d22c9-p0: J = 0.666131854057312 in 4.1 s
+x_405b800000000000_bfb236b7725887d6_400bc0ec7e02d4c0_40452014392d22c9-p0: J = 0.6645621657371521 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4015e0763f016a60_40452014392d22c9-p0: J = 0.664688229560852 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40432014392d22c9-p0: J = 0.6666914224624634 in 2.7 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40472014392d22c9-p0: J = 0.6668830513954163 in 2.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb2471e75836326_4011ea51a3365533_404536297f51f1d4-p0: J = 0.6677335500717163 in 2.8 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 6: J_trapped 0.6678981466981604 at z12, GDD, TOD [-0.07114740888258039, 4.4692010731328935, 42.250617167510036], steps / 2
+x_405b800000000000_bfb2da8e7c95f87a_4011e0763f016a60_40452014392d22c9-p0: J = 0.6668567657470703 in 2.7 s
+x_405b800000000000_bfb192e0681b1732_4011e0763f016a60_40452014392d22c9-p0: J = 0.6665670275688171 in 3.0 s
+x_405b800000000000_bfb236b7725887d6_400fc0ec7e02d4c0_40452014392d22c9-p0: J = 0.6668513417243958 in 3.5 s
+x_405b800000000000_bfb236b7725887d6_4013e0763f016a60_40452014392d22c9-p0: J = 0.6664667129516602 in 3.5 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40442014392d22c9-p0: J = 0.6676290035247803 in 3.6 s
+x_405b800000000000_bfb236b7725887d6_4011e0763f016a60_40462014392d22c9-p0: J = 0.6675615906715393 in 3.5 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb240b80ec36381_4011b8b999de3206_404511d2e48e2478-p0: J = 0.6679001450538635 in 3.6 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 7: J_trapped 0.6678981466981604 at z12, GDD, TOD [-0.07114740888258039, 4.4692010731328935, 42.250617167510036], steps / 4
+x_405b800000000000_bfb2e48f1900d425_4011b8b999de3206_404511d2e48e2478-p0: J = 0.6668245792388916 in 3.8 s
+x_405b800000000000_bfb19ce10485f2dd_4011b8b999de3206_404511d2e48e2478-p0: J = 0.6666053533554077 in 3.5 s
+x_405b800000000000_bfb240b80ec36381_400f717333bc640c_404511d2e48e2478-p0: J = 0.6667932271957397 in 5.0 s
+x_405b800000000000_bfb240b80ec36381_4013b8b999de3206_404511d2e48e2478-p0: J = 0.6665173768997192 in 4.6 s
+x_405b800000000000_bfb240b80ec36381_4011b8b999de3206_404411d2e48e2478-p0: J = 0.6675530076026917 in 5.1 s
+x_405b800000000000_bfb240b80ec36381_4011b8b999de3206_404611d2e48e2478-p0: J = 0.667588472366333 in 3.6 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb2484b8a8cda94_40119c5d748e2679_404518b5439b7026-p0: J = 0.6677880883216858 in 3.7 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 8: J_trapped 0.6679002064868733 at z12, GDD, TOD [-0.07130003319197266, 4.430395511805278, 42.13924843731451], steps / 4
+x_405b800000000000_bfb292a393e21bd3_4011b8b999de3206_404511d2e48e2478-p0: J = 0.6670700311660767 in 3.4 s
+x_405b800000000000_bfb1eecc89a4ab2f_4011b8b999de3206_404511d2e48e2478-p0: J = 0.6674548983573914 in 3.5 s
+x_405b800000000000_bfb240b80ec36381_4010b8b999de3206_404511d2e48e2478-p0: J = 0.6673784852027893 in 3.5 s
+x_405b800000000000_bfb240b80ec36381_4012b8b999de3206_404511d2e48e2478-p0: J = 0.6672735810279846 in 3.6 s
+x_405b800000000000_bfb240b80ec36381_4011b8b999de3206_404491d2e48e2478-p0: J = 0.667807936668396 in 3.5 s
+x_405b800000000000_bfb240b80ec36381_4011b8b999de3206_404591d2e48e2478-p0: J = 0.6676619052886963 in 3.5 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb2345bc7979505_4011ad07e0309fb6_4044f58c6c0f1f08-p0: J = 0.6679038405418396 in 3.6 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 9: J_trapped 0.6679002064868733 at z12, GDD, TOD [-0.07130003319197266, 4.430395511805278, 42.13924843731451], steps / 8
+x_405b800000000000_bfb286474cb64d57_4011ad07e0309fb6_4044f58c6c0f1f08-p0: J = 0.667310357093811 in 3.5 s
+x_405b800000000000_bfb1e2704278dcb3_4011ad07e0309fb6_4044f58c6c0f1f08-p0: J = 0.6673935651779175 in 3.5 s
+x_405b800000000000_bfb2345bc7979505_4010ad07e0309fb6_4044f58c6c0f1f08-p0: J = 0.6673551201820374 in 4.0 s
+x_405b800000000000_bfb2345bc7979505_4012ad07e0309fb6_4044f58c6c0f1f08-p0: J = 0.6674357056617737 in 3.5 s
+x_405b800000000000_bfb2345bc7979505_4011ad07e0309fb6_4044758c6c0f1f08-p0: J = 0.6678482294082642 in 3.5 s
+x_405b800000000000_bfb2345bc7979505_4011ad07e0309fb6_4045758c6c0f1f08-p0: J = 0.6677331328392029 in 3.5 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+x_405b800000000000_bfb23144fd2cffa1_4011b72dc7dce4bb_4044d4fe02f24cce-p0: J = 0.6678996086120605 in 3.4 s
+scores under tong-lin done: ~/wp128/results/search/tong-lin
+  Jwide-tong-lin 10: J_trapped 0.6679038111171209 at z12, GDD, TOD [-0.07111142752508577, 4.418975356071249, 41.918347842582136], steps / 8
+search Jwide-tong-lin: J_trapped = 0.6679038111171209 at [-0.07111142752508577, 4.418975356071249, 41.918347842582136]
+== search-Jwide-tong-lin: done, 69 runs in 8.2 min
+== search-Jwide-adk at 41.9 min
+x_405b800000000000_bfaeb851eb851eb9_4017901aca6f1543_403e000000000000-p0: J = 0.6168807148933411 in 3.4 s
+x_405b800000000000_bfb1eb851eb851ec_400f203594de2a86_403e000000000000-p0: J = 0.6172155737876892 in 3.4 s
+x_405b800000000000_bfb1eb851eb851ec_401f901aca6f1543_403e000000000000-p0: J = 0.6049021482467651 in 3.8 s
+x_405b800000000000_bfb1eb851eb851ec_4017901aca6f1543_4036000000000000-p0: J = 0.6099862456321716 in 3.6 s
+x_405b800000000000_bfb1eb851eb851ec_4017901aca6f1543_4043000000000000-p0: J = 0.6220149397850037 in 3.4 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb19134fe570927_4014aa60b527a570_40426178f9f0558e-p0: J = 0.6247197985649109 in 3.5 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 1: J_trapped 0.619558603862771 at z12, GDD, TOD [-0.07, 5.890727198629352, 30.0], steps / 1
+x_405b800000000000_bfb42091274ccbb6_4014aa60b527a570_40426178f9f0558e-p0: J = 0.6213332414627075 in 3.4 s
+x_405b800000000000_bfae03b1aac28d2f_4014aa60b527a570_40426178f9f0558e-p0: J = 0.6217922568321228 in 3.4 s
+x_405b800000000000_bfb19134fe570927_400954c16a4f4ae0_40426178f9f0558e-p0: J = 0.6204522252082825 in 3.3 s
+x_405b800000000000_bfb19134fe570927_401caa60b527a570_40426178f9f0558e-p0: J = 0.6120532155036926 in 3.1 s
+x_405b800000000000_bfb19134fe570927_4014aa60b527a570_403cc2f1f3e0ab1c-p0: J = 0.6182742118835449 in 3.7 s
+x_405b800000000000_bfb19134fe570927_4014aa60b527a570_40466178f9f0558e-p0: J = 0.624847948551178 in 3.3 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb179623ee9c8d7_4012ae7f1da8a0b8_4044763fa77f1bed-p0: J = 0.6262915134429932 in 3.4 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 2: J_trapped 0.6247198258034281 at z12, GDD, TOD [-0.06862193307373286, 5.166384535355391, 36.76150440440243], steps / 1
+x_405b800000000000_bfb408be67df8b66_4012ae7f1da8a0b8_4044763fa77f1bed-p0: J = 0.6235857009887695 in 3.3 s
+x_405b800000000000_bfadd40c2be80c8f_4012ae7f1da8a0b8_4044763fa77f1bed-p0: J = 0.6226463317871094 in 3.3 s
+x_405b800000000000_bfb179623ee9c8d7_40055cfe3b514170_4044763fa77f1bed-p0: J = 0.6200897097587585 in 3.3 s
+x_405b800000000000_bfb179623ee9c8d7_401aae7f1da8a0b8_4044763fa77f1bed-p0: J = 0.6157703995704651 in 3.2 s
+x_405b800000000000_bfb179623ee9c8d7_4012ae7f1da8a0b8_4040763fa77f1bed-p0: J = 0.6230852603912354 in 3.3 s
+x_405b800000000000_bfb179623ee9c8d7_4012ae7f1da8a0b8_4048763fa77f1bed-p0: J = 0.6230769157409668 in 3.4 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4044759499207256-p0: J = 0.6264429688453674 in 3.4 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 3: J_trapped 0.6262915382181511 at z12, GDD, TOD [-0.06825841937987619, 4.670406783501839, 40.92381757456301], steps / 1
+x_405b800000000000_bfb43935c6424b32_4011a60356c6f8b4_4044759499207256-p0: J = 0.6232393383979797 in 3.3 s
+x_405b800000000000_bfae34fae8ad8c27_4011a60356c6f8b4_4044759499207256-p0: J = 0.6234289407730103 in 3.3 s
+x_405b800000000000_bfb1a9d99d4c88a3_40034c06ad8df168_4044759499207256-p0: J = 0.618039608001709 in 3.3 s
+x_405b800000000000_bfb1a9d99d4c88a3_4019a60356c6f8b4_4044759499207256-p0: J = 0.6179198026657104 in 3.3 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4040759499207256-p0: J = 0.6226187944412231 in 3.2 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4048759499207256-p0: J = 0.6237887144088745 in 3.3 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb19fdb099bda10_40119ec3519c8e9f_4044d20a41ab4deb-p0: J = 0.626204252243042 in 3.3 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 4: J_trapped 0.6264429795019311 at z12, GDD, TOD [-0.06899795618349684, 4.412122112173325, 40.91859735569294], steps / 1
+x_405b800000000000_bfb2f187b1c769eb_4011a60356c6f8b4_4044759499207256-p0: J = 0.6254207491874695 in 3.0 s
+x_405b800000000000_bfb0622b88d1a75b_4011a60356c6f8b4_4044759499207256-p0: J = 0.6261714100837708 in 2.9 s
+x_405b800000000000_bfb1a9d99d4c88a3_400b4c06ad8df168_4044759499207256-p0: J = 0.6242551207542419 in 2.8 s
+x_405b800000000000_bfb1a9d99d4c88a3_4015a60356c6f8b4_4044759499207256-p0: J = 0.6242965459823608 in 2.8 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4042759499207256-p0: J = 0.6255835890769958 in 2.8 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4046759499207256-p0: J = 0.6255358457565308 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb14aca3e573f4c_4011aae6cc760601_40446eaadb617ac1-p0: J = 0.6259908676147461 in 2.8 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 5: J_trapped 0.6264429795019311 at z12, GDD, TOD [-0.06899795618349684, 4.412122112173325, 40.91859735569294], steps / 2
+x_405b800000000000_bfb24db0a789f947_4011a60356c6f8b4_4044759499207256-p0: J = 0.6267268061637878 in 2.7 s
+x_405b800000000000_bfb10602930f17ff_4011a60356c6f8b4_4044759499207256-p0: J = 0.6257614493370056 in 2.7 s
+x_405b800000000000_bfb1a9d99d4c88a3_400f4c06ad8df168_4044759499207256-p0: J = 0.6253734230995178 in 2.7 s
+x_405b800000000000_bfb1a9d99d4c88a3_4013a60356c6f8b4_4044759499207256-p0: J = 0.6261910200119019 in 2.7 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4043759499207256-p0: J = 0.6263392567634583 in 2.7 s
+x_405b800000000000_bfb1a9d99d4c88a3_4011a60356c6f8b4_4045759499207256-p0: J = 0.6261128783226013 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb24db0a789f947_40124465ce89cff0_404432cc18b9e729-p0: J = 0.6261280179023743 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 6: J_trapped 0.6264429795019311 at z12, GDD, TOD [-0.06899795618349684, 4.412122112173325, 40.91859735569294], steps / 4
+x_405b800000000000_bfb24db0a789f947_400f4c06ad8df168_4044759499207256-p0: J = 0.626051664352417 in 2.7 s
+x_405b800000000000_bfb24db0a789f947_4013a60356c6f8b4_4044759499207256-p0: J = 0.625440239906311 in 2.7 s
+x_405b800000000000_bfb24db0a789f947_4011a60356c6f8b4_4043759499207256-p0: J = 0.626049280166626 in 2.7 s
+x_405b800000000000_bfb24db0a789f947_4011a60356c6f8b4_4045759499207256-p0: J = 0.626745343208313 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb21904ef20be3e_40115639003c80ee_4044fcc8526a6e68-p0: J = 0.6267989277839661 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 7: J_trapped 0.6267268090238964 at z12, GDD, TOD [-0.07149795618349684, 4.412122112173325, 40.91859735569294], steps / 4
+x_405b800000000000_bfb2bcdbf95e2ee2_40115639003c80ee_4044fcc8526a6e68-p0: J = 0.625784158706665 in 2.7 s
+x_405b800000000000_bfb1752de4e34d9a_40115639003c80ee_4044fcc8526a6e68-p0: J = 0.6261080503463745 in 2.7 s
+x_405b800000000000_bfb21904ef20be3e_400eac72007901dc_4044fcc8526a6e68-p0: J = 0.6253963708877563 in 2.7 s
+x_405b800000000000_bfb21904ef20be3e_40135639003c80ee_4044fcc8526a6e68-p0: J = 0.6260524392127991 in 2.7 s
+x_405b800000000000_bfb21904ef20be3e_40115639003c80ee_4043fcc8526a6e68-p0: J = 0.6265864968299866 in 2.7 s
+x_405b800000000000_bfb21904ef20be3e_40115639003c80ee_4045fcc8526a6e68-p0: J = 0.6264368295669556 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb20977218d154d_4011a45db494802c_4044db73ef22ced9-p0: J = 0.6268333792686462 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 8: J_trapped 0.6267989484422287 at z12, GDD, TOD [-0.07069426382144514, 4.3342018162659155, 41.97486334034767], steps / 4
+x_405b800000000000_bfb2ad4e2bca85f1_4011a45db494802c_4044db73ef22ced9-p0: J = 0.6258500814437866 in 2.7 s
+x_405b800000000000_bfb165a0174fa4a9_4011a45db494802c_4044db73ef22ced9-p0: J = 0.6261284351348877 in 2.7 s
+x_405b800000000000_bfb20977218d154d_400f48bb69290058_4044db73ef22ced9-p0: J = 0.6255986094474792 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4013a45db494802c_4044db73ef22ced9-p0: J = 0.6259075999259949 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4011a45db494802c_4043db73ef22ced9-p0: J = 0.6266534924507141 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4011a45db494802c_4045db73ef22ced9-p0: J = 0.626548171043396 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb1fbf57b6040a6_4011c8f952789158_4044be7a3214749c-p0: J = 0.6267725825309753 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 9: J_trapped 0.6268334030897904 at z12, GDD, TOD [-0.07045692986601644, 4.410513707698595, 41.714475528713315], steps / 4
+x_405b800000000000_bfb25b62a6abcd9f_4011a45db494802c_4044db73ef22ced9-p0: J = 0.6267498135566711 in 2.7 s
+x_405b800000000000_bfb1b78b9c6e5cfb_4011a45db494802c_4044db73ef22ced9-p0: J = 0.6263493299484253 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4010a45db494802c_4044db73ef22ced9-p0: J = 0.6265086531639099 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4012a45db494802c_4044db73ef22ced9-p0: J = 0.6268537044525146 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4011a45db494802c_40445b73ef22ced9-p0: J = 0.6266771554946899 in 2.7 s
+x_405b800000000000_bfb20977218d154d_4011a45db494802c_40455b73ef22ced9-p0: J = 0.6267896890640259 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb2265c100216cf_4012357425d0bd98_4044ff7dc39ec319-p0: J = 0.6268748641014099 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 10: J_trapped 0.6268334030897904 at z12, GDD, TOD [-0.07045692986601644, 4.410513707698595, 41.714475528713315], steps / 8
+x_405b800000000000_bfb278479520cf21_4012357425d0bd98_4044ff7dc39ec319-p0: J = 0.6258909702301025 in 2.7 s
+x_405b800000000000_bfb1d4708ae35e7d_4012357425d0bd98_4044ff7dc39ec319-p0: J = 0.6267169713973999 in 2.7 s
+x_405b800000000000_bfb2265c100216cf_4011357425d0bd98_4044ff7dc39ec319-p0: J = 0.6267365217208862 in 2.7 s
+x_405b800000000000_bfb2265c100216cf_4013357425d0bd98_4044ff7dc39ec319-p0: J = 0.6261089444160461 in 2.7 s
+x_405b800000000000_bfb2265c100216cf_4012357425d0bd98_40447f7dc39ec319-p0: J = 0.6268155574798584 in 2.7 s
+x_405b800000000000_bfb2265c100216cf_4012357425d0bd98_40457f7dc39ec319-p0: J = 0.6266780495643616 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+x_405b800000000000_bfb208b910603fd9_4011dc9b9eb962cd_4044dd1a82a311c0-p0: J = 0.6266798973083496 in 2.7 s
+scores under adk done: ~/wp128/results/search/adk
+  Jwide-adk 11: J_trapped 0.6268748329309481 at z12, GDD, TOD [-0.07089782133888466, 4.552200880876079, 41.99602551700645], steps / 8
+search Jwide-adk: J_trapped = 0.6268748329309481 at [-0.07089782133888466, 4.552200880876079, 41.99602551700645]
+== search-Jwide-adk: done, 74 runs in 8.6 min
+== opt-J-tong-lin at 50.5 min
+reference point: J = 0.01982535608112812 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.291522778570652, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.048723697662353516, 0.0, 0.0, 0.01350745209492743, 0.005102459545014426], pgtol 0.004555043415166438
+start x1: done
+start x2 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07304237458311424, 0.0, 0.0, 12.0, -17.937907133435676]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73042, 0.0, 0.0, 1.2, -0.71752]  objective = 0.6344723105430603  1.3 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80762, 0.0, 0.0, 1.2, -0.72526]  objective = 0.6356289982795715  1.4 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79524, 0.0, 0.0, 1.2, -0.72648]  objective = 0.6354924440383911  1.4 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80494, 0.0, 0.0, 1.2, -0.72552]  objective = 0.635368824005127  1.4 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80728, 0.0, 0.0, 1.2, -0.72529]  objective = 0.635637104511261  1.4 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80672, 0.0, 0.0, 1.2, -0.72535]  objective = 0.6355441808700562  1.4 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80722, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356462240219116  1.4 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80701, 0.0, 0.0, 1.2, -0.72532]  objective = 0.635611355304718  1.4 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80719, 0.0, 0.0, 1.2, -0.7253]  objective = 0.6356492042541504  1.4 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80709, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356467604637146  1.4 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80715, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356513500213623  1.4 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80714, 0.0, 0.0, 1.2, -0.72531]  objective = 0.6356509327888489  1.4 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80685, 0.0, 0.0, 1.2, -0.72605]  objective = 0.6355863213539124  1.4 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80713, 0.0, 0.0, 1.2, -0.72534]  objective = 0.6356513500213623  1.4 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80681, 0.0, 0.0, 1.2, -0.73005]  objective = 0.6357216238975525  1.4 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80612, 0.0, 0.0, 1.2, -0.73948]  objective = 0.6358674764633179  1.4 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80482, 0.0, 0.0, 1.2, -0.75738]  objective = 0.6361067295074463  1.4 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80343, 0.0, 0.0, 1.2, -0.77714]  objective = 0.6363596320152283  1.4 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.8015, 0.0, 0.0, 1.2, -0.80458]  objective = 0.6366875171661377  1.4 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.80103, 0.0, 0.0, 1.2, -0.81106]  objective = 0.6367083787918091  1.4 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79917, 0.0, 0.0, 1.2, -0.83697]  objective = 0.6371421217918396  1.4 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79712, 0.0, 0.0, 1.2, -0.86547]  objective = 0.6375008821487427  1.4 s
+  point 23: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.78893, 0.0, 0.0, 1.2, -0.97947]  objective = 0.6385995745658875  21.2 s
+  point 24: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77309, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398200988769531  38.4 s
+  point 25: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77307, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398226022720337  55.6 s
+  point 26: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77301, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398249864578247  72.7 s
+  point 27: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77277, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398509740829468  89.8 s
+  point 28: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77181, 0.0, 0.0, 1.2, -1.2]  objective = 0.6396322250366211  107.0 s
+  point 29: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77268, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398605704307556  124.1 s
+  point 30: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77266, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398614048957825  141.2 s
+  point 31: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77223, 0.0, 0.0, 1.2, -1.2]  objective = 0.6397779583930969  158.3 s
+  point 32: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77262, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398624777793884  175.5 s
+  point 33: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77156, 0.0, 0.0, 1.2, -1.2]  objective = 0.6396004557609558  192.6 s
+  point 34: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7726, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398634910583496  209.7 s
+  point 35: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  226.8 s
+  point 36: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77257, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398635506629944  244.0 s
+  point 37: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398636698722839  261.1 s
+  point 38: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 39: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 40: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 41: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 42: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 43: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 44: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 45: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 46: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 47: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 48: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 49: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+  point 50: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77256, 0.0, 0.0, 1.2, -1.2]  objective = 0.6398638486862183  261.1 s
+start x2: J = 0.6398638486862183 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07725603305558697, 0.0, 0.0, 12.0, -30.0], Success after 13 iterations, 27 points run in 261.2 s
+start x3 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07, 0.0, 0.0, 5.890727198629352, 30.0]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7, 0.0, 0.0, 0.58907, 1.2]  objective = 0.6607628464698792  17.4 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7183, 0.0, 0.0, 0.56459, 1.2]  objective = 0.660873532295227  34.7 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71577, 0.0, 0.0, 0.56279, 1.2]  objective = 0.6609536409378052  52.1 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.70121, 0.0, 0.0, 0.56454, 1.2]  objective = 0.6611754894256592  69.5 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71092, 0.0, 0.0, 0.56337, 1.2]  objective = 0.6613476872444153  86.9 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71412, 0.0, 0.0, 0.56299, 1.2]  objective = 0.6610226631164551  104.2 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7121, 0.0, 0.0, 0.56323, 1.2]  objective = 0.6613562107086182  121.6 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71138, 0.0, 0.0, 0.56332, 1.2]  objective = 0.6613671779632568  139.0 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71169, 0.0, 0.0, 0.56328, 1.2]  objective = 0.6613767743110657  156.3 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71531, 0.0, 0.0, 0.55535, 1.2]  objective = 0.6614169478416443  173.7 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.89995, 0.0, 0.0, 0.1973, 1.2]  objective = 0.6246199011802673  191.1 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73184, 0.0, 0.0, 0.5233, 1.2]  objective = 0.660982072353363  208.5 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71767, 0.0, 0.0, 0.55078, 1.2]  objective = 0.6614731550216675  225.9 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.71819, 0.0, 0.0, 0.54833, 1.2]  objective = 0.661494791507721  243.3 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72019, 0.0, 0.0, 0.5429, 1.2]  objective = 0.6615239977836609  260.7 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  278.1 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72348, 0.0, 0.0, 0.53425, 1.2]  objective = 0.6615360975265503  295.4 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72261, 0.0, 0.0, 0.53657, 1.2]  objective = 0.6615391373634338  312.8 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7225, 0.0, 0.0, 0.53687, 1.2]  objective = 0.6615394353866577  330.2 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  347.6 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.6615395545959473  365.0 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 23: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 24: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 25: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 26: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 27: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 28: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 29: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 30: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 31: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 32: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+  point 33: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.72249, 0.0, 0.0, 0.53689, 1.2]  objective = 0.661539614200592  365.0 s
+start x3: J = 0.661539614200592 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07224892959702589, 0.0, 0.0, 5.3689107025166205, 30.0], Success after 9 iterations, 32 points run in 365.0 s
+optimization done: ~/wp128/results/opt-J-tong-lin
+== opt-J-tong-lin: done, 36 runs in 10.5 min
+== opt-J-adk at 61.0 min
+reference point: J = 0.017497392371296883 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.26147935539484024, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.043088942766189575, 0.0, 0.0, 0.012264529941603541, 0.0047862988139968365], pgtol 0.004085614928044379
+start x1 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07724787550456674, 0.0, 0.0, 5.890727198629352, 30.0]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77248, 0.0, 0.0, 0.58907, 1.2]  objective = 0.6168437600135803  10.5 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79225, 0.0, 0.0, 0.58166, 1.2]  objective = 0.6153980493545532  21.1 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7731, 0.0, 0.0, 0.58884, 1.2]  objective = 0.6168848276138306  31.6 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.78267, 0.0, 0.0, 0.58525, 1.2]  objective = 0.6162986755371094  42.2 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77425, 0.0, 0.0, 0.58841, 1.2]  objective = 0.6168959140777588  52.7 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7736, 0.0, 0.0, 0.58865, 1.2]  objective = 0.6169068217277527  63.2 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77385, 0.0, 0.0, 0.58856, 1.2]  objective = 0.6169071197509766  73.8 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77368, 0.0, 0.0, 0.58844, 1.2]  objective = 0.6169089078903198  84.4 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77392, 0.0, 0.0, 0.588, 1.2]  objective = 0.6169158816337585  94.9 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77592, 0.0, 0.0, 0.58323, 1.2]  objective = 0.616969645023346  105.5 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.77912, 0.0, 0.0, 0.57462, 1.2]  objective = 0.6169993281364441  116.1 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.78053, 0.0, 0.0, 0.5696, 1.2]  objective = 0.6170412302017212  126.6 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.78212, 0.0, 0.0, 0.56042, 1.2]  objective = 0.6171323657035828  137.2 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.78194, 0.0, 0.0, 0.56138, 1.2]  objective = 0.6171324253082275  147.7 s
+start x1: J = 0.6171324253082275 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07819429316381182, 0.0, 0.0, 5.613808479625215, 30.0], Success after 8 iterations, 14 points run in 147.7 s
+start x2 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07304237458311424, 0.0, 0.0, 12.0, -17.937907133435676]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73042, 0.0, 0.0, 1.2, -0.71752]  objective = 0.5870711207389832  10.4 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.79447, 0.0, 0.0, 1.2, -0.72536]  objective = 0.5871857404708862  20.9 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7394, 0.0, 0.0, 1.2, -0.71862]  objective = 0.5872665047645569  31.4 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74069, 0.0, 0.0, 1.19976, -0.71903]  objective = 0.5871098637580872  41.8 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73942, 0.0, 0.0, 1.2, -0.71862]  objective = 0.5872674584388733  52.3 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73948, 0.0, 0.0, 1.19989, -0.71874]  objective = 0.5872673392295837  62.7 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73943, 0.0, 0.0, 1.19997, -0.71865]  objective = 0.5872679352760315  73.2 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73943, 0.0, 0.0, 1.19997, -0.71865]  objective = 0.5872675180435181  83.6 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73943, 0.0, 0.0, 1.19997, -0.71865]  objective = 0.5872677564620972  94.1 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.73943, 0.0, 0.0, 1.19997, -0.71865]  objective = 0.5872679352760315  94.1 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74094, 0.0, 0.0, 1.19669, -0.72235]  objective = 0.5873063206672668  104.5 s
+  point 12: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74155, 0.0, 0.0, 1.19492, -0.72432]  objective = 0.5873209834098816  114.9 s
+  point 13: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7472, 0.0, 0.0, 1.17596, -0.74535]  objective = 0.5872276425361633  125.4 s
+  point 14: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74302, 0.0, 0.0, 1.18998, -0.7298]  objective = 0.5873538255691528  135.8 s
+  point 15: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74385, 0.0, 0.0, 1.18723, -0.73285]  objective = 0.5873624086380005  146.3 s
+  point 16: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74401, 0.0, 0.0, 1.18664, -0.73354]  objective = 0.5873643755912781  156.7 s
+  point 17: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74439, 0.0, 0.0, 1.1852, -0.73513]  objective = 0.5873623490333557  167.1 s
+  point 18: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73394]  objective = 0.5873668789863586  177.6 s
+  point 19: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74413, 0.0, 0.0, 1.18613, -0.73412]  objective = 0.5873657464981079  188.0 s
+  point 20: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  198.5 s
+  point 21: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873668193817139  208.9 s
+  point 22: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  208.9 s
+  point 23: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74403, 0.0, 0.0, 1.18638, -0.73386]  objective = 0.5873658061027527  219.4 s
+  point 24: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7441, 0.0, 0.0, 1.18627, -0.73394]  objective = 0.5873669981956482  229.8 s
+  point 25: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873668789863586  240.3 s
+  point 26: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 27: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 28: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 29: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 30: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 31: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 32: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 33: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 34: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 35: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 36: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 37: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 38: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+  point 39: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74411, 0.0, 0.0, 1.18627, -0.73395]  objective = 0.5873669981956482  240.3 s
+start x2: J = 0.5873669981956482 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07441103752578797, 0.0, 0.0, 11.86266405631236, -18.348794879296022], Success after 11 iterations, 36 points run in 240.3 s
+start x3 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.07, 0.0, 0.0, 5.890727198629352, 30.0]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.7, 0.0, 0.0, 0.58907, 1.2]  objective = 0.6194019913673401  10.5 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.68444, 0.0, 0.0, 0.55351, 1.2]  objective = 0.620052695274353  21.1 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.68794, 0.0, 0.0, 0.54908, 1.2]  objective = 0.6199408173561096  31.7 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.68472, 0.0, 0.0, 0.55316, 1.2]  objective = 0.6200566291809082  42.2 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6845, 0.0, 0.0, 0.55343, 1.2]  objective = 0.6200568079948425  52.8 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.68462, 0.0, 0.0, 0.55328, 1.2]  objective = 0.6200616359710693  63.3 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.74268, 0.0, 0.0, 0.41581, 1.2]  objective = 0.6170589923858643  73.9 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.69469, 0.0, 0.0, 0.52945, 1.2]  objective = 0.6201488971710205  84.4 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.70529, 0.0, 0.0, 0.50482, 1.2]  objective = 0.6200692653656006  94.9 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.69652, 0.0, 0.0, 0.52519, 1.2]  objective = 0.6201698184013367  105.5 s
+start x3: J = 0.6201698184013367 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.06965228935063071, 0.0, 0.0, 5.251865212402764, 30.0], Success after 4 iterations, 10 points run in 105.5 s
+optimization done: ~/wp128/results/opt-J-adk
+== opt-J-adk: done, 48 runs in 8.4 min
+== cross at 69.4 min
+reference-p0: J = 0.017472658306360245 in 2.6 s
+J_tl-p0: J = 0.6200167536735535 in 2.7 s
+J_adk-p0: J = 0.619912326335907 in 2.7 s
+Jwide_tl-p0: J = 0.6270158886909485 in 2.7 s
+Jwide_adk-p0: J = 0.6268748641014099 in 2.7 s
+S_tl-p0: J = 0.48122987151145935 in 2.7 s
+S_adk-p0: J = 0.48541656136512756 in 2.7 s
+Swide_tl-p0: J = 0.4328433871269226 in 2.7 s
+Swide_adk-p0: J = 0.4335995018482208 in 2.7 s
+reference-p1: J = 0.015497990883886814 in 2.6 s
+J_tl-p1: J = 0.5842373967170715 in 2.7 s
+J_adk-p1: J = 0.5845893621444702 in 2.7 s
+Jwide_tl-p1: J = 0.5995871424674988 in 2.7 s
+Jwide_adk-p1: J = 0.599759042263031 in 2.7 s
+S_tl-p1: J = 0.4843628406524658 in 2.7 s
+S_adk-p1: J = 0.48880961537361145 in 2.7 s
+Swide_tl-p1: J = 0.4388817250728607 in 2.7 s
+Swide_adk-p1: J = 0.439501017332077 in 2.7 s
+reference-p2: J = 0.009650991298258305 in 2.6 s
+J_tl-p2: J = 0.5770502090454102 in 2.7 s
+J_adk-p2: J = 0.5745160579681396 in 2.7 s
+Jwide_tl-p2: J = 0.5744137167930603 in 2.7 s
+Jwide_adk-p2: J = 0.5746651291847229 in 2.7 s
+S_tl-p2: J = 0.48778361082077026 in 2.7 s
+S_adk-p2: J = 0.491997092962265 in 2.7 s
+Swide_tl-p2: J = 0.43981707096099854 in 2.7 s
+Swide_adk-p2: J = 0.44033968448638916 in 2.7 s
+reference-p3: J = 0.011743547394871712 in 2.6 s
+J_tl-p3: J = 0.6115946769714355 in 2.7 s
+J_adk-p3: J = 0.6111563444137573 in 2.7 s
+Jwide_tl-p3: J = 0.6006888151168823 in 2.7 s
+Jwide_adk-p3: J = 0.6008480191230774 in 2.7 s
+S_tl-p3: J = 0.48520034551620483 in 2.7 s
+S_adk-p3: J = 0.489285945892334 in 2.7 s
+Swide_tl-p3: J = 0.43423810601234436 in 2.7 s
+Swide_adk-p3: J = 0.4348642826080322 in 2.7 s
+scores under adk done: ~/wp128/results/cross/adk
+reference-p0: J = 0.019790994003415108 in 2.6 s
+J_tl-p0: J = 0.6613492369651794 in 2.7 s
+J_adk-p0: J = 0.6606537699699402 in 2.7 s
+Jwide_tl-p0: J = 0.6679038405418396 in 2.7 s
+Jwide_adk-p0: J = 0.6678215265274048 in 2.7 s
+S_tl-p0: J = 0.5314614772796631 in 2.7 s
+S_adk-p0: J = 0.5357849597930908 in 2.7 s
+Swide_tl-p0: J = 0.48157772421836853 in 2.7 s
+Swide_adk-p0: J = 0.4823417067527771 in 2.7 s
+reference-p1: J = 0.01794179528951645 in 2.6 s
+J_tl-p1: J = 0.6284754276275635 in 2.7 s
+J_adk-p1: J = 0.6284127235412598 in 2.7 s
+Jwide_tl-p1: J = 0.6437293291091919 in 2.7 s
+Jwide_adk-p1: J = 0.6439257264137268 in 2.7 s
+S_tl-p1: J = 0.5338758230209351 in 2.7 s
+S_adk-p1: J = 0.5384721755981445 in 2.7 s
+Swide_tl-p1: J = 0.48736265301704407 in 2.7 s
+Swide_adk-p1: J = 0.48797985911369324 in 2.7 s
+reference-p2: J = 0.011398264206945896 in 2.6 s
+J_tl-p2: J = 0.619996964931488 in 2.7 s
+J_adk-p2: J = 0.6170378923416138 in 2.7 s
+Jwide_tl-p2: J = 0.6184856295585632 in 2.7 s
+Jwide_adk-p2: J = 0.618768572807312 in 2.7 s
+S_tl-p2: J = 0.5376496911048889 in 2.7 s
+S_adk-p2: J = 0.5420201420783997 in 2.7 s
+Swide_tl-p2: J = 0.4889049530029297 in 2.7 s
+Swide_adk-p2: J = 0.4894410967826843 in 2.7 s
+reference-p3: J = 0.013389164581894875 in 2.6 s
+J_tl-p3: J = 0.6516439914703369 in 2.7 s
+J_adk-p3: J = 0.650827169418335 in 2.7 s
+Jwide_tl-p3: J = 0.6415224075317383 in 2.7 s
+Jwide_adk-p3: J = 0.6417337656021118 in 2.7 s
+S_tl-p3: J = 0.5358500480651855 in 2.7 s
+S_adk-p3: J = 0.5401113629341125 in 2.7 s
+Swide_tl-p3: J = 0.4836423397064209 in 2.7 s
+Swide_adk-p3: J = 0.48428064584732056 in 2.7 s
+scores under tong-lin done: ~/wp128/results/cross/tong-lin
+== cross: done, 72 runs in 8.1 min
+== check-opt-J-tong-lin at 77.5 min
+best-d1-s3-p: J = 0.8716970682144165 in 4.3 s
+best-d1-s3-m: J = 0.41935965418815613 in 3.0 s
+best-d1-s5-p: J = 0.7190970778465271 in 3.0 s
+best-d1-s5-m: J = 0.601132869720459 in 3.0 s
+best-d1-s7-p: J = 0.6751579642295837 in 3.0 s
+best-d1-s7-m: J = 0.6467162370681763 in 3.0 s
+best-d2-s3-p: J = 0.7661396265029907 in 3.0 s
+best-d2-s3-m: J = 0.5430141091346741 in 3.0 s
+best-d2-s5-p: J = 0.6891011595726013 in 3.0 s
+best-d2-s5-m: J = 0.6320075988769531 in 3.0 s
+best-d2-s7-p: J = 0.6675885319709778 in 3.0 s
+best-d2-s7-m: J = 0.654453694820404 in 3.0 s
+best-d3-s3-p: J = 0.7694694399833679 in 3.0 s
+best-d3-s3-m: J = 0.5412189960479736 in 3.0 s
+best-d3-s5-p: J = 0.6890372633934021 in 3.0 s
+best-d3-s5-m: J = 0.6323519945144653 in 3.0 s
+best-d3-s7-p: J = 0.6682145595550537 in 3.0 s
+best-d3-s7-m: J = 0.6543590426445007 in 3.0 s
+reference-d1-s3-p: J = 0.08304813504219055 in 3.0 s
+reference-d1-s3-m: J = 0.0015428183833137155 in 3.0 s
+reference-d1-s5-p: J = 0.030329778790473938 in 3.0 s
+reference-d1-s5-m: J = 0.012155021540820599 in 3.0 s
+reference-d1-s7-p: J = 0.022230306640267372 in 3.0 s
+reference-d1-s7-m: J = 0.017620019614696503 in 3.0 s
+reference-d2-s3-p: J = 0.046521905809640884 in 3.0 s
+reference-d2-s3-m: J = 0.006157214753329754 in 3.0 s
+reference-d2-s5-p: J = 0.025053083896636963 in 3.0 s
+reference-d2-s5-m: J = 0.015349441207945347 in 3.0 s
+reference-d2-s7-p: J = 0.021111756563186646 in 3.0 s
+reference-d2-s7-m: J = 0.01860472373664379 in 3.0 s
+reference-d3-s3-p: J = 0.04025117680430412 in 3.0 s
+reference-d3-s3-m: J = 0.007944663055241108 in 3.0 s
+reference-d3-s5-p: J = 0.024106428027153015 in 3.0 s
+reference-d3-s5-m: J = 0.01610025204718113 in 3.0 s
+reference-d3-s7-p: J = 0.020848575979471207 in 3.0 s
+reference-d3-s7-m: J = 0.018844356760382652 in 3.0 s
+check done: ~/wp128/results/opt-J-tong-lin/check
+== check-opt-J-tong-lin: done, 36 runs in 4.5 min
+== check-opt-J-adk at 82.0 min
+best-d1-s3-p: J = 0.8273353576660156 in 1.6 s
+best-d1-s3-m: J = 0.38678768277168274 in 1.6 s
+best-d1-s5-p: J = 0.6764862537384033 in 1.6 s
+best-d1-s5-m: J = 0.5623601675033569 in 1.6 s
+best-d1-s7-p: J = 0.6349095702171326 in 1.6 s
+best-d1-s7-m: J = 0.605421245098114 in 1.6 s
+best-d2-s3-p: J = 0.7220262885093689 in 1.6 s
+best-d2-s3-m: J = 0.5061473846435547 in 1.6 s
+best-d2-s5-p: J = 0.6466180086135864 in 1.7 s
+best-d2-s5-m: J = 0.5927327275276184 in 1.6 s
+best-d2-s7-p: J = 0.6271553039550781 in 1.7 s
+best-d2-s7-m: J = 0.6129245758056641 in 1.6 s
+best-d3-s3-p: J = 0.7264329195022583 in 1.6 s
+best-d3-s3-m: J = 0.5037552118301392 in 1.6 s
+best-d3-s5-p: J = 0.6482535004615784 in 1.7 s
+best-d3-s5-m: J = 0.5912231206893921 in 1.6 s
+best-d3-s7-p: J = 0.6274023056030273 in 1.6 s
+best-d3-s7-m: J = 0.6131846904754639 in 1.7 s
+reference-d1-s3-p: J = 0.07519374787807465 in 1.6 s
+reference-d1-s3-m: J = 0.0013121285010129213 in 1.6 s
+reference-d1-s5-p: J = 0.02695651724934578 in 1.6 s
+reference-d1-s5-m: J = 0.010646003298461437 in 1.6 s
+reference-d1-s7-p: J = 0.01965528167784214 in 1.6 s
+reference-d1-s7-m: J = 0.015521525405347347 in 1.6 s
+reference-d2-s3-p: J = 0.04161212965846062 in 1.6 s
+reference-d2-s3-m: J = 0.005343782249838114 in 1.6 s
+reference-d2-s5-p: J = 0.022189391776919365 in 1.6 s
+reference-d2-s5-m: J = 0.013496105559170246 in 1.6 s
+reference-d2-s7-p: J = 0.01864956133067608 in 1.6 s
+reference-d2-s7-m: J = 0.016404341906309128 in 1.6 s
+reference-d3-s3-p: J = 0.035964179784059525 in 1.6 s
+reference-d3-s3-m: J = 0.006909560412168503 in 1.6 s
+reference-d3-s5-p: J = 0.02134552225470543 in 1.6 s
+reference-d3-s5-m: J = 0.014160452410578728 in 1.6 s
+reference-d3-s7-p: J = 0.01841578632593155 in 1.6 s
+reference-d3-s7-m: J = 0.016617311164736748 in 1.6 s
+check done: ~/wp128/results/opt-J-adk/check
+== check-opt-J-adk: done, 36 runs in 3.1 min
+== cross-ppl24 at 85.1 min
+reference-p0: J = 0.01658887416124344 in 5.3 s
+J_tl-p0: J = 0.5890257954597473 in 5.3 s
+J_adk-p0: J = 0.588795006275177 in 5.3 s
+Jwide_tl-p0: J = 0.6065165400505066 in 5.3 s
+Jwide_adk-p0: J = 0.6075650453567505 in 5.3 s
+S_tl-p0: J = 0.5376854538917542 in 5.4 s
+S_adk-p0: J = 0.5407862067222595 in 5.4 s
+Swide_tl-p0: J = 0.4818032383918762 in 5.4 s
+Swide_adk-p0: J = 0.48198503255844116 in 5.4 s
+reference-p1: J = 0.01121261902153492 in 5.2 s
+J_tl-p1: J = 0.5512442588806152 in 5.3 s
+J_adk-p1: J = 0.5501801371574402 in 5.3 s
+Jwide_tl-p1: J = 0.5619797706604004 in 5.3 s
+Jwide_adk-p1: J = 0.5635995268821716 in 5.3 s
+S_tl-p1: J = 0.543656587600708 in 5.4 s
+S_adk-p1: J = 0.5466277003288269 in 5.4 s
+Swide_tl-p1: J = 0.4862113296985626 in 5.4 s
+Swide_adk-p1: J = 0.48618245124816895 in 5.4 s
+reference-p2: J = 0.008303128182888031 in 5.2 s
+J_tl-p2: J = 0.5751070380210876 in 5.3 s
+J_adk-p2: J = 0.5732825994491577 in 5.3 s
+Jwide_tl-p2: J = 0.5632867813110352 in 5.3 s
+Jwide_adk-p2: J = 0.5646954774856567 in 5.3 s
+S_tl-p2: J = 0.5421290993690491 in 5.4 s
+S_adk-p2: J = 0.5449207425117493 in 5.4 s
+Swide_tl-p2: J = 0.4808032512664795 in 5.4 s
+Swide_adk-p2: J = 0.4807378053665161 in 5.4 s
+reference-p3: J = 0.013837816193699837 in 5.2 s
+J_tl-p3: J = 0.6125136017799377 in 5.3 s
+J_adk-p3: J = 0.6119029521942139 in 5.3 s
+Jwide_tl-p3: J = 0.6072688102722168 in 5.3 s
+Jwide_adk-p3: J = 0.6085270643234253 in 5.4 s
+S_tl-p3: J = 0.5365921854972839 in 5.4 s
+S_adk-p3: J = 0.5395623445510864 in 5.4 s
+Swide_tl-p3: J = 0.4763175845146179 in 5.4 s
+Swide_adk-p3: J = 0.47643375396728516 in 5.4 s
+scores under adk done: ~/wp128/results/cross-ppl24/adk
+reference-p0: J = 0.018973834812641144 in 5.2 s
+J_tl-p0: J = 0.6298884153366089 in 5.3 s
+J_adk-p0: J = 0.6291319727897644 in 5.3 s
+Jwide_tl-p0: J = 0.6469480991363525 in 5.3 s
+Jwide_adk-p0: J = 0.6480270028114319 in 5.3 s
+S_tl-p0: J = 0.5896005034446716 in 5.4 s
+S_adk-p0: J = 0.5927314758300781 in 5.4 s
+Swide_tl-p0: J = 0.5324892401695251 in 5.4 s
+Swide_adk-p0: J = 0.5326419472694397 in 5.4 s
+reference-p1: J = 0.013194547966122627 in 5.2 s
+J_tl-p1: J = 0.5929983258247375 in 5.3 s
+J_adk-p1: J = 0.5915869474411011 in 5.3 s
+Jwide_tl-p1: J = 0.6046223640441895 in 5.3 s
+Jwide_adk-p1: J = 0.6063321828842163 in 5.3 s
+S_tl-p1: J = 0.5953226685523987 in 5.4 s
+S_adk-p1: J = 0.5983347296714783 in 5.4 s
+Swide_tl-p1: J = 0.5372474193572998 in 5.4 s
+Swide_adk-p1: J = 0.5372072458267212 in 5.4 s
+reference-p2: J = 0.009692673571407795 in 5.2 s
+J_tl-p2: J = 0.6137368679046631 in 5.3 s
+J_adk-p2: J = 0.6115986704826355 in 5.3 s
+Jwide_tl-p2: J = 0.6033530235290527 in 5.3 s
+Jwide_adk-p2: J = 0.6048448085784912 in 5.3 s
+S_tl-p2: J = 0.5948810577392578 in 5.4 s
+S_adk-p2: J = 0.59775710105896 in 5.4 s
+Swide_tl-p2: J = 0.5327054262161255 in 5.4 s
+Swide_adk-p2: J = 0.5326330065727234 in 5.4 s
+reference-p3: J = 0.01563732884824276 in 5.2 s
+J_tl-p3: J = 0.6501827836036682 in 5.3 s
+J_adk-p3: J = 0.649117648601532 in 5.3 s
+Jwide_tl-p3: J = 0.645082950592041 in 5.3 s
+Jwide_adk-p3: J = 0.6464186906814575 in 5.3 s
+S_tl-p3: J = 0.5896520614624023 in 5.4 s
+S_adk-p3: J = 0.5926932692527771 in 5.4 s
+Swide_tl-p3: J = 0.5278610587120056 in 5.4 s
+Swide_adk-p3: J = 0.5279364585876465 in 5.4 s
+scores under tong-lin done: ~/wp128/results/cross-ppl24/tong-lin
+== cross-ppl24: done, 72 runs in 12.0 min
+== opt-S-tong-lin at 97.1 min
+reference point: J = 0.08060767795779221 at [80.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], gradient in z [0.44381609860902427, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.04685460521521842, 0.0, 0.0, 0.022298748519161065, 0.01027270331980199], pgtol 0.006934626540766004
+start x1 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 21.58106000595214, -73.15217238335244]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.15811, -2.92609]  objective = 0.4383716331054067  27.4 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.18546, -2.92786]  objective = 0.43841557072497656  54.7 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16379, -2.92646]  objective = 0.4383836712127438  82.0 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.17363, -2.92697]  objective = 0.43842499589987094  109.4 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16488, -2.92651]  objective = 0.4384534255383926  136.7 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16416, -2.92648]  objective = 0.4384398526664133  164.0 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16472, -2.9265]  objective = 0.43845485156530767  191.4 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16478, -2.92651]  objective = 0.4384558913346794  218.7 s
+start x1: J = 0.4384558913346794 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 21.647801562265855, -73.16268653973387], Success after 2 iterations, 8 points run in 218.7 s
+start x2 from [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 21.58106000595214, -67.0]
+  point 1: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.15811, -2.68]  objective = 0.439887631631341  27.3 s
+  point 2: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.18774, -2.67894]  objective = 0.4395199088443225  54.6 s
+  point 3: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16166, -2.67987]  objective = 0.4399603350170502  81.9 s
+  point 4: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16217, -2.67987]  objective = 0.4399577984573332  109.1 s
+  point 5: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16179, -2.67987]  objective = 0.439960756887916  136.4 s
+  point 6: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.1618, -2.67988]  objective = 0.4399610985307305  163.7 s
+  point 7: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16189, -2.67997]  objective = 0.43996155267977527  191.0 s
+  point 8: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16195, -2.68017]  objective = 0.4399625893232113  218.3 s
+  point 9: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.16212, -2.68175]  objective = 0.43997053111397555  245.5 s
+  point 10: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.1622, -2.68612]  objective = 0.43998570846930735  272.8 s
+  point 11: u = [1.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 2.1617, -2.68749]  objective = 0.43999299230891736  300.1 s
+start x2: J = 0.43999299230891736 at [110.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 21.616956754971426, -67.18715215328241], Success after 8 iterations, 11 points run in 300.1 s
+optimization done: ~/wp128/results/opt-S-tong-lin
+== opt-S-tong-lin: done, 20 runs in 9.1 min
+== check-opt-S-tong-lin at 106.2 min
+best-d1-s3-p: J = 0.5467880045153266 in 5.6 s
+best-d1-s3-m: J = 0.32371896099603487 in 5.2 s
+best-d1-s5-p: J = 0.46824425221052474 in 5.2 s
+best-d1-s5-m: J = 0.4109356437035259 in 5.2 s
+best-d1-s7-p: J = 0.446715413076153 in 5.2 s
+== check-opt-S-tong-lin: stopped, out of time, 5 runs in 0.9 min
+19 of 22 steps done, failed: none
+mirrorcheck: done, 2 runs in 1.4 min
+scores-128: done, 48 runs in 8.5 min
+scores-160: done, 24 runs in 5.5 min
+opt-J-tong-lin: stopped, out of time, 41 runs in 11.9 min
+mirrorcheck: done, 9 runs in 4.8 min
+scores-128: done, 0 runs in 0.0 min
+scores-160: done, 0 runs in 0.0 min
+scan: done, 102 runs in 12.5 min
+opt-J-tong-lin: stopped, out of time, 3 runs in 0.9 min
+mirrorcheck: done, 0 runs in 0.0 min
+scores-128: done, 0 runs in 0.0 min
+scores-160: done, 0 runs in 0.0 min
+scan: done, 0 runs in 0.0 min
+mirrorwhy: done, 10 runs in 4.7 min
+slopes: done, 37 runs in 4.4 min
+search-S-tong-lin: done, 43 runs in 4.8 min
+search-S-adk: done, 37 runs in 4.2 min
+search-Swide-tong-lin: done, 66 runs in 7.4 min
+search-Swide-adk: done, 67 runs in 7.7 min
+search-Jwide-tong-lin: done, 69 runs in 8.2 min
+search-Jwide-adk: done, 74 runs in 8.6 min
+opt-J-tong-lin: done, 36 runs in 10.5 min
+opt-J-adk: done, 48 runs in 8.4 min
+cross: done, 72 runs in 8.1 min
+check-opt-J-tong-lin: done, 36 runs in 4.5 min
+check-opt-J-adk: done, 36 runs in 3.1 min
+cross-ppl24: done, 72 runs in 12.0 min
+opt-S-tong-lin: done, 20 runs in 9.1 min
+check-opt-S-tong-lin: stopped, out of time, 5 runs in 0.9 min
+# wp128-gpu finished: NOT complete, run it again to continue, 107 min in this call, results in ~/wp128/results

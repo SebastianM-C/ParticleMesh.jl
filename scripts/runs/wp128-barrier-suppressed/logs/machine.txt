@@ -1,0 +1,5 @@
+model name	: AMD EPYC 9555 64-Core Processor
+30 cores
+Mem:              88           7          74           0           7          81
+name, driver_version, memory.total [MiB], memory.used [MiB], power.limit [W]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 580.196.07, 97887 MiB, 3 MiB, 600.00 W

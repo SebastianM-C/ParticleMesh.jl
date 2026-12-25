@@ -1,0 +1,29 @@
+mirrorcheck: done, 2 runs in 1.4 min
+scores-128: done, 48 runs in 8.5 min
+scores-160: done, 24 runs in 5.5 min
+opt-J-tong-lin: stopped, out of time, 41 runs in 11.9 min
+mirrorcheck: done, 9 runs in 4.8 min
+scores-128: done, 0 runs in 0.0 min
+scores-160: done, 0 runs in 0.0 min
+scan: done, 102 runs in 12.5 min
+opt-J-tong-lin: stopped, out of time, 3 runs in 0.9 min
+mirrorcheck: done, 0 runs in 0.0 min
+scores-128: done, 0 runs in 0.0 min
+scores-160: done, 0 runs in 0.0 min
+scan: done, 0 runs in 0.0 min
+mirrorwhy: done, 10 runs in 4.7 min
+slopes: done, 37 runs in 4.4 min
+search-S-tong-lin: done, 43 runs in 4.8 min
+search-S-adk: done, 37 runs in 4.2 min
+search-Swide-tong-lin: done, 66 runs in 7.4 min
+search-Swide-adk: done, 67 runs in 7.7 min
+search-Jwide-tong-lin: done, 69 runs in 8.2 min
+search-Jwide-adk: done, 74 runs in 8.6 min
+opt-J-tong-lin: done, 36 runs in 10.5 min
+opt-J-adk: done, 48 runs in 8.4 min
+cross: done, 72 runs in 8.1 min
+check-opt-J-tong-lin: done, 36 runs in 4.5 min
+check-opt-J-adk: done, 36 runs in 3.1 min
+cross-ppl24: done, 72 runs in 12.0 min
+opt-S-tong-lin: done, 20 runs in 9.1 min
+check-opt-S-tong-lin: stopped, out of time, 5 runs in 0.9 min
