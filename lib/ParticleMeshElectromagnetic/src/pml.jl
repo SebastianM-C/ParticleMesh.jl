@@ -173,12 +173,18 @@ layer_rows(::TwoSided, cells) = 2 * cells
 layer_rows(::BackSide, cells) = cells
 layer_rows(::FarSide, cells) = cells
 
+# The half row p of an axis of nd rows and the rows of the box whose profile it takes. Across from a mirror plane
+# that is the whole box: the profile measures from the nearer of its two faces, and the half box has one.
+@inline profile_row(side, p::Int32, nd::Int32) = (p, nd)
+@inline profile_row(::FarSide, p::Int32, nd::Int32) = (p + Int32(2) * nd, Int32(2) * nd)
+
 # The coefficients per layer row k of a stagger sh along the axis (0 Node(), 1 Center()) and a
 # sub-step τ, the profile at the half row 2j₀ + sh of an axis of nd rows.
 @kernel function pml_coef_kernel!(b, c, q, sm, km, am, a0, orders::NTuple{3,Int}, sh::Int32, τ, nd::Int32, cells::Int32, side)
     k = Int32(@index(Global, Linear))
     j0 = layer_row(side, k, nd, cells)
-    σ, κ, α = pml_profile(sm, km, am, a0, orders, Int32(2) * j0 + sh, nd, cells)
+    p, n2 = profile_row(side, Int32(2) * j0 + sh, nd)
+    σ, κ, α = pml_profile(sm, km, am, a0, orders, p, n2, cells)
     bb, cc, qq = pml_coefficients(σ, κ, α, τ)
     @inbounds b[k] = bb
     @inbounds c[k] = cc

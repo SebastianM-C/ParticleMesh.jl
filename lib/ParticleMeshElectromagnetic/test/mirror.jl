@@ -6,7 +6,7 @@
 # speed towards it, so that some go through it in every run (`mirror_kick!`). The case files' helpers only.
 
 using ParticleMeshElectromagnetic: ionization_frame, window_charge!, window_background!, ionization_charge!, gather_layout, zernike_odd,
-    PulseShapes, launched_energy, tabulate, mirror_edges, mirror_axis, open_absorber, antenna_planes, Antenna, incident_row
+    PulseShapes, launched_energy, tabulate, mirror_edges, mirror_axis, open_absorber, PMLFields, FarSide, antenna_planes, Antenna, incident_row
 
 const MIRROR_FIELDS = (:Ex, :Ey, :Ez, :Bx, :By, :Bz, :Jx, :Jy, :Jz)
 
@@ -307,7 +307,7 @@ mirror_two_planes() = (p = mirror_problem_3d(Float64; half = true);
     for group in (:field_energy, :modes)
         @test_throws "record" EMState(ok, mirror_numerics(); backend = CPU(), record = (group,))
     end
-    @test EMState(ok, mirror_numerics(; cells = 40); backend = CPU(), record = (:kinetic,)) isa EMState     # one layer, not two
+    @test EMState(ok, mirror_numerics(; cells = 40); backend = CPU(), record = (:kinetic,)) isa EMState     # one layer, not two, with its profile below
     st = EMState(ok, mirror_numerics(); backend = CPU(), record = ())
     @test_throws "polarization" initialize!(st, params(mirror_problem_2d(Float64; half = false, polarization = 0.0, center = 0.0)))
     # a recorder made for the state is refused as the state's own is; an open box's state does not run the half box's problem, nor the other way round
@@ -327,6 +327,18 @@ mirror_two_planes() = (p = mirror_problem_3d(Float64; half = true);
         @test row(0) == (g + 1, true) && row(-2) == (g + 3, true) && row(63) == (g + 64, true) && !row(64)[2] && !row(65)[2]
         L = open_absorber(st, 2)
         @test on_arrays(L, map(copy, evolved_arrays(L))).side === L.side
+        # the one layer has the profile of the whole box's upper one, also where it takes more than half of the half box's rows
+        for T in TYPES, (n, axis) in (((16, 64), 2), ((16, 64, 12), 2), ((12, 16, 64), 3)), cells in (6, 32, 40, 63)
+            h = T.((1 // 4, 3 // 8, 1 // 2)[1:length(n)])
+            layer = PML(; cells, kappa_max = 2, alpha_max = 1 // 10)
+            one_sided = PMLFields(layer, PeriodicGrid(n, h, 3), T(1 // 8); axis, backend = CPU(), side = FarSide())
+            both = PMLFields(layer, PeriodicGrid(ntuple(d -> d == axis ? 2n[d] : n[d], length(n)), h, 3), T(1 // 8); axis, backend = CPU())
+            upper(v) = v[(cells + 1):(2cells)]
+            @test all(map((a, b) -> same_bits(a, upper(b)), (one_sided.node..., one_sided.center...), (both.node..., both.center...)))
+        end
+        thick = mirror_numerics(; cells = 44)
+        runs = (mirror_run(mirror_problem_2d(Float64; half), thick, CPU()) for half in (true, false))
+        @test mirror_error(runs..., 2, 20) <= emC("T-1593") * eps()
         laser(d) = (T, x, c) -> mirror_shaped(T, x, c; d)
         for d in (2, 3)
             W = map((true, false)) do half
