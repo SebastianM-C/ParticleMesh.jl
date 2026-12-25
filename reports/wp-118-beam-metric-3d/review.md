@@ -1,10 +1,20 @@
 # Review of WP-118's 3D report
 
-Independent review by a fresh session (numerics-reviewer brief, model claude-opus-5-6, 2026-12-24) of `reports/wp-118-beam-metric-3d.md` at `24f585f9` (#705), from the published run data and the logs. Charges are at 800 nm, as in the report.
+Independent review by a fresh session (numerics-reviewer brief, model claude-opus-5-6, 2026-12-25) of `reports/wp-118-beam-metric-3d.md` at `24f585f9` (#705), from the published run data and the logs. Charges are at 800 nm, as in the report.
 
 ## Verdict
 
-Draft: the runs on the CPU box (branches `runs/wp118-review-a`, `-b`, `-c`) are pending, and the verdict waits for them.
+The report's arithmetic is right: every score reproduces from the raw spectra, and 0.42083516 comes back on two CPUs against 0.42083521 on the GPU. The scores are not converged in the transverse grid, and one claim, a beam without dark charge, is wrong.
+
+| claim | holds | may be quoted outside |
+|---|---|---|
+| optimizing S instead of J raises S of the dopant's electrons at a focus up to 110 | yes, by 23 to 37 % on four grids (phase 0) | yes, as that range, with "the dopant's electrons in the first bucket, at 0.5 MeV rms resolution, dark charge left out" |
+| S = 0.42 there | on the optimization's grid only; 0.40 to 0.48 over the grids run | only as that range |
+| no dark charge there | no: 0.5 to 1.7 pC on every finer grid, against 0.03 pC counted | no |
+| S = 0.784 of the dopant's electrons at focus 152 | on the optimization's grid only; 8 to 13 % lower with a finer transverse grid | no: the dopant's electrons are 1 to 8 % of the counted charge, so no spectrometer would measure it |
+| S = 1.8 of the self-injected beam | no: 2.0 in a wide enough box, 2.3 and 4.0 on a finer transverse grid | no |
+
+**Runs still needed** before any single value of S is quoted: r4's optimum and J's r2 with Δx, Δy and Δz refined together, at four carrier phases, until S and the dark charge stop changing (λ₀/24 in x with λ₀/16 across, then λ₀/24 in all three); the optimization of S repeated on a transverse grid of λ₀/16; and one of these points in another code.
 
 ## What was checked
 
@@ -57,7 +67,9 @@ The other shapes, all electrons counted unless named:
 | J's optimum r2 | λ₀/16, transverse λ₀/16 | 0 | 1.416 | 0.379 | 2.0 | 489 |
 | x1 | λ₀/16 | four | 1.97 (1.44–2.40) | 0.477 (0.413–0.541) | 1.7–2.3 | 256 |
 | dopant's optimum, focus 152 | λ₀/16 | 0 | 1.869 | 0.7726 | 2.1 | 225 |
-| dopant's optimum and x1 | finer grids | | pending (`runs/wp118-review-c`) | | | |
+| dopant's optimum, focus 152 | λ₀/32 | 0 | 1.800 | 0.7896 | 2.3 | 585 |
+| dopant's optimum, focus 152 | λ₀/16, transverse λ₀/16 | 0, π/2 | 3.854, 2.641 | 0.676, 0.731 | 0.7, 1.1 | 2460 |
+| x1 | λ₀/16, transverse λ₀/16 | 0, π/2 | 3.979, 2.329 | 0.358, 0.463 | 0.9, 0.5 | 3130 |
 
 ## Findings
 
@@ -65,8 +77,8 @@ The other shapes, all electrons counted unless named:
 2. **The value 0.42 is not converged.** It falls by 3 % with Δx refined and rises by 11 to 14 % with Δy and Δz halved; the report refines neither at this point. A value of 0.4 to 0.5 is what these runs support. The two directions were not refined together, and the optimization itself ran on the coarsest grid only.
 3. **"This optimum has no dark charge" is wrong.** It holds in the box of 128 cells at λ₀/16. In the box of 160 cells there are 0.23 pC at phase 3π/4, a phase the report did not run there, and every finer grid gives 0.5 to 1.7 pC, 19 to 69 times the counted charge, carried by 79 to 691 macro-electrons. Its energies reach past the beam's peak at 6.5 to 7.1 MeV, so an energy cut does not separate it. The amount still grows with the transverse grid.
 4. **S scores the first bucket only.** With the dark electrons in the spectrum S at S's optimum is 1.4 to 2.4 on the finer grids and 1.9 to 3.8 at J's best in the box of 160 cells. These are not scores to quote. They show that "0.42 against 0.33" is a statement about the dopant's electrons in the first bucket, not about the beam that leaves the plasma. On the finer transverse grid the plasma also injects into the first bucket at J's optimum, so there the metric as defined, over all counted electrons, puts J's optimum first (1.42 against 0.47).
-5. **0.784 is not the score of a beam.** The dopant's electrons are 3.5 to 7.5 % of the counted charge there. All counted electrons give 1.71 (1.13 to 1.99), from 108 to 225 effective macro-electrons. The report says so; outside it the number needs that sentence with it. The optimization ended on a wrong-signed gradient with the TOD on its bound, so it is the best point found. Its finer grids are pending.
-6. **1.8 should not be used.** The arithmetic of the report's refinement runs is right, but they all sit in the box of 128 cells, too narrow at focus 140, and refine only Δx and the particle count. In the box of 160 cells the mean is 1.97 (1.44 to 2.40). Its finer grids are pending.
+5. **0.784 is not the score of a beam.** The dopant's electrons are 3.5 to 7.5 % of the counted charge there. All counted electrons give 1.71 (1.13 to 1.99), from 108 to 225 effective macro-electrons. The report says so; outside it the number needs that sentence with it. The optimization ended on a wrong-signed gradient with the TOD on its bound, so it is the best point found. With Δy and Δz halved it falls from 0.773 to 0.676 at phase 0 and from 0.797 to 0.731 at π/2, while S of all electrons rises to 3.85 and 2.64 and the dopant's share of the counted charge falls to 1.1 %. Its lead over the optimum with the focus to 110 shrinks from factors of 1.84 and 1.90 at the two phases to 1.45 and 1.53. Δx refined to λ₀/32 raises it by 2 %.
+6. **1.8 should not be used.** The arithmetic of the report's refinement runs is right, but they all sit in the box of 128 cells, too narrow at focus 140, and refine only Δx and the particle count. In the box of 160 cells the mean is 1.97 (1.44 to 2.40). With Δy and Δz halved S goes from 2.40 to 3.98 at phase 0 and from 1.73 to 2.33 at π/2, and the counted charge from 1.5 to 1.8 pC to about 4 pC. The self-injection itself stays, with eight to eleven times the effective macro-electrons, so it is not particle noise; its amount is set by the transverse grid.
 7. **Most of the gain over J's optima was already in WP-087's chirp scan.** J's optima were found with the GDD up to 12. At r5's focus and modes with GDD 20 and TOD −60 WP-087 has 0.33 √pC (0.317 to 0.342, two phases), against 0.34 (0.327 to 0.354) here. So the metric's optimization confirms that scan and adds about 3 %, less than the range over the carrier phase; the 40 % over J's optima is the wider chirp box.
 8. **The scores belong to the 0.5 MeV resolution.** The smooth S at r4's optimum is 0.489, 0.472, 0.422 and 0.330 for a resolution of 0.15, 0.25, 0.5 and 1 MeV rms, at J's r2 0.364, 0.357, 0.334 and 0.287, and for the dopant at focus 152 0.96, 0.91, 0.78 and 0.56. The order holds, and the gain is 15 to 34 %. Quote the resolution with the score.
 

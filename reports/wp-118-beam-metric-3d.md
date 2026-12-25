@@ -5,9 +5,9 @@
 - With the focus up to 110, as in WP-087, S reaches 0.422 (mean over four carrier phases) against 0.334 at the best of J's optima and 0.065 for the unaberrated pulse. By the published reading that is 0.34 √pC against 0.24. Three starts end within 0.3 % of each other, at GDD 21 to 22 and TOD −62 to −73, past WP-087's chirp box.
 - The order holds on finer grids, the value does not: S is 0.41 with Δx refined and 0.47 to 0.48 with Δy and Δz halved, against 0.30 to 0.38 of the dopant's electrons at J's optimum.
 - Neither beam is clean. Behind the first bucket S's optimum leaves 0 to 0.23 pC above u_x = 5 (dark charge) on the optimization's grid and 0.5 to 1.7 pC on every finer one, against 0.03 pC counted, at energies up to the beam's own and past it. J's optima leave 0.9 to 2.4 pC.
-- With the focus up to 200 and only the dopant's electrons counted, S reaches 0.784 at focus 152, against 0.705 at the best point with the focus up to 140 (both in a box of 160 cells across). The TOD ends on its lower bound of −90.
+- With the focus up to 200 and only the dopant's electrons counted, S reaches 0.784 at focus 152, against 0.705 at the best point with the focus up to 140 (both in a box of 160 cells across). With Δy and Δz halved the 0.784 point loses 8 to 13 %. The TOD ends on its lower bound of −90.
 - From focus 140 to 170 the plasma injects its own electrons as well, so S of the dopant alone is not the metric of the beam a spectrometer would see there. The box of 128 cells, which the runs with the focus up to 140 used, hides this injection; in boxes of 160 to 224 cells it is there. The optimum with the focus up to 110 has no plasma electron in the first bucket in any box or on any grid run.
-- With the focus up to 140 and every electron counted, the plasma injects its own electrons and S reaches 2.30 at the optimization's phase and 1.82 (1.45 to 2.30) in the mean, in a box that is too narrow there; in one of 160 cells the mean is 1.97 (1.44 to 2.40). This is not a converged number. The plasma's electrons carry 85 to 96 % of the charge. Two starts reach it.
+- With the focus up to 140 and every electron counted, the plasma injects its own electrons and S reaches 2.30 at the optimization's phase and 1.82 (1.45 to 2.30) in the mean, in a box that is too narrow there; in one of 160 cells the mean is 1.97 (1.44 to 2.40), and with Δy and Δz halved S is 3.98 and 2.33 at two phases against 2.40 and 1.73. No value of it is converged. The plasma's electrons carry 85 to 96 % of the charge. Two starts reach it.
 - The gradient fails at the self-injected optimum and at the dopant's optimum near focus 152: central differences disagree with the duals in sign. These points are the best ones found, not optima shown by the gradient.
 - With the focus up to 110 or 140 every optimum has it on its upper bound; those of r4 and x1 at 110 also have the spherical mode on its bound of −0.1 waves.
 
@@ -59,7 +59,7 @@ Plain runs at x1's optimum (`logs/converge.log` of `-quality-f140`):
 | 24 | 2 | 1.873 | 2.516 | 454 | 1.373 | 0.397, 0.465 |
 | 32 | 2 | 2.002 | 2.638 | 639 | 1.432 | 0.387, 0.451 |
 
-S spreads by 20 % over these runs at phase 0 and by 14 % at π/2, without a trend. S of the dopant's electrons falls by 10 to 13 % from λ₀/16 to λ₀/32. Only Δx was refined, not Δy and Δz. In 2D the same situation left 60 to 70 macro-electrons, which was not a resolved beam (`wp-118-beam-metric-2d.md`).
+S spreads by 20 % over these runs at phase 0 and by 14 % at π/2, without a trend. S of the dopant's electrons falls by 10 to 13 % from λ₀/16 to λ₀/32. These runs are in the box of 128 cells and refine only Δx. With Δy and Δz halved in a box of 160 cells (`box-wp118-review-c`) S is 3.98 at phase 0 and 2.33 at π/2, against 2.40 and 1.73 on the coarser grid, from 3100 macro-electrons or more, and S of the dopant's electrons falls by 13 to 14 %. In 2D the same situation left 60 to 70 macro-electrons, which was not a resolved beam (`wp-118-beam-metric-2d.md`).
 
 ## The optimum with the focus up to 110 on finer grids
 
@@ -119,7 +119,7 @@ The solver ended neither start. The first was stopped after 17 runs in which S r
 | first start, focus 151.9 | 0.784 (0.746–0.819) | 1.71 (1.13–1.99) | 2.2 |
 | second start, focus 161.4 | 0.720 (0.665–0.793) | 2.24 (1.88–2.65) | 1.7 |
 
-**Checks at the first start's best point**, phase 0, S of the dopant's electrons against 0.7726: 0.7715 with 224 cells, 0.7728 with twice the plasma particles, 0.789 at λ₀/24 along x. A transverse grid twice as fine did not fit the card's 16 GB at 160 cells. At 128 cells, too narrow a box here, it gives 0.701 against 0.718, and plasma electrons (J = 21.6) where the coarser grid has none: how much the plasma injects depends on the transverse grid too.
+**Checks at the first start's best point**, phase 0, S of the dopant's electrons against 0.7726: 0.7715 with 224 cells, 0.7728 with twice the plasma particles, 0.789 at λ₀/24 along x. The review ran the finer grids on an AMD EPYC 9655 (`box-wp118-review-c`), at 160 cells: 0.790 at λ₀/32 along x, and with Δy and Δz halved 0.676 at phase 0 and 0.731 at π/2 (0.797 on the coarser grid). There S of all electrons is 3.85 and 2.64, against 1.87 and 1.84, and the dopant's electrons are 1.1 % of the counted charge: how much the plasma injects depends on the transverse grid.
 
 **The gradient there** has the wrong sign. Central differences of plain runs, in the solver's scaled parameters:
 
@@ -140,7 +140,7 @@ The differences grow as the step shrinks, so they do not give a derivative eithe
 
 ## Not shown
 
-- That the self-injected beam is physical: the transverse grid was refined only once, in a box too narrow for it, and no other code ran the case.
+- How much charge the self-injected beam has: it grows two- to threefold with the transverse grid refined once, and no other code ran the case.
 - J's optima r1, r4 and r5 and the runs of x2 in a box wider than 128 cells.
 - Any point refined in all three directions together, or an optimization on a finer transverse grid: the dark charge of S's optimum still grows with it.
 - The optimum of S averaged over the carrier phase, a TOD below −90, S of all electrons with the focus past 110 in a box of 160 cells or more, and the wavefront's odd modes, which a start without them never reaches.
