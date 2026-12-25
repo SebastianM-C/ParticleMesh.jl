@@ -355,7 +355,7 @@ A recorder for `state`, built for `problem`, with its own histories, covering th
 one history entry per recorded step, and it records the groups of `record`
 ([`RECORD_GROUPS`](@ref): `:field_energy`, `:kinetic`, `:modes`; a symbol or a collection of
 them, `()` for none): the histories of the other groups do not exist, and their sums are not
-computed. What is recorded has the bits of the same entry of a recorder that records every step
+computed. A state with a mirror plane takes `:kinetic`, of its half of the box, or `()`. What is recorded has the bits of the same entry of a recorder that records every step
 and every group.
 """
 struct HistoryRecorder{N,H<:NamedTuple,K,X<:NamedTuple,S<:RecordSelection}
@@ -443,7 +443,8 @@ end
 
 HistoryRecorder(problem::EMProblem{N,T}, st::EMState{N,T}; kmode = problem.kmode, nsteps::Integer = problem.nsteps, every::Integer = 1,
                 record = RECORD_GROUPS) where {N,T} =
-    HistoryRecorder(get_backend(st.ρ), T, st.grid, problem.length, kmode, nsteps; workgroupsize = st.numerics.workgroupsize, every, record)
+    (check_mirror_record(mirror_axis(mirror_edges(st)), record);
+     HistoryRecorder(get_backend(st.ρ), T, st.grid, problem.length, kmode, nsteps; workgroupsize = st.numerics.workgroupsize, every, record))
 
 """
     empty_recorder(recorder::HistoryRecorder) -> HistoryRecorder

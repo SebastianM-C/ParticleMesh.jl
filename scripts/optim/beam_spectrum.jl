@@ -5,7 +5,7 @@
 
 using ForwardDiff: ForwardDiff
 using Wakefields: Wakefields, ionization_electrons, smooth_rise, back_band_end, TCASE
-using ParticleMeshElectromagnetic: ALIVE, cellsize
+using ParticleMeshElectromagnetic: ALIVE, cellsize, mirror_copies, mirror_edges, mirror_axis
 
 "The alive particles of a species as plain Float64: the positions in the window (one vector per axis), u (three), γ − 1 and the weight."
 function species_phase_space(s, h)
@@ -34,11 +34,13 @@ S(x)·R(u_x) (`born` from the ionization, `plasma` from the plasma), so that Σ 
 to the bin's width; and of the dark current (`dark`, both kinds, u_x above `rise[2]` between the
 back band and `fade[1]`), which leaves the plasma with the beam and J leaves out. The weights carry
 the cell's volume, as J does. With them the weighted mean and rms of the angles u_y/u_x and u_z/u_x
-of the counted electrons, in radians.
+of the counted electrons, in radians. A state with a mirror plane (WP-125) counts for its whole box: twice the
+weights, and across the plane the images' opposite angles, so a mean of zero there.
 """
 function beam_spectrum(st; fade = TCASE.fade, rise = TCASE.rise, de = 0.2)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    v = prod(h)
+    v = prod(h) * mirror_copies(st)
+    plane = mirror_axis(mirror_edges(st))
     band = back_band_end(st)
     weights(q) = v .* q.w .* smooth_rise.(q.x[1], fade[1], fade[2]) .* smooth_rise.(q.u[1], rise[1], rise[2])
     isdark(q) = (q.u[1] .> rise[2]) .& (q.x[1] .>= band) .& (q.x[1] .< fade[1])
@@ -50,7 +52,7 @@ function beam_spectrum(st; fade = TCASE.fade, rise = TCASE.rise, de = 0.2)
     keep = counted.w .> 0
     W = sum(counted.w[keep])
     mean_of(t) = W > 0 ? sum(counted.w[keep] .* t[keep]) / W : 0.0
-    my, mz = mean_of(counted.ty), mean_of(counted.tz)
+    my, mz = plane == 2 ? 0.0 : mean_of(counted.ty), plane == 3 ? 0.0 : mean_of(counted.tz)
     r(q) = round.(q; sigdigits = 5)
     return Dict{String,Any}("de" => de, "born" => r(energy_histogram(b.energy, weights(b), de)), "plasma" => r(energy_histogram(plasma.energy, plasma.w, de)),
                             "dark" => r(energy_histogram(reduce(vcat, (q.energy[isdark(q)] for q in all_)), reduce(vcat, (v .* q.w[isdark(q)] for q in all_)), de)),
