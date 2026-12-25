@@ -11,8 +11,8 @@
 |---|---|
 | Work package | WP-128 (`trace/wp/WP-128-barrier-suppressed-pulse-shapes.md`); goals A0, A3, A7 |
 | Commit | `5865b665`, `dirty = false` |
-| Runs | `wp128-barrier-suppressed`: the manifests in `manifests/`, the searches' paths in `search-*.json`, the check of the half box in `mirrorcheck2.json`. The driver is `logs/wp128-gpu.sh` of the run data. It was extended twice between calls, and every call continued the records of the one before |
-| Input hashes | none: the inputs are fixed by the commit |
+| Runs | `wp128-barrier-suppressed` on `runs/wp128-barrier-suppressed-rtxpro6000`: the manifests in `manifests/`, the searches' paths in `search-*.json`, the check of the half box in `mirrorcheck2.json`. The driver is `logs/wp128-gpu.sh` of the run data. It was extended twice between calls, and every call continued the records of the one before |
+| Input hashes | none: the inputs are fixed by the commit; every output's SHA-256 is in `published.toml` |
 | Environment | Julia 1.13.5; one rented NVIDIA RTX PRO 6000 Blackwell Server Edition, AMD EPYC 9555 host; KernelAbstractions CUDA, Reference mode, Float32, λ₀/16 unless stated, compensated gather, 128 cells across, `wait=36 tail=1e-3 length_wavelengths=18` (J's optimizations by gradients use the case's own window) |
 | Rates | ADK with FBPIC's conventions, and Tong and Lin's with the conventions its parameters were fitted with (`case_levels`, WP-101) |
 | Status | measured, one run per point; not independently reviewed |
@@ -93,4 +93,4 @@ S itself moves by less than 0.04 % over these shifts. So the 7.6 % between the w
 
 ## Where the data is
 
-The tables, manifests, search paths and the check of the half box are in the directory next to this file. The records of the 982 runs, their logs and the driver (8 MB) are not on a run branch yet.
+The tables, manifests, search paths and the check of the half box are in the directory next to this file. The records of the 982 runs, their logs and the driver (8 MB) are on the branch `runs/wp128-barrier-suppressed-rtxpro6000`; `scripts/rundata/run-data.sh fetch reports/wp-128-barrier-suppressed-pulse-shapes/published.toml` brings them back and checks their hashes.
