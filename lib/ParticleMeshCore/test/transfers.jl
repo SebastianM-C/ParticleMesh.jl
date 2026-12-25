@@ -280,8 +280,8 @@ end
 # The gather against the definition, Σ over the stencil of w_1·w_2·…·a with the weights as the
 # element type gives them, formed in BigFloat and for a Dual with its partials, for a field with
 # no symmetry on grids of different lengths, every stagger tuple, equal orders and mixed ones.
-# And against the order it documents: along axis 1 first, then axis 2, then axis 3, each sum from
-# its first term on, bit for bit (the last bits of a Reference run depend on it, A4).
+# And against the order it documents: along axis 1 first, then axis 2, then axis 3, the last sum
+# from zero, bit for bit (the last bits of a Reference run depend on it, A4).
 using ParticleMeshCore: sum_by_axes
 
 big_number(x::AbstractFloat) = BigFloat(x)
@@ -290,7 +290,8 @@ big_number(x::Dual) = Dual{Nothing}(BigFloat(value(x)), map(BigFloat, Tuple(part
 "The weighted sum over the axes `1:d` at the nodes `k` of the axes after them, in the order of `sum_by_axes`."
 function axes_sum(a, i, w, d = length(w), k = ())
     d == 0 && return a[(i .+ k .- 1)...]
-    return foldl(+, [w[d][m] * axes_sum(a, i, w, d - 1, (m, k...)) for m in eachindex(w[d])])
+    terms = [w[d][m] * axes_sum(a, i, w, d - 1, (m, k...)) for m in eachindex(w[d])]
+    return d == length(w) ? foldl(+, terms; init = zero(eltype(terms))) : foldl(+, terms)
 end
 
 function body_T1660()
@@ -317,8 +318,10 @@ function body_T1660()
             end
         end
         @test record!("T-1660", T, worst, CPU()) <= tolC("T-1660")
-        # no sum starts from a zero, which would turn a sum of negative zeros into a positive one
-        @test signbit(value_of(gather_at(fill(-zero(T), 5, 5, 5), (Int32(2), Int32(2), Int32(2)), ntuple(_ -> T(0.3), 3), Quadratic, (Node(), Center(), Node()), Int32(1))))
+        # the last sum starts from zero, which shows on the host only in a sum of negative zeros: it is a positive one
+        for N in 1:3
+            @test gather_at(fill(-zero(T), ntuple(_ -> 5, N)), ntuple(_ -> Int32(2), N), ntuple(_ -> T(0.3), N), Quadratic, ntuple(_ -> Node(), N), Int32(1)) === zero(T)
+        end
     end
 end
 
