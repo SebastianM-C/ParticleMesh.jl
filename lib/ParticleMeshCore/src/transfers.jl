@@ -142,7 +142,7 @@ weights per axis, where a product of all weights per node takes `3M³`, and for 
 The sums are written out, not left to loops: a reverse-mode AD of the kernel (Enzyme) then keeps what each product needs in
 its fixed-size tape, where for a loop it allocates device memory per work item and step (WP-050). The offsets `k - 1` are
 `Int`, not `Int32`: a sum of `Int32`s may wrap, so a GPU's compiler then forms every node's address anew (8 % more instructions
-in the 3D push with 4 partials, 16 % without).
+in the 3D push with 4 partials, 16 % without, compiled for an RTX 5090).
 """
 @generated function sum_by_axes(a, i::NTuple{N,Int32}, w::NTuple{N,Tuple}) where {N}
     node(k) = :(a[$((:(i[$d] + $(k[d] - 1)) for d in 1:N)...)])

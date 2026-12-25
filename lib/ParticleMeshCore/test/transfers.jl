@@ -301,9 +301,10 @@ function body_T1660()
             number(x, partial) = T <: Dual ? Dual{Nothing}(basetype(T)(x), ntuple(j -> basetype(T)(partial(j)), 3)...) : T(x)
             a = [number(sin(1.7 * L), j -> cos(0.9 * L * j)) for L in LinearIndices(n)]
             orders = N == 3 ? ((1, 1, 1), (2, 2, 2), (0, 1, 2), (2, 1, 2), (1, 2, 0)) : Iterators.product(ntuple(_ -> 0:2, N)...)
-            g = Int32(2)
-            for st in Iterators.product(ntuple(_ -> (Node(), Center()), N)...), P in orders, x in (0.0, 0.31, 0.62, 0.97)
-                c, δ, shapes = ntuple(d -> Int32(2 + d % 2), N), ntuple(d -> number(mod(x + 0.23 * (d - 1), 1), j -> sinpi(0.3 * j + 0.4 * d)), N), map(p -> Shape{p}(), P)
+            ends = (0.0, 0.31, 0.5, 0.62, Float64(prevfloat(one(basetype(T)))))
+            for st in Iterators.product(ntuple(_ -> (Node(), Center()), N)...), P in orders, (x, g) in zip(ends, map(Int32, (1, 2, 1, 2, 1)))
+                # another cell on every axis
+                c, δ, shapes = ntuple(d -> Int32((2, 4, 3)[d]), N), ntuple(d -> number(d == N ? x : mod(x + 0.23 * d, 1), j -> sinpi(0.3 * j + 0.4 * d)), N), map(p -> Shape{p}(), P)
                 v = gather_at(a, c, δ, shapes, st, g)
                 allequal(P) && @test v === gather_at(a, c, δ, shapes[1], st, g)
                 fw = map(shape_weights, shapes, st, δ)
@@ -316,6 +317,8 @@ function body_T1660()
             end
         end
         @test record!("T-1660", T, worst, CPU()) <= tolC("T-1660")
+        # no sum starts from a zero, which would turn a sum of negative zeros into a positive one
+        @test signbit(value_of(gather_at(fill(-zero(T), 5, 5, 5), (Int32(2), Int32(2), Int32(2)), ntuple(_ -> T(0.3), 3), Quadratic, (Node(), Center(), Node()), Int32(1))))
     end
 end
 
@@ -331,7 +334,7 @@ const PRODUCTS = Ref(0)
 Base.:*(a::CountedProduct, b::CountedProduct) = (PRODUCTS[] += 1; CountedProduct(a.x * b.x))
 Base.:+(a::CountedProduct, b::CountedProduct) = CountedProduct(a.x + b.x)
 
-@testset "T-1661 a gather of M weights per axis takes M + M² + M³ products at N = 3, not three per node [A8, WP-132]" begin
+@testset "T-1661 the gather's sums with M weights per axis take M + M² + M³ products at N = 3, not three per node [A8, WP-132]" begin
     for M in 1:3, N in 1:3
         a, w = map(CountedProduct, rand(ntuple(_ -> 5, N)...)), ntuple(d -> ntuple(m -> CountedProduct(m + d), M), N)
         PRODUCTS[] = 0

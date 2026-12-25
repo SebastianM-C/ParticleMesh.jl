@@ -794,3 +794,30 @@ end
         end
     end
 end
+
+# --- T-1662 (WP-132) ------------------------------------------------------------------------
+
+# Enzyme through the device-level gather itself, which it differentiates inside the push kernel (the rule of `gather!`, T-1064,
+# does not reach that one): the adjoint of the offsets is the hand-written `gather_slopes_at`, that of the field the weights.
+@testset "T-1662 Enzyme's reverse mode through gather_at gives gather_slopes_at and the stencil's weights, one shape and one per axis, N = 1, 2 and 3 [A7, WP-132]" begin
+    C = tolC("T-1662")
+    for (T, n, shape, st) in ((Float64, (9,), Quadratic, (Node(),)), (Float32, (7, 9), Quadratic, (Center(), Node())),
+                              (Float32, (7, 9, 8), Quadratic, (Node(), Center(), Node())), (Float64, (7, 9, 8), (Shape{2}(), Shape{1}(), Shape{2}()), (Center(), Center(), Node())))
+        N, g = length(n), Int32(2)
+        a, c = [T(sin(1.7 * L)) for L in LinearIndices(n)], ntuple(d -> Int32((2, 4, 3)[d]), N)
+        worst = 0.0
+        for x in (0.1, 0.62)
+            δ = ntuple(d -> T(mod(x + 0.23 * d, 1)), N)
+            ā = zero(a)
+            δ̄ = autodiff(Reverse, ParticleMeshCore.gather_at, Active, Duplicated(a, ā), Const(c), Active(δ), Const(shape), Const(st), Const(g))[1][3]
+            w = zero(a)
+            fw = map(shape_weights, ParticleMeshCore.axis_shapes(shape, Val(N)), st, δ)
+            for k in CartesianIndices(map(f -> length(f[2]), fw))
+                w[ntuple(d -> c[d] + fw[d][1] + g + k[d] - 1, N)...] = prod(d -> fw[d][2][k[d]], 1:N)
+            end
+            slopes = ParticleMeshCore.gather_slopes_at(a, c, δ, shape, st, g)
+            worst = max(worst, maximum(abs.(δ̄ .- slopes)) / eps(T), maximum(abs, ā .- w) / eps(T))
+        end
+        @test record!("T-1662", T, worst) <= C
+    end
+end
