@@ -1569,19 +1569,21 @@ measured = { Float32 = 0.0, Float64 = 0.0, "Float32 on CUDABackend" = 0.0, "Floa
 status = "proposed; C is T-1492's, whose runs differ in the order of Fast()'s adds; measured on an RTX 5090 (T-1569)"
 
 ["T-1593"]
-quantity = "the half 2D box with a mirror plane against the whole box after 104 steps on the 32 rows next to the plane: max |a - b| of E, B and J, each over the largest of its kind (C); the kinetic energy and weight of the particles there, times two (C_particles)"
-scale = "eps(T); a dual's partials count, and those of Jx on the axis are the largest (45 in Dual{Float64,3} too)"
-C = 500
+quantity = "the half 2D box with a mirror plane against the whole box after 104 steps on the 32 rows next to the plane: max |a - b| of E, B and J, each over the largest of its kind, for the values (C) and for the partials (C_partials); the kinetic energy and weight of the particles there, times two (C_particles)"
+scale = "eps(T). The partials carry far more roundoff than the values, and no less without a half box: the whole box's lower half differs from its upper by up to 516 eps in Dual{Float32,3} and 1110 in Dual{Float64,3}, in the partials of Jx two rows above the axis"
+C = 100
+C_partials = 5000
 C_particles = 50
-measured = { Float32 = 7.08, Float64 = 19.3, "Dual{Float32,3}" = 159, "particles Float32" = 0.493, "particles Float64" = 1.43, "particles Dual{Float32,3}" = 0.517 }
+measured = { Float32 = 7.08, Float64 = 19.3, "Dual{Float32,3}" = 6.29, "Dual{Float64,3}" = 6.55, "partials Dual{Float32,3}" = 159, "partials Dual{Float64,3}" = 248, "particles Float32" = 0.493, "particles Float64" = 1.43, "particles Dual{Float32,3}" = 0.517, "particles Dual{Float64,3}" = 0.543 }
 status = "proposed"
 
 ["T-1594"]
 quantity = "the same in 3D after 33 steps on the 8 layers next to the plane, the plasma's and the born electrons"
 scale = "eps(T)"
 C = 50
+C_partials = 200
 C_particles = 50
-measured = { Float32 = 7.54, Float64 = 17.3, "Dual{Float32,3}" = 5.94, "particles Float32" = 0.512, "particles Float64" = 0.654, "particles Dual{Float32,3}" = 0.365 }
+measured = { Float32 = 7.54, Float64 = 17.3, "Dual{Float32,3}" = 7.54, "partials Dual{Float32,3}" = 5.94, "particles Float32" = 0.512, "particles Float64" = 0.654, "particles Dual{Float32,3}" = 0.365 }
 status = "proposed"
 
 ["T-1595"]
