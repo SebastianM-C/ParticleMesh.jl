@@ -200,11 +200,11 @@ function run_record(dir)
     s, name = r["series"], basename(rstrip(dir, '/'))
     if get(r, "code", "") == "FBPIC"
         o, f = r["options"], (; (Symbol(k) => Float64.(v) for (k, v) in r["fast"])...)
-        return (; name, code = "FBPIC", gas = parse(Float64, o["gas"]), a0 = 1.0263, neutral = o["ionize"] == "1", ppl = parse(Int, o["ppl"]), series = s, beam = beam(f))
+        return (; name, code = "FBPIC", gas = parse(Float64, o["gas"]), a0 = 1.0263, neutral = o["ionize"] == "1", ppl = round(Int, 0.8 / r["dz_um"]), series = s, beam = beam(f), spectrum_map = get(r, "spectrum_map", nothing))
     end
     o = TOML.parsefile(joinpath(dir, "manifest.toml"))["parameters"]
     return (; name, code = "ParticleMesh" * (r["solver"] == "m4" ? "" : ", Yee"), gas = Float64(r["gas"]), a0 = o["a0"] == 0 ? 1.0263 : o["a0"], neutral = false,
-            ppl = round(Int, 2π / r["h"][1]), series = s, beam = r["beam"])
+            ppl = round(Int, 2π / r["h"][1]), series = s, beam = r["beam"], spectrum_map = nothing)
 end
 
 "Whether the pulse of a series was at every z from `a` to `b` (µm), so that a shorter run gets no number there."
@@ -234,23 +234,23 @@ function table(dirs)
     end
 end
 
-"The figure of the report: the pulse's a₀ and frequency along the gas by openPMD-viewer's definitions, and the charge against the plateau's density, of the runs `dirs`, the paper's simulation and its measurements."
+"The figure of the report: the pulse's a₀ along the gas by openPMD-viewer's definition, its spectrum at z = 75 µm on the axis from FBPIC, and the charge against the plateau's density, of the runs `dirs`, the paper's simulation and its measurements."
 function compare(out, dirs)
     runs = map(run_record, dirs)
     fig = Figure(; size = (1500, 480))
     a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ (openPMD-viewer's definition)", title = "the pulse's a₀ along the gas")
-    w = Axis(fig[1, 2]; xlabel = "z of the pulse (µm)", ylabel = "main frequency (ω₀)", title = "the pulse's main frequency")
+    w = Axis(fig[1, 2]; xlabel = "k_z (k₀)", ylabel = "|E(k_z)| on the axis over its largest value", title = "the pulse's spectrum at z = 75 µm")
     q = Axis(fig[1, 3]; xlabel = "plateau density (10²⁰ cm⁻³)", ylabel = "charge (pC)", yscale = log10, yticks = [0.1, 0.3, 1, 3, 10, 30, 100], title = "charge above $FAST_MEV MeV (▽: none)")
     lines!(a, PAPER["vacuum"]["z_um"], PAPER["vacuum"]["a0"]; color = :black, linestyle = :dash, label = "vacuum (paper)")
     lines!(a, PAPER["hydrogen"]["z_um"], PAPER["hydrogen"]["a0"]; color = :black, linewidth = 3, label = "H₂, FBPIC (paper)")
-    drawn = filter(r -> haskey(r.series, "a_viewer") && r.a0 == 1.0263 && r.gas in (0.5, 1.0) && (r.code != "FBPIC" || r.neutral) && r.ppl == (r.code == "FBPIC" ? 32 : 16), runs)
+    drawn = filter(r -> haskey(r.series, "a_viewer") && r.a0 == 1.0263 && r.gas in (0.5, 1.0) && r.ppl == (r.code == "FBPIC" ? 39 : 16), runs)
     for r in drawn
         style = (; label = "$(r.code), $(r.gas == 1 ? "the stated density" : "half density")", color = r.gas == 1 ? WONG[2] : r.code == "FBPIC" ? WONG[1] : WONG[3])
         z = Float64.(r.series["z_um"])
         lines!(a, z, Float64.(r.series["a_viewer"]); style...)
-        lines!(w, z, Float64.(r.series["main_frequency"]); style...)
+        isnothing(r.spectrum_map) || lines!(w, Float64.(r.spectrum_map["k"]), [Float64(row[1]) for row in r.spectrum_map["amplitude"]]; style...)
     end
-    rangebars!(w, [75.0, 75.0], [p.low for p in PAPER_SPECTRUM], [p.high for p in PAPER_SPECTRUM]; color = :black, linewidth = 3, whiskerwidth = 8, label = "paper, Figure 6(c): saturated")
+    vspan!(w, [p.low for p in PAPER_SPECTRUM], [p.high for p in PAPER_SPECTRUM]; color = (:gray, 0.3), label = "saturated in the paper's Figure 6(c)")
     for (code, marker, color) in (("FBPIC", :circle, WONG[1]), ("ParticleMesh", :rect, WONG[3]))
         for (a0, fill) in ((1.0263, true), (0.92, false))
             rs = filter(r -> r.code == code && r.a0 == a0, runs)
@@ -261,10 +261,11 @@ function compare(out, dirs)
     scatter!(q, [PLATEAU], [10.06]; marker = :star5, color = :black, markersize = 16, label = "paper's FBPIC, stated density")
     scatter!(q, [m.density for m in MEASURED], [m.charge for m in MEASURED]; marker = :xcross, color = :red, markersize = 14, label = "measured (paper)")
     foreach(m -> text!(q, m.density, m.charge; text = "$(m.peak) MeV", fontsize = 11, offset = (8, -5)), MEASURED)
-    xlims!(a, -90, 156); xlims!(w, -90, 156); ylims!(w, 0, 1.15)
+    xlims!(a, -90, 156); xlims!(w, 0, 2); ylims!(w, 0, 1.4)
     ylims!(a, 0, 4); ylims!(q, 0.04, 150)
-    axislegend(a; position = :rt, labelsize = 10, padding = 4); axislegend(w; position = :lb, labelsize = 10, padding = 4); axislegend(q; position = :rb, labelsize = 10, padding = 4)
+    axislegend(a; position = :rt, labelsize = 10, padding = 4); axislegend(w; position = :rt, labelsize = 10, padding = 4); axislegend(q; position = :rb, labelsize = 10, padding = 4)
     records = [Dict(string(k) => v for (k, v) in pairs(r)) for r in runs]
+    foreach(d -> d["spectrum_map"] = isnothing(d["spectrum_map"]) ? nothing : Dict("k" => d["spectrum_map"]["k"], "on_axis" => first.(d["spectrum_map"]["amplitude"])), records)
     return save_plot(out, "palaiseau-3d", fig, Dict("runs" => records, "paper" => PAPER, "spectrum_z75" => [Dict(pairs(p)) for p in PAPER_SPECTRUM], "measured" => [Dict(pairs(m)) for m in MEASURED]))
 end
 
