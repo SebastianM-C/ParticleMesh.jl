@@ -1,0 +1,32 @@
+backend = "KernelAbstractions CUDA (CUDACore)"
+case = "lib/Wakefields/cases/palaiseau-3d.toml"
+commit = "33e788994a7b8e3328d0326f11ec9bc60f1dd812"
+cpu = "AMD EPYC 9555 64-Core Processor"
+cudacore = "6.5.1"
+dirty = false
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+gpu_total_memory_bytes = 101973950464
+julia = "1.13.5"
+run_id = "yee"
+script = "scripts/palaiseau/palaiseau.jl"
+threads = 8
+updated = "2026-12-24T20:38:23.209Z"
+work_package = "WP-124"
+
+[changed]
+
+[inputs]
+
+[parameters]
+a0 = 0.0
+dir = "~/palaiseau-results/yee"
+every = 100
+gas = 1.0
+length = 0
+ppc = ""
+ppl = 0
+rows = 0
+solver = "yee"
+t_end = 0.0
+tile = 0
+ycells = 0

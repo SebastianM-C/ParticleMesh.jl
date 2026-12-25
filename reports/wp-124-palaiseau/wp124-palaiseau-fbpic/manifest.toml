@@ -1,0 +1,19 @@
+# Written by hand: fbpic_check.py runs outside Julia and writes no manifest of its own.
+work_package = "WP-124"
+script = "scripts/palaiseau/fbpic_check.py"
+case = "lib/Wakefields/cases/palaiseau-3d.toml"
+code = "FBPIC 0.27.1"
+gpu = "NVIDIA A100-SXM4-80GB"
+driver = "580.196.07"
+packages = "packages.txt"
+
+# the commit whose fbpic_check.py each run used (its keys are in result.json's `options`); the later one adds a_viewer and main_frequency
+[commits]
+pre = "33e78899"
+ion = "33e78899"
+half = "33e78899"
+ion-g050 = "a817f410"
+ion-g060 = "a817f410"
+ion-g070 = "a817f410"
+ion-g100 = "a817f410"
+pre-g050 = "a817f410"

@@ -218,9 +218,7 @@ function body_T1252_window(be)
                 sort_by_cell!(s, grid, ws)
             end
             foreach(J -> fill!(J, zero(T)), (fields.Jx, fields.Jy, fields.Jz))
-            for (s, ws) in zip(st.species, st.ws)
-                deposit_flux!(deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, rho_stagger(Val(3)), grid, ws; dt = st.dt)
-            end
+            deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, st.species, numerics.shape, rho_stagger(Val(3)), grid, st.ws; dt = st.dt)
             for J in (fields.Jx, fields.Jy, fields.Jz)
                 zero_x_edges!(window_frame(st), J)
                 fold_guards!(J, grid)
@@ -434,75 +432,77 @@ end
 # --- T-1255 ---------------------------------------------------------------------------------
 
 """
-    resort_digests_3d(T; resort, mode, nsteps, be) -> (digests, used, shifts, nborn, resorts)
+    resort_run_state_3d(T; resort, mode, nsteps, be) -> (; st, sets, nborn)
 
 `resort_window_3d`'s run (the window's refills behind the count after every shift, the dopant's
 births behind the electrons' count, retirements at the back edge) with `EMNumerics(; resort)` and
 one filter pass (the filter with the window and the dopant, which the 3D state refused before
-WP-093): the digest of everything the state evolves after every step, and of the workspaces'
-permutation and segments, as `resort_digests` at N = 2 (T-852).
+WP-093): the state, its `particles_and_fields` after every tenth step, and the most electrons born, as
+`resort_run_state` at N = 2 (T-852), with `checks = :step` in the run that resorts.
 """
-function resort_digests_3d(::Type{T}; resort, mode = Reference(), nsteps = 110, be = CPU()) where {T}
+function resort_run_state_3d(::Type{T}; resort, mode = Reference(), nsteps = 110, be = CPU()) where {T}
     prob = resort_window_3d(T; nsteps)
-    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, filter = BinomialFilter(1)); backend = be)
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, filter = BinomialFilter(1), checks = resort ? :step : :run); backend = be)
     initialize!(st, prob)
     p = params(prob)
-    fr = st.aux.ionization
-    out = UInt64[]
+    sets = UInt64[]
     nborn = 0
     for k in 1:nsteps
         step!(st, p, k)
-        push!(out, order_digest(st, (st.ws..., fr.electrons_ws)))
+        k % 10 == 0 && push!(sets, particles_and_fields(st))
         nborn = max(nborn, born_3d(st).n)
     end
-    used = all(w -> resort ? w.resort !== nothing && w.resort.ordered[] : w.resort === nothing, (st.ws..., fr.electrons_ws))
-    resorts = resort ? map(w -> w.resort.resorts[], (st.ws..., fr.electrons_ws)) : nothing
-    return out, used, window_shifts(st, nsteps), nborn, resorts
+    return (; st, sets, nborn)
 end
 
-"The digest after every step of a periodic or open 3D plasma with `EMNumerics(; resort)`, its workspaces' order included, and the particles left."
-function resort_box_digests_3d(prob, absorber; resort, mode = Reference(), be = CPU())
-    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, absorber); backend = be)
+"The state and its `particles_and_fields` after every fourth step of a periodic or open 3D plasma with `EMNumerics(; resort)`, checked as in `resort_run_state_3d`."
+function resort_box_state_3d(prob, absorber; resort, mode = Reference(), be = CPU())
+    st = EMState(prob, EMNumerics(; mode, resort, sort_every = 1, absorber, checks = resort ? :step : :run); backend = be)
     initialize!(st, prob)
     p = params(prob)
-    out = UInt64[]
+    sets = UInt64[]
     for k in 1:prob.nsteps
         step!(st, p, k)
-        push!(out, order_digest(st, st.ws))
+        k % 4 == 0 && push!(sets, particles_and_fields(st))
     end
-    return out, alive_total(st), all(w -> resort ? w.resort.ordered[] && w.resort.resorts[] == prob.nsteps : w.resort === nothing, st.ws)
+    return (; st, sets)
 end
 
-# T-852 at N = 3. The sort from the order of the last sort and the full sort give the same order,
-# so the same bits of everything the step evolves, after every step: in the periodic plasma whose
+"Whether every workspace of the species that deposit sorted from the last order at least `n` times, and holds an order now."
+resorted(st, n) = all(w -> w.resort !== nothing && w.resort.ordered[] && w.resort.resorts[] >= n, depositing(st)[2])
+unresorted(st) = all(w -> w.resort === nothing, depositing(st)[2])
+
+# T-852 at N = 3. The sort from the order of the last sort is the full sort of the same particles
+# (`checks = :step` throws where it is not), and the run has the particles and the fields of the run
+# with full sorts, which come before the push (WP-129), bit for bit: in the periodic plasma whose
 # particles cross cells and the seams of every axis, in the same plasma open along y and z, where
 # particles are retired at the open faces between the sorts, and in the window with a dopant and
 # one filter pass, where each shift appends a column of fresh particles and the births append
 # electrons. `runs` are the (element type, mode) pairs of the window's run.
 function body_T1255(be; runs = ((Float32, Reference()), (Float64, Reference()), (D3, Reference()), (D3, Fast())))
     for T in TYPES
-        prob = plasma_step_3d(T)
-        inc, _, used = resort_box_digests_3d(prob, nothing; resort = true, be)
-        full, _, _ = resort_box_digests_3d(prob, nothing; resort = false, be)
-        @test used && inc == full && allunique(inc)
         op = open_plasma_3d(T; nsteps = 20)
         n0 = prod(op.cells) * sum(d -> prod(d.ppc), op.species)
-        inc, left, used = resort_box_digests_3d(op, OPEN3_ABSORBERS[2][2]; resort = true, be)
-        full, _, _ = resort_box_digests_3d(op, OPEN3_ABSORBERS[2][2]; resort = false, be)
-        @test used && inc == full && left < n0 - n0 ÷ 20         # with particles retired at the open faces
+        for (prob, absorber, open) in ((plasma_step_3d(T), nothing, false), (op, OPEN3_ABSORBERS[2][2], true))
+            inc = resort_box_state_3d(prob, absorber; resort = true, be)
+            full = resort_box_state_3d(prob, absorber; resort = false, be)
+            @test resorted(inc.st, prob.nsteps) && unresorted(full.st)
+            @test allunique(full.sets) && inc.sets == full.sets
+            @test !open || alive_total(inc.st) < n0 - n0 ÷ 20         # with particles retired at the open faces
+        end
     end
     for (T, mode) in runs
-        inc, used_inc, shifts, nborn, resorts = resort_digests_3d(T; resort = true, mode, be)
-        full, used_full, _, _, _ = resort_digests_3d(T; resort = false, mode, be)
-        @info "T-1255" backend = backend_label(be) T mode shifts nborn resorts
-        @test used_inc && used_full
-        @test all(>=(110), resorts)              # every step's sort, and the shifts' where the step sorts the species
-        @test shifts > 20 && nborn > 0           # the run refills and gives births
-        @test inc == full
+        inc = resort_run_state_3d(T; resort = true, mode, be)
+        full = resort_run_state_3d(T; resort = false, mode, be)
+        shifts, resorts = window_shifts(inc.st, 110), map(w -> w.resort.resorts[], depositing(inc.st)[2])
+        @info "T-1255" backend = backend_label(be) T mode shifts nborn = inc.nborn resorts
+        @test resorted(inc.st, 110) && unresorted(full.st)       # every step's sort, and the shifts'
+        @test shifts > 20 && inc.nborn > 0                       # the run refills and gives births
+        @test allunique(full.sets) && inc.sets == full.sets
     end
 end
 
-@testset "T-1255 the 3D step sorting from the last order gives the bits of the full sort at every step, in the periodic box, with retirements at open faces, and with window refills and ionization births [A4, WP-093]" begin
+@testset "T-1255 the 3D step's sort from the last order is the full sort of the same particles at every step, and gives the particles and fields of the run with full sorts bit for bit, in the periodic box, with retirements at open faces, and with window refills and ionization births [A4, WP-093, WP-129]" begin
     body_T1255(CPU())
 end
 

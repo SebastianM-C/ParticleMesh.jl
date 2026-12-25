@@ -1,0 +1,37 @@
+branch = "runs/wp124-palaiseau-paper"
+commit = "9edacdf61d4e6172d8231ea39c3d4b66605963d1"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/expectations.md"
+bytes = 1712
+sha256 = "c06c6e066dc2c8fb587059c2beb79a5b4b59688b631b8a5da16cfb15e3e300ce"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/manifest.toml"
+bytes = 404
+sha256 = "3988d03dfa263859e8b31faad79e902fc2267231ca2e39aeb050851364e6f2ed"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/packages.txt"
+bytes = 1886
+sha256 = "88b50c08d8d596464b9f0c4bb3512349e6a25a38e37b4b68ab2d677c879be6e9"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/paper-g050/result.json"
+bytes = 220492
+sha256 = "fa4ca2f4b352379e39f1bafb75283ef241441dd7b4e656567a13334995d63ed0"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/paper-g050/run.log"
+bytes = 14333
+sha256 = "f6ab5767405c550229cee6dcdbbd061acd03fd8c62b797b8d3e6ac9551c2ad86"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/paper/result.json"
+bytes = 541512
+sha256 = "09e6aa5649199f13ce5c9d7ed6e39f490302f5a074aeeb386339e81252ab576b"
+
+[[files]]
+path = "scripts/runs/wp124-palaiseau-fbpic-paper/paper/run.log"
+bytes = 14554
+sha256 = "00113b4f10c25f9ba8c140fb53c139f0ae3d6d228c682ad57c6609f2c00d0d0c"
