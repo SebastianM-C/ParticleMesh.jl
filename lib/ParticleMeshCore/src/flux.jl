@@ -453,14 +453,16 @@ end
 
 """
     deposit_flux!(mode, Jx, Jy, Jz, species::Species{N}, shape, stagger, grid, ws;
-                  dt, quantity_y, quantity_z, workgroupsize = nothing)
+                  dt, quantity_y, quantity_z, overwrite = false, workgroupsize = nothing)
     deposit_flux!(mode, Jx, Jy, Jz, species::Tuple, shape, stagger, grid, workspaces::Tuple; ...)
 
 Add the charge-conserving current of one step of every alive particle (Esirkepov's scheme) into
 the three fields `Jx`, `Jy`, `Jz` (arrays with ρ's layout and guards), from the position before
 the step, read from the extras of [`flux_extras`](@ref)`(T, N)`, to the current one. One method
 for `N = 1`, 2 and 3. `stagger` is ρ's, one `Stagger` per axis (at `N = 1` the `Stagger` itself is
-taken too), and every shape weight of all three components is evaluated at it.
+taken too), and every shape weight of all three components is evaluated at it. With `overwrite = true` the
+fields hold the current alone afterwards, whatever they held before: the bits of filling them with zeros first,
+which `Reference()` saves together with the read of the zeros (WP-131).
 
 Layout: `J_d[j]` of a resolved axis `d ≤ N` is the face half a cell along axis `d` from ρ's node
 `j`, stored at ρ's index `j` (for ρ on nodes, `Jx` at `(Center(), Node(), …)` and cyclically; at
@@ -529,7 +531,7 @@ deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::Abstract
     deposit_flux!(mode, Jx, Jy, Jz, (s,), shape, stagger, grid, (ws,); kw...)
 function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, species::Tuple{Vararg{Species{N},M}},
                        shape::Shape, stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Tuple{Vararg{Workspace,M}};
-                       dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing) where {T,N,M}
+                       dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), overwrite::Bool = false, workgroupsize = nothing) where {T,N,M}
     st = flux_staggers(stagger, Val(N))
     quantities = flux_quantities(Val(N), quantity_y, quantity_z)
     all(has_flux_extras, species) ||
@@ -539,7 +541,8 @@ function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz:
         throw(ArgumentError("deposit_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))
     all(>=(3), grid.n) || throw(ArgumentError("deposit_flux! needs at least 3 cells per axis"))
     sx = map(h -> h / dt, grid.dx)
-    M == 0 || _deposit_flux!(effective_mode(mode, T), (Jx, Jy, Jz), species, shape, st, grid, ws, sx, quantities, workgroupsize)
+    M == 0 && overwrite && zero_fields!((Jx, Jy, Jz))
+    M == 0 || _deposit_flux!(effective_mode(mode, T), (Jx, Jy, Jz), species, shape, st, grid, ws, sx, quantities, overwrite, workgroupsize)
     return Jx, Jy, Jz
 end
 
@@ -566,5 +569,8 @@ launch_flux!(targets, s, shape, st, grid, ws, sx, quantities, workgroupsize) =
     launcher(flux_kernel!, get_backend(s), workgroupsize)(targets, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, ws.flags;
                                                           ndrange = capacity(s))
 
-_deposit_flux!(::Fast, J, species, shape, st, grid, wss, sx, quantities, workgroupsize) =
-    map((s, ws) -> launch_flux!(J, s, shape, st, grid, ws, sx, quantities, workgroupsize), species, wss)
+function _deposit_flux!(::Fast, J, species, shape, st, grid, wss, sx, quantities, overwrite, workgroupsize)
+    overwrite && zero_fields!(J)
+    return map((s, ws) -> launch_flux!(J, s, shape, st, grid, ws, sx, quantities, workgroupsize), species, wss)
+end
+zero_fields!(J::Tuple) = foreach(a -> fill!(a, zero(eltype(a))), J)

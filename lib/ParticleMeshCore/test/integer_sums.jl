@@ -1,4 +1,4 @@
-# WP-116, the integer sums of the Reference() flux: T-1494 to T-1499. T-1310 (flux_n.jl) compares
+# WP-116, the integer sums of the Reference() flux: T-1494 to T-1499, and WP-131's T-1650. T-1310 (flux_n.jl) compares
 # them with the exact sum of the particles' values; here are the identities that hold bit for bit and
 # the bound that keeps the sums from overflowing. The species are those of flux_n.jl.
 
@@ -160,6 +160,38 @@ end
         @test shared[1].flux === shared[2].flux === sums
         @test same_flux(both(shared...), both(Workspace(a, grid; flux = true), Workspace(b, grid; flux = true)))
     end
+end
+
+# --- T-1650: the current written over what the fields held ------------------------------------------
+
+function body_T1650(be)
+    for N in 1:3, T in TYPES, mode in (Reference(), Fast())
+        vN = Val(N)
+        grid, st, dt = flux_grid_n(vN, T), staggers(vN, Node()), T(basetype(T)(1 // 4))
+        s = flux_species_n(vN, T, grid)
+        # Fast() adds floats in no fixed order, so one particle has to do
+        effective_mode(mode, T) isa Fast && (s = reordered(s, [7]))
+        function flux(held, species; kw...)
+            fields = ntuple(_ -> fill!(field(be, T, grid), T(held)), 3)
+            ds = map(x -> todev(be, deepcopy(x)), species)
+            deposit_flux!(mode, fields..., ds, Quadratic, st, grid, map(x -> Workspace(x, grid; flux = true), ds); dt, flux_keywords(vN)..., kw...)
+            return map(Array, fields)
+        end
+        J = flux(0, (s,))
+        @test any(!iszero, J[1])
+        # bit for bit, the zeros and their signs included, whatever the fields held
+        @test all(held -> same_flux(flux(held, (s,); overwrite = true), J), (3, NaN, -0.0))
+        @test !same_flux(flux(3, (s,)), J)                          # without it the current is added
+        effective_mode(mode, T) isa Reference && @test same_flux(flux(3, (s, s); overwrite = true), flux(0, (s, s)))
+        # no species, and one with no particle alive: +0 on every node
+        @test same_flux(flux(3, (); overwrite = true), flux(0, ()))
+        fill!(s.status, ParticleMeshCore.FREE)
+        @test same_flux(flux(3, (s,); overwrite = true), flux(0, ()))
+    end
+end
+
+@testset "T-1650 deposit_flux! with overwrite = true leaves the bits of zeroed fields it adds to, whatever they held, in both modes, N = 1, 2 and 3, for one species, two and none [A4, A8, WP-131]" begin
+    body_T1650(CPU())
 end
 
 # --- T-1497: a differentiated time step --------------------------------------------------------------
