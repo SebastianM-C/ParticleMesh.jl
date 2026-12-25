@@ -226,3 +226,56 @@ end
 @testset "T-1499 the Reference flux takes its scale from the largest particle in any slot, first or last, when a work item takes several, and not from free slots [A4, WP-116]" begin
     body_T1499(CPU())
 end
+
+# --- T-1634: several species in one call (WP-129) -------------------------------------------------------
+
+"One species with the slots of `a` and then those of `b`."
+function joined(a::Species{N,T}, b::Species{N,T}) where {N,T}
+    c = Species(backend, T, capacity(a) + capacity(b); q = a.q, m = a.m, N, extras = flux_extras(T, N))
+    arrays(s) = ParticleMeshCore.flat_arrays(ParticleMeshCore.species_data(s))
+    foreach((z, x, y) -> copyto!(z, vcat(x, y)), arrays(c), arrays(a), arrays(b))
+    return c
+end
+
+function body_T1634(be)
+    for N in 1:3, T in TYPES
+        vN = Val(N)
+        grid, st, dt = flux_grid_n(vN, T), staggers(vN, Node()), T(basetype(T)(1 // 4))
+        a, b = flux_species_n(vN, T, grid), hard_species(T, vN)
+        b.w .*= 100                                    # the scale of the sums is b's
+        all_of = joined(a, b)
+        function flux(mode, species; J = ntuple(_ -> field(be, T, grid), 3), bins = map(_ -> CellBins(), species), kw...)
+            s = map(x -> todev(be, deepcopy(x)), species)
+            ws = map((x, y) -> (w = Workspace(x, grid; flux = true, bins = y); y isa TiledBins && sort_by_cell!(x, grid, w); w), s, bins)
+            deposit_flux!(mode, J..., s, Quadratic, st, grid, ws; dt, flux_keywords(vN)..., kw...)
+            return map(Array, J)
+        end
+        J = flux(Reference(), (all_of,))
+        @test all(j -> any(!iszero, j), J)
+        # one species with all the particles, in any order of the species and of the launches
+        @test same_flux(flux(Reference(), (a, b)), J) && same_flux(flux(Reference(), (b, a)), J)
+        @test all(wgs -> same_flux(flux(Reference(), (a, b); workgroupsize = wgs), J), WG_SIZES)
+        # a species with the opposite charge at the same places takes every bit of the first's away
+        c = Species(a.cell, a.offset, a.u, a.w, a.status, a.count, -a.q, a.m, a.extras)
+        @test all(j -> all(iszero, j), flux(Reference(), (a, c)))
+        # added to what the fields hold, once
+        base = basetype(T)(3)
+        J1 = flux(Reference(), (a, b); J = ntuple(_ -> fill!(field(be, T, grid), T(base)), 3))
+        @test same_flux(J1, map(j -> j .+ T(base), J))
+        # Fast() adds both, too
+        size_of(x) = maximum(v -> maximum(abs, ParticleMeshCore.scalars(v)), x)
+        F = flux(Fast(), (a, b))
+        @test all(map((x, y) -> size_of(x .- y) <= 1000 * eps(basetype(T)) * size_of(y), F, J))
+        # tile by tile, each species with its own order (a device may fuse the multiply-adds of the two kernels differently)
+        if N > 1 && T !== D3
+            tiles = flux(Reference(), (a, b); bins = (TiledBins(NodeBins(Quadratic, st), 2), CellBins()))
+            @test be isa CPU ? same_flux(tiles, J) : all(map((x, y) -> size_of(x .- y) <= 1000 * eps(basetype(T)) * size_of(y), tiles, J))
+        end
+        # no species, no current
+        @test all(j -> all(iszero, j), flux(Reference(), ())) && all(j -> all(iszero, j), flux(Fast(), ()))
+    end
+end
+
+@testset "T-1634 the Reference flux of several species in one call is that of one species with all their particles, bit for bit, in any order, by particles or by tiles, and opposite charges cancel to zero; Fast() adds them all, N = 1, 2 and 3 [A3, A4, WP-129]" begin
+    body_T1634(CPU())
+end

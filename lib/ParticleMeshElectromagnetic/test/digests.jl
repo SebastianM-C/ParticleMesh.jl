@@ -27,13 +27,14 @@ function digest_states()
     return (("2d window ionization", sa), ("2d back PML", sb), ("3d window PML", sc))
 end
 
-# The digest reads every byte of everything a state evolves (the restart's list, `evolved`), the
-# species' extras, K and the histories: one flipped bit at the first, the middle or the last byte of
+# The digest reads every byte of everything a state evolves (the restart's list, `evolved`), K and the
+# histories, and not the push's scratch, the species' old positions: one flipped bit at the first, the middle or the last byte of
 # any one of those arrays, the lowest or the highest bit (a sign bit at the last byte of a Float64
 # array), changes it, and flipping the bit back restores it.
-@testset "T-1412 state_digest changes with one bit of any evolved array, extra, K or history, and only then [A4, WP-108]" begin
+@testset "T-1412 state_digest changes with one bit of any evolved array, K or history, and not with the push's scratch [A4, WP-108, WP-129]" begin
     for (label, st) in digest_states()
-        arrays = (evolved(st)..., (a for s in st.species for a in values(s.extras))..., st.K, values(st.recorder.hist)...)
+        arrays = (evolved(st)..., st.K, values(st.recorder.hist)...)
+        scratch = [a for s in st.species for a in values(s.extras)]
         @test length(arrays) > 20
         d = state_digest(st)
         @test state_digest(st) == d
@@ -49,7 +50,8 @@ end
             end
             seen += 1
         end
-        @test state_digest(st) == d
+        foreach(a -> fill!(a, one(eltype(a))), scratch)
+        @test !isempty(scratch) && state_digest(st) == d
         @info "T-1412" label arrays = length(arrays) flipped = seen
     end
 end

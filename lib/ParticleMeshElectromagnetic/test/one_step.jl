@@ -169,29 +169,30 @@ end
 
 """
 One step of a periodic state written out from the pieces, in the order of the 1D step before
-WP-057 (`N = 1`) or of the periodic 2D step: push, sort (one step in `sort_every`), current, kinetic energy, the three Yee
-sub-steps. What the one `step!` has more is `nothing` for these states.
+WP-057 (`N = 1`) or of the periodic 2D step, but for the sort (one step in `sort_every`), which comes first (WP-129): sort, push,
+current, kinetic energy, the three Yee sub-steps. What the one `step!` has more is `nothing` for these states.
 """
 function step_written_out!(st::EMState{N}, k) where {N}
     (; numerics, grid, fields, dt) = st
     T = eltype(st)
     g = Int32(guards(grid))
     observe!(st.recorder, st, k)
+    dt_dx = map(h -> dt / h, grid.dx)
+    for (s, ws) in zip(st.species, st.ws)
+        (k - 1) % numerics.sort_every == 0 &&
+            sort_by_cell!(s, grid, ws; position = ParticleMeshElectromagnetic.PushedPosition(dt_dx, Int32.(grid.n)), lean = true)
+    end
     for s in st.species
-        launcher(push_kernel!, get_backend(s), nothing)(s, fields, numerics.pusher, numerics.shape, g, s.q / s.m * dt / 2, map(h -> dt / h, grid.dx),
+        launcher(push_kernel!, get_backend(s), nothing)(s, fields, numerics.pusher, numerics.shape, g, s.q / s.m * dt / 2, dt_dx,
                                                         Int32.(grid.n); ndrange = capacity(s))
     end
-    for (s, ws) in zip(st.species, st.ws)
-        (k - 1) % numerics.sort_every == 0 && sort_by_cell!(s, grid, ws)
-    end
     foreach(J -> fill!(J, zero(T)), (fields.Jx, fields.Jy, fields.Jz))
-    for (s, ws) in zip(st.species, st.ws)
-        mode = ParticleMeshElectromagnetic.deposit_mode(st, s)
-        if N == 1
-            deposit_flux!(mode, fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, RHO_STAGGER, grid, ws; dt, quantity_y = CurrentY(), quantity_z = CurrentZ())
-        else
-            deposit_flux!(mode, fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, ws; dt, quantity_z = CurrentZ())
-        end
+    if N == 1
+        deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, st.species, numerics.shape, RHO_STAGGER, grid, st.ws; dt, quantity_y = CurrentY(),
+                      quantity_z = CurrentZ())
+    else
+        deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, st.species, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, st.ws; dt,
+                      quantity_z = CurrentZ())
     end
     foreach(J -> fold_guards!(J, grid), (fields.Jx, fields.Jy, fields.Jz))
     filter_current!(numerics.filter, fields, grid, st.ρ)
@@ -307,10 +308,8 @@ function body_T757_window(be)
                 sort_by_cell!(s, grid, ws)
             end
             foreach(J -> fill!(J, zero(T)), (fields.Jx, fields.Jy, fields.Jz))
-            for (s, ws) in zip(st.species, st.ws)
-                deposit_flux!(ParticleMeshElectromagnetic.deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, ws;
-                              dt = st.dt, quantity_z = CurrentZ())
-            end
+            deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, st.species, numerics.shape, (RHO_STAGGER, RHO_STAGGER), grid, st.ws;
+                          dt = st.dt, quantity_z = CurrentZ())
             for J in (fields.Jx, fields.Jy, fields.Jz)
                 zero_x_edges!(w, J)
                 fold_guards!(J, grid)

@@ -1,0 +1,17 @@
+args = "run cuda ~/wp129-results/phases-p4-branch steps=reference-sort4 partials=4"
+backend = "cuda"
+commit = "4804d780d7a5465929e93a1b3b16290f141b8cb7"
+dirty = false
+float = "Dual{Float32,4}"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+run_id = "phases-p4-branch"
+updated = "2026-12-25T01:45:22.607Z"
+work_package = "WP-116"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:48347da941db38c0c635700ddd1eebfd45cfdc5767bf6f745c1a9c530fee7da3"
