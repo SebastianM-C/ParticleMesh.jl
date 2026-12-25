@@ -15,4 +15,4 @@ A fresh numerics-reviewer (claude-opus-5-6, 2026-12-25) recomputed every cell of
 | 9. The header had no hashes of the inputs. | Added. |
 | 10. The work package was marked done without saying what separates the simulations. | It stays active, with that as what is left. |
 
-The run it recommends next is FBPIC with neutral gas at the stated density, the laser started at z = −180 µm, the whole gas profile and Δz = 20.6 nm; then a scan of the pulse's duration.
+The run it recommended next, FBPIC with neutral gas at the stated density, the laser started at z = −180 µm, the whole gas profile and Δz = 20.6 nm, is `paper` in the report, added after the review with `paper-g050`. The scan of the pulse's duration that it named after that was not run.
