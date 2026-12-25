@@ -147,7 +147,7 @@ function born_energy(st; fade = BCASE.fade)
     h = cellsize(st.grid)
     T = eltype(e.w)
     lo, hi = T(fade[1]), T(fade[2])
-    return h[1] * h[2] * foldl(+, Array(slot_energy.(e.status, e.cell[1], e.offset[1], e.u[1], e.u[2], e.u[3], e.w, h[1], lo, hi)))
+    return h[1] * h[2] * mirror_copies(st) * foldl(+, Array(slot_energy.(e.status, e.cell[1], e.offset[1], e.u[1], e.u[2], e.u[3], e.w, h[1], lo, hi)))
 end
 
 "The objective of the case at `a0` and `dopant` (the keywords of [`born_problem`](@ref) and `fade`)."
@@ -201,7 +201,7 @@ hard cut: it changes in steps of a particle's weight.
 function plasma_fast_weight(st; from = BCASE.fade[1], energy = BCASE.u_fast)
     check_from(st, from)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    return h[1] * h[2] * sum(st.species; init = 0.0) do s
+    return h[1] * h[2] * mirror_copies(st) * sum(st.species; init = 0.0) do s
         _, g, w = plasma_arrays(s, h[1], from)
         sum(w[g .> energy]; init = 0.0)
     end
@@ -216,7 +216,7 @@ objective's units: what the plasma's own injected electrons carry next to J.
 function plasma_fast_energy(st; from = BCASE.fade[1], energy = BCASE.u_fast)
     check_from(st, from)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    return h[1] * h[2] * sum(st.species; init = 0.0) do s
+    return h[1] * h[2] * mirror_copies(st) * sum(st.species; init = 0.0) do s
         _, g, w = plasma_arrays(s, h[1], from)
         sum((w .* g)[g .> energy]; init = 0.0)
     end
@@ -234,7 +234,7 @@ function born_summary(st; fade = BCASE.fade, u_fast = BCASE.u_fast)
     check_fade(st, fade)
     band = back_band_end(st)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    area = h[1] * h[2]
+    area = h[1] * h[2] * mirror_copies(st)
     e = ionization_electrons(st)
     alive = Array(e.status) .== ALIVE
     f(a) = Float64.(ForwardDiff.value.(Array(a)))[alive]
@@ -372,13 +372,13 @@ end
 
 The two parts of [`trapped_energy`](@ref): the born electrons' (the species of
 [`ionization_electrons`](@ref)) and the plasma's (every species of the state; in this case the
-electrons, the ions being a fixed background).
+electrons, the ions being a fixed background). A state with a mirror plane counts for its whole box (`mirror_copies`).
 """
 function trapped_parts(st; fade = TCASE.fade, rise = TCASE.rise)
     check_fade(st, fade)
     check_rise(rise)
     h = cellsize(st.grid)
-    a = h[1] * h[2]
+    a = h[1] * h[2] * mirror_copies(st)
     born = a * species_trapped(ionization_electrons(st), h[1], fade[1], fade[2], rise[1], rise[2])
     plasma = a * foldl(+, map(s -> species_trapped(s, h[1], fade[1], fade[2], rise[1], rise[2]), st.species))
     return (; born, plasma)
@@ -425,14 +425,14 @@ weight of each with u_x above `rise[2]` over the whole window ahead of the back 
 (`fast_born_window`, `fast_plasma_window`), which shows trapped charge the position weight leaves
 out; the highest u_x of each; the dark current, the plasma's electrons with u_x above `rise[2]`
 between the back band's end and `fade[1]` (`dark_weight`, and `dark_energy` in J's units); and the
-number of alive particles. The dark region starts at the back band's end, which a longer window
+number of alive particles, of a state with a mirror plane those of its half (every other number is the whole box's). The dark region starts at the back band's end, which a longer window
 (`extend`, as under a power cap) pushes back, so `dark_weight` and `dark_energy` of runs with
 different `extend` count different regions and are not comparable.
 """
 function trapped_summary(st; fade = TCASE.fade, rise = TCASE.rise)
     parts = trapped_parts(st; fade, rise)
     h = Float64.(ForwardDiff.value.(cellsize(st.grid)))
-    area = h[1] * h[2]
+    area = h[1] * h[2] * mirror_copies(st)
     band = back_band_end(st)
     counted(q) = area * sum(q.w .* smooth_rise.(q.x, fade[1], fade[2]) .* smooth_rise.(q.ux, rise[1], rise[2]); init = 0.0)
     window(q) = area * sum(q.w[(q.ux .> rise[2]) .& (q.x .>= band)]; init = 0.0)

@@ -77,14 +77,17 @@ end
 
 [`spectrum_quality`](@ref) of the electrons WP-065's J counts in a 2D or 3D state, the ionization's
 and the plasma's together (`plasma = false`: the ionization's alone), each with its weight
-w·S(x)·R(u_x) times the cell's volume ([`trapped_energy`](@ref)). `charge` is in n_c·(c/ω₀)^N, `energy` and `width` in mₑc².
+w·S(x)·R(u_x) times the cell's volume ([`trapped_energy`](@ref)); a state with a mirror plane counts
+for its whole box (`mirror_copies`). `charge` is in n_c·(c/ω₀)^N, `energy` and `width` in mₑc².
 """
 function beam_quality(st; fade = TCASE.fade, rise = TCASE.rise, plasma::Bool = true, resolution = QUALITY_RESOLUTION)
     check_fade(st, fade)
     check_rise(rise)
     h = cellsize(st.grid)
     parts = map(s -> counted_electrons(s, h, fade, rise), (ionization_electrons(st), (plasma ? st.species : ())...))
-    return spectrum_quality(reduce(vcat, map(first, parts)), reduce(vcat, map(last, parts)); resolution)
+    k = mirror_copies(st)
+    q = spectrum_quality(reduce(vcat, map(first, parts)), k .* reduce(vcat, map(last, parts)); resolution)
+    return merge(q, (; electrons = k * q.electrons))
 end
 
 # The weight that J gives a slot, without its energy: zero for a free slot.
