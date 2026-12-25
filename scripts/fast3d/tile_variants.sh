@@ -46,13 +46,13 @@ run() {
     JL=$(julia +1.13 -e 'print(joinpath(Sys.BINDIR, "julia"))'); NCU=$(find_ncu); V=scripts/fast3d/tile_variants.jl
     timed() {                                            # case, float, partials; with PLAIN=1 the default deposit's variants
         echo "== times $* ${PLAIN:+plain} $(date -u +%T)"; o="$W/out/time-$1-$2-$3${PLAIN:+-plain}"
-        timeout 1500 "$JL" --project=scripts -t 8 $V cuda "$1" "$2" "$3" "$o.toml" > "$o.log" 2>&1 || true
+        timeout 1500 "$JL" --project=scripts -t 8 $V cuda "$1" "$2" "$3" "$o" > "$o.log" 2>&1 || true
         tail -1 "$o.log"
     }
     counted() {                                          # the variants' names, then as `timed`
         echo "== counters $* ${PLAIN:+plain} $(date -u +%T)"; o="$W/out/ncu-$2-$3-$4${PLAIN:+-plain}"
         PROFILE=$1 ONLY=$1 timeout 1500 "$NCU" --profile-from-start off --set detailed --section WarpStateStats --section SchedulerStats --clock-control none \
-            -f -o "$o" "$JL" --project=scripts -t 8 $V cuda "$2" "$3" "$4" "$o.toml" > "$o.log" 2>&1 || true
+            -f -o "$o" "$JL" --project=scripts -t 8 $V cuda "$2" "$3" "$4" "$o-run" > "$o.log" 2>&1 || true
         "$NCU" --import "$o.ncu-rep" --csv --page raw > "$o.csv" 2>> "$o.log" || true
         tail -1 "$o.log"
         if [ -s "$o.csv" ]; then ls -la "$o.csv"; else echo "NO COUNTERS: see $o.log"; fi

@@ -4,7 +4,9 @@
 # a sort and in the three steps after it; the default deposit is the first, and each variant's sums are compared with its.
 #
 #   PM_GPU_HOLD="<queue> --hold -t tiles" julia +1.13 --project=scripts scripts/fast3d/tile_variants.jl \
-#       <cpu|cuda> <case> <32|64> <partials> <out.toml> [first steps]
+#       <cpu|cuda> <case> <32|64> <partials> <run dir> [first steps]
+#
+# Outputs: result.toml and the manifest in the run directory.
 #
 # Cases: 3d (trapped 3D, step 600 on, tiles of 4), 2d (trapped 2D at λ₀/32, ny = 2, steps 1200 and 1600 on, tiles of 8),
 # 3d8 (uniform, 128³ at 8 per cell), 2d16 (uniform, 1024² at 16 per cell). The particles are sorted by tiles, or by the default's
@@ -13,7 +15,8 @@
 # after the small case. PROFILE=<regex> times nothing and opens one hardware-counter window per variant it names, for
 # `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh).
 const BACKEND, CASE = ARGS[1], ARGS[2]
-const V, NP, OUT = ARGS[3] == "64" ? Float64 : Float32, parse(Int, ARGS[4]), abspath(ARGS[5])
+const COMMAND = join([ARGS[1:4]; ARGS[6:end]], ' ')
+const V, NP, OUT = ARGS[3] == "64" ? Float64 : Float32, parse(Int, ARGS[4]), mkpath(abspath(ARGS[5]))
 const STEPS = length(ARGS) > 5 ? parse.(Int, split(ARGS[6], ',')) : CASE == "3d" ? [600] : CASE == "2d" ? [1200, 1600] : [20]
 append!(empty!(ARGS), ["run", BACKEND])
 const ROOT = normpath(joinpath(@__DIR__, "..", ".."))
@@ -211,7 +214,7 @@ function go()
             r = measure!(st, p, at, 15, Dict{String,Any}())
             res["step$at"] = r
             k = at + 4
-            open(io -> TOML.print(io, res; sorted = true), OUT, "w")
+            open(io -> TOML.print(io, res; sorted = true), joinpath(OUT, "result.toml"), "w")
             for (sp, x) in sort(collect(r); by = first)
                 haskey(x, "ms") || continue
                 println("$CASE $V $NP partials, step $at, $sp: alive $(x["alive"]), $(x["filled_tiles"]) of $(x["tiles"]) tiles filled, largest $(x["largest_tiles"])")
@@ -223,6 +226,10 @@ function go()
             end
         end
     end
+    write_manifest(OUT; root = ROOT, backend = BE,
+                   extra = Dict{String,Any}("run_id" => basename(normpath(OUT)), "generator" => "scripts/fast3d/tile_variants.jl", "work_package" => "WP-127", "args" => COMMAND,
+                                            "env" => Dict{String,Any}(k => ENV[k] for k in ("ONLY", "PLAIN", "PROFILE") if haskey(ENV, k)),
+                                            "outputs" => Dict{String,Any}("result.toml" => "sha256:" * file_hash(joinpath(OUT, "result.toml")))))
     println("DONE after ", round(time() - t0), " s")
     return res
 end
