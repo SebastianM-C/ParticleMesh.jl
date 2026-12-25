@@ -192,14 +192,17 @@ end
     return nothing
 end
 
-# One work item per node: a component's sums as numbers, added to its field. A bound that is not
+# One work item per node: a component's sums as numbers, added to its field, or to zero in its place
+# (`overwrite`), which reads no field. The sum with zero stays, for the sign of a zero. A bound that is not
 # finite makes them NaN. One component per launch: as one kernel for all three it took 4.3 ms instead
 # of 0.65 ms with 4 partials (4.2 million nodes in Float32, RTX 5090).
-@kernel function flux_from_sums_kernel!(J, sums)
+@kernel function flux_from_sums_kernel!(J, sums, overwrite::Val)
     l = @index(Global, Linear)
     nodes = loaded(sums)
-    @inbounds J[l] += node_value(nodes, eltype(J), l)
+    @inbounds J[l] = held(J, l, overwrite) + node_value(nodes, eltype(J), l)
 end
+@inline held(J, l, ::Val{false}) = @inbounds J[l]
+@inline held(J, l, ::Val{true}) = zero(eltype(J))
 
 # The component's sums for its kernels: `extent` is Δx_C/Δt along a resolved axis, one for a
 # quantity, whose exponents are the `j`th.
@@ -218,7 +221,7 @@ end
 
 # The species of one call share the scales and the integers: a launch per species for the bounds and for the
 # adds, one per component for the floats.
-function _deposit_flux!(::Reference, J, species::Tuple{Vararg{Species{N,T}}}, shape, st, grid, wss, sx, quantities, workgroupsize) where {N,T}
+function _deposit_flux!(::Reference, J, species::Tuple{Vararg{Species{N,T}}}, shape, st, grid, wss, sx, quantities, overwrite, workgroupsize) where {N,T}
     dims = size(J[1])
     f = first(wss).flux
     check_flux_sums(f, T, dims)
@@ -235,7 +238,8 @@ function _deposit_flux!(::Reference, J, species::Tuple{Vararg{Species{N,T}}}, sh
     nodes(flags) = ntuple(C -> C <= N ? integer_nodes(f, T, C, 0, sx[C], h, dims, flags) :
                                integer_nodes(f, T, C, C - N, one(T), h, dims, flags), Val(3))
     map((s, ws) -> launch_sums!(ws.bins, nodes(ws.flags), s, shape, st, grid, ws, sx, quantities, workgroupsize), species, wss)
-    map((a, sums) -> launch(flux_from_sums_kernel!)(a, sums; ndrange = length(a)), J, nodes(nothing))
+    to_floats(over::Val) = map((a, sums) -> launch(flux_from_sums_kernel!)(a, sums, over; ndrange = length(a)), J, nodes(nothing))
+    overwrite ? to_floats(Val(true)) : to_floats(Val(false))
     return J
 end
 

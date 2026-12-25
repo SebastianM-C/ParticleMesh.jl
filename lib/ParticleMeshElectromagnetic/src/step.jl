@@ -616,20 +616,16 @@ transverse_currents(::Val{3}) = (;)
 # current nothing in the step reads the particles' places.
 current!(::NoCurrent, st::EMState) = st
 
-# Zero Jx, Jy, Jz, add the species' current with one call of the engine's `deposit_flux!`
+# Write the species' current into Jx, Jy, Jz with one call of the engine's `deposit_flux!`
 # (Esirkepov from the old and new positions along the resolved axes, `q·w·u/γ` along the others),
 # fold the guards (with a moving window, the x-guards dropped first) and apply the numerics'
 # binomial filter (through the scratch field ρ, which only initialize! and the window shift read
 # otherwise).
 function current!(::Esirkepov, st::EMState{N}) where {N}
     (; numerics, grid, fields) = st
-    T = eltype(st.ρ)
     wgs = numerics.workgroupsize
-    fill!(fields.Jx, zero(T))
-    fill!(fields.Jy, zero(T))
-    fill!(fields.Jz, zero(T))
     deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, deposited_species(st), numerics.shape, rho_stagger(Val(N)), grid,
-                  deposited_workspaces(st); dt = st.dt, transverse_currents(Val(N))..., workgroupsize = wgs)
+                  deposited_workspaces(st); dt = st.dt, transverse_currents(Val(N))..., overwrite = true, workgroupsize = wgs)
     L = gather_layout(Val(N))
     fold_deposit!(st, fields.Jx, L.Jx; workgroupsize = wgs)
     fold_deposit!(st, fields.Jy, L.Jy; workgroupsize = wgs)
@@ -707,7 +703,7 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    current (their current would land at the opposite edge); with a mirror plane (WP-125, [`MirrorEdges`](@ref))
    replace those that went through it by their images, and retire those that left through the face
    across from it;
-4. the current of the numerics' choice. [`Esirkepov`](@ref)`()`: zero Jx, Jy, Jz and add the species' current with one call of the engine's `deposit_flux!` (charge-conserving along the resolved axes,
+4. the current of the numerics' choice. [`Esirkepov`](@ref)`()`: write the species' current into Jx, Jy, Jz with one call of the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
    `NoCurrent()`: J stays as it is, apart from a PML's layer rows (item 6);

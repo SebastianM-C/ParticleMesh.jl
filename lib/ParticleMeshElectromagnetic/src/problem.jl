@@ -341,11 +341,13 @@ current of a species of much lighter particles loses digits where it is alone: w
 largest current, was `3.5e-7` at particles `10^4` times lighter than the heaviest and `2.7e-5` at `10^6` times (WP-129). Without a current (`NoCurrent()`) it counts as `0`.
 
 `tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
-adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's
-workgroup sums its particles in shared memory before it adds to the grid (the engine's `TiledBins`). The
+adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis, and the workgroups
+of a tile sum its particles in shared memory before they add to the grid (the engine's `TiledBins`). The
 fields do not depend on it beyond the roundoff of a device's fused multiply-adds; which one is faster depends on
-the plasma, the element type and the card: on an RTX 5090 tiles win in `Float32` where many particles share a
-cell, and lose in a small 2D plasma (`reports/wp-122-tile-deposit.md`). Use 8 at N = 2 and 4 at N = 3; the
+the plasma, the element type and the card: a step in `Float32` is 1.5 times faster with tiles where many particles share a
+cell (RTX PRO 6000), and in the trapped cases 1.02 to 1.09 times on that card and 1.06 to 1.13 times on an RTX 4080 SUPER
+(`reports/wp-127-crowded-tiles.md`);
+in `Float64` and on a CPU tiles gain little or lose. Use 8 at N = 2 and 4 at N = 3; the
 largest tile is set by the shared memory that the element type's sums need (3 at N = 3 with 5 partials in
 `Float64`), and past it the state or the first deposit stops with an `ArgumentError`. It needs `Reference()`, a sort (`sort_every ≥ 1`) and `resort = false`.
 """

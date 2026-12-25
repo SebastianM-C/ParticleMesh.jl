@@ -311,12 +311,16 @@ else
     end
 
     @testset "T-1316 the one flux deposition on CUDA, N = 1, 2 and 3: Reference against the exact sums of its particles' values to roundoff, added to the fields it is given, the same bits in any order of the slots, without overflow [A4, WP-097, WP-116]" begin
-        rerun_on(GPU, (("T-1310", body_T1310), ("T-1318", body_T1318), ("T-1494", body_T1494), ("T-1495", body_T1495),
+        rerun_on(GPU, (("T-1310", body_T1310), ("T-1318", body_T1318), ("T-1494", body_T1494), ("T-1650", body_T1650), ("T-1495", body_T1495),
                        ("T-1499", body_T1499)))
     end
 
     @testset "T-1568 the Reference flux by tiles on CUDA: the plain flux to roundoff, the same bits in any order of the slots and at any workgroup size; the sort by tiles [A4, WP-122]" begin
         rerun_on(GPU, (("T-1560", body_T1560), ("T-1562", body_T1562)))
+    end
+
+    @testset "T-1613 crowded tiles and small species on CUDA: a full buffer of copies of one particle gives that many times its current, and the flux by tiles has the same bits however many slots a workgroup takes and at 1 to 9 slots [A4, WP-127]" begin
+        rerun_on(GPU, (("T-1612", body_T1612), ("T-1614", body_T1614), ("T-1615", body_T1615)))
     end
 
     @testset "T-1636 on CUDA the lean sort, the sort by a place of the caller's, the flux of several species in one call and its flags [A4, WP-129]" begin

@@ -140,11 +140,13 @@ end
 function EnzymeRules.reverse(config::RevConfigWidth{1}, func::Const{typeof(deposit_flux!)}, ::Type{RT}, tape, mode::Const,
                              Jx::ArrayArg, Jy::ArrayArg, Jz::ArrayArg, s::Union{FluxSpeciesArg,SpeciesTupleArg}, shape::Const,
                              stagger::Const, grid::Annotation{<:PeriodicGrid}, ws::Annotation{<:Union{Workspace,Tuple{Vararg{Workspace}}}};
-                             dt, workgroupsize = nothing, q...) where {RT}
+                             dt, overwrite = false, workgroupsize = nothing, q...) where {RT}
     if !(s isa Const || all(J -> J isa Const, (Jx, Jy, Jz)))
         flux_pullbacks!(shadow(s), map(field_shadow, (Jx, Jy, Jz)), something(tape, s.val), shape.val, stagger.val, grid.val;
                         dt, workgroupsize, q...)
     end
+    # what an overwritten field held before has no part in what it holds after
+    overwrite && foreach(J -> J isa Const || fill!(J.dval, zero(eltype(J.dval))), (Jx, Jy, Jz))
     return map(no_adjoint, (mode, Jx, Jy, Jz, s, shape, stagger, grid, ws))
 end
 

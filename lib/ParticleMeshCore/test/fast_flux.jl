@@ -62,14 +62,21 @@ end
     body_T1390(CPU())
 end
 
-@testset "T-1391 the atomic block adds the values flux_kept names, and a particle that crosses no node boundary of its stencil makes 3P(P + 1)^2 adds at N = 3 (54 of 144 at order 2), 21 of 40 at N = 2 and 8 of 11 at N = 1 [WP-106, WP-116]" begin
+@testset "T-1391 the kernel's adds are the values of flux_values that flux_kept names, each at its node, and a particle that crosses no node boundary of its stencil makes 3P(P + 1)^2 adds at N = 3 (54 of 144 at order 2), 21 of 40 at N = 2 and 8 of 11 at N = 1 [WP-106, WP-116, WP-127]" begin
     dims_of(C, W, N) = ntuple(d -> d == C ? W - 1 : W, N)
+    next = sequence(8)
+    draw(n) = ntuple(_ -> next(), n)
     for N in 1:3, W in (3, 4, 5), C in 1:3, full in Iterators.product(ntuple(_ -> (false, true), N)...)
+        kind = PMC_.flux_kind(Val(C), Val(N))
+        parts = kind isa PMC_.Along ? (draw(W - 1), ntuple(_ -> draw(W), N == 3 ? 4 : N - 1)...) : ntuple(_ -> draw(W), N == 1 ? 1 : 4)
         dims = dims_of(C, W, N)
-        J = zeros(Float64, dims)
-        v = ntuple(k -> Float64(k), prod(dims))
-        PMC_.atomic_add_block!(J, v, ntuple(_ -> 1, N), Val(dims), full)
-        @test vec(J) == PMC_.flux_kept(dims, full) .* collect(v)
+        @test PMC_.flux_dims(kind, parts) == dims
+        J = zeros(Float64, dims .+ 3)
+        PMC_.add_values!(J, kind, parts, ntuple(d -> d + 1, N), full)
+        block = ntuple(d -> (d + 1):(d + dims[d]), N)
+        @test vec(J[block...]) == PMC_.flux_kept(dims, full) .* collect(PMC_.flux_values(kind, parts))
+        J[block...] .= 0
+        @test all(iszero, J)
     end
     adds(N, W, full) = sum(C -> count(PMC_.flux_kept(dims_of(C, W, N), full)), 1:3)
     @test adds(3, 4, (false, false, false)) == 54 && adds(3, 4, (true, true, true)) == 144

@@ -1,0 +1,43 @@
+partials = 0
+ny = 1
+float = "Float32"
+at = 21
+cells = 128
+ppl = 16
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+ppc = 2
+split = 20
+axes = 3
+rows = 128
+
+[reference-sort4]
+alive = [16777216]
+J = [1.0343818664550781]
+ms_per_step = 10.449390619999999
+steps = 140
+capacity = [16777216]
+births_delayed = 0
+scratch_MB = 57.7465
+
+    [reference-sort4.split_ms]
+    push = 1.6604567500000003
+    sort = 1.0568309999999996
+    window = 0.0015064999999999998
+    deposit = 6.740342750000001
+    fields = 0.15377155
+
+[reference-sort4-tile4]
+alive = [16777216]
+J = [1.0343818664550781]
+ms_per_step = 7.27873472
+steps = 140
+capacity = [16777216]
+births_delayed = 0
+scratch_MB = 57.7465
+
+    [reference-sort4-tile4.split_ms]
+    push = 1.7208075000000005
+    sort = 1.0497185500000001
+    window = 0.0015845000000000002
+    deposit = 3.595580050000001
+    fields = 0.1585577

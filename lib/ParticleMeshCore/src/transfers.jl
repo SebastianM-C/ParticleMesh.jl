@@ -115,48 +115,45 @@ end
 @inline particle_offset(s, i, ::Val{N}) where {N} = @inbounds ntuple(d -> s.offset[d][i], Val(N))
 @inline particle_cell(s, i, ::Val{N}) where {N} = @inbounds ntuple(d -> s.cell[d][i], Val(N))
 
+"One shape per axis: `shape` on every axis, or the per-axis shapes of a gather as given."
+@inline axis_shapes(shape::Shape, ::Val{N}) where {N} = ntuple(_ -> shape, Val(N))
+@inline axis_shapes(shape::NTuple{N,Shape}, ::Val{N}) where {N} = shape
+
 """
     gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape, stagger::NTuple{N}, g)
 
-The device-level gather on N axes: Σ over the `(P+1)^N` stencil, axis 1 fastest, of the
-tensor-product weight times the field (guards filled), added left to right from zero.
-
-The `(P+1)^N` terms are written out with `ntuple`, not left to a loop: a reverse-mode AD of the
-kernel (Enzyme) then keeps what each term needs in its fixed-size tape, where for a loop it
-allocates device memory per work item and step (WP-050). The sum is the same bits as the loop's.
+The device-level gather on N axes: the field (guards filled) over the particle's stencil times its weights, summed
+one axis at a time ([`sum_by_axes`](@ref)). `shape` is one shape or one per axis: axis `d` then reads with `shape[d]` at
+`stagger[d]`, and a Galerkin gather reads a field component one order lower along its staggered axes (WP-070).
 """
-@inline function gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape::Shape{P}, stagger::NTuple{N,Stagger},
-                           g::Int32) where {N,T,P}
-    fw = shape_weights(shape, stagger, δ)
-    stencil = CartesianIndices(ntuple(_ -> Base.OneTo(P + 1), Val(N)))
-    terms = ntuple(Val((P + 1)^N)) do L
-        @inline
-        k = Tuple(stencil[L])
-        idx = ntuple(d -> c[d] + fw[d][1] + g + Int32(k[d] - 1), Val(N))
-        @inbounds tensor_weight(fw, k) * a[idx...]
-    end
-    return unrolled_foldl(+, zero(T), terms)
+@inline function gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape::Union{Shape,NTuple{N,Shape}}, stagger::NTuple{N,Stagger},
+                           g::Int32) where {N,T}
+    fw = map((h, st, x) -> (@inline; shape_weights(h, st, x)), axis_shapes(shape, Val(N)), stagger, δ)
+    return sum_by_axes(a, ntuple(d -> c[d] + fw[d][1] + g, Val(N)), map(last, fw))
 end
 
 """
-    gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape::NTuple{N,Shape}, stagger::NTuple{N}, g)
+    sum_by_axes(a, i::NTuple{N,Int32}, w::NTuple{N,Tuple})
 
-The device-level gather on N axes with a shape per axis: axis d reads with `shape[d]` at
-`stagger[d]`, the stencil `(P_1+1) × (P_2+1) × …`, axis 1 fastest, each weight the product of the
-per-axis weights in axis order. With the same shape on every axis it is the gather with that one
-shape, bit for bit (T-990). A Galerkin gather reads a field component one order lower along its
-staggered axes (WP-070).
+`Σ_kN w[N][kN]·(… Σ_k1 w[1][k1]·a[i[1] + k1 - 1, …, i[N] + kN - 1])`: each line along axis 1 is summed first, then the lines'
+sums along axis 2, and so on. That is `M + M² + M³` products at N = 3 with `M`
+weights per axis, where a product of all weights per node takes `3M³`, and for a `Dual` each product costs its partials, too.
+
+The sums are written out, not left to loops: a reverse-mode AD of the kernel (Enzyme) then keeps what each product needs in
+its fixed-size tape, where for a loop it allocates device memory per work item and step (WP-050). The offsets `k - 1` are
+`Int`, not `Int32`: a sum of `Int32`s may wrap, so a GPU's compiler then forms every node's address anew (8 % more instructions
+in the 3D push with 4 partials, 16 % without, compiled for an RTX 5090).
+
+The last axis' sum starts from zero. A GPU's compiler fuses each product with an addition, and in `w₁·a₁ + w₂·a₂` it picks the
+product that is not rounded, while after a zero each addition has one product to fuse. So at N = 1 the gather has the bits of any
+other sum of the same terms from zero, on a GPU too (`gather_flux!` out of space at rest, T-1003). The inner sums start from their
+first term: from zero, each would add its partials to zero as well (5 % more instructions in the 3D push with 4 partials).
 """
-@inline function gather_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape::NTuple{N,Shape}, stagger::NTuple{N,Stagger},
-                           g::Int32) where {N,T}
-    fw = map((sh, s, x) -> (@inline; shape_weights(sh, s, x)), shape, stagger, δ)
-    acc = zero(T)
-    @inbounds for K in CartesianIndices(map(sh -> Base.OneTo(order(sh) + 1), shape))
-        k = Tuple(K)
-        idx = ntuple(d -> c[d] + fw[d][1] + g + Int32(k[d] - 1), Val(N))
-        acc += tensor_weight(fw, k) * a[idx...]
-    end
-    return acc
+@generated function sum_by_axes(a, i::NTuple{N,Int32}, w::NTuple{N,Tuple}) where {N}
+    node(k) = :(a[$((:(i[$d] + $(k[d] - 1)) for d in 1:N)...)])
+    terms(d, k) = [:(w[$d][$m] * $(along(d - 1, (m, k...)))) for m in 1:fieldcount(fieldtype(w, d))]
+    along(d, k) = d == 0 ? node(k) : foldl((x, y) -> :($x + $y), d == N ? [:(zero(w[1][1])); terms(d, k)] : terms(d, k))
+    return Expr(:block, Expr(:meta, :inline), :(@inbounds $(along(N, ()))))
 end
 
 @kernel function gather_kernel!(out, @Const(a), s, shape, stagger::NTuple{N,Stagger}, g::Int32) where {N}

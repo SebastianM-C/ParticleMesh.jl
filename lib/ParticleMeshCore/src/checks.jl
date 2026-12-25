@@ -48,10 +48,9 @@ precondition_flags(backend) = KernelAbstractions.zeros(backend, Int32, length(PR
     return nothing
 end
 
-# Whether the cell `c` is more than one cell from `c0` on an axis, periodically on `n`: the step
-# of `mod(c0 - c + 1, n)` past 2 that `flux_axis_frame` and `resort_bin` take as -1, 0 or 1. For
-# cells in 1:n that is a difference of more than one that is not the wrap, n − 1, without the
-# integer division of `mod`.
+# Whether the cell `c` is more than one cell from `c0` on an axis, periodically on `n`: a step
+# that `cell_step` and `resort_bin` take as -1, 0 or 1. For cells in 1:n that is a difference of more
+# than one that is not the wrap, n − 1, without the integer division of a `mod`.
 @inline function long_move(c::NTuple{N,Integer}, c0::NTuple{N,Integer}, n::NTuple{N,Integer}) where {N}
     far = ntuple(Val(N)) do d
         Δ = abs(Int32(c0[d]) - Int32(c[d]))
