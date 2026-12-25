@@ -207,14 +207,18 @@ function run_record(dir)
             ppl = round(Int, 2π / r["h"][1]), series = s, beam = r["beam"])
 end
 
+"Whether the pulse of a series was at every z from `a` to `b` (µm), so that a shorter run gets no number there."
+covers(series, a, b = a) = !isempty(series["z_um"]) && minimum(series["z_um"]) <= a && b <= maximum(series["z_um"])
+
 function at_z(series, key, z)
+    covers(series, z) || error("the series does not reach z = $z µm")
     zs, v = Float64.(series["z_um"]), Float64.(series[key])
     i = clamp(searchsortedlast(zs, z), 1, length(zs) - 1)
     return v[i] + (v[i + 1] - v[i]) * (z - zs[i]) / (zs[i + 1] - zs[i])
 end
 
-"The mean distance of a run's a₀, as openPMD-viewer defines it, from the paper's curve in hydrogen over z = −80 to 154 µm."
-curve_distance(s) = (zs = -80:2:154; sum(z -> abs(at_z(s, "a_viewer", z) - at_z(PAPER["hydrogen"], "a0", z)), zs) / length(zs))
+"The mean distance of a run's a₀, as openPMD-viewer defines it, from the paper's curve in hydrogen over z = −80 to 154 µm, or nothing for a run that does not cover that."
+curve_distance(s) = (zs = -80:2:154; covers(s, first(zs), last(zs)) || return nothing; sum(z -> abs(at_z(s, "a_viewer", z) - at_z(PAPER["hydrogen"], "a0", z)), zs) / length(zs))
 
 "The table of a report, a row per run: the plateau's density, the pulse against the paper's Figure 6(d) and 6(c), and the beam above `FAST_MEV` at the end."
 function table(dirs)
@@ -225,8 +229,8 @@ function table(dirs)
         s, b, has = r.series, r.beam, haskey(r.series, "a_viewer")
         a, i = has ? findmax(Float64.(s["a_viewer"])) : (0.0, 1)
         f, j = findmax(Float64.(s["a"]))
-        println("| ", join((r.name, r.code, d(PLATEAU * r.gas, 2), d(r.a0, 2), r.neutral ? "neutral" : "ionized", r.ppl, "$(d(f, 2)), $(d(s["z_um"][j], 0))", has ? "$(d(a, 2)), $(d(s["z_um"][i], 0))" : "", has ? d(curve_distance(s), 3) : "",
-                            has ? d(s["main_frequency"][argmin(abs.(s["z_um"] .- 75.0))], 2) : "", d(b["charge"], 2), (haskey(b, k) ? d(b[k], 1) : "" for k in ("mean_MeV", "peak_MeV", "max_MeV"))...), " | "), " |")
+        println("| ", join((r.name, r.code, d(PLATEAU * r.gas, 2), d(r.a0, 2), r.neutral ? "neutral" : "ionized", r.ppl, "$(d(f, 2)), $(d(s["z_um"][j], 0))", has ? "$(d(a, 2)), $(d(s["z_um"][i], 0))" : "", has && !isnothing(curve_distance(s)) ? d(curve_distance(s), 3) : "",
+                            has && covers(s, 75.0) ? d(s["main_frequency"][argmin(abs.(s["z_um"] .- 75.0))], 2) : "", d(b["charge"], 2), (haskey(b, k) ? d(b[k], 1) : "" for k in ("mean_MeV", "peak_MeV", "max_MeV"))...), " | "), " |")
     end
 end
 
