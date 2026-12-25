@@ -169,22 +169,27 @@ function body_T1650(be)
         vN = Val(N)
         grid, st, dt = flux_grid_n(vN, T), staggers(vN, Node()), T(basetype(T)(1 // 4))
         s = flux_species_n(vN, T, grid)
-        # Fast() adds floats in no fixed order, so one particle has to do
-        effective_mode(mode, T) isa Fast && (s = reordered(s, [7]))
+        # Fast() adds floats in no fixed order, so one particle per species has to do
+        fast = effective_mode(mode, T) isa Fast
+        s, s2 = fast ? (reordered(s, [7]), reordered(s, [8])) : (s, reordered(s, 1:20))
+        junk = seeded(T, 3)                                         # with partials in a Dual
         function flux(held, species; kw...)
             fields = ntuple(_ -> fill!(field(be, T, grid), T(held)), 3)
-            ds = map(x -> todev(be, deepcopy(x)), species)
-            deposit_flux!(mode, fields..., ds, Quadratic, st, grid, map(x -> Workspace(x, grid; flux = true), ds); dt, flux_keywords(vN)..., kw...)
+            ds = todev(be, deepcopy(species))
+            ws = species isa Tuple ? map(x -> Workspace(x, grid; flux = true), ds) : Workspace(ds, grid; flux = true)
+            deposit_flux!(mode, fields..., ds, Quadratic, st, grid, ws; dt, flux_keywords(vN)..., kw...)
             return map(Array, fields)
         end
         J = flux(0, (s,))
         @test any(!iszero, J[1])
         # bit for bit, the zeros and their signs included, whatever the fields held
-        @test all(held -> same_flux(flux(held, (s,); overwrite = true), J), (3, NaN, -0.0))
+        @test all(held -> same_flux(flux(held, (s,); overwrite = true), J), (junk, NaN, -0.0))
         @test !same_flux(flux(3, (s,)), J)                          # without it the current is added
-        effective_mode(mode, T) isa Reference && @test same_flux(flux(3, (s, s); overwrite = true), flux(0, (s, s)))
+        @test same_flux(flux(junk, s; overwrite = true), J)         # the species by itself, not in a tuple
+        two = flux(0, (s, s2))
+        @test !same_flux(two, J) && same_flux(flux(junk, (s, s2); overwrite = true), two)
         # no species, and one with no particle alive: +0 on every node
-        @test same_flux(flux(3, (); overwrite = true), flux(0, ()))
+        @test same_flux(flux(junk, (); overwrite = true), flux(0, ())) && all(j -> all(==(junk), j), flux(junk, ()))
         fill!(s.status, ParticleMeshCore.FREE)
         @test same_flux(flux(3, (s,); overwrite = true), flux(0, ()))
     end

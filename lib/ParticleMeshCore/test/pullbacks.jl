@@ -509,8 +509,8 @@ end
 # --- T-1651 (WP-131) ----------------------------------------------------------------------------
 
 "The fields hold values of the particles' weights when the deposit comes, and it writes over them, by itself or after a fill."
-function flux_loss_held(mode, species, wss, J, J̄, st, grid, overwrite)
-    foreach(a -> a .= species[1].w[1], J)
+function flux_loss_held(mode, species, wss, J, J̄, st, grid, overwrite, held = species[1].w[1])
+    foreach(a -> fill!(a, held), J)
     overwrite || foreach(a -> fill!(a, 0.0), J)
     deposit_flux!(mode, J..., species, Quadratic, st, grid, wss; dt = 0.25, quantity_z = QZ2, overwrite)
     return inner3(J̄, J)
@@ -527,13 +527,21 @@ end
             J = ntuple(_ -> field(backend, Float64, grid), 3)
             autodiff(Reverse, flux_loss_held, Active, Const(mode), Duplicated(species, x̄), Const(map(s -> Workspace(s, grid; flux = true), species)),
                      Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(overwrite))
-            x̄
+            x̄, J
         end
-        for (x̄, ref) in zip(grads...)
+        (x̄s, J), (refs, Jref) = grads
+        for (x̄, ref) in zip(x̄s, refs)
             @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
             @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
         end
+        @test any(!iszero, J[1]) && all(map(same_bits, J, Jref))       # the forward pass overwrites too
     end
+    # nor with a species that has no adjoint
+    species = map(deepcopy, start)
+    J = ntuple(_ -> field(backend, Float64, grid), 3)
+    x̄ = autodiff(Reverse, flux_loss_held, Active, Const(Reference()), Const(species), Const(map(s -> Workspace(s, grid; flux = true), species)),
+                 Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(true), Active(2.0))[1][end]
+    @test x̄ === 0.0
 end
 
 # --- T-1565 (WP-122) ----------------------------------------------------------------------------
