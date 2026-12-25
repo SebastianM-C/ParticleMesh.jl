@@ -534,7 +534,9 @@ end
             @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
             @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
         end
-        @test any(!iszero, J[1]) && all(map(same_bits, J, Jref))       # the forward pass overwrites too
+        # the forward pass overwrites too; Fast() adds floats in no fixed order (3000 deposits at 4 threads: at most 1.2 eps apart)
+        same = mode isa Reference ? same_bits : (a, b) -> isapprox(a, b; rtol = 16eps())
+        @test any(!iszero, J[1]) && all(map(same, J, Jref))
     end
     # nor with a species that has no adjoint
     species = map(deepcopy, start)
