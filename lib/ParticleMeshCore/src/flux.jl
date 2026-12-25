@@ -25,6 +25,19 @@ function flux_guard_width(shape::Shape, stagger::Stagger)
     return Int(max(-lo, hi))
 end
 
+# The old cell relative to the new one along a periodic axis of `n` cells: -1, 0 or 1, and one of them for a
+# move outside the contract too (`flag_long_move!`), so that no stencil leaves the guards.
+@inline function cell_step(c0::Int32, c::Int32, n::Int32)
+    d = c0 - c
+    return ifelse(d == n - Int32(1), Int32(-1), ifelse(d == Int32(1) - n, Int32(1), clamp(d, Int32(-1), Int32(1))))
+end
+
+# The `P + 1` values `w` of a stencil on the `P + 2` nodes of the particle's frame, which starts one node before
+# the stencil where that is `late`. By selects: an index computed from the particle would put the tuple on a GPU's
+# stack, up to 110 loads from it per particle and component with 4 partials (WP-127).
+@inline on_frame(w::NTuple{M,T}, late::Bool) where {M,T} =
+    (ifelse(late, zero(T), w[1]), ntuple(m -> ifelse(late, w[m], w[m + 1]), Val(M - 1))..., ifelse(late, w[M], zero(T)))
+
 """
     flux_axis_frame(shape::Shape{P}, stagger, c, δ, c0, δ0, n) -> (f, Wo, Wn)
 
@@ -37,11 +50,9 @@ nodes differ by at most one.
 @inline function flux_axis_frame(shape::Shape{P}, stagger::Stagger, c::Int32, δ, c0::Int32, δ0, n::Int32) where {P}
     f1, w1 = shape_weights(shape, stagger, δ)
     fo, w0 = shape_weights(shape, stagger, δ0)
-    f0 = fo + mod(c0 - c + Int32(1), n) - Int32(1)     # the old stencil's first node relative to the current cell
+    f0 = fo + cell_step(c0, c, n)                      # the old stencil's first node relative to the current cell
     f = min(f1, f0)
-    Wn = ntuple(m -> pick(w1, f + Int32(m - 1) - f1), Val(P + 2))
-    Wo = ntuple(m -> pick(w0, f + Int32(m - 1) - f0), Val(P + 2))
-    return (f, Wo, Wn)
+    return (f, on_frame(w0, f0 > f), on_frame(w1, f1 > f))
 end
 
 """
@@ -54,11 +65,9 @@ stencil does not reach. The reverse rules of the flux deposition read them (WP-0
 @inline function flux_axis_slopes(shape::Shape{P}, stagger::Stagger, c::Int32, δ, c0::Int32, δ0, n::Int32) where {P}
     f1, d1 = shape_slopes(shape, stagger, δ)
     fo, d0 = shape_slopes(shape, stagger, δ0)
-    f0 = fo + mod(c0 - c + Int32(1), n) - Int32(1)
+    f0 = fo + cell_step(c0, c, n)
     f = min(f1, f0)
-    dWn = ntuple(m -> pick(d1, f + Int32(m - 1) - f1), Val(P + 2))
-    dWo = ntuple(m -> pick(d0, f + Int32(m - 1) - f0), Val(P + 2))
-    return (dWo, dWn)
+    return (on_frame(d0, f0 > f), on_frame(d1, f1 > f))
 end
 
 # Running sums of a tuple, each one the serial left-to-right sum of its prefix (so every entry
@@ -363,22 +372,35 @@ Base.@propagate_inbounds atomic_add!(J, x, I::NTuple{N,Int}) where {N} = (Atomix
 @inline dense_index(J, I::NTuple{2,Int}) = I[1] + (I[2] - 1) * size(J, 1)
 @inline dense_index(J, I::NTuple{3,Int}) = I[1] + ((I[2] - 1) + (I[3] - 1) * size(J, 2)) * size(J, 1)
 
-# Atomic adds of the column-major block `v` of `D` nodes per axis at the field index `b`, the add of
-# a node on the last plane of an axis `d` only where `full[d]` (`flux_kept`). The adds are written
-# out, not left to a loop, so that a reverse-mode AD of the kernel (Enzyme) keeps their addresses in
-# its fixed-size tape instead of allocating device memory per work item and step (WP-050).
-@generated function atomic_add_block!(J, v::NTuple{K,Any}, b::NTuple{N,Int}, ::Val{D}, full::NTuple{N,Bool}) where {K,N,D}
-    ci = CartesianIndices(D)
-    length(ci) == K || return :(throw(ArgumentError("a block of $K values on the nodes $D")))
-    adds = map(1:K) do k
-        add = :(atomic_add!(J, v[$k], ($((:(b[$d] + $(ci[k][d] - 1)) for d in 1:N)...),)))
-        conds = [:(full[$d]) for d in 1:N if ci[k][d] == D[d]]
-        isempty(conds) ? add : :(if $(foldl((a, c) -> :($a && $c), conds)); $add; end)
+"""
+    add_values!(J, kind, parts, b, full)
+
+Atomic adds of component `kind`'s values ([`flux_values`](@ref)) at the field index `b` of their first node, that of a
+node on the last plane of an axis `d` only where `full[d]` (`flux_kept`). The values of one line along the
+component's own axis are formed and added before those of the next line, so that few of them are in registers at a
+time: formed all first, those of 4 partials did not fit a GPU's (WP-127). The adds are written out, not left to
+a loop, so that a reverse-mode AD of the kernel (Enzyme) keeps their addresses in its fixed-size tape instead of
+allocating device memory per work item and step (WP-050).
+"""
+@generated function add_values!(J, kind::Union{Along,Across}, parts::Tuple, b::NTuple{N,Int}, full::NTuple{N,Bool}) where {N}
+    lens = map(fieldcount, Tuple(parts.parameters))
+    D = value_dims(kind, lens)
+    own = kind <: Along ? kind.parameters[1] : 1
+    across = filter(!=(own), 1:N)
+    only_where(conds, ex) = isempty(conds) ? ex : :(if $(foldl((a, c) -> :($a && $c), conds)); $ex; end)
+    lines = map(vec(collect(CartesianIndices(D[across])))) do l
+        shared = Pair{Symbol,Expr}[]
+        adds = map(1:D[own]) do o
+            m = ntuple(d -> d == own ? o : l[findfirst(==(d), across)], N)
+            value = value_expr(kind, lens, m, shared)
+            only_where(o == D[own] ? [:(full[$own])] : [], :(atomic_add!(J, $value, ($((:(b[$d] + $(m[d] - 1)) for d in 1:N)...),))))
+        end
+        only_where([:(full[$d]) for (k, d) in enumerate(across) if l[k] == D[d]], Expr(:block, map(last, shared)..., adds...))
     end
     return quote
         $(Expr(:meta, :inline))
         @inbounds begin
-            $(adds...)
+            $(lines...)
         end
         return nothing
     end
@@ -397,14 +419,14 @@ all weight changes, zero up to roundoff, the one that the frame's end leaves out
 @inline function flux_full(shape::Shape, stagger::Stagger, c::Int32, δ, c0::Int32, δ0, n::Int32)
     f1, _ = shape_weights(shape, stagger, δ)
     fo, _ = shape_weights(shape, stagger, δ0)
-    return f1 != fo + mod(c0 - c + Int32(1), n) - Int32(1)
+    return f1 != fo + cell_step(c0, c, n)
 end
 
 "`flux_full` of particle `i` along each axis, at its current and old position."
 @inline function particle_full(s::Species{N}, i, shape, st::NTuple{N,Stagger}, n::NTuple{N,Int32}) where {N}
     c0, δ0 = old_position(s, i)
-    return map((stg, c, δ, a, b, m) -> flux_full(shape, stg, c, δ, a, b, m), st, particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N)),
-               c0, δ0, n)
+    return map((stg, c, δ, a, b, m) -> (@inline; flux_full(shape, stg, c, δ, a, b, m)), st, particle_cell(s, i, Val(N)),
+               particle_offset(s, i, Val(N)), c0, δ0, n)
 end
 
 """
@@ -422,8 +444,7 @@ flux_kept(dims::NTuple{N,Int}, full::NTuple{N,Bool}) where {N} =
 
 @inline function add_component!(J, vC::Val, s::Species{N}, i, ax, b, sx, quantity, full) where {N}
     kind = flux_kind(vC, Val(N))
-    parts = flux_parts(kind, s, i, ax, sx, quantity)
-    atomic_add_block!(J, flux_values(kind, parts), b, Val(flux_dims(kind, parts)), full)
+    add_values!(J, kind, flux_parts(kind, s, i, ax, sx, quantity), b, full)
     return nothing
 end
 

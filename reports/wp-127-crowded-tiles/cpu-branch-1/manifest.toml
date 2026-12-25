@@ -1,0 +1,17 @@
+args = "run cpu ~/branch-1 axes=2 ppl=16 ny=1 t_end=60 at=20 split=10 steps=reference-sort4,reference-sort4-tile8"
+backend = "cpu"
+commit = "19d7b2d174fc1384567eb2f9d94883acd34d64c4"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "none"
+run_id = "branch-1"
+updated = "2026-12-25T05:30:36.725Z"
+work_package = "WP-122"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:4d54c215514d809547e3d52bf87d77232bae059f7fc5287a8ffd43d396b74c38"

@@ -1,0 +1,41 @@
+partials = 0
+ny = 1
+ppl = 16
+axes = 2
+float = "Float32"
+at = 20
+gpu = "none"
+split = 10
+rows = 128
+
+[reference-sort4-tile8]
+alive = [29696, 0]
+J = [0.0]
+ms_per_step = 19.137135264900664
+steps = 180
+capacity = [145408, 423868]
+births_delayed = 0
+scratch_MB = 0.739688
+
+    [reference-sort4-tile8.split_ms]
+    push = 2.1115541999999996
+    sort = 2.6751402
+    window = 0.0009018
+    deposit = 13.020506400000002
+    fields = 0.9090579999999999
+
+[reference-sort4]
+alive = [29696, 0]
+J = [0.0]
+ms_per_step = 17.40439936423841
+steps = 180
+capacity = [145408, 423868]
+births_delayed = 0
+scratch_MB = 0.739688
+
+    [reference-sort4.split_ms]
+    push = 2.1928623000000003
+    sort = 3.9540303999999997
+    window = 0.0007294000000000001
+    deposit = 11.230642400000002
+    fields = 1.0314272999999998
