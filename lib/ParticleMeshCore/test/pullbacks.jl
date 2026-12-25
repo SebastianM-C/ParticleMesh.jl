@@ -506,6 +506,46 @@ end
     end
 end
 
+# --- T-1651 (WP-131) ----------------------------------------------------------------------------
+
+"The fields hold values of the particles' weights when the deposit comes, and it writes over them, by itself or after a fill."
+function flux_loss_held(mode, species, wss, J, J̄, st, grid, overwrite, held = species[1].w[1])
+    foreach(a -> fill!(a, held), J)
+    overwrite || foreach(a -> fill!(a, 0.0), J)
+    deposit_flux!(mode, J..., species, Quadratic, st, grid, wss; dt = 0.25, quantity_z = QZ2, overwrite)
+    return inner3(J̄, J)
+end
+
+@testset "T-1651 Enzyme's reverse mode through a deposit that overwrites the fields gives the gradient of the fill and the deposit, bit for bit, and passes no adjoint to what they held [A4, A7, WP-131]" begin
+    st = (Node(), Node())
+    grid = grid2(Float64, 3)
+    start = flux_species_2d(Float64, grid, 200; seed = 11), flux_species_2d(Float64, grid, 300; seed = 12)
+    J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
+    for mode in (Fast(), Reference())
+        grads = map((true, false)) do overwrite
+            species, x̄ = map(deepcopy, start), map(zero_like, start)
+            J = ntuple(_ -> field(backend, Float64, grid), 3)
+            autodiff(Reverse, flux_loss_held, Active, Const(mode), Duplicated(species, x̄), Const(map(s -> Workspace(s, grid; flux = true), species)),
+                     Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(overwrite))
+            x̄, J
+        end
+        (x̄s, J), (refs, Jref) = grads
+        for (x̄, ref) in zip(x̄s, refs)
+            @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
+            @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+        end
+        # the forward pass overwrites too; Fast() adds floats in no fixed order (3000 deposits at 4 threads: at most 1.2 eps apart)
+        same = mode isa Reference ? same_bits : (a, b) -> isapprox(a, b; rtol = 16eps())
+        @test any(!iszero, J[1]) && all(map(same, J, Jref))
+    end
+    # nor with a species that has no adjoint
+    species = map(deepcopy, start)
+    J = ntuple(_ -> field(backend, Float64, grid), 3)
+    x̄ = autodiff(Reverse, flux_loss_held, Active, Const(Reference()), Const(species), Const(map(s -> Workspace(s, grid; flux = true), species)),
+                 Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(true), Active(2.0))[1][end]
+    @test x̄ === 0.0
+end
+
 # --- T-1565 (WP-122) ----------------------------------------------------------------------------
 
 function flux_loss_tiles(s, ws, J, J̄, st, grid)
