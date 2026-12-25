@@ -236,10 +236,10 @@ function compare(out, dirs)
     fig = Figure(; size = (1500, 480))
     a = Axis(fig[1, 1]; xlabel = "z (µm)", ylabel = "a₀ (openPMD-viewer's definition)", title = "the pulse's a₀ along the gas")
     w = Axis(fig[1, 2]; xlabel = "z of the pulse (µm)", ylabel = "main frequency (ω₀)", title = "the pulse's main frequency")
-    q = Axis(fig[1, 3]; xlabel = "plateau density (10²⁰ cm⁻³)", ylabel = "charge (pC)", yscale = log10, yticks = [0.1, 0.3, 1, 3, 10, 30, 100], title = "charge against density")
+    q = Axis(fig[1, 3]; xlabel = "plateau density (10²⁰ cm⁻³)", ylabel = "charge (pC)", yscale = log10, yticks = [0.1, 0.3, 1, 3, 10, 30, 100], title = "charge above $FAST_MEV MeV (▽: none)")
     lines!(a, PAPER["vacuum"]["z_um"], PAPER["vacuum"]["a0"]; color = :black, linestyle = :dash, label = "vacuum (paper)")
     lines!(a, PAPER["hydrogen"]["z_um"], PAPER["hydrogen"]["a0"]; color = :black, linewidth = 3, label = "H₂, FBPIC (paper)")
-    drawn = filter(r -> haskey(r.series, "a_viewer") && r.a0 == 1.0263 && r.gas in (0.5, 1.0) && (r.neutral || r.code != "FBPIC") && r.ppl == (r.code == "FBPIC" ? 32 : 16), runs)
+    drawn = filter(r -> haskey(r.series, "a_viewer") && r.a0 == 1.0263 && r.gas in (0.5, 1.0) && (r.code != "FBPIC" || r.neutral) && r.ppl == (r.code == "FBPIC" ? 32 : 16), runs)
     for r in drawn
         style = (; label = "$(r.code), $(r.gas == 1 ? "the stated density" : "half density")", color = r.gas == 1 ? WONG[2] : r.code == "FBPIC" ? WONG[1] : WONG[3])
         z = Float64.(r.series["z_um"])
@@ -250,9 +250,9 @@ function compare(out, dirs)
     scatter!(w, [75.0], [PAPER_SPECTRUM.peak]; color = :black, markersize = 11, label = "paper, Figure 6(c)")
     for (code, marker, color) in (("FBPIC", :circle, WONG[1]), ("ParticleMesh", :rect, WONG[3]))
         for (a0, fill) in ((1.0263, true), (0.92, false))
-            rs = filter(r -> r.code == code && r.a0 == a0 && r.beam["charge"] > 0, runs)
-            isempty(rs) || scatter!(q, [PLATEAU * r.gas for r in rs], [r.beam["charge"] for r in rs]; marker, color = fill ? color : :transparent, strokewidth = 1.5, strokecolor = color, markersize = 11,
-                                    label = "$code, a₀ = $(round(a0; digits = 2))")
+            rs = filter(r -> r.code == code && r.a0 == a0, runs)
+            isempty(rs) || scatter!(q, [PLATEAU * r.gas for r in rs], [max(r.beam["charge"], 0.06) for r in rs]; marker = [r.beam["charge"] > 0 ? marker : :dtriangle for r in rs],
+                                    color = fill ? color : :transparent, strokewidth = 1.5, strokecolor = color, markersize = 11, label = "$code, a₀ = $(round(a0; digits = 2))")
         end
     end
     scatter!(q, [PLATEAU], [10.06]; marker = :star5, color = :black, markersize = 16, label = "paper's FBPIC, stated density")
