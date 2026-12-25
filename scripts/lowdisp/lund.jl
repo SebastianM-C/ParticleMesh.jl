@@ -76,8 +76,10 @@ function main(args)
     base = read_case(joinpath(@__DIR__, "lund-2d.toml"))
     yc = opts["ycells"]
     yc % base.grid.y_cells_per_wavelength == 0 || error("ycells must be a multiple of $(base.grid.y_cells_per_wavelength)")
-    case = case_with(base; ppl, ny = yc ÷ base.grid.y_cells_per_wavelength, ppc = (opts["ppcx"], opts["ppcy"]), ion_ppc = (opts["ionx"], 1), every = max(1, ppl ÷ 16),
-                     capacity = cld(base.dopant.capacity * ppl * opts["ionx"] * (yc ÷ base.grid.y_cells_per_wavelength), 16),
+    every = max(1, ppl ÷ 16)
+    case = case_with(base; ppl, ny = yc ÷ base.grid.y_cells_per_wavelength, ppc = (opts["ppcx"], opts["ppcy"]), ion_ppc = (opts["ionx"], 1), every,
+                     # the slots grow with the atoms and with the birth steps per laser period (24 at λ₀/24, where `every` cannot give 16)
+                     capacity = cld(base.dopant.capacity * ppl * opts["ionx"] * (yc ÷ base.grid.y_cells_per_wavelength) * (ppl ÷ every), 256),
                      t_end = opts["t_end"] > 0 ? opts["t_end"] : base.time.t_end)
     mkpath(out)
     prob = EMProblem(case; float = Float32)
