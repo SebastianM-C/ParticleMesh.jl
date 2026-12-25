@@ -1,0 +1,11 @@
+# Written by hand: fbpic_check.py runs outside Julia and writes no manifest of its own.
+work_package = "WP-124"
+script = "scripts/palaiseau/fbpic_check.py"
+commit = "f154cac1"
+case = "lib/Wakefields/cases/palaiseau-3d.toml"
+gas = "lib/Wakefields/data/palaiseau_gas.toml"
+code = "FBPIC 0.27.1"
+gpu = "NVIDIA A100-SXM4-80GB"
+driver = "580.196.07"
+packages = "packages.txt"
+expectations = "expectations.md"
