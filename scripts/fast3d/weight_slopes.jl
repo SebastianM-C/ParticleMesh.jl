@@ -9,11 +9,13 @@
 #   julia +1.13 --project=scripts scripts/fast3d/weight_slopes.jl kernels <cpu|cuda> <out.toml> [at=600 partials=4 repeats=9]
 #
 # `run` is trapped.jl's with the slopes in place of the engine's deposit and gathers (push, ionization) for duals, and with
-# `plain=1` for plain numbers as well; compare it with the same `trapped.jl run`, whose keys it takes. `kernels` times
-# the deposit's and the push's launch in both forms on the same particles of the trapped 3D case at step `at`.
+# `plain=1` for plain numbers as well; compare it with the same `trapped.jl run`, whose keys it takes. `deposit=engine` keeps
+# the engine's deposit, and `gather=axes` sums the gather axis by axis like the slopes but with whole duals as weights. `kernels`
+# times the deposit's and the push's launch in both forms on the same particles of the trapped 3D case at step `at`.
 #
 # Only N = 3, one shape for every axis, and the deposit that adds to the grid (`tile = 0`).
 include(joinpath(@__DIR__, "trapped.jl"))
+length(ARGS) >= 2 && ARGS[1] == "kernels" && ARGS[2] == "cuda" && @eval using CUDACore: CUDACore, CUDABackend
 using KernelAbstractions: @kernel, @index
 using ParticleMesh.ParticleMeshCore: ALIVE, IntegerNodes, ScaledNodes, Shape, Species, Stagger, UnsafeAtomics, dense_index, flag_long_move!,
     from_scalars, loaded, old_position, particle_cell, particle_offset, scalar_count, shape_slopes, shape_weights, takes, transverse_axes
@@ -181,10 +183,31 @@ multiply the three derivatives at the end.
         return from_scalars(T, ($(out...),))
     end
 end
-@inline function fields_slopes(f, c, δ, shape::Shape, g)
+"`gather_at` for one shape at N = 3 with the sums along axis 1, then 2, then 3, and nothing else changed: a `Dual` weight stays whole."
+@generated function gather_axes(a, c::NTuple{3,Int32}, δ::NTuple{3,T}, shape::Shape{P}, st::NTuple{3,Stagger}, g::Int32) where {T,P}
+    sums = Expr[]
+    add!(m, name, w, x) = push!(sums, m == 1 ? :($name = $w * $x) : :($name += $w * $x))
+    for m3 in 1:(P + 1)
+        for m2 in 1:(P + 1)
+            foreach(m1 -> add!(m1, :line, :(w1[$m1]), :(a[i1 + $(m1 - 1), i2 + $(m2 - 1), i3 + $(m3 - 1)])), 1:(P + 1))
+            add!(m2, :plane, :(w2[$m2]), :line)
+        end
+        add!(m3, :total, :(w3[$m3]), :plane)
+    end
+    return quote
+        $(Expr(:meta, :inline))
+        (f1, w1), (f2, w2), (f3, w3) = shape_weights(shape, st[1], δ[1]), shape_weights(shape, st[2], δ[2]), shape_weights(shape, st[3], δ[3])
+        i1, i2, i3 = c[1] + f1 + g, c[2] + f2 + g, c[3] + f3 + g
+        @inbounds begin
+            $(sums...)
+        end
+        return total
+    end
+end
+@inline function fields_slopes(f, c, δ, shape::Shape, g, gather = gather_slopes)
     L = PME.gather_layout(Val(3))
-    return ((gather_slopes(f.Ex, c, δ, shape, L.Ex, g), gather_slopes(f.Ey, c, δ, shape, L.Ey, g), gather_slopes(f.Ez, c, δ, shape, L.Ez, g)),
-            (gather_slopes(f.Bx, c, δ, shape, L.Bx, g), gather_slopes(f.By, c, δ, shape, L.By, g), gather_slopes(f.Bz, c, δ, shape, L.Bz, g)))
+    return ((gather(f.Ex, c, δ, shape, L.Ex, g), gather(f.Ey, c, δ, shape, L.Ey, g), gather(f.Ez, c, δ, shape, L.Ez, g)),
+            (gather(f.Bx, c, δ, shape, L.Bx, g), gather(f.By, c, δ, shape, L.By, g), gather(f.Bz, c, δ, shape, L.Bz, g)))
 end
 
 # `push_kernel!` with the slopes.
@@ -204,11 +227,14 @@ end
     end
 end
 
-"From here on this process' steps take the slopes: every 3D gather with one shape, and the 3D `Reference()` deposit onto the grid, for element types `<: U`."
-function use_slopes!(U)
-    @eval begin
-        @inline PMC.gather_at(a, c::NTuple{3,Int32}, δ::NTuple{3,T}, shape::Shape{P}, st::NTuple{3,Stagger}, g::Int32) where {T<:$U,P} =
-            gather_slopes(a, c, δ, shape, st, g)
+"""
+From here on this process' steps take the slopes for element types `<: U`: every 3D gather with one shape (or `gather` there), and
+unless `deposit` is false the 3D `Reference()` deposit onto the grid.
+"""
+function use_slopes!(U; gather = gather_slopes, deposit = true)
+    @eval @inline PMC.gather_at(a, c::NTuple{3,Int32}, δ::NTuple{3,T}, shape::Shape{P}, st::NTuple{3,Stagger}, g::Int32) where {T<:$U,P} =
+        $gather(a, c, δ, shape, st, g)
+    deposit && @eval begin
         PMC.launch_flux!(targets::NTuple{3,IntegerNodes}, s::Species{3,<:$U}, shape, st, grid, ws, sx, quantities, workgroupsize) =
             launch_slopes!(targets, s, shape, st, grid, ws, sx, workgroupsize)
     end
@@ -246,8 +272,11 @@ function check(V, P)
     f = map(a -> map(l -> a[l] + number(V(0.3 * sinpi(0.123 * l)), j -> 0.2 * cospi(0.31 * l * j)), reshape(eachindex(a), size(a))), PME.particle_fields(st))
     at(i) = (particle_cell(s, i, Val(3)), particle_offset(s, i, Val(3)))
     gathered(gather) = [(x = gather(f, at(i)..., shape, g); (x[1]..., x[2]...)) for i in first(alive, 20_000)]
-    a, b = gathered(PME.fields_at), gathered(fields_slopes)
-    worst = [maximum(k -> deviation(getindex.(a, k), getindex.(b, k)), 1:6)]
+    a = gathered(PME.fields_at)
+    worst = map((gather_slopes, gather_axes)) do gather
+        b = gathered((x...) -> fields_slopes(x..., gather))
+        maximum(k -> deviation(getindex.(a, k), getindex.(b, k)), 1:6)
+    end |> collect
     sx = map(h -> h / st.dt, st.grid.dx)
     sums, h = ws.flux, Base.top_set_bit(PMC.capacity(s) - 1)
     slopes = PMC.relative_slopes(map(x -> convert(T, x), sx))
@@ -268,7 +297,7 @@ function check(V, P)
     append!(worst, map(deviation, engine, ours))
     crossing = count(i -> any(PMC.particle_full(s, i, shape, sts, n)), alive)
     println("$T, $(length(alive)) particles, $crossing of them across a node: largest deviation in eps($V), value then partials")
-    foreach((name, x) -> println("  ", rpad(name, 8), join(round.(x ./ eps(V); digits = 1), "  ")), ("E, B", "Jx", "Jy", "Jz"), worst)
+    foreach((name, x) -> println("  ", rpad(name, 8), join(round.(x ./ eps(V); digits = 1), "  ")), ("E, B", "by axes", "Jx", "Jy", "Jz"), worst)
     ok = all(x -> maximum(x) < 16 * eps(V), worst) && crossing > length(alive) ÷ 2
     ok || error("the slopes do not agree with the engine")
     return ok
@@ -359,7 +388,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
         check_steps(parse(Int, get(parse_kv(ARGS[2:end]), "steps", "20")), Float64, 4)
     elseif cmd == "run"
         kv = parse_kv(ARGS[4:end])
-        use_slopes!(get(kv, "plain", "0") == "1" ? Real : Dual)
+        use_slopes!(get(kv, "plain", "0") == "1" ? Real : Dual; gather = Dict("slopes" => gather_slopes, "axes" => gather_axes)[get(kv, "gather", "slopes")],
+                    deposit = get(kv, "deposit", "slopes") == "slopes")
         Base.invokelatest(run_case, ARGS[2], ARGS[3], kv)
     elseif cmd == "kernels"
         time_kernels(ARGS[2], ARGS[3], parse_kv(ARGS[4:end]))
