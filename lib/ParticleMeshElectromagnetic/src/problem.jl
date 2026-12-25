@@ -331,8 +331,8 @@ adds do not take a species past a power of two (the scale of the integer sums is
 capacity). Without a current (`NoCurrent()`) it counts as `0`.
 
 `tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
-adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's
-workgroup sums its particles in shared memory before it adds to the grid (the engine's `TiledBins`). The
+adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis, and the workgroups
+of a tile sum its particles in shared memory before they add to the grid (the engine's `TiledBins`). The
 fields do not depend on it beyond the roundoff of a device's fused multiply-adds; which one is faster depends on
 the plasma, the element type and the card: on an RTX 5090 tiles win in `Float32` where many particles share a
 cell, and lose in a small 2D plasma (`reports/wp-122-tile-deposit.md`). Use 8 at N = 2 and 4 at N = 3; the

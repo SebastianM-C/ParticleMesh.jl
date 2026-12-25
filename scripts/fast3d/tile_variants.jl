@@ -11,7 +11,8 @@
 # bins with PLAIN=1, which times variants of the default deposit alone. It compiles on a small case of the same types
 # first and takes its turn on the card (PM_GPU_HOLD) for the rest. ONLY=<regex> keeps some variants, SMALL_ONLY=1 stops
 # after the small case. PROFILE=<regex> times nothing and opens one hardware-counter window per variant it names, for
-# `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh).
+# `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh). The commits of variants
+# `default_selects` and `two_pass` are those of a merged branch: `git fetch origin refs/pull/707/head` brings them.
 const BACKEND, CASE = ARGS[1], ARGS[2]
 const V, NP, OUT = ARGS[3] == "64" ? Float64 : Float32, parse(Int, ARGS[4]), abspath(ARGS[5])
 const STEPS = length(ARGS) > 5 ? parse.(Int, split(ARGS[6], ',')) : CASE == "3d" ? [600] : CASE == "2d" ? [1200, 1600] : [20]

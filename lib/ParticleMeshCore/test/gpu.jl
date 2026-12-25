@@ -319,8 +319,8 @@ else
         rerun_on(GPU, (("T-1560", body_T1560), ("T-1562", body_T1562)))
     end
 
-    @testset "T-1613 a crowded tile's workgroups on CUDA: a full buffer of copies of one particle gives that many times its current, bit for bit [A4, WP-127]" begin
-        rerun_on(GPU, (("T-1612", body_T1612),))
+    @testset "T-1613 crowded tiles and small species on CUDA: a full buffer of copies of one particle gives that many times its current, and the flux by tiles has the same bits however many slots a workgroup takes and at 1 to 9 slots [A4, WP-127]" begin
+        rerun_on(GPU, (("T-1612", body_T1612), ("T-1614", body_T1614), ("T-1615", body_T1615)))
     end
 
     @testset "T-1392 the flux kernel on CUDA leaves out only zeros and roundoff: Fast()'s flux is the sum of the other values to the roundoff of a sum in any order, N = 1, 2 and 3 [A4, WP-106]" begin

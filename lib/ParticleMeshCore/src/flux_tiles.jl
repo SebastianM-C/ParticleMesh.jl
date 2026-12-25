@@ -90,7 +90,7 @@ end
 # A tile whose bins alone take more is refused before anything is allocated for its bins.
 check_tile(bins, N, T) = nothing
 check_tile(::TiledBins{B}, N, T) where {B} = (component_bytes(Float64(B)^N, B, T); nothing)
-# The work items per tile, the fastest on an RTX 5090 for tiles of 8 (N = 2) and 4 bins (N = 3). At least two:
+# The work items of a workgroup, the fastest on an RTX 5090 for tiles of 8 (N = 2) and 4 bins (N = 3). At least two:
 # with one the CPU backend's compiled kernel adds every particle twice (T-1560).
 tile_items(N) = N == 3 ? 64 : 128
 
@@ -198,8 +198,8 @@ end
 # lies in the `W` nodes behind `box`.
 @inline in_box(b, full, box, W, P) = all(map((x, f, o, m) -> (x > o) & (x + P + f <= o + m), b, full, box, W))
 
-"The workgroups that take `cap` slots: one per tile, and as many as it takes to cover the slots with `K` each, and one."
-tile_groups(ntiles, cap, K) = ntiles + cld(cap, K) + one(K)
+"The workgroups that take `cap` slots: one per tile, and as many as it takes to cover the slots with `K` each."
+tile_groups(ntiles, cap, K) = ntiles + cld(cap, K)
 
 """
     group_slots(start, q, cap, K) -> (; tile, own, tail, nown, count)
@@ -243,6 +243,8 @@ launch's size does not depend on the particles.
 end
 "The `k`th slot of a workgroup."
 @inline group_slot(r, k::Int32) = ifelse(k <= r.nown, r.own + k, r.tail + k - r.nown) - Int32(1)
+"The field index before the first node of a workgroup's box, that of its tile."
+@inline group_box(r, tiles, origin, B) = box_origin(Int(r.tile), tiles, origin, B)
 
 # Workgroups of `G` work items, each with at most `TILE_SLOTS` slots, `most` of them from its tile, and `M` shared sums: a box
 # of `W` nodes per axis for each integer of the components `CS`. `origin` is the field index before the box's first node
@@ -269,7 +271,7 @@ end
     end
     @synchronize
     J = map(loaded, targets)
-    box = box_origin(Int(slots.tile), tiles, origin, B)
+    box = group_box(slots, tiles, origin, B)
     k = w
     while k <= slots.count
         i = group_slot(slots, k)

@@ -1,6 +1,6 @@
 # WP-122, the Reference() flux tile by tile (`TiledBins`): T-1560 to T-1564; its reverse pass is T-1565
 # (pullbacks.jl), its rerun on CUDA T-1568 (gpu.jl). WP-127, tiles of many particles over several workgroups:
-# T-1611 and T-1612 (T-1613 on CUDA). The species, grids and the plain flux are those of
+# T-1611, T-1612, T-1614 and T-1615 (T-1613 on CUDA). The species, grids and the plain flux are those of
 # flux_n.jl and integer_sums.jl (`flux_species_n`, `flux_grid_n`, `reference_flux`, `reordered`), whose
 # files this one comes after.
 
@@ -157,7 +157,7 @@ function boxed(s::Species{N}, grid, ws, shape, st) where {N}
     K = PMCT.piece_slots(first(PMCT.group_size(cap)))
     for q in 1:PMCT.tile_groups(prod(nt), cap, K)
         r = PMCT.group_slots(ws.tiles.start, Int32(q), Int32(cap), Int32(K))
-        box = PMCT.box_origin(Int(r.tile), nt, origin, B)
+        box = PMCT.group_box(r, nt, origin, B)
         for i in (PMCT.group_slot(r, Int32(k)) for k in 1:r.count)
             s.status[i] == PMCT.ALIVE || continue
             c, δ = PMCT.particle_cell(s, i, Val(N)), PMCT.particle_offset(s, i, Val(N))
@@ -212,6 +212,12 @@ end
     @test first(PMCT.group_size(2^20)) == first(PMCT.group_size(10^7)) == PMCT.TILE_SLOTS
 end
 
+"The most slots that a workgroup takes of a species with `cap` slots whose tiles lie at `start`."
+function fullest(start, cap)
+    K = PMCT.piece_slots(first(PMCT.group_size(cap)))
+    return maximum(q -> Int(PMCT.group_slots(start, Int32(q), Int32(cap), Int32(K)).count), 1:PMCT.tile_groups(length(start) - 1, cap, K))
+end
+
 function body_T1612(be)
     for N in 1:3, T in TYPES, h in (N == 1 ? (9, 12, 20) : (9, 12))
         vN = Val(N)
@@ -231,17 +237,55 @@ function body_T1612(be)
             # a tile holds them all, sixteen workgroups' worth or more
             @test maximum(diff(start)) == 2^h >= 16slots
             @test any(j -> any(!iszero, j), one_of) && same_flux(all_of, map(j -> j .* basetype(T)(2^h), one_of))
-            # half of them sorted, half added since: some workgroups take a full piece of the tile and others behind it
-            late_of, start = flux_of(i, 2^h, 2^(h - 1))
-            most = maximum(q -> PMCT.group_slots(start, Int32(q), Int32(2^h), Int32(slots ÷ 2)).count, 1:PMCT.tile_groups(length(start) - 1, 2^h, slots ÷ 2))
-            @test maximum(diff(start)) == 2^(h - 1) && slots ÷ 2 < most <= slots
+            # a quarter of them sorted, the others added since: some workgroups take a full piece of the tile and others behind it
+            late_of, start = flux_of(i, 2^h, 2^h - 2^(h - 2))
+            @test maximum(diff(start)) == 2^(h - 2) && slots ÷ 2 < fullest(start, 2^h) <= slots
             @test same_flux(late_of, all_of)
         end
     end
 end
 
-@testset "T-1612 a tile that holds a whole species is split over workgroups whose sums do not overflow: a full buffer of copies of one particle gives that many times its current, bit for bit, N = 1, 2 and 3, also with partials far larger than the values and with as many slots per workgroup as there can be [A4, A8, WP-127]" begin
+@testset "T-1612 a tile that holds a whole species is split over workgroups whose sums do not overflow: a full buffer of copies of one particle gives that many times its current, bit for bit, N = 1, 2 and 3, also with partials far larger than the values and with particles added since the sort in every workgroup [A4, A8, WP-127]" begin
     body_T1612(CPU())
+end
+
+# Workgroups that take nearly 512 slots, of different particles: that each is added once does not show with copies of one,
+# as in T-1612, nor with few slots per workgroup, as in T-1560.
+function body_T1614(be)
+    for (N, T) in ((1, Float32), (1, Float64), (1, D3), (2, Float32), (3, Float32))
+        grid = flux_grid_n(Val(N), T)
+        s = flux_species_n(Val(N), T, grid)
+        s = reordered(s, mod1.(1:(2^18), capacity(s)))
+        plain = first(reference_flux(s; be))
+        rest, put! = held_back(s, count(==(PMCT.ALIVE), s.status) - 2^14)
+        ws = tile_workspace(rest, grid, 4)
+        never = first(reference_flux(s; be, ws = tile_workspace(s, grid, 4)))           # at most 256 slots per workgroup
+        on(be, sort_by_cell!, rest, grid, ws)
+        @test fullest(Array(ws.tiles.start), 2^18) > 480
+        @test any(j -> any(!iszero, j), plain) && same_flux(first(reference_flux(put!(rest); be, ws)), be isa CPU ? plain : never)
+    end
+end
+
+@testset "T-1614 workgroups with nearly as many slots as they may take, of different particles, add each particle once: the bits of the plain Reference flux, N = 1, 2 and 3 [A4, WP-127]" begin
+    body_T1614(CPU())
+end
+
+function body_T1615(be)
+    for (N, T) in ((1, Float64), (2, Float32), (3, D3)), cap in 1:9
+        grid = flux_grid_n(Val(N), T)
+        s = flux_species_n(Val(N), T, grid)
+        s = reordered(s, findall(==(PMCT.ALIVE), s.status)[1:cap])
+        plain = first(reference_flux(s; be))
+        ws = tile_workspace(s, grid, 4)
+        never = first(reference_flux(s; be, ws))
+        on(be, sort_by_cell!, s, grid, ws)
+        sorted = first(reference_flux(s; be, ws))
+        @test any(j -> any(!iszero, j), plain) && same_flux(sorted, never) && (!(be isa CPU) || same_flux(never, plain))
+    end
+end
+
+@testset "T-1615 the flux by tiles of a species with 1 to 9 slots is the plain Reference flux, sorted and never sorted, N = 1, 2 and 3 [A4, WP-127]" begin
+    body_T1615(CPU())
 end
 
 # --- T-1564: what is refused ---------------------------------------------------------------------
