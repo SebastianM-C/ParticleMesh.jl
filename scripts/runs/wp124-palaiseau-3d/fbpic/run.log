@@ -1,0 +1,9 @@
+palaiseau.jl: (512, 400, 400) cells, 103040000 electron slots, 6829 steps, in ~/palaiseau-results/fbpic
+step 1000: pulse at z = -58.0 µm, a = 0.537, above 1.5 MeV 0.0 pC, 58.8 ms per step
+step 2000: pulse at z = -21.2 µm, a = 0.778, above 1.5 MeV 0.0 pC, 70.1 ms per step
+step 3000: pulse at z = 14.0 µm, a = 1.374, above 1.5 MeV 41.7 pC, 74.6 ms per step
+step 4000: pulse at z = 52.4 µm, a = 0.649, above 1.5 MeV 61.5 pC, 77.5 ms per step
+step 5000: pulse at z = 89.2 µm, a = 0.356, above 1.5 MeV 50.3 pC, 79.4 ms per step
+step 6000: pulse at z = 127.0 µm, a = 0.21, above 1.5 MeV 35.4 pC, 80.6 ms per step
+step 6829: pulse at z = 159.6 µm, a = 0.134, above 1.5 MeV 26.1 pC, 81.2 ms per step
+beam above 1.5 MeV: Dict{String, Any}("charge" => 26.149349180921465, "mean_MeV" => 2.9616601509171416, "bin_MeV" => 0.25, "electrons" => 1600, "fwhm_y_mrad" => 199.74602131047092, "max_MeV" => 11.751070418961815, "fwhm_z_mrad" => 142.9602321488146, "peak_MeV" => 1.625)

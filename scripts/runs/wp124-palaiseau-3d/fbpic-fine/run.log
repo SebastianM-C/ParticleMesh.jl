@@ -1,0 +1,14 @@
+palaiseau.jl: (1024, 400, 400) cells, 205440000 electron slots, 11828 steps, in ~/palaiseau-results/fbpic-fine
+step 1000: pulse at z = -74.3 µm, a = 0.488, above 1.5 MeV 0.0 pC, 112.3 ms per step
+step 2000: pulse at z = -52.2 µm, a = 0.558, above 1.5 MeV 0.0 pC, 127.2 ms per step
+step 3000: pulse at z = -31.1 µm, a = 0.671, above 1.5 MeV 0.0 pC, 137.4 ms per step
+step 4000: pulse at z = -10.5 µm, a = 1.148, above 1.5 MeV 0.0 pC, 143.0 ms per step
+step 5000: pulse at z = 9.8 µm, a = 1.585, above 1.5 MeV 29.3 pC, 146.7 ms per step
+step 6000: pulse at z = 30.9 µm, a = 1.168, above 1.5 MeV 85.4 pC, 149.6 ms per step
+step 7000: pulse at z = 53.2 µm, a = 0.706, above 1.5 MeV 63.1 pC, 152.0 ms per step
+step 8000: pulse at z = 75.6 µm, a = 0.454, above 1.5 MeV 57.6 pC, 154.1 ms per step
+step 9000: pulse at z = 96.9 µm, a = 0.326, above 1.5 MeV 51.1 pC, 155.7 ms per step
+step 10000: pulse at z = 118.9 µm, a = 0.227, above 1.5 MeV 44.3 pC, 157.0 ms per step
+step 11000: pulse at z = 141.6 µm, a = 0.177, above 1.5 MeV 38.0 pC, 158.1 ms per step
+step 11828: pulse at z = 159.8 µm, a = 0.143, above 1.5 MeV 33.1 pC, 158.8 ms per step
+beam above 1.5 MeV: Dict{String, Any}("charge" => 33.14200947040401, "mean_MeV" => 3.203362002295357, "bin_MeV" => 0.25, "electrons" => 4038, "fwhm_y_mrad" => 178.1915486080245, "max_MeV" => 11.707711998932373, "fwhm_z_mrad" => 111.58959090215495, "peak_MeV" => 1.625)

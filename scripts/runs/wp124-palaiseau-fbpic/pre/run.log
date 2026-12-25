@@ -1,0 +1,119 @@
+
+UserWarning: ~/mmr/envs/e/lib/python3.12/site-packages/fbpic/utils/mpi.py:47:
+MPI is not properly installed.
+Simulations without domain decomposition will still run properly.
+In order to diagnose the problem, type:
+mpirun -np 2 python -c "from mpi4py.MPI import COMM_WORLD"
+
+FBPIC (0.27.1)
+
+Running on GPU 
+
+Initializing laser pulse on the mesh...
+Done.
+
+step 100 of 10440: z = -92.6 um, a = 0.427, above 1.5 MeV 0 pC, 70.5 ms per step
+step 200 of 10440: z = -90.1 um, a = 0.434, above 1.5 MeV 0 pC, 40.8 ms per step
+step 300 of 10440: z = -87.6 um, a = 0.441, above 1.5 MeV 0 pC, 30.9 ms per step
+step 400 of 10440: z = -85.1 um, a = 0.449, above 1.5 MeV 0 pC, 26.0 ms per step
+step 500 of 10440: z = -82.6 um, a = 0.456, above 1.5 MeV 0 pC, 23.9 ms per step
+step 600 of 10440: z = -80.1 um, a = 0.464, above 1.5 MeV 0 pC, 22.9 ms per step
+step 700 of 10440: z = -77.6 um, a = 0.472, above 1.5 MeV 0 pC, 22.6 ms per step
+step 800 of 10440: z = -75.1 um, a = 0.485, above 1.5 MeV 0 pC, 22.7 ms per step
+step 900 of 10440: z = -72.6 um, a = 0.498, above 1.5 MeV 0 pC, 23.1 ms per step
+step 1000 of 10440: z = -70.1 um, a = 0.512, above 1.5 MeV 0 pC, 23.7 ms per step
+step 1100 of 10440: z = -67.5 um, a = 0.515, above 1.5 MeV 0 pC, 24.5 ms per step
+step 1200 of 10440: z = -65.4 um, a = 0.512, above 1.5 MeV 0 pC, 25.6 ms per step
+step 1300 of 10440: z = -62.8 um, a = 0.538, above 1.5 MeV 0 pC, 26.6 ms per step
+step 1400 of 10440: z = -60.3 um, a = 0.548, above 1.5 MeV 0 pC, 27.6 ms per step
+step 1500 of 10440: z = -58.1 um, a = 0.540, above 1.5 MeV 0 pC, 28.7 ms per step
+step 1600 of 10440: z = -55.5 um, a = 0.569, above 1.5 MeV 0 pC, 29.9 ms per step
+step 1700 of 10440: z = -53.0 um, a = 0.567, above 1.5 MeV 0 pC, 31.0 ms per step
+step 1800 of 10440: z = -50.8 um, a = 0.582, above 1.5 MeV 0 pC, 32.0 ms per step
+step 1900 of 10440: z = -48.2 um, a = 0.589, above 1.5 MeV 0 pC, 32.8 ms per step
+step 2000 of 10440: z = -46.0 um, a = 0.597, above 1.5 MeV 0 pC, 33.6 ms per step
+step 2100 of 10440: z = -43.5 um, a = 0.607, above 1.5 MeV 0 pC, 34.3 ms per step
+step 2200 of 10440: z = -41.3 um, a = 0.620, above 1.5 MeV 0 pC, 34.9 ms per step
+step 2300 of 10440: z = -38.7 um, a = 0.629, above 1.5 MeV 0 pC, 35.5 ms per step
+step 2400 of 10440: z = -36.5 um, a = 0.653, above 1.5 MeV 0 pC, 36.0 ms per step
+step 2500 of 10440: z = -33.9 um, a = 0.650, above 1.5 MeV 0 pC, 36.5 ms per step
+step 2600 of 10440: z = -31.8 um, a = 0.693, above 1.5 MeV 0 pC, 36.9 ms per step
+step 2700 of 10440: z = -29.6 um, a = 0.715, above 1.5 MeV 0 pC, 37.4 ms per step
+step 2800 of 10440: z = -27.0 um, a = 0.744, above 1.5 MeV 0 pC, 37.7 ms per step
+step 2900 of 10440: z = -24.9 um, a = 0.798, above 1.5 MeV 0 pC, 38.1 ms per step
+step 3000 of 10440: z = -22.8 um, a = 0.830, above 1.5 MeV 0 pC, 38.4 ms per step
+step 3100 of 10440: z = -20.1 um, a = 0.893, above 1.5 MeV 0 pC, 38.8 ms per step
+step 3200 of 10440: z = -18.0 um, a = 0.977, above 1.5 MeV 0 pC, 39.0 ms per step
+step 3300 of 10440: z = -15.8 um, a = 1.043, above 1.5 MeV 0 pC, 39.3 ms per step
+step 3400 of 10440: z = -13.2 um, a = 1.120, above 1.5 MeV 0 pC, 39.6 ms per step
+step 3500 of 10440: z = -11.0 um, a = 1.262, above 1.5 MeV 0 pC, 39.8 ms per step
+step 3600 of 10440: z = -8.9 um, a = 1.401, above 1.5 MeV 0 pC, 40.1 ms per step
+step 3700 of 10440: z = -6.8 um, a = 1.506, above 1.5 MeV 0 pC, 40.3 ms per step
+step 3800 of 10440: z = -4.1 um, a = 1.613, above 1.5 MeV 0 pC, 40.5 ms per step
+step 3900 of 10440: z = -1.9 um, a = 1.776, above 1.5 MeV 0 pC, 40.7 ms per step
+step 4000 of 10440: z = 0.2 um, a = 1.783, above 1.5 MeV 8.81 pC, 40.9 ms per step
+step 4100 of 10440: z = 2.3 um, a = 1.623, above 1.5 MeV 16.6 pC, 41.1 ms per step
+step 4200 of 10440: z = 5.1 um, a = 1.496, above 1.5 MeV 24.1 pC, 41.3 ms per step
+step 4300 of 10440: z = 7.2 um, a = 1.461, above 1.5 MeV 29.3 pC, 41.5 ms per step
+step 4400 of 10440: z = 9.3 um, a = 1.449, above 1.5 MeV 35.3 pC, 41.7 ms per step
+step 4500 of 10440: z = 11.5 um, a = 1.353, above 1.5 MeV 46.5 pC, 41.8 ms per step
+step 4600 of 10440: z = 12.6 um, a = 1.344, above 1.5 MeV 60.3 pC, 42.0 ms per step
+step 4700 of 10440: z = 15.8 um, a = 1.298, above 1.5 MeV 66.4 pC, 42.1 ms per step
+step 4800 of 10440: z = 18.2 um, a = 1.236, above 1.5 MeV 75.8 pC, 42.3 ms per step
+step 4900 of 10440: z = 22.4 um, a = 1.047, above 1.5 MeV 75.7 pC, 42.4 ms per step
+step 5000 of 10440: z = 23.3 um, a = 1.425, above 1.5 MeV 79.2 pC, 42.5 ms per step
+step 5100 of 10440: z = 20.6 um, a = 0.958, above 1.5 MeV 90 pC, 42.6 ms per step
+step 5200 of 10440: z = 29.6 um, a = 0.957, above 1.5 MeV 82.7 pC, 42.8 ms per step
+step 5300 of 10440: z = 31.8 um, a = 0.928, above 1.5 MeV 81.8 pC, 42.9 ms per step
+step 5400 of 10440: z = 34.5 um, a = 0.865, above 1.5 MeV 75.2 pC, 43.1 ms per step
+step 5500 of 10440: z = 36.7 um, a = 0.859, above 1.5 MeV 77.6 pC, 43.2 ms per step
+step 5600 of 10440: z = 38.3 um, a = 0.940, above 1.5 MeV 77.3 pC, 43.3 ms per step
+step 5700 of 10440: z = 41.6 um, a = 0.787, above 1.5 MeV 77.7 pC, 43.4 ms per step
+step 5800 of 10440: z = 43.8 um, a = 0.742, above 1.5 MeV 77.7 pC, 43.5 ms per step
+step 5900 of 10440: z = 46.4 um, a = 0.722, above 1.5 MeV 78.2 pC, 43.6 ms per step
+step 6000 of 10440: z = 48.2 um, a = 0.691, above 1.5 MeV 78.6 pC, 43.7 ms per step
+step 6100 of 10440: z = 51.3 um, a = 0.665, above 1.5 MeV 78.7 pC, 43.7 ms per step
+step 6200 of 10440: z = 53.5 um, a = 0.632, above 1.5 MeV 78.4 pC, 43.8 ms per step
+step 6300 of 10440: z = 55.7 um, a = 0.704, above 1.5 MeV 77.8 pC, 43.9 ms per step
+step 6400 of 10440: z = 58.3 um, a = 0.586, above 1.5 MeV 77 pC, 44.0 ms per step
+step 6500 of 10440: z = 61.0 um, a = 0.568, above 1.5 MeV 76.6 pC, 44.0 ms per step
+step 6600 of 10440: z = 63.6 um, a = 0.539, above 1.5 MeV 75.9 pC, 44.1 ms per step
+step 6700 of 10440: z = 65.8 um, a = 0.532, above 1.5 MeV 75.3 pC, 44.2 ms per step
+step 6800 of 10440: z = 67.5 um, a = 0.532, above 1.5 MeV 74.4 pC, 44.2 ms per step
+step 6900 of 10440: z = 70.7 um, a = 0.523, above 1.5 MeV 73.8 pC, 44.3 ms per step
+step 7000 of 10440: z = 73.2 um, a = 0.548, above 1.5 MeV 73 pC, 44.4 ms per step
+step 7100 of 10440: z = 74.5 um, a = 0.467, above 1.5 MeV 72.2 pC, 44.4 ms per step
+step 7200 of 10440: z = 77.1 um, a = 0.493, above 1.5 MeV 71.4 pC, 44.5 ms per step
+step 7300 of 10440: z = 79.8 um, a = 0.487, above 1.5 MeV 70.6 pC, 44.5 ms per step
+step 7400 of 10440: z = 82.4 um, a = 0.441, above 1.5 MeV 69.6 pC, 44.6 ms per step
+step 7500 of 10440: z = 85.0 um, a = 0.418, above 1.5 MeV 68.7 pC, 44.6 ms per step
+step 7600 of 10440: z = 86.8 um, a = 0.420, above 1.5 MeV 67.9 pC, 44.7 ms per step
+step 7700 of 10440: z = 89.4 um, a = 0.409, above 1.5 MeV 67.1 pC, 44.7 ms per step
+step 7800 of 10440: z = 92.0 um, a = 0.405, above 1.5 MeV 66.1 pC, 44.8 ms per step
+step 7900 of 10440: z = 94.6 um, a = 0.385, above 1.5 MeV 64.7 pC, 44.8 ms per step
+step 8000 of 10440: z = 97.3 um, a = 0.365, above 1.5 MeV 63.4 pC, 44.9 ms per step
+step 8100 of 10440: z = 99.9 um, a = 0.359, above 1.5 MeV 62.6 pC, 44.9 ms per step
+step 8200 of 10440: z = 101.6 um, a = 0.341, above 1.5 MeV 61.6 pC, 45.0 ms per step
+step 8300 of 10440: z = 104.2 um, a = 0.337, above 1.5 MeV 60.7 pC, 45.0 ms per step
+step 8400 of 10440: z = 106.8 um, a = 0.327, above 1.5 MeV 59.7 pC, 45.0 ms per step
+step 8500 of 10440: z = 109.4 um, a = 0.313, above 1.5 MeV 58.8 pC, 45.1 ms per step
+step 8600 of 10440: z = 112.0 um, a = 0.304, above 1.5 MeV 58 pC, 45.1 ms per step
+step 8700 of 10440: z = 114.6 um, a = 0.299, above 1.5 MeV 57.3 pC, 45.1 ms per step
+step 8800 of 10440: z = 117.2 um, a = 0.284, above 1.5 MeV 56.6 pC, 45.2 ms per step
+step 8900 of 10440: z = 119.4 um, a = 0.272, above 1.5 MeV 56.1 pC, 45.2 ms per step
+step 9000 of 10440: z = 122.0 um, a = 0.266, above 1.5 MeV 55.5 pC, 45.2 ms per step
+step 9100 of 10440: z = 124.1 um, a = 0.259, above 1.5 MeV 55 pC, 45.3 ms per step
+step 9200 of 10440: z = 126.7 um, a = 0.252, above 1.5 MeV 54.5 pC, 45.3 ms per step
+step 9300 of 10440: z = 129.3 um, a = 0.246, above 1.5 MeV 54.1 pC, 45.3 ms per step
+step 9400 of 10440: z = 131.9 um, a = 0.241, above 1.5 MeV 53.4 pC, 45.4 ms per step
+step 9500 of 10440: z = 134.0 um, a = 0.236, above 1.5 MeV 52.9 pC, 45.4 ms per step
+step 9600 of 10440: z = 136.6 um, a = 0.225, above 1.5 MeV 52.6 pC, 45.4 ms per step
+step 9700 of 10440: z = 139.2 um, a = 0.220, above 1.5 MeV 52.2 pC, 45.5 ms per step
+step 9800 of 10440: z = 141.7 um, a = 0.214, above 1.5 MeV 51.9 pC, 45.5 ms per step
+step 9900 of 10440: z = 143.9 um, a = 0.208, above 1.5 MeV 51.3 pC, 45.5 ms per step
+step 10000 of 10440: z = 146.0 um, a = 0.197, above 1.5 MeV 51 pC, 45.5 ms per step
+step 10100 of 10440: z = 148.6 um, a = 0.192, above 1.5 MeV 50.7 pC, 45.6 ms per step
+step 10200 of 10440: z = 151.2 um, a = 0.192, above 1.5 MeV 50.4 pC, 45.6 ms per step
+step 10300 of 10440: z = 153.7 um, a = 0.194, above 1.5 MeV 50.1 pC, 45.6 ms per step
+step 10400 of 10440: z = 156.3 um, a = 0.189, above 1.5 MeV 49.7 pC, 45.6 ms per step
+step 10500 of 10440: z = 158.8 um, a = 0.182, above 1.5 MeV 49.3 pC, 45.7 ms per step
