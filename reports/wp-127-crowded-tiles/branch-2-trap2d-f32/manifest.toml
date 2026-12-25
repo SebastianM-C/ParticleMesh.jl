@@ -1,0 +1,17 @@
+args = "run cuda ~/wp127/out/branch-2-trap2d-f32 axes=2 ppl=32 ny=2 at=1200 steps=reference-sort4,reference-sort4-tile8 wp=WP-127"
+backend = "cuda"
+commit = "19d7b2d174fc1384567eb2f9d94883acd34d64c4"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+run_id = "branch-2-trap2d-f32"
+updated = "2026-12-25T06:20:13.117Z"
+work_package = "WP-127"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:d3c3e58048d5a4f72f077b82e78d3593fe3816e4a254d2120edd71c9e2ae48c3"

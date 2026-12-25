@@ -506,6 +506,46 @@ end
     end
 end
 
+# --- T-1651 (WP-131) ----------------------------------------------------------------------------
+
+"The fields hold values of the particles' weights when the deposit comes, and it writes over them, by itself or after a fill."
+function flux_loss_held(mode, species, wss, J, J̄, st, grid, overwrite, held = species[1].w[1])
+    foreach(a -> fill!(a, held), J)
+    overwrite || foreach(a -> fill!(a, 0.0), J)
+    deposit_flux!(mode, J..., species, Quadratic, st, grid, wss; dt = 0.25, quantity_z = QZ2, overwrite)
+    return inner3(J̄, J)
+end
+
+@testset "T-1651 Enzyme's reverse mode through a deposit that overwrites the fields gives the gradient of the fill and the deposit, bit for bit, and passes no adjoint to what they held [A4, A7, WP-131]" begin
+    st = (Node(), Node())
+    grid = grid2(Float64, 3)
+    start = flux_species_2d(Float64, grid, 200; seed = 11), flux_species_2d(Float64, grid, 300; seed = 12)
+    J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
+    for mode in (Fast(), Reference())
+        grads = map((true, false)) do overwrite
+            species, x̄ = map(deepcopy, start), map(zero_like, start)
+            J = ntuple(_ -> field(backend, Float64, grid), 3)
+            autodiff(Reverse, flux_loss_held, Active, Const(mode), Duplicated(species, x̄), Const(map(s -> Workspace(s, grid; flux = true), species)),
+                     Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(overwrite))
+            x̄, J
+        end
+        (x̄s, J), (refs, Jref) = grads
+        for (x̄, ref) in zip(x̄s, refs)
+            @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
+            @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+        end
+        # the forward pass overwrites too; Fast() adds floats in no fixed order (3000 deposits at 4 threads: at most 1.2 eps apart)
+        same = mode isa Reference ? same_bits : (a, b) -> isapprox(a, b; rtol = 16eps())
+        @test any(!iszero, J[1]) && all(map(same, J, Jref))
+    end
+    # nor with a species that has no adjoint
+    species = map(deepcopy, start)
+    J = ntuple(_ -> field(backend, Float64, grid), 3)
+    x̄ = autodiff(Reverse, flux_loss_held, Active, Const(Reference()), Const(species), Const(map(s -> Workspace(s, grid; flux = true), species)),
+                 Duplicated(J, map(zero, J)), Const(J̄), Const(st), Const(grid), Const(true), Active(2.0))[1][end]
+    @test x̄ === 0.0
+end
+
 # --- T-1565 (WP-122) ----------------------------------------------------------------------------
 
 function flux_loss_tiles(s, ws, J, J̄, st, grid)
@@ -535,6 +575,85 @@ end
     flux_pullback!(ref, J̄..., s0, Quadratic, st, grid; dt = 0.25, quantity_z = QZ2)
     @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
     @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+end
+
+# --- T-1632 (WP-129) ----------------------------------------------------------------------------
+
+"A push of the tests: the old positions stored, the momenta kicked by their square, the offsets drawn together."
+function store_and_move!(s::Species{N}) where {N}
+    for i in 1:capacity(s)
+        s.status[i] == PMC.ALIVE || continue
+        for d in 1:N
+            old_cells(s)[d][i] = s.cell[d][i]
+            old_offsets(s)[d][i] = s.offset[d][i]
+            s.u[d][i] += s.u[d][i]^2 / 8
+            s.offset[d][i] = s.offset[d][i] / 2 + s.u[d][i]^2 / 64
+        end
+    end
+    return nothing
+end
+
+"An offset ahead, as the place a sort before a push goes by."
+struct HalfOffset end
+(::HalfOffset)(s, i) = (PMC.particle_cell(s, i, Val(2)), map(x -> x / 2, PMC.particle_offset(s, i, Val(2))))
+
+function step_loss(mode, species, wss, J, J̄, st, grid, together)
+    map(species, wss) do s, ws
+        together ? sort_by_cell!(s, grid, ws; workgroupsize = nothing, position = HalfOffset(), lean = true) : sort_by_cell!(s, grid, ws)
+        store_and_move!(s)
+        return nothing
+    end
+    foreach(a -> fill!(a, 0.0), J)
+    if together
+        deposit_flux!(mode, J..., species, Quadratic, st, grid, wss; dt = 0.25, quantity_z = QZ2)
+    else
+        deposit_flux!(mode, J..., species[1], Quadratic, st, grid, wss[1]; dt = 0.25, quantity_z = QZ2)
+        deposit_flux!(mode, J..., species[2], Quadratic, st, grid, wss[2]; dt = 0.25, quantity_z = QZ2)
+    end
+    map(overwrite_species!, species)
+    return inner3(J̄, J)
+end
+
+# The adjoint of the current is given, so the particles' adjoint depends neither on their order nor on how the species share the
+# sums: the reverse of the lean sorts and the one deposit has the bits of that of the full sorts and a deposit each,
+# which T-1064 compares with duals. The old positions that came in reach nothing.
+@testset "T-1632 Enzyme's reverse mode through lean sorts by a place ahead and the deposit of two species in one call gives the gradient of full sorts and a deposit each, bit for bit, and none to the old positions before them, in both modes [A4, A7, WP-129]" begin
+    st = (Node(), Node())
+    grid = grid2(Float64, 3)
+    start = flux_species_2d(Float64, grid, 200; seed = 11), flux_species_2d(Float64, grid, 300; seed = 12)
+    J̄ = ntuple(k -> lcg_field(field(backend, Float64, grid), 50 + k), 3)
+    for mode in (Fast(), Reference())
+        grads = map((true, false)) do together
+            species = map(deepcopy, start)
+            x̄ = map(zero_like, start)
+            wss = map(s -> Workspace(s, grid; flux = true, bins = NodeBins(Quadratic, st)), species)
+            J = ntuple(_ -> field(backend, Float64, grid), 3)
+            autodiff(Reverse, step_loss, Active, Const(mode), Duplicated(species, x̄), Const(wss), Duplicated(J, map(zero, J)), Const(J̄), Const(st),
+                     Const(grid), Const(together))
+            x̄
+        end
+        for (x̄, ref) in zip(grads...)
+            @test count(((_, a),) -> any(!iszero, a), float_arrays(ref)) >= 5
+            @test all(map(((_, a), (_, b)) -> same_bits(a, b), float_arrays(x̄), float_arrays(ref)))
+            @test all(a -> all(iszero, a), old_offsets(x̄))
+        end
+    end
+end
+
+# The adjoint of a gather is a scatter; the old positions, which a lean sort does not gather, are overwritten by the push
+# behind it, so what reached them stops there.
+@testset "T-1638 the pullback of a lean sort scatters the adjoint of what the sort moved, as that of the full sort does, and leaves none to the old positions [A7, WP-129]" begin
+    grid = grid2(Float64, 3)
+    adjoint() = flux_species_2d(Float64, grid, 60; seed = 21)                         # one like any other
+    perm = Int32.(reverse(1:capacity(adjoint())))
+    lean, full = map((true, false)) do lean
+        x̄ = adjoint()
+        PMC.sort_pullback!(x̄, perm; lean)
+        x̄
+    end
+    moved(s) = (s.offset..., s.u..., s.w)
+    @test all(map(same_bits, moved(lean), moved(full))) && moved(lean) != moved(adjoint())
+    @test any(a -> any(!iszero, a), old_offsets(full)) && all(a -> all(iszero, a), old_offsets(lean))
 end
 
 # --- T-1172 (WP-086) ----------------------------------------------------------------------------
@@ -713,5 +832,32 @@ end
                 @test r <= C
             end
         end
+    end
+end
+
+# --- T-1662 (WP-132) ------------------------------------------------------------------------
+
+# Enzyme through the device-level gather itself, which it differentiates inside the push kernel (the rule of `gather!`, T-1064,
+# does not reach that one): the adjoint of the offsets is the hand-written `gather_slopes_at`, that of the field the weights.
+@testset "T-1662 Enzyme's reverse mode through gather_at gives gather_slopes_at and the stencil's weights, one shape and one per axis, N = 1, 2 and 3 [A7, WP-132]" begin
+    C = tolC("T-1662")
+    for (T, n, shape, st) in ((Float64, (9,), Quadratic, (Node(),)), (Float32, (7, 9), Quadratic, (Center(), Node())),
+                              (Float32, (7, 9, 8), Quadratic, (Node(), Center(), Node())), (Float64, (7, 9, 8), (Shape{2}(), Shape{1}(), Shape{2}()), (Center(), Center(), Node())))
+        N, g = length(n), Int32(2)
+        a, c = [T(sin(1.7 * L)) for L in LinearIndices(n)], ntuple(d -> Int32((2, 4, 3)[d]), N)
+        worst = 0.0
+        for x in (0.1, 0.62)
+            δ = ntuple(d -> T(mod(x + 0.23 * d, 1)), N)
+            ā = zero(a)
+            δ̄ = autodiff(Reverse, ParticleMeshCore.gather_at, Active, Duplicated(a, ā), Const(c), Active(δ), Const(shape), Const(st), Const(g))[1][3]
+            w = zero(a)
+            fw = map(shape_weights, ParticleMeshCore.axis_shapes(shape, Val(N)), st, δ)
+            for k in CartesianIndices(map(f -> length(f[2]), fw))
+                w[ntuple(d -> c[d] + fw[d][1] + g + k[d] - 1, N)...] = prod(d -> fw[d][2][k[d]], 1:N)
+            end
+            slopes = ParticleMeshCore.gather_slopes_at(a, c, δ, shape, st, g)
+            worst = max(worst, maximum(abs.(δ̄ .- slopes)) / eps(T), maximum(abs, ā .- w) / eps(T))
+        end
+        @test record!("T-1662", T, worst) <= C
     end
 end

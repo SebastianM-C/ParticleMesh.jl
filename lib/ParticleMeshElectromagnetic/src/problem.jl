@@ -295,7 +295,7 @@ that stay in the window longer than the plasma at rest (a refill that finds no f
 counted, [`window_lost`](@ref)); other states ignore it. `resort`, which needs `sort_every = 1`,
 sorts the particles of a step from their order of the last sort (the engine's `resort_by_cell!`, WP-041),
 with the particles a window refill or a birth added since merged in; `false` sorts every key
-anew (`sort_by_cell!`). Both give the same bits. The default is `false`: on the CPU the full sort
+anew (`sort_by_cell!`). The `Reference()` fields and particles are the same bits, the particles in other slots. The default is `false`: on the CPU the full sort
 of the keys is as fast (WP-041's step timings), and on an RTX 5090 the sort from the last order
 is about 10 % faster in Float32 at 0.9 and 3.8 million particles but 10 to 20 % slower in Float64
 and duals at 3.8 million (`git show 1333cd0:scripts/sort/gather_bench.jl`). `node_bins` groups the
@@ -323,8 +323,11 @@ which allocates, costs more than the sort it saves, and throws its own `Argument
 the step, before the flags are read). `:off` builds the kernels without the
 flags. The checks change no bits.
 
-`sort_every` sorts the particles by cell (the engine's `sort_by_cell!`) before the current of every
-step `k` with `(k - 1) % sort_every == 0`; `0` never does, `4` is the default (WP-106, WP-116).
+`sort_every` sorts the particles by cell (the engine's `sort_by_cell!`) at the start of every
+step `k` with `(k - 1) % sort_every == 0`; `0` never does, `4` is the default (WP-106, WP-116). The cell is
+the one that the step's push is about to bring a particle to, by its momentum before the push, so that
+the step's current finds the order fresh while no old position has to be moved (WP-129); with `resort = true`
+the sort comes behind the push instead, by the cell the particle is in.
 Neither deposition mode needs the order, but particles that leave it spread each warp's gathers and
 atomic adds over many cache lines: on an RTX 5090, in a 3D warm plasma at one and eight particles
 per cell (Float32), a sort every 5 steps made the `Fast()` step 2.7 to 2.9 times faster than none.
@@ -332,15 +335,19 @@ From `2` on, a window's refills and a dopant's births between two sorts go behin
 without a sort of their own, and the state allocates the slots for them; with `0` and `1` the
 particles are sorted at each window shift, and with `0` the born electrons before each birth step.
 `Reference()`'s fields do not depend on the order, so not on `sort_every`, as long as the slots it
-adds do not take a species past a power of two (the scale of the integer sums is taken from the
-capacity). Without a current (`NoCurrent()`) it counts as `0`.
+adds do not take the species' slots together past a power of two (the scale of the integer sums is taken
+from the sum of their capacities). That scale is one for all species that deposit, so in `Float32` the
+current of a species of much lighter particles loses digits where it is alone: with `2^20` slots its error, relative to its own
+largest current, was `3.5e-7` at particles `10^4` times lighter than the heaviest and `2.7e-5` at `10^6` times (WP-129). Without a current (`NoCurrent()`) it counts as `0`.
 
 `tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
-adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's
-workgroup sums its particles in shared memory before it adds to the grid (the engine's `TiledBins`). The
+adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis, and the workgroups
+of a tile sum its particles in shared memory before they add to the grid (the engine's `TiledBins`). The
 fields do not depend on it beyond the roundoff of a device's fused multiply-adds; which one is faster depends on
-the plasma, the element type and the card: on an RTX 5090 tiles win in `Float32` where many particles share a
-cell, and lose in a small 2D plasma (`reports/wp-122-tile-deposit.md`). Use 8 at N = 2 and 4 at N = 3; the
+the plasma, the element type and the card: a step in `Float32` is 1.5 times faster with tiles where many particles share a
+cell (RTX PRO 6000), and in the trapped cases 1.02 to 1.09 times on that card and 1.06 to 1.13 times on an RTX 4080 SUPER
+(`reports/wp-127-crowded-tiles.md`);
+in `Float64` and on a CPU tiles gain little or lose. Use 8 at N = 2 and 4 at N = 3; the
 largest tile is set by the shared memory that the element type's sums need (3 at N = 3 with 5 partials in
 `Float64`), and past it the state or the first deposit stops with an `ArgumentError`. It needs `Reference()`, a sort (`sort_every ≥ 1`) and `resort = false`.
 """

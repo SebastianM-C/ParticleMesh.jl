@@ -8,7 +8,8 @@
 The preconditions the engine's kernels flag, in the order of a workspace's flags (`ws.flags`):
 
 1. `:finite`: `Reference()` [`deposit_flux!`](@ref) found an alive particle with a weight, an offset
-   or a deposited quantity that is not finite, or a partial of one; the species' current is `NaN`.
+   or a deposited quantity that is not finite, or a partial of one; the components of the call's current
+   that it enters are `NaN`.
 2. `:short_move`: [`deposit_flux!`](@ref) (either mode) or [`gather_flux!`](@ref) found a particle
    whose cell is more than one cell from the old position's cell on an axis, which the flux stencil
    does not reach. It tests the cells, not the distance: a move of one to two cells that ends in
@@ -47,10 +48,9 @@ precondition_flags(backend) = KernelAbstractions.zeros(backend, Int32, length(PR
     return nothing
 end
 
-# Whether the cell `c` is more than one cell from `c0` on an axis, periodically on `n`: the step
-# of `mod(c0 - c + 1, n)` past 2 that `flux_axis_frame` and `resort_bin` take as -1, 0 or 1. For
-# cells in 1:n that is a difference of more than one that is not the wrap, n − 1, without the
-# integer division of `mod`.
+# Whether the cell `c` is more than one cell from `c0` on an axis, periodically on `n`: a step
+# that `cell_step` and `resort_bin` take as -1, 0 or 1. For cells in 1:n that is a difference of more
+# than one that is not the wrap, n − 1, without the integer division of a `mod`.
 @inline function long_move(c::NTuple{N,Integer}, c0::NTuple{N,Integer}, n::NTuple{N,Integer}) where {N}
     far = ntuple(Val(N)) do d
         Δ = abs(Int32(c0[d]) - Int32(c[d]))
@@ -72,7 +72,7 @@ end
 Base.showerror(io::IO, e::PreconditionError) = print(io, "PreconditionError: ", e.msg)
 
 const PRECONDITION_TEXT = (
-    finite = "the Reference() deposit_flux! read a particle with a weight, an offset or a deposited quantity (or a partial of one) that is not finite, and made the species' current NaN",
+    finite = "the Reference() deposit_flux! read a particle with a weight, an offset or a deposited quantity (or a partial of one) that is not finite, and made the current NaN",
     short_move = "deposit_flux! or gather_flux! read a particle more than one cell from its old position's cell on an axis (the flux takes a move of less than one cell per axis; check the time step against the Courant limit)",
     resort = "resort_by_cell! read a particle more than one bin from its bin at the last sort, or more particles behind the sorted count than the workspace's append (sort_by_cell! instead)",
     sorted = "the Reference() deposit! read a particle outside the bin of its segment (sort_by_cell! first)",

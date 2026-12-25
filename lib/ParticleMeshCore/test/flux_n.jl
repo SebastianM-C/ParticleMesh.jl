@@ -1,4 +1,5 @@
-# WP-097, the one flux deposition over N: T-1310, T-1313 to T-1315, T-1317 and T-1318 (T-1316 is their rerun on CUDA, gpu.jl). The species, grids and quantities are
+# WP-097, the one flux deposition over N: T-1310, T-1313 to T-1315, T-1317 and T-1318 (T-1316 is their rerun on CUDA, gpu.jl);
+# WP-127: T-1610, the frame of a particle's weights. The species, grids and quantities are
 # those of the flux tests per N (flux_cases.jl, flux2d_cases.jl, flux3d_cases.jl), on grids with 3
 # guards, which every shape and stagger below can take.
 
@@ -131,7 +132,7 @@ end
 @testset "T-1314 deposit_flux! is one method over N with one set of argument checks: ρ's stagger per axis, a quantity for each component out of the resolved space and for no other, integer sums of the grid and element type for Reference [A9, WP-097]" begin
     # one definition each (a default argument and a kernel's constructors are methods of the same line)
     definitions(f) = length(unique(m -> (m.file, m.line), methods(f)))
-    @test length(methods(deposit_flux!)) == 1
+    @test length(methods(deposit_flux!)) == 2                              # over a tuple of species, and one species as a tuple of one
     @test definitions(ParticleMeshCore.flux_stencil) == 1
     @test definitions(ParticleMeshCore.flux_kernel!) == 1                  # the kernel of both modes
     for N in 1:3
@@ -213,4 +214,36 @@ if isempty(VERSION.prerelease)
     end
 else
     println("T-1317 skipped: JET runs on released Julia versions only (this is $(VERSION))")
+end
+
+# --- T-1610: the frame of a particle's weights ----------------------------------------------------
+
+# The old stencil's first node relative to the new cell by its definition, with the periodic step from cell to cell,
+# and the values `w` of a stencil from node `first` on, on the frame's `P + 2` nodes from node `f` on.
+frame_step(c0, c, n) = mod(c0 - c + 1, n) - 1
+on_nodes(w, first, f, P) = ntuple(m -> (k = f + m - first; 1 <= k <= length(w) ? w[k] : zero(w[1])), P + 2)
+
+@testset "T-1610 a particle's old and new weights and slopes lie on the nodes of its frame that their stencils reach, for every move of less than a cell, also across the seam and on the smallest grid; for a longer one the frame stays in the guards [A4, WP-097, WP-127]" begin
+    PM = ParticleMeshCore
+    for T in TYPES, shape in SHAPES, st in STAGGERS
+        P, g = PM.order(shape), flux_guard_width(shape, st)
+        moves = Set{NTuple{2,Bool}}()
+        for n in (2g, 2g + 1, 10), c0 in 1:n, δ0 in 0:1//16:15//16, Δ in -15//16:1//16:15//16
+            x = c0 - 1 + δ0 + Δ
+            c, δ = mod(floor(Int, x), n) + 1, x - floor(x)
+            a, b = seeded(T, Float64(δ)), seeded(T, Float64(δ0))
+            f, Wo, Wn = PM.flux_axis_frame(shape, st, Int32(c), a, Int32(c0), b, Int32(n))
+            dWo, dWn = PM.flux_axis_slopes(shape, st, Int32(c), a, Int32(c0), b, Int32(n))
+            (f1, w1), (fo, w0) = PM.shape_weights(shape, st, a), PM.shape_weights(shape, st, b)
+            f0 = fo + frame_step(c0, c, n)
+            ok = f == min(f0, f1) && abs(f0 - f1) <= 1 && Wo === on_nodes(w0, f0, f, P) && Wn === on_nodes(w1, f1, f, P) &&
+                 dWo === on_nodes(last(PM.shape_slopes(shape, st, b)), f0, f, P) && dWn === on_nodes(last(PM.shape_slopes(shape, st, a)), f1, f, P) &&
+                 PM.flux_full(shape, st, Int32(c), a, Int32(c0), b, Int32(n)) == (f0 != f1)
+            ok || @test (T, shape, st, n, c0, δ0, Δ) === nothing
+            push!(moves, (f0 < f1, f0 > f1))
+        end
+        @test length(moves) == 3                                                 # both ways and none
+        reached(c, δ, c0, δ0, n) = (f = first(PM.flux_axis_frame(shape, st, Int32(c), T(δ), Int32(c0), T(δ0), Int32(n))); -g <= f && f + P + 1 <= g)
+        @test all(((c, c0, δ, δ0),) -> reached(c, δ, c0, δ0, 10), Iterators.product(1:10, 1:10, (0, 0.4, 0.6, 0.99), (0, 0.4, 0.6, 0.99)))
+    end
 end

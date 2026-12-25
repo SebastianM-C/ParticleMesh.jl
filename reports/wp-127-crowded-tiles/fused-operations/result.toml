@@ -1,0 +1,145 @@
+cpu_fluxes_equal = true
+digests_changed_by_unfusing = [84, 84]
+families = ["flux2d_digests", "flux3d_digests", "m4_digests"]
+other = "869e961d4dd1bef8c6363f5685f894b01d2b9502"
+this = "1e0fff9aa834dbfead1a7f93a9a41be26164c661"
+
+[compiled]
+digests = 84
+digests_differ = 25
+fused_left = [0, 0]
+ptxas_rewritten = [0, 0]
+
+    [compiled.flux."2D order 1 Center,Center"]
+    differ = 36
+    entries = 3840
+    other_cpu = 0.7440001156540097
+    this_cpu = 0.7440001816406694
+    this_other = 0.49600012109377956
+    values_differ = 0
+
+    [compiled.flux."2D order 1 Node,Node"]
+    differ = 30
+    entries = 3840
+    other_cpu = 0.9240919235174373
+    this_cpu = 0.9240919235174373
+    this_other = 0.38204869283052056
+    values_differ = 0
+
+    [compiled.flux."2D order 2 Center,Center"]
+    differ = 49
+    entries = 3840
+    other_cpu = 1.1173830941131597
+    this_cpu = 1.1173830941131597
+    this_other = 0.6274980098504362
+    values_differ = 0
+
+    [compiled.flux."2D order 2 Node,Node"]
+    differ = 82
+    entries = 4752
+    other_cpu = 0.9663595767495162
+    this_cpu = 0.9663595767495162
+    this_other = 0.8873476965063481
+    values_differ = 0
+
+    [compiled.flux."3D order 1 Center,Node,Center"]
+    differ = 613
+    entries = 15840
+    other_cpu = 1.5264482852584589
+    this_cpu = 1.5264482852584589
+    this_other = 0.6902175500517502
+    values_differ = 0
+
+    [compiled.flux."3D order 1 Node,Node,Node"]
+    differ = 101
+    entries = 15840
+    other_cpu = 0.8626477066576912
+    this_cpu = 0.8626477066576912
+    this_other = 0.5092451218939923
+    values_differ = 0
+
+    [compiled.flux."3D order 2 Center,Node,Center"]
+    differ = 442
+    entries = 26208
+    other_cpu = 0.9278453437717586
+    this_cpu = 0.9278453437717586
+    this_other = 0.7306981154180674
+    values_differ = 0
+
+    [compiled.flux."3D order 2 Node,Node,Node"]
+    differ = 445
+    entries = 26208
+    other_cpu = 1.357479659508967
+    this_cpu = 1.357479659508967
+    this_other = 0.7007124646693353
+    values_differ = 0
+
+[unfused]
+digests = 84
+digests_differ = 0
+fused_left = [116, 116]
+ptxas_rewritten = [420, 420]
+
+    [unfused.flux."2D order 1 Center,Center"]
+    differ = 0
+    entries = 3840
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."2D order 1 Node,Node"]
+    differ = 0
+    entries = 3840
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."2D order 2 Center,Center"]
+    differ = 0
+    entries = 3840
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."2D order 2 Node,Node"]
+    differ = 0
+    entries = 4752
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."3D order 1 Center,Node,Center"]
+    differ = 0
+    entries = 15840
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."3D order 1 Node,Node,Node"]
+    differ = 0
+    entries = 15840
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."3D order 2 Center,Node,Center"]
+    differ = 0
+    entries = 26208
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0
+
+    [unfused.flux."3D order 2 Node,Node,Node"]
+    differ = 0
+    entries = 26208
+    other_cpu = 0.0
+    this_cpu = 0.0
+    this_other = 0.0
+    values_differ = 0

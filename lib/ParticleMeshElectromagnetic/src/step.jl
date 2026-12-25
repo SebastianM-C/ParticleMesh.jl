@@ -78,6 +78,20 @@ end
     return advance(c, δ, ntuple(d -> (@inline; u[d] / γ * dt_dx[d]), Val(N)), n)
 end
 
+"""
+    PushedPosition(dt_dx, n)
+
+Where a push of `dt_dx = Δt/Δx` per axis on `n` cells is about to put a particle, from the momentum it has
+before that push (an engine's `position`, see `sort_by_cell!`). The push changes the momentum first, so a
+few particles end in another cell than this; the order they are sorted into affects no result.
+"""
+struct PushedPosition{N,T}
+    dt_dx::NTuple{N,T}
+    n::NTuple{N,Int32}
+end
+@inline (p::PushedPosition{N})(s, i) where {N} =
+    @inbounds moved(particle_cell(s, i, Val(N)), particle_offset(s, i, Val(N)), (s.u[1][i], s.u[2][i], s.u[3][i]), p.dt_dx, p.n)
+
 @inline function set_position!(s, i, c::NTuple{N}, δ::NTuple{N}) where {N}
     ntuple(d -> (@inbounds s.cell[d][i] = c[d]; @inbounds s.offset[d][i] = δ[d]; nothing), Val(N))
     return nothing
@@ -333,8 +347,8 @@ end
 # The mode the depositions of `s` run in: `Fast()` on a type without atomics is `Reference()`.
 deposit_mode(st::EMState, s) = effective_mode(st.numerics.mode, eltype(s))
 
-# The integer sums of the `Reference()` current, one set for all species (each deposit overwrites
-# them), or `false` where no deposit of the state reads them.
+# The integer sums of the `Reference()` current, one set for all species (`current!` adds them all
+# into it at once), or `false` where no deposit of the state reads them.
 flux_sums(numerics::EMNumerics, backend, ::Type{T}, grid) where {T} =
     numerics.current isa Esirkepov && effective_mode(numerics.mode, T) isa Reference && FluxSums(backend, T, grid)
 
@@ -602,26 +616,16 @@ transverse_currents(::Val{3}) = (;)
 # current nothing in the step reads the particles' places.
 current!(::NoCurrent, st::EMState) = st
 
-# Zero Jx, Jy, Jz, add every species' current with the engine's `deposit_flux!`
+# Write the species' current into Jx, Jy, Jz with one call of the engine's `deposit_flux!`
 # (Esirkepov from the old and new positions along the resolved axes, `q·w·u/γ` along the others),
 # fold the guards (with a moving window, the x-guards dropped first) and apply the numerics'
 # binomial filter (through the scratch field ρ, which only initialize! and the window shift read
 # otherwise).
 function current!(::Esirkepov, st::EMState{N}) where {N}
     (; numerics, grid, fields) = st
-    T = eltype(st.ρ)
     wgs = numerics.workgroupsize
-    fill!(fields.Jx, zero(T))
-    fill!(fields.Jy, zero(T))
-    fill!(fields.Jz, zero(T))
-    # a `map` over the tuples, unrolled (a `foreach` over two tuples is a fold over their `zip`):
-    # Enzyme's reverse pass of the 3D step fails its type analysis on a `for` loop over them (#384;
-    # WP-084, WP-086)
-    map(deposited_species(st), deposited_workspaces(st)) do s, ws
-        deposit_flux!(deposit_mode(st, s), fields.Jx, fields.Jy, fields.Jz, s, numerics.shape, rho_stagger(Val(N)), grid, ws;
-                      dt = st.dt, transverse_currents(Val(N))..., workgroupsize = wgs)
-        return nothing
-    end
+    deposit_flux!(numerics.mode, fields.Jx, fields.Jy, fields.Jz, deposited_species(st), numerics.shape, rho_stagger(Val(N)), grid,
+                  deposited_workspaces(st); dt = st.dt, transverse_currents(Val(N))..., overwrite = true, workgroupsize = wgs)
     L = gather_layout(Val(N))
     fold_deposit!(st, fields.Jx, L.Jx; workgroupsize = wgs)
     fold_deposit!(st, fields.Jy, L.Jy; workgroupsize = wgs)
@@ -639,13 +643,31 @@ function fold_deposit!(st::EMState, a, stagger; workgroupsize = nothing)
     return a
 end
 
-# The sort of step `k`, before its current, every `sort_period` steps from the first (`EMNumerics`'
-# `sort_every`; the old positions in the extras follow the particles). The order is for the caches
-# only: neither the push nor the current depends on it but for the roundoff of `Fast()`'s sums. A
-# `map` over the species, as in `current!` (#384).
+# The sorts of step `k`, every `sort_period` steps from the first (`EMNumerics`' `sort_every`). The order
+# is for the caches only: neither the push nor the current depends on it but for the roundoff of
+# `Fast()`'s sums.
+#
+# `sort_species!` comes before the push, so that no old positions have to move with the particles
+# (`lean`), and sorts by the place each particle is about to reach (`PushedPosition`): the current of
+# this step, which gains the most from the order, then finds it as fresh as after a sort behind the push.
+# `resort_species!` (`resort = true`) has to come behind the push: it starts from the order of the last
+# sort, which holds for bins that particles are in, not for the ones they were about to reach.
+#
+# A `map` over the tuples, unrolled (a `foreach` over two tuples is a fold over their `zip`): Enzyme's
+# reverse pass of the 3D step fails its type analysis on a `for` loop over them (#384; WP-084, WP-086).
+sorts_at(st::EMState, k::Integer) = (every = sort_period(st.numerics); every > 0 && (k - 1) % every == 0)
 function sort_species!(st::EMState, k::Integer)
-    every = sort_period(st.numerics)
-    every > 0 && (k - 1) % every == 0 || return st
+    sorts_at(st, k) && !st.numerics.resort || return st
+    (; grid) = st
+    position = PushedPosition(map(h -> st.dt / h, grid.dx), Int32.(grid.n))
+    map(deposited_species(st), deposited_workspaces(st)) do s, ws
+        sort_by_cell!(s, grid, ws; workgroupsize = st.numerics.workgroupsize, position, lean = true)
+        return nothing
+    end
+    return st
+end
+function resort_species!(st::EMState, k::Integer)
+    sorts_at(st, k) && st.numerics.resort || return st
     map(deposited_species(st), deposited_workspaces(st)) do s, ws
         resort_by_cell!(s, st.grid, ws; workgroupsize = st.numerics.workgroupsize, check = resort_check(st))
         return nothing
@@ -669,7 +691,9 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    retired at the edges as they are, and deposits nothing; a dopant (WP-059,
    [`FieldIonization`](@ref)) is ionized by the rates of the parameters' levels in Eⁿ at its
    atoms, and at a birth step releases its electrons, which from then on are pushed, deposited,
-   retired and shifted as a species of the problem is;
+   retired and shifted as a species of the problem is. Before the births, at the steps the sort period
+   names (`EMNumerics(; sort_every)`), the particles are sorted by the cell that this step's push is about
+   to bring them to (with `resort = true` after item 3, by the cell they are in);
 2. per species: store the old position as extras, push the momentum in Eⁿ, Bⁿ gathered at xⁿ on
    each component's stagger (the pusher of the numerics; with a [`CompensatedGather`](@ref) from
    the sharpened copy, which the step writes before the ionization, whose rates and births read it
@@ -679,8 +703,7 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    current (their current would land at the opposite edge); with a mirror plane (WP-125, [`MirrorEdges`](@ref))
    replace those that went through it by their images, and retire those that left through the face
    across from it;
-4. the current of the numerics' choice. [`Esirkepov`](@ref)`()`: at the steps the sort period
-   names (`EMNumerics(; sort_every)`) sort by cell, zero Jx, Jy, Jz and add every species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
+4. the current of the numerics' choice. [`Esirkepov`](@ref)`()`: write the species' current into Jx, Jy, Jz with one call of the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
    numerics' [`BinomialFilter`](@ref) (nothing with zero passes; the scratch is `ρ`).
    `NoCurrent()`: J stays as it is, apart from a PML's layer rows (item 6);
@@ -746,6 +769,7 @@ function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     st.fresh[] = false                     # from here on the particles change: `K` is of the step's start
     inject_witness!(witness_frame(st), p.witness, grid, k, wgs)
     sharpen_gather!(st)
+    sort_species!(st, k)
     ionize!(ionization_frame(st), st, p, k)
     pf = particle_fields(st)
     for s in (deposited_species(st)..., witness_species(st)...)
@@ -754,7 +778,7 @@ function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
     end
     retire_x!(window, st)
     mirror_particles!(mirror_edges(st), st)
-    sort_species!(st, k)
+    resort_species!(st, k)
     current!(numerics.current, st)
     retire_open!(open_absorbers(st), st)
     solve_fields!(numerics.solver, fields, grid, dt, st.modifiers, p, k; workgroupsize = wgs)

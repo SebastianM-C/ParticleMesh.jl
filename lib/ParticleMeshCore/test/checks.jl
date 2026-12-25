@@ -118,6 +118,32 @@ end
     body_T1350(CPU())
 end
 
+# Species deposited in one call share the scales, so a value that is not finite makes the whole current NaN; the flag
+# is that of the species that has it, wherever it stands, by particles and by tiles (WP-129).
+function body_T1635(be)
+    for N in 1:3, T in (Float32, D3), tiles in (false, true)
+        tiles && (N == 1 || T === D3) && continue
+        vN = Val(N)
+        grid, st = flux_grid_n(vN, T), staggers(vN, Node())
+        for a in (s -> s.w, s -> s.offset[N], s -> old_offsets(s)[1]), bad in 0:2
+            species = ntuple(2) do k
+                s = flux_species_n(vN, T, grid)
+                k == bad && (a(s)[first_alive(s)] = T(NaN))
+                todev(be, s)
+            end
+            ws = map(s -> Workspace(s, grid; flux = true, bins = tiles ? TiledBins(NodeBins(Quadratic, st), 2) : CellBins()), species)
+            J = ntuple(_ -> field(be, T, grid), 3)
+            deposit_flux!(Reference(), J..., species, Quadratic, st, grid, ws; dt = T(basetype(T)(1 // 4)), flux_keywords(vN)...)
+            @test map(flagged, ws) == ntuple(k -> k == bad ? (:finite,) : (), 2)
+            @test all(j -> all(x -> isnan(value_of(x)) == (bad > 0), Array(j)), J)
+        end
+    end
+end
+
+@testset "T-1635 of several species deposited in one call the one with a value that is not finite is flagged, and the whole current is NaN, by particles and by tiles [A4, WP-100, WP-129]" begin
+    body_T1635(CPU())
+end
+
 function body_T1351(be)
     # add `m` particles behind the count, in the slots after it, at particle 1's place
     function add!(s, m)

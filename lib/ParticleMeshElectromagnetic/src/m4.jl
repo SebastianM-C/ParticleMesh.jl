@@ -177,15 +177,18 @@ difference of the `stencil` (made for the full step, [`faraday_stencil`](@ref)),
 `B ← B − h·∇̃×E`, then fill the guards of every component it changed, as [`yee_b_half!`](@ref)
 does. Throws an `ArgumentError` on a grid with fewer than two guards.
 """
-function m4_b_half!(f::NamedTuple, grid::PeriodicGrid{N}, h, st::M4Stencil{N}; workgroupsize = nothing) where {N}
+function m4_b_half!(f::NamedTuple, grid::PeriodicGrid, h, st::M4Stencil; workgroupsize = nothing)
+    m4_b_interior!(f, grid, h, st; workgroupsize)
+    return fill_b_guards!(f, grid; workgroupsize)
+end
+
+# The update of `m4_b_half!` on the interior alone, as `yee_b_interior!`.
+function m4_b_interior!(f::NamedTuple, grid::PeriodicGrid{N}, h, st::M4Stencil{N}; workgroupsize = nothing) where {N}
     guards(grid) >= 2 || throw(ArgumentError("the M4 solver needs at least 2 guard cells, the grid has $(guards(grid))"))
     T = eltype(f.Bz)
     hd = map(d -> T(h) / d, grid.dx)
     launcher(m4_b_kernel!, get_backend(f.Bz), workgroupsize)((f.Bx, f.By, f.Bz), (f.Ex, f.Ey, f.Ez), hd, st, guards(grid);
                                                              ndrange = grid.n)
-    N >= 2 && fill_guards!(f.Bx, grid; workgroupsize)
-    fill_guards!(f.By, grid; workgroupsize)
-    fill_guards!(f.Bz, grid; workgroupsize)
     return f
 end
 
@@ -193,7 +196,7 @@ end
 struct M4BHalf{S}
     st::S
 end
-(u::M4BHalf)(f, grid, τ; workgroupsize = nothing) = m4_b_half!(f, grid, τ, u.st; workgroupsize)
+(u::M4BHalf)(f, grid, τ; workgroupsize = nothing) = m4_b_interior!(f, grid, τ, u.st; workgroupsize)
 
 """
     courant_limit(::M4, grid) -> Δt_max

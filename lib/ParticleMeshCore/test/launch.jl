@@ -66,15 +66,16 @@ engine_refusal(err, wg, kernel) =
         end
     end
     # The per-kernel refusal of #297 needs a flux kernel whose own maximum is below the backend's.
-    # PoCL derives the maximum from the kernel's private memory, so Dual{Float64,8}, with 4.5 times
-    # the bytes per value of Dual{Float32,3}, is refused at the backend's limit.
-    heavy = Dual{Nothing,Float64,8}
+    # PoCL derives the maximum from the kernel's private memory, so Dual{Float64,16}, with 8.5 times
+    # the bytes per value of Dual{Float32,3}, is refused at the backend's limit. The maximum moves with the
+    # machine: it was 771 of 4096 for this type on a 4-core Xeon and 2730 for Dual{Float64,8}, which ran at 4096 on a CI runner.
+    heavy = Dual{Nothing,Float64,16}
     err = flux_kernel_error(heavy, Quadratic, st, wmax)
     outcomes[heavy] = err === nothing ? :ran : :refused
     @test err !== nothing && engine_refusal(err, wmax, :flux_kernel!)
     println("T-500 Dual{Float32,3} Quadratic 2D flux on $(nameof(typeof(backend))): ",
             join(("workgroupsize $wg $(outcomes[wg])" for wg in (512, 1024)), ", "),
-            "; Dual{Float64,8} at workgroupsize $wmax $(outcomes[heavy])")
+            "; Dual{Float64,16} at workgroupsize $wmax $(outcomes[heavy])")
     @test :refused in values(outcomes)
     # Float32 and Float64 at 1024: the bits of 32.
     for T in (Float32, Float64)

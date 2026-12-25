@@ -30,6 +30,8 @@ using EnzymeCore.EnzymeRules: EnzymeRules, AugmentedReturn, RevConfigWidth, need
 
 const SpeciesArg{N} = Union{Const{<:Species{N}},Duplicated{<:Species{N}},MixedDuplicated{<:Species{N}}}
 const FluxSpeciesArg = Union{SpeciesArg{1},SpeciesArg{2},SpeciesArg{3}}
+const SpeciesTuple = Tuple{Vararg{Species}}
+const SpeciesTupleArg = Union{Const{<:SpeciesTuple},Duplicated{<:SpeciesTuple},MixedDuplicated{<:SpeciesTuple}}
 const ArrayArg = Union{Const{<:AbstractArray},Duplicated{<:AbstractArray}}
 
 "The shadow of an annotated argument, `nothing` for a constant one."
@@ -52,6 +54,7 @@ end
 # see a later write into the arrays a species reaches through its reference (T-1064 overwrites the
 # weights and offsets after a deposit, and a step's push does).
 species_taped(s) = s isa Const ? nothing : snapshot(s.val)
+species_taped(s::SpeciesTupleArg) = s isa Const ? nothing : map(snapshot, s.val)
 
 shadow_return(config, x) = needs_shadow(config) ? x : nothing
 primal_return(config, x) = needs_primal(config) ? x : nothing
@@ -119,11 +122,15 @@ function EnzymeRules.reverse(config::RevConfigWidth{1}, func::Const{typeof(gathe
     return map(no_adjoint, (out, a, s, shape, stagger, grid))
 end
 
-# --- deposit_flux! (N = 1 to 3) ----------------------------------------------------------------
+# --- deposit_flux! (N = 1 to 3), of one species or a tuple of them -------------------------------
+
+flux_pullbacks!(s̄::Species, J̄, s::Species, args...; kw...) = flux_pullback!(s̄, J̄..., s, args...; kw...)
+flux_pullbacks!(s̄::SpeciesTuple, J̄, s::SpeciesTuple, args...; kw...) = map((ā, a) -> flux_pullback!(ā, J̄..., a, args...; kw...), s̄, s)
 
 function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, func::Const{typeof(deposit_flux!)}, ::Type{RT}, mode::Const,
-                                      Jx::ArrayArg, Jy::ArrayArg, Jz::ArrayArg, s::FluxSpeciesArg, shape::Const, stagger::Const,
-                                      grid::Annotation{<:PeriodicGrid}, ws::Annotation{<:Workspace}; kw...) where {RT}
+                                      Jx::ArrayArg, Jy::ArrayArg, Jz::ArrayArg, s::Union{FluxSpeciesArg,SpeciesTupleArg}, shape::Const,
+                                      stagger::Const, grid::Annotation{<:PeriodicGrid},
+                                      ws::Annotation{<:Union{Workspace,Tuple{Vararg{Workspace}}}}; kw...) where {RT}
     ret = func.val(mode.val, Jx.val, Jy.val, Jz.val, s.val, shape.val, stagger.val, grid.val, ws.val; kw...)
     active = !all(J -> J isa Const, (Jx, Jy, Jz))
     tape = active ? species_taped(s) : nothing
@@ -131,19 +138,22 @@ function EnzymeRules.augmented_primal(config::RevConfigWidth{1}, func::Const{typ
 end
 
 function EnzymeRules.reverse(config::RevConfigWidth{1}, func::Const{typeof(deposit_flux!)}, ::Type{RT}, tape, mode::Const,
-                             Jx::ArrayArg, Jy::ArrayArg, Jz::ArrayArg, s::FluxSpeciesArg, shape::Const, stagger::Const,
-                             grid::Annotation{<:PeriodicGrid}, ws::Annotation{<:Workspace}; dt, workgroupsize = nothing,
-                             q...) where {RT}
+                             Jx::ArrayArg, Jy::ArrayArg, Jz::ArrayArg, s::Union{FluxSpeciesArg,SpeciesTupleArg}, shape::Const,
+                             stagger::Const, grid::Annotation{<:PeriodicGrid}, ws::Annotation{<:Union{Workspace,Tuple{Vararg{Workspace}}}};
+                             dt, overwrite = false, workgroupsize = nothing, q...) where {RT}
     if !(s isa Const || all(J -> J isa Const, (Jx, Jy, Jz)))
-        flux_pullback!(shadow(s), field_shadow(Jx), field_shadow(Jy), field_shadow(Jz), something(tape, s.val), shape.val, stagger.val,
-                       grid.val; dt, workgroupsize, q...)
+        flux_pullbacks!(shadow(s), map(field_shadow, (Jx, Jy, Jz)), something(tape, s.val), shape.val, stagger.val, grid.val;
+                        dt, workgroupsize, q...)
     end
+    # what an overwritten field held before has no part in what it holds after
+    overwrite && foreach(J -> J isa Const || fill!(J.dval, zero(eltype(J.dval))), (Jx, Jy, Jz))
     return map(no_adjoint, (mode, Jx, Jy, Jz, s, shape, stagger, grid, ws))
 end
 
 # --- sort_by_cell!, resort_by_cell! ------------------------------------------------------------
 
-# `check` (`resort_by_cell!`'s) concerns the primal alone; the reverse takes every keyword the primal took.
+# `check` (`resort_by_cell!`'s) and `position` (`sort_by_cell!`'s, which decides the permutation alone)
+# concern the primal only; the reverse takes every keyword the primal took.
 
 for f in (:sort_by_cell!, :resort_by_cell!)
     @eval begin
@@ -156,8 +166,8 @@ for f in (:sort_by_cell!, :resort_by_cell!)
 
         function EnzymeRules.reverse(config::RevConfigWidth{1}, func::Const{typeof($f)}, ::Type{RT}, tape, s::SpeciesArg{N},
                                      grid::Annotation{<:PeriodicGrid{N}}, ws::Annotation{<:Workspace};
-                                     workgroupsize = nothing, check = false) where {RT,N}
-            s isa Const || sort_pullback!(shadow(s), tape; workgroupsize)
+                                     workgroupsize = nothing, check = false, position = CurrentPosition(), lean = false) where {RT,N}
+            s isa Const || sort_pullback!(shadow(s), tape; workgroupsize, lean)
             return map(no_adjoint, (s, grid, ws))
         end
     end

@@ -34,10 +34,6 @@ end
 as_staggers(st::Stagger) = (st,)
 as_staggers(st::Tuple) = st
 
-"One shape per axis: `shape` on every axis, or the per-axis shapes of a gather as given."
-@inline axis_shapes(shape::Shape, ::Val{N}) where {N} = ntuple(_ -> shape, Val(N))
-@inline axis_shapes(shape::NTuple{N,Shape}, ::Val{N}) where {N} = shape
-
 """
     gather_slopes_at(a, c::NTuple{N,Int32}, δ::NTuple{N,T}, shape, stagger::NTuple{N}, g) -> NTuple{N,T}
 
@@ -299,15 +295,22 @@ end
 end
 
 """
-    sort_pullback!(s̄, perm; workgroupsize = nothing)
+    sort_pullback!(s̄, perm; workgroupsize = nothing, lean = false)
 
 The pullback of a sort that gathered every array of a species by `perm` (slot `i` took what slot
 `perm[i]` held; `ws.perm` after `sort_by_cell!` or `resort_by_cell!`): every floating-point array
 of the shadow species `s̄`, the extras included, is scattered back, `ā[perm[i]] = ā′[i]`, the
 inverse permutation (the transpose of a permutation). Integer arrays carry no adjoint and stay.
+
+`lean = true` is the pullback of a sort with that keyword, for a program that reads neither a free slot
+nor an extra before it writes it, as the keyword asks: the adjoints of the free slots are then zero and are
+scattered with the others, and those of the extras, which the sort did not read, are set to zero.
 """
-function sort_pullback!(s̄::Species, perm::AbstractVector{<:Integer}; workgroupsize = nothing)
-    arrays = Iterators.filter(a -> eltype(a) <: AbstractFloat, species_arrays(s̄))
+function sort_pullback!(s̄::Species, perm::AbstractVector{<:Integer}; workgroupsize = nothing, lean::Bool = false)
+    if lean
+        foreach(a -> eltype(a) <: AbstractFloat && fill!(a, zero(eltype(a))), values(s̄.extras))
+    end
+    arrays = Iterators.filter(a -> eltype(a) <: AbstractFloat, lean ? core_arrays(species_data(s̄)) : species_arrays(s̄))
     isempty(arrays) && return s̄
     tmp = similar(first(arrays))
     backend = get_backend(perm)
