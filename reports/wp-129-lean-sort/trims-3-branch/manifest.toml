@@ -1,0 +1,17 @@
+args = "run cuda ~/wp129-results/trims-3-branch variants=trimmed partials=4"
+backend = "cuda"
+commit = "4804d780d7a5465929e93a1b3b16290f141b8cb7"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trims.jl"
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+run_id = "trims-3-branch"
+updated = "2026-12-25T01:35:00.038Z"
+work_package = "WP-121"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:bd01293294ba8c233c87e8774deb315dd457595fdda2b3c314b594cb8614b01e"

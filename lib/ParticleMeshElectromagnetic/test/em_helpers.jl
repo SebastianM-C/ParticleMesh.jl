@@ -65,15 +65,13 @@ end
 
 The one digest of a state at any N and with any modifier: `fnv_digest` (ParticleMeshCore's
 test/digest.jl) of the bits of everything the state evolves (`evolved`: the species, the fields,
-the absorbers' and the window's arrays, the witness bunch, the ionization), the species' extras,
-`K` and the histories. `-0.0` and the partials of duals count.
+the absorbers' and the window's arrays, the witness bunch, the ionization), `K` and the histories.
+`-0.0` and the partials of duals count. The species' extras do not: the old positions are the push's
+scratch, and where no push has written since the last sort they hold what the sort's buffers held.
 """
 state_digest(st::EMState) = fnv_digest(digest_arrays(st)...)
 
-digest_arrays(st::EMState) = (evolved(st)..., (a for s in st.species for a in values(s.extras))..., st.K, values(st.recorder.hist)...)
-
-"`state_digest` continued over the order of the workspaces `ws`: the permutation and the segments of each."
-order_digest(st::EMState, ws) = fnv_digest(digest_arrays(st)..., (a for w in ws for a in (w.perm, w.seg_start, w.seg_stop))...)
+digest_arrays(st::EMState) = (evolved(st)..., st.K, values(st.recorder.hist)...)
 
 "`fnv_digest` of the state's evolved arrays alone, for a state whose observers (`K`, the histories) differ by construction."
 evolved_digest(st::EMState) = fnv_digest(evolved(st)...)
@@ -87,6 +85,9 @@ end
 
 "The species that deposit in a state, with their workspaces: the problem's, then the dopant's electrons."
 depositing(st) = (ParticleMeshElectromagnetic.deposited_species(st), ParticleMeshElectromagnetic.deposited_workspaces(st))
+
+"The hash of the particles that deposit in a state, in any slots (`particle_set`), and of the bits of its fields."
+particles_and_fields(st) = hash((map(particle_set, depositing(st)[1]), map(a -> bits(Array(a)), values(st.fields))))
 
 "Whether two states hold the same particles, in any slots, and the same fields bit for bit."
 same_state(a, b) = all(map((s, t) -> particle_set(s) == particle_set(t), depositing(a)[1], depositing(b)[1])) &&
