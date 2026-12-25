@@ -37,7 +37,7 @@ end
 Adapt.adapt_structure(to, t::PlaneTable) = PlaneTable(t.beam, t.focus, t.plane, t.center, Adapt.adapt(to, t.values))
 Adapt.adapt_structure(to, l::ShapedLaser) =
     ShapedLaser(l.a0, l.delay, l.focus, l.polarization, l.phase, Adapt.adapt(to, l.profile), l.envelope, l.position, l.center)
-Adapt.adapt_structure(to, a::Antenna) = Antenna(Adapt.adapt(to, a.laser), a.ia, a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ)
+Adapt.adapt_structure(to, a::Antenna) = Antenna(Adapt.adapt(to, a.laser), a.ia, a.xa, a.dx, a.g, a.n, a.len, a.hx, a.ht, a.stencil, a.ρ, a.mirror)
 
 # The description of a profile: the beam a table was built from, or the profile itself.
 table_beam(b::TransverseProfile) = b
@@ -270,6 +270,16 @@ end
     return bp * cθ - xy * sθ, bs * sθ - xz * cθ
 end
 
+# Σ f(v) over the transverse places of a table `v` (n_y × n_z × …) of a plane: with a mirror plane at the
+# lower face of a transverse axis over the whole box, whose rows count twice but for the one on the
+# mirror, where the places are `Node()` along the axis.
+function whole_box_sum(f, v, plane::AntennaPlane{<:Any,3}, stagger::NTuple{2,Stagger})
+    d = Int(plane.mirror)
+    d == 0 && return sum(f, v)
+    stagger[d - 1] isa Node || return 2 * sum(f, v)
+    return 2 * sum(f, v) - sum(f, selectdim(v, d - 1, 1:1))
+end
+
 """
     launched_energy(laser::ShapedLaser) -> W
 
@@ -278,13 +288,14 @@ The energy that the antenna drives through the box's cross-section for a tabulat
 (a0²/2)·∫|A|² ds·ΔyΔz·Σ (cos²θ·|U|² at Ey's places + sin²θ·|U|² at Ez's), from the table. With the
 whole beam inside the cross-section it is [`laser_energy`](@ref) to the plane's sampling of the
 profile; a wavefront whose wings leave the cross-section launches less, by the fraction of the
-beam outside, and the antenna drives the field of the nearest image of the axis there.
+beam outside, and the antenna drives the field of the nearest image of the axis there. With a mirror
+plane ([`MirrorEdges`](@ref)) it is the energy of the whole box, the image's half included.
 """
 function launched_energy(l::ShapedLaser{<:Any,<:Any,<:PlaneTable})
     t = l.profile
     V = t.values
     sθ, cθ = sin(l.polarization), cos(l.polarization)
-    ey = sum(abs2, view(V, :, :, 1:2))
-    ez = sum(abs2, view(V, :, :, 7:8))
+    ey = whole_box_sum(abs2, view(V, :, :, 1:2), t.plane, (Center(), Node()))
+    ez = whole_box_sum(abs2, view(V, :, :, 7:8), t.plane, (Node(), Center()))
     return l.a0^2 / 2 * envelope_energy(l.envelope) * t.plane.dx[2] * t.plane.dx[3] * (cθ^2 * ey + sθ^2 * ez)
 end

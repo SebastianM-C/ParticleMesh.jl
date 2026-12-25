@@ -350,9 +350,10 @@ resort_check(st::EMState) = st.numerics.checks === :step
 # with the numerics' shape and ρ's stagger, or the cell. A node bin is wrapped periodically, which
 # moves a particle near the last node of an axis to the first bin; the window's x axis is not
 # periodic (its edges are dropped, not folded), so there the axis is open (`NodeBins`' `open`):
-# its bins run to the node past the last cell, and nothing wraps. `EMNumerics(; tile)` numbers them tile by tile.
-function sort_bins(numerics::EMNumerics, ::Val{N}; window::Bool = false) where {N}
-    bins = numerics.node_bins ? NodeBins(numerics.shape, ntuple(_ -> RHO_STAGGER, Val(N)); open = ntuple(d -> d == 1 && window, Val(N))) :
+# its bins run to the node past the last cell, and nothing wraps; so is the axis `mirror` of a
+# mirror plane. `EMNumerics(; tile)` numbers them tile by tile.
+function sort_bins(numerics::EMNumerics, ::Val{N}; window::Bool = false, mirror = nothing) where {N}
+    bins = numerics.node_bins ? NodeBins(numerics.shape, ntuple(_ -> RHO_STAGGER, Val(N)); open = ntuple(d -> d == 1 && window || d === mirror, Val(N))) :
            CellBins()
     return numerics.tile == 0 ? bins : TiledBins(bins, numerics.tile)
 end
@@ -432,6 +433,7 @@ function check_aux_params(st::EMState, p::EMParams)
     p.profile === nothing || window !== nothing ||
         throw(ArgumentError(PROFILE_NEEDS_WINDOW))
     window === nothing || check_window_params(window, p)
+    check_mirror(mirror_axis(mirror_edges(st)), p.species, p.lasers)
     return nothing
 end
 
@@ -470,7 +472,9 @@ end
 function check_aux_setup(st::EMState, problem, wrong)
     window = window_frame(st)
     for d in 2:length(problem.boundaries)
-        (problem.boundaries[d] === :open) == (open_absorber(st, d) !== nothing) || wrong("axis $d is $(problem.boundaries[d])")
+        b = problem.boundaries[d]
+        (b in (:open, :mirror)) == (open_absorber(st, d) !== nothing) && (b === :mirror) == (mirror_axis(mirror_edges(st)) === d) ||
+            wrong("axis $d is $b")
     end
     (problem.window === nothing ? window === nothing : window !== nothing && window.window == problem.window) ||
         wrong("the moving window $(problem.window)")
@@ -564,8 +568,7 @@ function initialize!(st::EMState{N}, p::EMParams; momenta_at::Symbol = :t0, dens
     for (s, ws) in zip(st.species, st.ws)
         deposit!(deposit_mode(st, s), st.ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws; workgroupsize = wgs)
     end
-    zero_x_edges!(window, st.ρ; workgroupsize = wgs)
-    fold_guards!(st.ρ, grid; workgroupsize = wgs)
+    fold_deposit!(st, st.ρ, gather_rho_stagger(Val(N)); workgroupsize = wgs)
     initial_field!(st)
     add_background!(st.fields, p.E0, p.B0)
     if momenta_at === :t0
@@ -619,14 +622,21 @@ function current!(::Esirkepov, st::EMState{N}) where {N}
                       dt = st.dt, transverse_currents(Val(N))..., workgroupsize = wgs)
         return nothing
     end
-    window = window_frame(st)
-    map((fields.Jx, fields.Jy, fields.Jz)) do J
-        zero_x_edges!(window, J; workgroupsize = wgs)
-        fold_guards!(J, grid; workgroupsize = wgs)
-        return nothing
-    end
-    filter_current!(numerics.filter, fields, grid, st.ρ; workgroupsize = wgs, edges = window)
+    L = gather_layout(Val(N))
+    fold_deposit!(st, fields.Jx, L.Jx; workgroupsize = wgs)
+    fold_deposit!(st, fields.Jy, L.Jy; workgroupsize = wgs)
+    fold_deposit!(st, fields.Jz, L.Jz; workgroupsize = wgs)
+    filter_current!(numerics.filter, fields, grid, st.ρ; workgroupsize = wgs, edges = window_frame(st), mirror = mirror_edges(st))
     return st
+end
+
+# A deposited charge or current `a` of the state on `stagger` (one per axis): the window's x-guards dropped, the
+# images of a mirror plane added, the guards of the periodic axes folded.
+function fold_deposit!(st::EMState, a, stagger; workgroupsize = nothing)
+    zero_x_edges!(window_frame(st), a; workgroupsize)
+    fold_mirror_edges!(mirror_edges(st), a, st.grid, stagger; workgroupsize)
+    fold_guards!(a, st.grid; workgroupsize)
+    return a
 end
 
 # The sort of step `k`, before its current, every `sort_period` steps from the first (`EMNumerics`'
@@ -666,7 +676,9 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
    too) and move the particle along every
    resolved axis, xⁿ⁺¹ = xⁿ + Δt·u/γ;
 3. with a moving window (WP-028), retire the particles that crossed an x edge, before the
-   current (their current would land at the opposite edge);
+   current (their current would land at the opposite edge); with a mirror plane (WP-125, [`MirrorEdges`](@ref))
+   replace those that went through it by their images, and retire those that left through the face
+   across from it;
 4. the current of the numerics' choice. [`Esirkepov`](@ref)`()`: at the steps the sort period
    names (`EMNumerics(; sort_every)`) sort by cell, zero Jx, Jy, Jz and add every species' current with the engine's `deposit_flux!` (charge-conserving along the resolved axes,
    `q·w·u/γ` along the others: Jy and Jz at N = 1, Jz at N = 2, none at N = 3), fold the guards, then apply the
@@ -677,7 +689,7 @@ previous step left in `K`; `nothing` observes nothing); then the module's step o
 6. the mesh solve of the numerics, [`solve_fields!`](@ref) (Yee: B half step, E full step with J,
    B half step), which walks the state's field modifiers around the sub-steps
    ([`field_modifiers`](@ref): an open axis' absorbing layer or PML, the PML of a window's back
-   edge, the antennas, each the parameters' laser on the state's plane, and the window's x edges;
+   edge, the antennas, each the parameters' laser on the state's plane, a mirror plane's guards and the window's x edges;
    a PML leaves on its layer rows of J the stretched current its E step took, WP-105);
 7. with a moving window, the shift by the cells it moved in this step ([`window_shifts`](@ref)):
    E, B and the particles one column back, the back column dropped, the fresh plasma of the
@@ -741,6 +753,7 @@ function step!(st::EMState, p::EMParams, k::Integer; observer = st.recorder)
                                                     ndrange = capacity(s))
     end
     retire_x!(window, st)
+    mirror_particles!(mirror_edges(st), st)
     sort_species!(st, k)
     current!(numerics.current, st)
     retire_open!(open_absorbers(st), st)

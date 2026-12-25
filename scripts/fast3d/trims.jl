@@ -1,5 +1,5 @@
 # Whole runs of the 3D pulse-shape case (WP-087): their time and J without the vacuum's particles
-# (WP-120) and with the case's trims (WP-121).
+# (WP-120), with the case's trims (WP-121) and in half the box with a mirror plane (WP-125).
 #
 #   julia +1.13 --project=scripts scripts/fast3d/trims.jl run <cpu|cuda> <run dir> [key=value ...]
 #   julia +1.13 --project=scripts scripts/fast3d/trims.jl table <run dir>...
@@ -7,7 +7,7 @@
 # At each of `POINTS` (the base pulse, the corners of the optimizer's chirp box and WP-087's
 # optimum of the 2D pilot carried over), the case as its file has it (`trimmed`), in the window of
 # 14 λ₀ with the pulse 54 after t = 0 as before WP-121 (`untrimmed`), and with one trim at a time
-# (`early`, `short`). With `partials=4` the first point again with duals of four parameters. Every
+# (`early`, `short`), and as its file has it in half the box (`mirror`). With `partials=4` the first point again with duals of four parameters. Every
 # setting runs once before the clock runs. The time is the steps' alone, the device synchronized
 # at both ends. For the time with the vacuum's particles, run this file with the project and the
 # packages of a checkout of 7a9d6d6d (`--project=<checkout>/scripts`, `variants=file`): there the
@@ -30,21 +30,25 @@ point(focus, gdd, tod; z12 = 0.0) = [focus; [j == 12 ? z12 : 0.0 for j in PCASE3
 const POINTS = ("base" => point(80.0, 0.0, 0.0), "gdd12-tod-30" => point(80.0, 12.0, -30.0), "gdd-12-tod-30" => point(80.0, -12.0, -30.0),
                 "gdd12-tod30" => point(80.0, 12.0, 30.0), "focus110-chirped" => point(110.0, 10.48, -30.0; z12 = -0.05))
 const VARIANTS = Dict("file" => (;), "trimmed" => (;), "untrimmed" => (; wait = 30.0, length_wavelengths = 14), "early" => (; length_wavelengths = 14),
-                      "short" => (; wait = 30.0))
+                      "short" => (; wait = 30.0), "mirror" => (; mirror = true))
 
 scalars(x::AbstractFloat) = [Float64(x)]
 scalars(x::Dual) = Float64[value(x), partials(x)...]
 
-"One run of the case at `x`: the seconds of its steps, its J, its steps, and the plasma's electrons alive at the start and the end."
+"One run of the case at `x`: the seconds of its steps, its J, its steps, the memory its arrays take on the device (0 on the CPU), and the plasma's electrons alive at the start and the end."
 function timed_run(x, be; ppl, kw...)
+    used() = be isa CPU ? 0 : (KernelAbstractions.synchronize(be); Int(CUDACore.used_memory()))
+    before = used()
     st, p, prob = pulse3_start(x; backend = be, ppl, float = Float32, kw...)
+    GC.gc(true)
+    bytes = used() - before
     alive0 = count(==(PMC.ALIVE), st.species[1].status)
     KernelAbstractions.synchronize(be)
     t0 = time_ns()
     run!(st, p, prob.nsteps; observer = nothing)
     KernelAbstractions.synchronize(be)
     seconds = (time_ns() - t0) / 1e9
-    r = Dict{String,Any}("seconds" => seconds, "steps" => prob.nsteps, "J" => scalars(trapped_energy3(st)),
+    r = Dict{String,Any}("seconds" => seconds, "bytes" => bytes, "steps" => prob.nsteps, "J" => scalars(trapped_energy3(st)),
                          "alive" => [alive0, count(==(PMC.ALIVE), st.species[1].status)], "capacity" => PMC.capacity(st.species[1]), "cells" => collect(prob.cells))
     st = p = nothing
     GC.gc(true)
@@ -85,7 +89,7 @@ function table(dirs)
     runs = [TOML.parsefile(joinpath(d, "result.toml")) for d in dirs]
     println("| point | variant | steps | run, s | ms per step | times faster | J | J against the first |")
     println("|---|---|---|---|---|---|---|---|")
-    order = ["file", "untrimmed", "early", "short", "trimmed"]
+    order = ["file", "untrimmed", "early", "short", "trimmed", "mirror"]
     for name in unique(k for r in runs for k in sort(collect(keys(r))) if r[k] isa Dict)
         rows = [(v, r[name][v]) for r in runs if haskey(r, name) for v in order if haskey(r[name], v)]
         ref = rows[1][2]

@@ -717,8 +717,7 @@ function window_charge!(ρ, st::EMState{N}) where {N}
         dep(s) = deposit!(deposit_mode(st, s), ρ, s, numerics.shape, rho_stagger(Val(N)), grid, ws)
         sorts(st, s) ? with_sorted_by_cell(dep, s, grid, ws) : dep(s)
     end
-    zero_x_edges!(window_frame(st), ρ)
-    fold_guards!(ρ, grid)
+    fold_deposit!(st, ρ, gather_rho_stagger(Val(N)))
     return ρ
 end
 
@@ -742,13 +741,12 @@ function window_background!(ρ0, st::EMState{N}, p::EMParams, s_win::Integer) wh
     for (s, setup, ps) in zip(st.species, st.setup, p.species)
         cold = (; window_load(setup, ps, p)..., vdrift = (zero(T), zero(T), zero(T)), vth = (zero(T), zero(T), zero(T)))
         sc = Species(be, T, prod(n) * prod(cold.ppc); q = s.q, m = s.m, N)
-        ws = Workspace(sc, grid; bins = sort_bins(numerics, Val(N); window = true))
+        ws = Workspace(sc, grid; bins = sort_bins(numerics, Val(N); window = true, mirror = mirror_axis(mirror_edges(st))))
         load_window_columns!(sc, grid, cold, KernelAbstractions.zeros(be, Int32, 1), 1, injection_column(w), s_win)
         mode = effective_mode(numerics.mode, T)
         mode isa Reference && sort_by_cell!(sc, grid, ws)
         deposit!(mode, ρ0, sc, numerics.shape, rho_stagger(Val(N)), grid, ws)
     end
-    zero_x_edges!(w, ρ0)
-    fold_guards!(ρ0, grid)
+    fold_deposit!(st, ρ0, gather_rho_stagger(Val(N)))
     return ρ0
 end
