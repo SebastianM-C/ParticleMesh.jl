@@ -27,7 +27,7 @@ and hands it back to the two hooks, which the solve calls around each sub-step `
     after_substep!(m, mp, fields, grid, s, workgroupsize)     # nothing by default
 
 A hook leaves the guards of every component it changes as the next sub-step needs them (filled,
-or zero on an edge that is not periodic), stays within the kernel rules of
+or zero on an edge that is not periodic; an [`InteriorCorrection`](@ref) leaves them to the solve), stays within the kernel rules of
 `docs/plan/architecture-draft.md` §0.4 (no host branch on device data, no allocation) and reads
 no parameter from the modifier. The order of the tuple is the order of the corrections after a
 sub-step, so it is part of the scheme: [`field_modifiers`](@ref) says which order the module's
@@ -46,6 +46,18 @@ SciML harness's partition) has the modifier over those arrays, and `initialize!`
 A modifier that keeps state in an array without listing it is not restarted with the run.
 """
 abstract type FieldModifier end
+
+"""
+    InteriorCorrection <: FieldModifier
+
+A [`FieldModifier`](@ref) whose `after_substep!` changes the interior cells of the components the sub-step
+updated and neither reads nor fills their guards (it may read those of the other field): a PML. The
+solve then fills the guards once behind a run of such modifiers instead of once per correction (WP-130).
+That fill makes every updated component's guards periodic images, so a modifier that sets other guards stands
+behind the last of them. A modifier that wraps one and calls its `after_substep!` is an
+`InteriorCorrection` too, or fills the guards itself.
+"""
+abstract type InteriorCorrection <: FieldModifier end
 
 """
     evolved_arrays(m::FieldModifier) -> Tuple
@@ -138,12 +150,33 @@ end
     return :(($((:(ms[$i]) for i in idx)...),))
 end
 
-# One sub-step of the solve: the modifiers' `before_substep!`, the solver's update, the modifiers'
-# `after_substep!`.
+"Fill the guards of the components the sub-step `s` updates."
+fill_updated!(f, grid, ::BHalf, wgs) = fill_b_guards!(f, grid; workgroupsize = wgs)
+fill_updated!(f, grid, ::EStep, wgs) = fill_e_guards!(f, grid; workgroupsize = wgs)
+
+# The modifiers' `after_substep!`, in the tuple's order, on an update of the interior alone. The guards
+# are filled when somebody may read or write them: before the first modifier that is not an
+# `InteriorCorrection`, and again behind every later run of those, or at the end.
+@generated function walk_corrections!(ms::NTuple{M,FieldModifier}, mps::NTuple{M,Any}, f, grid, s, wgs) where {M}
+    body = Expr(:block)
+    filled = false
+    for i in 1:M
+        interior = fieldtype(ms, i) <: InteriorCorrection
+        interior || filled || push!(body.args, :(fill_updated!(f, grid, s, wgs)))
+        push!(body.args, :(after_substep!(ms[$i], mps[$i], f, grid, s, wgs)))
+        filled = !interior
+    end
+    filled || push!(body.args, :(fill_updated!(f, grid, s, wgs)))
+    push!(body.args, :(return nothing))
+    return body
+end
+
+# One sub-step of the solve: the modifiers' `before_substep!`, the solver's update of the interior, the
+# modifiers' `after_substep!` with the guard fill among them.
 function substep!(update!::U, f, grid, s, modifiers, mps, wgs) where {U}
     walk_modifiers!(before_substep!, modifiers, mps, f, grid, s, wgs)
     update!(f, grid, s.τ; workgroupsize = wgs)
-    walk_modifiers!(after_substep!, modifiers, mps, f, grid, s, wgs)
+    walk_corrections!(modifiers, mps, f, grid, s, wgs)
     return nothing
 end
 
@@ -163,7 +196,8 @@ The second form is step `k` of a run, from the time `(k − 1)·dt`, with a tupl
 
     before_substep!   of every modifier, in the tuple's order
     the Yee update    (B half step, E step, B half step)
-    after_substep!    of every modifier, in the tuple's order
+    after_substep!    of every modifier, in the tuple's order; the guards of the updated
+                      components are filled behind each run of `InteriorCorrection`s
 
 with the sub-step as a [`BHalf`](@ref) (τ = Δt/2; the time of its E is `(k − 1)·dt`, then `k·dt`)
 or an [`EStep`](@ref) (τ = Δt, the time of its B `(k − 1/2)·dt`). The solve names no modifier and
@@ -182,9 +216,9 @@ function solve_fields!(::Yee, f::NamedTuple, grid::PeriodicGrid, dt, modifiers::
     h = T(dt) / 2
     t = (k - 1) * dt
     mps = resolve_params(modifiers, p, k)
-    substep!(yee_b_half!, f, grid, BHalf(h, t, false), modifiers, mps, workgroupsize)
-    substep!(yee_e!, f, grid, EStep(T(dt), t + h), modifiers, mps, workgroupsize)
-    substep!(yee_b_half!, f, grid, BHalf(h, t + T(dt), true), modifiers, mps, workgroupsize)
+    substep!(yee_b_interior!, f, grid, BHalf(h, t, false), modifiers, mps, workgroupsize)
+    substep!(yee_e_interior!, f, grid, EStep(T(dt), t + h), modifiers, mps, workgroupsize)
+    substep!(yee_b_interior!, f, grid, BHalf(h, t + T(dt), true), modifiers, mps, workgroupsize)
     return f
 end
 
@@ -208,7 +242,7 @@ function solve_fields!(solver::M4, f::NamedTuple, grid::PeriodicGrid, dt, modifi
     bhalf = M4BHalf(faraday_stencil(solver, grid, T(dt)))
     mps = resolve_params(modifiers, p, k)
     substep!(bhalf, f, grid, BHalf(h, t, false), modifiers, mps, workgroupsize)
-    substep!(yee_e!, f, grid, EStep(T(dt), t + h), modifiers, mps, workgroupsize)
+    substep!(yee_e_interior!, f, grid, EStep(T(dt), t + h), modifiers, mps, workgroupsize)
     substep!(bhalf, f, grid, BHalf(h, t + T(dt), true), modifiers, mps, workgroupsize)
     return f
 end

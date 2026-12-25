@@ -278,9 +278,9 @@ else
     end
 
     # not T-756, which holds the kernels against host arithmetic bit for bit, which holds on the CPU only (A4)
-    @testset "T-758 the field modifiers and the one step on CUDA: T-750, T-751, T-753, T-757 and T-759 with the CPU's assertions [A4, A8, WP-057]" begin
+    @testset "T-758 the field modifiers and the one step on CUDA: T-750, T-751, T-753, T-757, T-759, T-1640 to T-1642 with the CPU's assertions [A4, A8, WP-057]" begin
         rerun_module_on(GPU, (("T-750", body_T750), ("T-751", body_T751), ("T-753", body_T753), ("T-757", body_T757),
-                              ("T-757 window", body_T757_window), ("T-759", body_T759)))
+                              ("T-757 window", body_T757_window), ("T-759", body_T759), ("T-1640", body_T1640), ("T-1641", body_T1641), ("T-1642", body_T1642)))
     end
 
     # T-771's host momenta (`push_momentum` on the host against the device's) and T-775's digests across
