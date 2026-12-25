@@ -99,7 +99,7 @@ end
         for J in (st.fields.Jx, st.fields.Jy, st.fields.Jz)
             J[:, layer] .= zero(T)
         end
-        foreach(a -> fill_guards!(a, st.grid), values(st.fields))     # E's guards are refilled after the correction
+        foreach(a -> fill_guards!(a, st.grid), values(st.fields))
         before = map(copy, st.fields)
         pml_j!(L, st.fields, prob.dt, nothing)
         @test all(c -> bits(Array(getfield(st.fields, c))) == bits(Array(getfield(before, c))), (:Ex, :Ey, :Ez, :Jx, :Jy, :Jz))

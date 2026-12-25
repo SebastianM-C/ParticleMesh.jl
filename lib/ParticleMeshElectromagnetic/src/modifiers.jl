@@ -53,6 +53,9 @@ abstract type FieldModifier end
 A [`FieldModifier`](@ref) whose `after_substep!` changes the interior cells of the components the sub-step
 updated and neither reads nor fills their guards (it may read those of the other field): a PML. The
 solve then fills the guards once behind a run of such modifiers instead of once per correction (WP-130).
+That fill makes every updated component's guards periodic images, so a modifier that sets other guards stands
+behind the last of them. A modifier that wraps one and calls its `after_substep!` is an
+`InteriorCorrection` too, or fills the guards itself.
 """
 abstract type InteriorCorrection <: FieldModifier end
 
@@ -194,7 +197,7 @@ The second form is step `k` of a run, from the time `(k − 1)·dt`, with a tupl
     before_substep!   of every modifier, in the tuple's order
     the Yee update    (B half step, E step, B half step)
     after_substep!    of every modifier, in the tuple's order; the guards of the updated
-                      components are filled behind the leading `InteriorCorrection`s
+                      components are filled behind each run of `InteriorCorrection`s
 
 with the sub-step as a [`BHalf`](@ref) (τ = Δt/2; the time of its E is `(k − 1)·dt`, then `k·dt`)
 or an [`EStep`](@ref) (τ = Δt, the time of its B `(k − 1/2)·dt`). The solve names no modifier and

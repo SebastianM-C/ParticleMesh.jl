@@ -1,5 +1,5 @@
 # WP-057: the one field solve and its tuple of field modifiers, T-750 to T-754 and T-759, and its guard fills
-# (WP-130), T-1640 and T-1641. The solve walks
+# (WP-130), T-1640 to T-1642. The solve walks
 # whatever tuple it is handed, around the three Yee sub-steps, so the tests add modifiers of their
 # own (defined here, not in the package) and hold the solve against the sub-steps written out. After
 # params.jl (`params_case`), restart.jl (`restart_full`) and boundaries_cases.jl.
@@ -442,7 +442,7 @@ reach(x) = reach!(AbstractArray[], x)
     @test evolved(tagged) === evolved(st)
 end
 
-# --- T-1640, T-1641: one guard fill behind the corrections of the interior ------------------------------
+# --- T-1640 to T-1642: one guard fill behind the corrections of the interior ------------------------------
 
 "The solve of the 3D window state `st` at step `k`, written out with the guards filled after the update and after every PML's correction."
 function written_out_3d!(st, solver, p, k)
@@ -519,13 +519,14 @@ function PME.after_substep!(m::Inner, mp, f, grid, s, wgs)
 end
 
 function body_T1641(be)
-    for N in (1, 2, 3), T in TYPES
+    for N in (1, 2, 3), solver in (Yee(), M4()), T in TYPES
+        solver isa M4 && N == 1 && continue              # M4's stencil acts on transverse axes
         grid = N == 3 ? PeriodicGrid((12, 10, 8), (T(1 // 2), T(2 // 3), T(2 // 3)), 3) : test_grid(T, N)
         f = random_fields(be, T, grid, 90 + N)
         g = map(copy, f)
         first_, second, reader, late = ntuple(_ -> Any[], 4)
         c = seeded(T, 1 // 8)
-        solve_fields!(Yee(), f, grid, test_dt(T), (Inner(c, first_), Inner(c, second), Reader(reader), Inner(c, late)), nothing, 1)
+        solve_fields!(solver, f, grid, test_dt(T), (Inner(c, first_), Inner(c, second), Reader(reader), Inner(c, late)), nothing, 1)
         # the leading corrections find the guards as the sub-step before left them, not filled for the new
         # interior: no fill has been spent on them
         @test length(first_) == length(second) == 3 && !any(any, first_) && !any(any, second)
@@ -533,7 +534,8 @@ function body_T1641(be)
         @test length(reader) == length(late) == 3 && all(all, reader) && all(all, late)
         # behind the last correction they are filled again: the fields are those of the solve that fills after each
         @test all(a -> guards_filled(a, grid), values(f))
-        for (update!, h, s) in ((yee_b_half!, test_dt(T) / 2, BHalf(0, 0, false)), (yee_e!, test_dt(T), EStep(0, 0)), (yee_b_half!, test_dt(T) / 2, BHalf(0, 0, true)))
+        b_half!(f, grid, h) = solver isa M4 ? m4_b_half!(f, grid, h, faraday_stencil(solver, grid, test_dt(T))) : yee_b_half!(f, grid, h)
+        for (update!, h, s) in ((b_half!, test_dt(T) / 2, BHalf(0, 0, false)), (yee_e!, test_dt(T), EStep(0, 0)), (b_half!, test_dt(T) / 2, BHalf(0, 0, true)))
             update!(g, grid, h)
             for _ in 1:3, a in updated(g, s)
                 interior_view(a, grid) .+= c
@@ -546,6 +548,34 @@ end
 
 @testset "T-1641 the solve fills the guards of a sub-step once behind its interior corrections, and before whoever reads them [A2, WP-130]" begin
     body_T1641(CPU())
+end
+
+"The guard cells of `a` and `b` hold the same bits, whatever the interiors hold."
+function same_guards(a, b, grid)
+    x = copy(a)
+    interior_view(x, grid) .= interior_view(b, grid)
+    return same_bits(x, b)
+end
+
+function body_T1642(be)
+    for T in TYPES
+        st = window_state_3d(window_lwfa_3d(T; nsteps = 100, bd = (:open, :open)); be, absorber = PML(; cells = 4, kappa_max = 2), back = PML(; cells = 6, kappa_max = 2))
+        grid, dt = st.grid, st.dt
+        for L in (open_absorbers(st)..., back_absorber(st)), s in (BHalf(dt / 2, zero(dt), false), BHalf(dt / 2, zero(dt), true), EStep(dt, zero(dt)))
+            # random guards too, which are no periodic images, so that a fill would show
+            for (i, x) in enumerate(values(st.fields))
+                copyto!(x, seeded.(T, rand(Xoshiro(i), size(x)...) .- 1 // 2))
+            end
+            before = map(copy, st.fields)
+            PME.after_substep!(L, nothing, st.fields, grid, s, nothing)
+            @test L isa InteriorCorrection && all(map((a, b) -> same_guards(a, b, grid), values(st.fields), values(before)))
+            @test count(map(!same_bits, updated(st.fields, s), updated(before, s))) == 2      # its two components changed
+        end
+    end
+end
+
+@testset "T-1642 a PML's correction leaves every guard cell as it found it, so that the solve's one fill is not doubled [A2, WP-130]" begin
+    body_T1642(CPU())
 end
 
 # --- T-759: a modifier with state of its own ----------------------------------------------------------
