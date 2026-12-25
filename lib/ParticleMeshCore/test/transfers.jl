@@ -274,3 +274,68 @@ end
     @test ParticleMeshCore.stencil_reach(Shape{0}(), Center()) == (0, 0) && ParticleMeshCore.stencil_reach(Shape{0}(), Node()) == (0, 1)
     body_T990(CPU())
 end
+
+# --- T-1660, T-1661 (WP-132) ----------------------------------------------------------------
+
+# The gather against the definition, Σ over the stencil of w_1·w_2·…·a with the weights as the
+# element type gives them, formed in BigFloat and for a Dual with its partials, for a field with
+# no symmetry on grids of different lengths, every stagger tuple, equal orders and mixed ones.
+# And against the order it documents: along axis 1 first, then axis 2, then axis 3, each sum from
+# its first term on, bit for bit (the last bits of a Reference run depend on it, A4).
+using ParticleMeshCore: sum_by_axes
+
+big_number(x::AbstractFloat) = BigFloat(x)
+big_number(x::Dual) = Dual{Nothing}(BigFloat(value(x)), map(BigFloat, Tuple(partials(x)))...)
+
+"The weighted sum over the axes `1:d` at the nodes `k` of the axes after them, in the order of `sum_by_axes`."
+function axes_sum(a, i, w, d = length(w), k = ())
+    d == 0 && return a[(i .+ k .- 1)...]
+    return foldl(+, [w[d][m] * axes_sum(a, i, w, d - 1, (m, k...)) for m in eachindex(w[d])])
+end
+
+function body_T1660()
+    for T in TYPES
+        worst = 0.0
+        for (N, n) in ((1, (9,)), (2, (7, 9)), (3, (7, 9, 8)))
+            # values and partials of order one, no two nodes alike
+            number(x, partial) = T <: Dual ? Dual{Nothing}(basetype(T)(x), ntuple(j -> basetype(T)(partial(j)), 3)...) : T(x)
+            a = [number(sin(1.7 * L), j -> cos(0.9 * L * j)) for L in LinearIndices(n)]
+            orders = N == 3 ? ((1, 1, 1), (2, 2, 2), (0, 1, 2), (2, 1, 2), (1, 2, 0)) : Iterators.product(ntuple(_ -> 0:2, N)...)
+            g = Int32(2)
+            for st in Iterators.product(ntuple(_ -> (Node(), Center()), N)...), P in orders, x in (0.0, 0.31, 0.62, 0.97)
+                c, δ, shapes = ntuple(d -> Int32(2 + d % 2), N), ntuple(d -> number(mod(x + 0.23 * (d - 1), 1), j -> sinpi(0.3 * j + 0.4 * d)), N), map(p -> Shape{p}(), P)
+                v = gather_at(a, c, δ, shapes, st, g)
+                allequal(P) && @test v === gather_at(a, c, δ, shapes[1], st, g)
+                fw = map(shape_weights, shapes, st, δ)
+                i, w = ntuple(d -> c[d] + fw[d][1] + g, N), map(last, fw)
+                @test v === axes_sum(a, i, w)
+                exact = sum(CartesianIndices(map(length, w))) do k
+                    prod(d -> big_number(w[d][k[d]]), 1:N) * big_number(a[(i .+ Tuple(k) .- 1)...])
+                end
+                worst = max(worst, Float64(absdiff(v, exact) / base_eps(T)))
+            end
+        end
+        @test record!("T-1660", T, worst, CPU()) <= tolC("T-1660")
+    end
+end
+
+@testset "T-1660 gather_at is the tensor product's sum over the stencil, a Dual's partials included, at mixed orders and staggers, and has the bits of the sums along axis 1, then 2, then 3, N = 1, 2 and 3 [A4, A7, A8, WP-132]" begin
+    body_T1660()
+end
+
+"A number that counts the products it takes part in."
+struct CountedProduct <: Real
+    x::Float64
+end
+const PRODUCTS = Ref(0)
+Base.:*(a::CountedProduct, b::CountedProduct) = (PRODUCTS[] += 1; CountedProduct(a.x * b.x))
+Base.:+(a::CountedProduct, b::CountedProduct) = CountedProduct(a.x + b.x)
+
+@testset "T-1661 a gather of M weights per axis takes M + M² + M³ products at N = 3, not three per node [A8, WP-132]" begin
+    for M in 1:3, N in 1:3
+        a, w = map(CountedProduct, rand(ntuple(_ -> 5, N)...)), ntuple(d -> ntuple(m -> CountedProduct(m + d), M), N)
+        PRODUCTS[] = 0
+        sum_by_axes(a, ntuple(_ -> Int32(2), N), w)
+        @test PRODUCTS[] == sum(d -> M^d, 1:N)
+    end
+end

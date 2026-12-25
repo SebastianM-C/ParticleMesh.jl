@@ -3,7 +3,8 @@
 # (`engine3d_digests`, checked by T-875). Needs recorded_2d.jl (`recorded_2d_lines`), which drops
 # the launch shape from each line. SPECTRAL_RECORDED was computed on 2cfcf7a (main before the solve
 # was written over N) and E3D_RECORDED on 67db321, both in this package's test environment (the
-# committed manifest) on the CPU backend with Julia 1.13 at 1 and 4 threads (identical). The Dual
+# committed manifest) on the CPU backend with Julia 1.13 at 1 and 4 threads (identical), the gather
+# lines with WP-132's sum axis by axis. The Dual
 # lines also depend on the versions of the environment's packages: a scratch environment resolved
 # afresh gave other bits for them, and the same bits for Float32 and Float64. A change to these bits is a change of a Reference result (A4):
 # replace the lines only when the change is intended, and say so in the PR.
@@ -40,13 +41,13 @@ const SPECTRAL_RECORDED = String[
 const E3D_RECORDED = String[
     "sort3d|Float32|extras|9154943829664418911",
     "deposit3d|Float32|1,Node,Node,Node|17692279121060832377",
-    "gather3d|Float32|1,Node,Node,Node|5031122641966446484",
+    "gather3d|Float32|1,Node,Node,Node|6596482482897996207",
     "deposit3d|Float32|1,Center,Node,Node|15513734885588352013",
-    "gather3d|Float32|1,Center,Node,Node|5785409443660514277",
+    "gather3d|Float32|1,Center,Node,Node|5520516921726693167",
     "deposit3d|Float32|2,Node,Node,Node|1007225971199532416",
-    "gather3d|Float32|2,Node,Node,Node|4890828560472219301",
+    "gather3d|Float32|2,Node,Node,Node|1759978141870173600",
     "deposit3d|Float32|2,Center,Node,Node|17260641613893443213",
-    "gather3d|Float32|2,Center,Node,Node|12997139994960878615",
+    "gather3d|Float32|2,Center,Node,Node|2968126593629365174",
     "fill3d|Float32|9x4x5|4283539803141469205",
     "fold3d|Float32|9x4x5|2335167567549140956",
     "load3d|Float32|ppc=2x1x3|12956367016357345857",
@@ -55,13 +56,13 @@ const E3D_RECORDED = String[
     "psolve3d|Float32|n=5x7x4|3346632857450206989",
     "sort3d|Float64|extras|8975370192918249787",
     "deposit3d|Float64|1,Node,Node,Node|16365539351784255318",
-    "gather3d|Float64|1,Node,Node,Node|869837866666941908",
+    "gather3d|Float64|1,Node,Node,Node|16308645604889037661",
     "deposit3d|Float64|1,Center,Node,Node|6074709075110948435",
-    "gather3d|Float64|1,Center,Node,Node|12767486603400997465",
+    "gather3d|Float64|1,Center,Node,Node|7289958665453325084",
     "deposit3d|Float64|2,Node,Node,Node|14236548370331148625",
-    "gather3d|Float64|2,Node,Node,Node|5859261127727766632",
+    "gather3d|Float64|2,Node,Node,Node|17010087753927607356",
     "deposit3d|Float64|2,Center,Node,Node|991056312743835627",
-    "gather3d|Float64|2,Center,Node,Node|11499830778552561581",
+    "gather3d|Float64|2,Center,Node,Node|14840759555307742411",
     "fill3d|Float64|9x4x5|12168854357664917973",
     "fold3d|Float64|9x4x5|2282974716356012998",
     "load3d|Float64|ppc=2x1x3|5744449131121402333",
@@ -70,13 +71,13 @@ const E3D_RECORDED = String[
     "psolve3d|Float64|n=5x7x4|7157723751675553277",
     "sort3d|Dual{Float32,3}|extras|8532657984681010351",
     "deposit3d|Dual{Float32,3}|1,Node,Node,Node|18081136578803115232",
-    "gather3d|Dual{Float32,3}|1,Node,Node,Node|17667701379449261344",
+    "gather3d|Dual{Float32,3}|1,Node,Node,Node|7402421890406476671",
     "deposit3d|Dual{Float32,3}|1,Center,Node,Node|14497373129847720742",
-    "gather3d|Dual{Float32,3}|1,Center,Node,Node|18208052862535528341",
+    "gather3d|Dual{Float32,3}|1,Center,Node,Node|3526150964088226730",
     "deposit3d|Dual{Float32,3}|2,Node,Node,Node|8427611095033277498",
-    "gather3d|Dual{Float32,3}|2,Node,Node,Node|194733757639098543",
+    "gather3d|Dual{Float32,3}|2,Node,Node,Node|7633824269782404083",
     "deposit3d|Dual{Float32,3}|2,Center,Node,Node|562215819691948550",
-    "gather3d|Dual{Float32,3}|2,Center,Node,Node|8545230602931843621",
+    "gather3d|Dual{Float32,3}|2,Center,Node,Node|6588672350221772007",
     "fill3d|Dual{Float32,3}|9x4x5|961921931305847525",
     "fold3d|Dual{Float32,3}|9x4x5|18314611366232433080",
     "load3d|Dual{Float32,3}|ppc=2x1x3|11666521483459799670",

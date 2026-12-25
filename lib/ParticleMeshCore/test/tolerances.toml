@@ -618,3 +618,10 @@ C = 8
 C_continuity = 8
 measured = { Float32 = 2.78, Float64 = 2.6, "Dual{Float32,3}" = 1.62, "continuity Float32" = 2.06, "continuity Float64" = 2.71, "continuity Dual{Float32,3}" = 2.35 }
 status = "proposed"
+
+["T-1660"]
+quantity = "gather_at of a field and offsets of order one, partials included, against the tensor-product sum in BigFloat, orders 0 to 2 per axis, N = 1 to 3, max |a - b|"
+scale = "eps(T)"
+C = 4
+measured = { Float32 = 1.01, Float64 = 0.983, "Dual{Float32,3}" = 2.13 }
+status = "proposed"
