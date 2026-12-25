@@ -53,7 +53,7 @@ using KernelAbstractions: CPU
 using ParticleMeshCore
 using ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic
-using ParticleMeshElectromagnetic: level_as, ionization_frame, witness_frame
+using ParticleMeshElectromagnetic: level_as, ionization_frame, witness_frame, zernike_odd
 using ParticleMeshElectromagnetic.PulseShapes: radial_node, zernike
 
 export FINE_STRUCTURE, ELECTRON_REST_ENERGY_EV, HC_EV_M
@@ -71,7 +71,7 @@ public BORN_CASE, TRAPPED_CASE, case_with, parse_case, upgrade_case, crosscode_g
 public TONG_LIN, BCASE, TCASE, TRAPPED_BOX, budget, start_of, run_to_end, check_fade, check_rise, check_from
 public slot_energy, slot_trapped, species_trapped, TRAPPED_3D_CASE, budget3
 export pulse_shape, pulse_a0, pulse_problem, pulse_state, pulse_objective, pulse3_shape, pulse3_a0, pulse3_problem, pulse3_start, pulse3_state, pulse3_objective
-public PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, PULSE3_BALANCE, pulse_na, pulse3_na, pulse3_nparams, pulse3_unit
+public PULSE_CASE, PULSE_3D_CASE, PCASE, PULSE_BOX, PCASE3, PULSE3_BOX, PULSE3_MODE_BOUND, PULSE3_BALANCE, pulse_na, pulse3_na, pulse3_nparams, pulse3_even, pulse3_unit
 export wake_problem, wake_amplitude, slab_amplitude, wake1d, wake1d_dispersive
 export witness_problem, witness_state, witness_gain, gain_at_centers
 public WAKE_CASE, WAKE_BOX, wake_state, axis_Ex, wake_observe, SlabWindow, SLAB_WINDOWS, WAKE_CONVERGED, golden_max

@@ -334,7 +334,7 @@ else
     skip_long("T-1236")
 end
 
-@testset "T-1527 the 3D driver with some parameters held and other bounds: the box, the starts, what a point is asked for, and a directory that keeps its options [WP-087, WP-118]" begin
+@testset "T-1527 the 3D driver with some parameters held and other bounds: the box, the starts, what a point is asked for, and a directory that keeps its options, half the box among them [WP-087, WP-118, WP-125]" begin
     options(a...) = first(parse_options(["backend=cpu", "maxiters=30", a...], PULSE3_OPT_DEFAULTS))
     # the defaults are WP-087's, also for options from before these keys
     old = filter(kv -> kv[1] in ("ppl", "nt", "float", "backend", "chunk", "maxiters", "pgtol", "starts", "seed", "spread"), options())
@@ -354,6 +354,13 @@ end
     @test b.lo[held] == b.hi[held] == collect(PCASE3.x0)[held] && (b.lo[free], b.hi[free]) == ([64.0, -0.1, -12.0, -90.0], [110.0, 0.1, 30.0, 30.0])
     @test pulse3_free("tod,focus") == [1, 14] && pulse3_free("all") == 1:14
     @test_throws "some of" pulse3_free("focus,z4")
+    # half the box: only the parameters of a pulse symmetric in z are free, the others start and stay at zero
+    @test pulse3_free("even") == pulse3_free("even"; mirror = 1) == [1; 1 .+ findall(.!odd_z_modes()); 13; 14] && pulse3_free(o) == free
+    @test_throws "symmetric in z" pulse3_free("all"; mirror = 1)
+    @test_throws "z7" pulse3_box(options("mirror=1", "free=focus,z7"))
+    @test_throws "0 or 1" pulse3_free("even"; mirror = 2)
+    @test all(iszero, opt_starts3(options("mirror=1", "free=even")).r1[1 .+ findall(odd_z_modes())])
+    @test pulse3_config(options("mirror=1", "free=even")).mirror && !pulse3_config(options()).mirror && !pulse3_config(old).mirror
     @test_throws "lo:hi" pulse3_box(merge(o, Dict("gdd" => "30:-12")))
     f = pulse3_box(merge(o, Dict("focus_hi" => 200.0)))
     @test f.hi == [200.0; b.hi[2:end]] && f.lo == b.lo && f.scale == b.scale
@@ -396,7 +403,7 @@ end
     n = length(asked)
     main_pulse3_opt(dir, o; point)
     @test length(asked) == n                                                # done starts are not run again
-    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "rows" => 128, "ppl" => 32)
+    for (k, v) in ("objective" => "trapped", "free" => "all", "focus_hi" => 130.0, "gdd" => "-12:40", "wait" => 50.0, "tail" => 1e-6, "length_wavelengths" => 20, "rows" => 128, "ppl" => 32, "mirror" => 1)
         @test_throws "was run with $k" main_pulse3_opt(dir, merge(o, Dict(k => v)); point)
     end
     @test_throws "was run from" main_pulse3_opt(dir, merge(o, Dict("from" => "")); point)
@@ -541,24 +548,24 @@ end
         shape2 = joinpath(top, "result2d.json")
         open(io -> JSON.print(io, Dict("free" => x[1:5])), shape2, "w")
         @test_throws "5 parameters, not 14" pulse3_score_points(["r5=$shape2"])
-        @test all(k -> PULSE3_SCORE_DEFAULTS[k] == PULSE3_OPT_DEFAULTS[k], (:ppl, :nt, :float, :backend, :rows, :wait, :tail, :length_wavelengths))     # an optimum is scored as it was found
+        @test all(k -> PULSE3_SCORE_DEFAULTS[k] == PULSE3_OPT_DEFAULTS[k], (:ppl, :nt, :float, :backend, :rows, :mirror, :wait, :tail, :length_wavelengths))     # an optimum is scored as it was found
         @test (PULSE3_SCORE_DEFAULTS.laws, PULSE3_SCORE_DEFAULTS.phases) == ("adk,tong-lin", 4)
         ran = Any[]
         # Every quantity falls with the phase under ADK, and grows by a factor of its own under the other rate that differs between the two phases: a ratio of means, or one quantity in another's place, would be another number.
         base = Dict("J_trapped" => 1.0, "quality" => 2.0, "quality_born" => 3.0, "quality_charge" => 5.0, "quality_born_charge" => 7.0, "quality_energy" => 11.0, "dark_weight" => 13.0, "dark" => 17.0)
         gain = Dict("J_trapped" => 1.5, "quality" => 2.0, "quality_born" => 3.0, "quality_charge" => 4.0, "quality_born_charge" => 5.0, "quality_energy" => 6.0, "dark_weight" => 7.0, "dark" => 8.0)
         value(k, law, p) = base[k] * (p == 0 ? 1.0 : 0.25) * (law == "adk" ? 1.0 : gain[k] * (p == 0 ? 1.0 : 2.0))
-        function run(x; phase, law, rows, wait, tail, length_wavelengths, ppl, nt, float, objective, grad, kw...)
-            push!(ran, (; x, phase, law, rows, wait, grad, objective))
+        function run(x; phase, law, rows, mirror, wait, tail, length_wavelengths, ppl, nt, float, objective, grad, kw...)
+            push!(ran, (; x, phase, law, rows, mirror, wait, grad, objective))
             r = Dict{String,Any}(k => value(k, law, phase) for k in keys(base) if k != "dark")
             dark = value("dark", law, phase)
             return merge(r, Dict{String,Any}("J" => 100.0, "spectrum" => Dict("de" => 0.2, "dark" => [0.25dark, 0.75dark]), "free" => x, "law" => law, "objective" => objective, "ppl" => ppl, "nt" => nt,
-                                             "eltype" => string(float), "cells" => [192, rows * nt, rows * nt], "seconds" => 0.0))
+                                             "eltype" => string(float), "cells" => [192, rows * nt, rows * nt ÷ (mirror ? 2 : 1)], "mirror" => mirror, "seconds" => 0.0))
         end
         o(a...) = first(parse_options(["backend=cpu", "phases=2", "rows=160", "wait=36", a...], PULSE3_SCORE_DEFAULTS))
         dir = joinpath(top, "scores")
         main_pulse3_score(dir, ["r5=$shape"], o(); run)
-        @test length(ran) == 8 && all(r -> !r.grad && r.rows == 160 && r.wait == 36 && r.objective == "trapped", ran)
+        @test length(ran) == 8 && all(r -> !r.grad && r.rows == 160 && r.wait == 36 && r.objective == "trapped" && !r.mirror, ran)
         @test sort(unique((r.law, r.phase, r.x) for r in ran)) == sort([(l, p, y) for l in ("adk", "tong-lin") for p in (0.0, π / 2) for y in (collect(PCASE3.x0), x)])
         mf = TOML.parsefile(joinpath(dir, "tong-lin", "manifest.toml"))
         @test mf["work_package"] == "WP-128" == TOML.parsefile(joinpath(dir, "adk", "manifest.toml"))["work_package"]
@@ -566,6 +573,13 @@ end
         main_pulse3_score(dir, ["r5=$shape"], o(); run)
         @test length(ran) == 8                                                    # nothing runs twice
         @test_throws "not one of the runs" main_pulse3_score(dir, ["r5=$shape"], o("rows=128"); run)
+        # with half the box (WP-125): every run has it, and a directory keeps to one of the two
+        @test_throws "not one of the runs" main_pulse3_score(dir, ["r5=$shape"], o("mirror=1"); run)
+        @test_throws "mirror is 0 or 1" main_pulse3_score(joinpath(top, "half"), ["r5=$shape"], o("mirror=2"); run)
+        whole = length(ran)
+        main_pulse3_score(joinpath(top, "half"), ["r5=$shape"], o("mirror=1"); run)
+        @test length(ran) == whole + 8 && all(r -> r.mirror, ran[(whole + 1):end])
+        @test [(s.label, s.rows) for s in score_sets([joinpath(top, "half")])] == [("reference", 160), ("r5", 160)]
         @test_throws "laws is" main_pulse3_score(dir, ["r5=$shape"], o("laws=bsi"); run)
         @test_throws "laws is" main_pulse3_score(dir, ["r5=$shape"], o("laws=adk,adk"); run)
         out = joinpath(top, "out")
@@ -703,6 +717,7 @@ end
         @test_throws "not one of the runs" series([4.0, 8.0]; tail = 1e-5)
         @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; objective = "quality")))
         @test_throws "not one of the runs" series([4.0, 8.0]; length_wavelengths = 24)
+        @test_throws "not one of the runs" series([4.0, 8.0]; cfg = merge(base, (; mirror = true)))
         @test n[] == 4 && read(joinpath(d, "manifest.toml")) == manifest
         rm(joinpath(d, "g2t1-p1.json"))
         redirect_stdout(devnull) do
@@ -755,7 +770,7 @@ end
     end
 end
 
-@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087]" begin
+@testset "T-1239 the trapped electrons' spectrum sums to J, and the published beam metric on spectra of known width [WP-087, WP-125]" begin
     # a Gaussian spectrum of rms σ about E0: ΔE = 2√(2 ln 2)·σ, and erf(√(ln 2)) = 0.7610 of the charge between the half-height points
     de, E0, σ = 0.1, 40.0, 2.0
     q = [exp(-(((i - 0.5) * de - E0) / σ)^2 / 2) for i in 1:800]
@@ -794,4 +809,18 @@ end
     s, t = beam_spectrum(st; born..., de = 0.01), trapped_summary(st; born...)
     @test t.fast_born_window > 0 == t.fast_plasma_window
     @test total("dark") ≈ t.fast_born_window rtol = 1e-4
+    # half the 3D box: twice its electrons, and across the plane the images' opposite angles
+    hst = first(pulse3_start(collect(Float64, PCASE3.x0); SMALL3..., t_end = 90.0, mirror = true, capacity = 100))
+    e = hst.species[1]
+    e.u[1] .= 3; e.u[2] .= 0.3; e.u[3] .= 0.6
+    near = (; rise = (0.2, 1.0), fade = (7.1, 7.2))
+    s, t = beam_spectrum(hst; near...), trapped_summary3(hst; near...)
+    @test total("plasma") ≈ t.weight_plasma rtol = 1e-4
+    @test t.weight_plasma ≈ 2 * prod(cellsize(hst.grid)) * sum(e.w[e.status .== ALIVE]) rtol = 1e-12
+    @test s["angle_y"] ≈ 0.1 && s["rms_y"] < 1e-12 && s["angle_z"] == 0 && s["rms_z"] ≈ 0.2
+    # and the driver's point runs in half the box when it is asked to, and its record says so
+    for mirror in (false, true)
+        r = pulse3_run_point(collect(Float64, PCASE3.x0); SMALL3..., t_end = 8.0, capacity = 100, grad = false, mirror, read = near)
+        @test r["cells"] == [96, 48, mirror ? 24 : 48] && r["mirror"] === mirror
+    end
 end
