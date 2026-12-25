@@ -21,9 +21,12 @@
 #       what a start leaves goes to the next.
 #
 # The GPU seconds of a point are its record's: the problem's set-up, the steps and the objective, of
-# every run the point takes (four with duals for the fourteen parameters' gradient). Not in them are
-# the search's own work on the host (the Gaussian process), which is reported apart, and the gradient
-# at the reference point that sets L-BFGS-B's stopping tolerance.
+# every run the point takes (four with duals for the fourteen parameters' gradient). The rest of the
+# wall time is not in them: the search's own work (the Gaussian process, `host_seconds`), what every
+# point does after its run (the spectrum, the garbage collection, the record; about 3 s on the RTX
+# 4080 SUPER's machine, 40 % of a plain run and a tenth of a gradient), and the gradient at the
+# reference point that sets L-BFGS-B's stopping tolerance. A point that an earlier start of the
+# directory has run is read from its record and counts in full for both starts.
 
 const BAYES3_ARGS = copy(ARGS)
 empty!(ARGS)  # the included scripts read ARGS as their own command
@@ -46,7 +49,7 @@ pulse3_bayes_solver(seed::Integer) = BayesianEI(; seed, start = true, prior = :d
 [`pulse3_bayes_solver`](@ref) from `start` over the parameters `free` of `box` (the others stay as
 in `start`), with the values of `store`, until the records of its distinct points add up to `budget` seconds.
 Writes `dir/result.json` and returns it: the best point, the path with the seconds spent up to each
-point, and `host_seconds`, the wall time that went into no run and no record.
+point, and `host_seconds`, the wall time that went into no run and no record: the optimizer's own work.
 """
 function bayes_start(store::PointStore, start, dir; box, free, budget::Real, seed::Integer)
     budget > 0 || throw(ArgumentError("the budget is a positive number of seconds, got $budget"))
@@ -183,9 +186,9 @@ end
 const BAYES3_LEVELS = (0.5, 0.9)
 const BAYES3_METHODS = ("L-BFGS-B", "Bayesian")
 
-"The comparison's table for the sets `label => (gradient dir, bayes dir)`: a row per start and method, with the GPU minutes to each of `BAYES3_LEVELS` of the best value any run of the set found, and a row per method for all its starts."
+"The comparison's table for the sets `label => (gradient dir, bayes dir)`: a row per start and method, with the GPU minutes to each of `BAYES3_LEVELS` of the best value any run of the set found, and a row per method for all its starts. The last column is the Bayesian optimizer's own work, not the wall time that the GPU minutes leave out."
 function bayes3_table(io, sets)
-    println(io, "| parameters | method | start | points | GPU min | best J | ", join(("min to $(round(Int, 100l)) %" for l in BAYES3_LEVELS), " | "), " | host min |")
+    println(io, "| parameters | method | start | points | GPU min | best J | ", join(("min to $(round(Int, 100l)) %" for l in BAYES3_LEVELS), " | "), " | optimizer min |")
     println(io, "|", repeat("---|", 7 + length(BAYES3_LEVELS)))
     m(t) = t === nothing ? "—" : string(round(t / 60; digits = 1))
     for (label, dirs) in sets
