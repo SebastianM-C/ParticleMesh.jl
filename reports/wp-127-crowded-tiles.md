@@ -3,6 +3,7 @@
 **Summary.**
 - Steps with tiles are faster than on `main` in the trapped cases: 1.22 times in 2D in Float32 and 1.35 times in Float64 with 4 partials, 1.10 times in 3D in Float32 and 1.07 times with 4 partials, on an RTX PRO 6000 Blackwell.
 - Tiles no longer lose in the small 2D case. Against the step without tiles they are 1.02 times faster there in Float32 and 1 % slower in Float64 with 4 partials; in the trapped 3D case they are 1.09 and 1.02 times faster, in the dense uniform plasmas 1.5 times.
+- On an RTX 4080 SUPER tiles are 1.13 times faster than the step without them in the trapped 3D case, 1.08 times with 4 partials and 1.06 times in 2D in Float32; on `main` that was 1.05, 1.04 and 0.88.
 - The default, without tiles, takes 24.5 ms instead of 25.4 ms in 3D with 4 partials, 2 to 5 % less in the uniform plasmas, and the same within 1.2 % in the other cases.
 - J has `main`'s bits without tiles in Float32. With tiles or partials, its value and each partial move by at most 4.5·10⁻⁶ of themselves in Float32 and 1.4·10⁻¹⁵ in Float64.
 - Tiles stay a setting, off by default.
@@ -10,10 +11,10 @@
 | | |
 |---|---|
 | Work package | WP-127 (`trace/wp/WP-127-split-crowded-tiles.md`); goals A2, A4, A8 |
-| Code | `scripts/fast3d/trapped.jl` and `scripts/fast3d/tile_variants.jl`; `main` at commit `869e961d`, the change at commit `19d7b2d1`, and for the runs on the RTX 4080 SUPER at `1e0fff9a`, whose flux code is the same; `dirty = false` in every manifest |
-| Runs | `wp-127-crowded-tiles/`: `<main or branch>-<n>-<case>` with `result.toml` and `manifest.toml`; for each case `main`, the change, then for the trapped cases the change and `main` again. `cpu-*`: a small 2D case on the CPU, in the same order. `variants-*`: the deposit's launches alone (`tile_variants.jl`). `fused-operations`: digests and fluxes with partials without fused multiply-adds (`scripts/digest/unfused.jl`) |
+| Code | `scripts/fast3d/trapped.jl` and `scripts/fast3d/tile_variants.jl`; `main` at commit `869e961d`, the change at commit `19d7b2d1`, and for the runs on the RTX 4080 SUPER at `1e0fff9a`, whose flux code is the same; the `main` of the whole steps there is `094e8ef3`, which `1e0fff9a` contains; `dirty = false` in every manifest |
+| Runs | `wp-127-crowded-tiles/`: `<main or branch>-<n>-<case>` with `result.toml` and `manifest.toml`; for each case `main`, the change, then for the trapped cases the change and `main` again; `4080` in a case's name: on the RTX 4080 SUPER. `cpu-*`: a small 2D case on the CPU, in the same order. `variants-*`: the deposit's launches alone (`tile_variants.jl`). `fused-operations`: digests and fluxes with partials without fused multiply-adds (`scripts/digest/unfused.jl`) |
 | Input hashes | SHA-256 of `result.toml` in each `manifest.toml` |
-| Environment | Julia 1.13.5, CUDA backend, one rented NVIDIA RTX PRO 6000 Blackwell Server Edition (driver 580.196.07, 600 W limit; clocks not locked), AMD EPYC 9555 host, nothing else running on the machine during the timings. `variants-*` and `fused-operations`: Julia 1.13.3, an NVIDIA GeForce RTX 4080 SUPER (driver 620.85.02, 320 W limit) that also drives a desktop, Intel Core i9-14900K, no other compute job during the timings |
+| Environment | Julia 1.13.5, CUDA backend, one rented NVIDIA RTX PRO 6000 Blackwell Server Edition (driver 580.196.07, 600 W limit; clocks not locked), AMD EPYC 9555 host, nothing else running on the machine during the timings. `*-4080-*`, `variants-*` and `fused-operations`: Julia 1.13.3, an NVIDIA GeForce RTX 4080 SUPER (driver 620.85.02, 320 W limit) that also drives a desktop, Intel Core i9-14900K, no other compute job during the timings |
 | Status | measured, two runs per row in the trapped cases and one in the uniform ones; two adversarial checks before the pull request left draft (its description), no independent review |
 
 ## Results
@@ -47,7 +48,24 @@
 | 3D uniform, 8 per cell | Float32 | reference-sort4-tile4 | 869e961d | 1 | 1.72 | 1.05 | 0.0 | 3.6 | 0.16 | 6.53 | 1.44 | 7.28 | 1.4 | 0.0 | 0 |
 | 3D uniform, 8 per cell | Float32 | reference-sort4 | 869e961d | 1 | 1.66 | 1.06 | 0.0 | 6.74 | 0.15 | 9.61 | 0.98 | 10.45 | 0.98 | 0.0 | 0 |
 
-- The two runs of a row differ by 0.6 % or less in time, and have the same J.
+The same on the RTX 4080 SUPER, the trapped cases in Float32 and with 4 partials in 3D; `1e0fff9a` is the change, `094e8ef3` is `main`:
+
+| case | type | step | commit | runs | push | sort | window | deposit | fields | sum | times faster | run, ms per step | times faster | J, rel. to reference | births delayed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2D | Float32 | reference-sort4 | 1e0fff9a | 2 | 0.09 | 0.11 | 0.12 | 0.25 | 0.1 | 0.66 | 1.0 | 1.14 | 1.0 |  | 0 |
+| 2D | Float32 | reference-sort4-tile8 | 1e0fff9a | 2 | 0.09 | 0.11 | 0.11 | 0.15 | 0.1 | 0.56 | 1.17 | 1.08 | 1.06 | 1.0e-6 | 0 |
+| 2D | Float32 | reference-sort4 | 094e8ef3 | 2 | 0.09 | 0.11 | 0.12 | 0.28 | 0.1 | 0.7 | 0.94 | 1.17 | 0.98 | 0.0 | 0 |
+| 2D | Float32 | reference-sort4-tile8 | 094e8ef3 | 2 | 0.09 | 0.11 | 0.12 | 0.36 | 0.1 | 0.77 | 0.85 | 1.32 | 0.87 | 2.6e-6 | 0 |
+| 3D | Float32 | reference-sort4 | 1e0fff9a | 2 | 2.1 | 1.65 | 0.72 | 4.52 | 1.39 | 10.39 | 1.0 | 11.28 | 1.0 |  | 0 |
+| 3D | Float32 | reference-sort4-tile4 | 1e0fff9a | 2 | 2.27 | 1.68 | 0.73 | 3.19 | 1.38 | 9.26 | 1.12 | 10.0 | 1.13 | 1.1e-6 | 0 |
+| 3D | Float32 | reference-sort4-tile4 | 094e8ef3 | 2 | 2.26 | 1.69 | 0.73 | 4.09 | 1.43 | 10.2 | 1.02 | 10.97 | 1.03 | 3.8e-7 | 0 |
+| 3D | Float32 | reference-sort4 | 094e8ef3 | 2 | 2.12 | 1.65 | 0.71 | 4.83 | 1.37 | 10.69 | 0.97 | 11.55 | 0.98 | 0.0 | 0 |
+| 3D | Dual{Float32,4} | reference-sort4 | 1e0fff9a | 2 | 10.94 | 3.12 | 3.81 | 23.91 | 6.46 | 48.24 | 1.0 | 53.57 | 1.0 |  | 0 |
+| 3D | Dual{Float32,4} | reference-sort4-tile4 | 1e0fff9a | 2 | 11.73 | 3.21 | 3.81 | 19.61 | 6.49 | 44.85 | 1.08 | 49.67 | 1.08 | 4.7e-6 | 0 |
+| 3D | Dual{Float32,4} | reference-sort4-tile4 | 094e8ef3 | 2 | 11.72 | 3.12 | 3.79 | 22.83 | 6.49 | 47.95 | 1.01 | 52.58 | 1.02 | 1.5e-6 | 0 |
+| 3D | Dual{Float32,4} | reference-sort4 | 094e8ef3 | 2 | 10.88 | 3.13 | 3.79 | 26.0 | 6.47 | 50.27 | 0.96 | 54.86 | 0.98 | 1.9e-7 | 0 |
+
+- The two runs of a row differ by 0.6 % or less in time on the RTX PRO 6000 and by up to 2.8 % on the RTX 4080 SUPER, and have the same J.
 - Where the time went: the electrons that ionization frees gather in few tiles, up to 8554 in one at step 1601 of the 2D case, where the plasma's fullest tile holds 707. On the RTX 4080 SUPER their launch takes 0.29 ms with `main`'s tiles, one workgroup per tile, and 0.040 ms now (0.079 ms without tiles; `variants-2d-f32`).
 - A workgroup takes at most 512 slots, half of them from one tile. With 512, 1024 and 2048 the launches of both species take 2.54, 2.72 and 3.03 ms in 3D on the RTX 4080 SUPER, 14.52, 14.19 and 16.57 ms in 3D with 4 partials, 0.107 ms with each in 2D at step 1201, and 0.109, 0.104 and 0.104 ms at step 1601 (`variants-*`). So 512 is the fastest in 3D in Float32 and within 5 % of the fastest elsewhere.
 - In the uniform 2D plasma tiles take 4.40 ms instead of `main`'s 4.36 ms, one run each.
@@ -62,5 +80,5 @@
 
 ## Not shown
 
-- Whole steps on other cards. WP-122's timings are from an RTX 5090.
+- Other cards, and Float64 and uniform plasmas on the RTX 4080 SUPER. WP-122's timings are from an RTX 5090.
 - Dense plasmas in Float64 and with partials, which WP-122 timed before this change.

@@ -1,0 +1,17 @@
+args = "run cuda scripts/runs/wp127-steps/branch-2-4080-trap3d-f32-p4 wp=WP-127 partials=4 steps=reference-sort4,reference-sort4-tile4"
+backend = "cuda"
+commit = "1e0fff9aa834dbfead1a7f93a9a41be26164c661"
+dirty = false
+float = "Dual{Float32,4}"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA GeForce RTX 4080 SUPER"
+run_id = "branch-2-4080-trap3d-f32-p4"
+updated = "2026-12-25T09:51:19.319Z"
+work_package = "WP-127"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:5e069c190d0252d4d22dc778b4a7fe8d13df4eafbc97f2220237ac565aed0540"
