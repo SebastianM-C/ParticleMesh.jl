@@ -1,0 +1,17 @@
+args = "run cuda ~/gf/out/pm"
+backend = "cuda"
+commit = "a2054cd6a156e99e91bd9bd563d1816afcbb21e8"
+dirty = false
+float = "Float32"
+generator = "scripts/fast3d/trapped.jl"
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+run_id = "3d-f32-3"
+updated = "2026-12-25T06:56:59.847Z"
+work_package = "WP-116"
+
+[changed]
+
+[inputs]
+
+[outputs]
+"result.toml" = "sha256:a99999f4783999b73ba2a8aa155f8941be2572a25b973c155403182dbf8bc586"

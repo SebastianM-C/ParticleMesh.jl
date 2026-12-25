@@ -1,0 +1,25 @@
+ppl = 16
+gpu = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+split = 100
+partials = 0
+axes = 3
+ny = 1
+rows = 128
+float = "Float32"
+at = 600
+
+[reference-sort4]
+alive = [7246832, 25844]
+J = [0.00369368027895689]
+ms_per_step = 5.956787276223777
+steps = 985
+capacity = [9306112, 2891376]
+births_delayed = 0
+scratch_MB = 99.117124
+
+    [reference-sort4.split_ms]
+    push = 1.1219955199999996
+    sort = 0.6583898900000003
+    window = 0.3519941400000001
+    deposit = 2.2939503199999995
+    fields = 0.6819841000000002
