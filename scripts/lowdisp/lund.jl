@@ -4,13 +4,14 @@
 #   julia +1.13 --project=scripts scripts/lowdisp/lund.jl <out> <ppl> Yee|M4 [key=value ...]
 #
 # Options: backend=cuda|cpu, gather=compensated|plain|galerkin, filter (binomial passes on the current), ppcx, ppcy (electrons per cell), ionx (atoms per
-# cell along x), ycells (cells per λ₀ along y), t_end, outputs, tile.
+# cell along x), ycells (cells per λ₀ along y), t_end, outputs, tile, fraction (the
+# dopant's share of the density; a light one leaves the beam's own fields small).
 # Float32, Reference mode. Writes to <out>: rows.json (the readouts at the outputs), axis-<i>.f32
 # (E_x, E_y on the axis), beam-<i>.f32 (window x, y, u_x, u_y, weight, born?1:0 of the electrons
 # with u_x > 5) and the run's manifest.
 include(joinpath(@__DIR__, "..", "common.jl"))
 using Wakefields, ParticleMeshElectromagnetic
-using Wakefields: case_with, read_case
+using Wakefields: case_with, parse_case
 using ParticleMeshElectromagnetic.ParticleMeshCore: ALIVE
 using ParticleMeshElectromagnetic: CompensatedGather, GalerkinGather, BinomialFilter, Yee, M4, ionization_lost, ionization_electrons, window_lost, window_shifts, window_back_band,
                                    cellsize, guards, ncells
@@ -68,13 +69,15 @@ function readout(st, k, dt, ppl, out, i)
 end
 
 function main(args)
-    opts, rest = parse_options(args, (; backend = "cuda", gather = "compensated", ppcx = 2, ppcy = 2, ionx = 1, ycells = 2, t_end = 0.0, outputs = 20, tile = 0, filter = 0))
+    opts, rest = parse_options(args, (; backend = "cuda", gather = "compensated", ppcx = 2, ppcy = 2, ionx = 1, ycells = 2, t_end = 0.0, outputs = 20, tile = 0, filter = 0, fraction = 0.0))
     length(rest) == 3 || error("lund.jl <out> <ppl> Yee|M4 [key=value ...]")
     out, ppl = rest[1], parse(Int, rest[2])
     solver = rest[3] == "M4" ? M4() : rest[3] == "Yee" ? Yee() : error("solver: Yee or M4")
     gathers = Dict("compensated" => CompensatedGather(; k = 1), "plain" => nothing, "galerkin" => GalerkinGather(; compensate = CompensatedGather(; k = 1)))
     haskey(gathers, opts["gather"]) || error("gather: compensated, plain or galerkin")
-    base = read_case(joinpath(@__DIR__, "lund-2d.toml"))
+    file = TOML.parsefile(joinpath(@__DIR__, "lund-2d.toml"))
+    opts["fraction"] > 0 && (file["dopant"]["fraction"] = opts["fraction"])
+    base = parse_case(file)
     yc = opts["ycells"]
     yc % base.grid.y_cells_per_wavelength == 0 || error("ycells must be a multiple of $(base.grid.y_cells_per_wavelength)")
     every = max(1, ppl ÷ 16)
