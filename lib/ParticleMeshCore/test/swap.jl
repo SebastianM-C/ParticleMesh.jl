@@ -281,7 +281,7 @@ end
 # the buffers held. By each of the gathers: swapped, copied back into arrays that are not the species' own, and
 # array by array; with free slots between the particles, without any, and with nothing but them.
 function body_T1630(be)
-    core(s) = map(Array, ParticleMeshCore.core_arrays(ParticleMeshCore.species_data(s)))
+    core(s) = map(Array, (s.cell..., s.offset..., s.u..., s.w, s.status))         # written out: the engine's own list is under test
     order(w) = map(Array, (w.perm, w.seg_start, w.seg_stop))
     for T in TYPES, n in ((7,), (16, 12), (3, 4, 3)), (cap, np) in ((12, 8), (8, 8), (12, 0))
         grid = PeriodicGrid(n, ntuple(_ -> basetype(T)(1 // 2), length(n)), 1)
@@ -344,6 +344,8 @@ function body_T1631(be)
         sort_by_cell!(b, grid, wb)
         @test Array(wb.perm) != collect(1:capacity(b))
         append === nothing || @test wb.resort.ordered[]
+        sort_by_cell!(b, grid, wb; position = ahead)          # and a workspace that had such an order forgets it
+        append === nothing || @test !wb.resort.ordered[]
     end
 end
 

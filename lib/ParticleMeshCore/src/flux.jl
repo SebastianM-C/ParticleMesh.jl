@@ -506,22 +506,23 @@ and sorts (T-113, T-303, T-945, T-1491). The scale comes from a bound over the s
 taken before the adds, that no sum can overflow; the integers then become floats once per node and are
 added to the field. So `Reference()` differs from `Fast()` per node by roundoff (T-113, T-302, T-944).
 The scale is one per component and partial: the values are resolved to `2^-60` times the slots of
-the largest particle's bound, so in `Float32` the nodes around particles more than about `10^6` times
-lighter than the heaviest (or with partials that much smaller) lose digits. Species with very
-unequal weights are better split by weight and deposited in separate calls.
+the largest particle's bound, so in `Float32` the nodes around particles much lighter than the heaviest
+(or with partials that much smaller) lose digits: more than about `10^6` times lighter with `2^12` slots, `10^4`
+times with `2^20`. Particles with very unequal weights are better split by weight and deposited in separate calls.
 
 A tuple of species, with their workspaces, is deposited as one: `Fast()` adds them one after another, and
 `Reference()` takes the scales from all of them (the largest bound, and the sum of their slots), adds them all into
 the first workspace's integers and turns those into floats once instead of once per species. The current is
 then that of one species with all the particles, bit for bit (T-1634); it differs from the sum of separate
-deposits by roundoff.
+deposits by roundoff, that of the heaviest species: a call for each species resolves a light one by its own bound.
 With a workspace whose bins are [`TiledBins`](@ref) the integers of a tile's particles are summed in a
-workgroup's shared memory first (flux_tiles.jl, WP-122), with the default work items per tile or
+workgroup's shared memory first (flux_tiles.jl, WP-122), with the default work items in a workgroup or
 `workgroupsize` of them (at least two): the same sums, but for a device's choice of fused multiply-adds, which may differ
 between the two kernels (T-1560). `Fast()` adds to the grid with any bins.
-It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight, an offset or a
-quantity that is not finite, or a partial of one, makes the whole current of the call `NaN` and sets the
-`:finite` flag of its species' workspace ([`PRECONDITIONS`](@ref)).
+It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight or an offset that is not
+finite makes all three components of the call's current `NaN` at every node, one with such a quantity the component
+of that quantity, and a partial that is not finite that partial alone; each sets the `:finite` flag of the species'
+workspace ([`PRECONDITIONS`](@ref)).
 """
 deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, s::Species{N}, shape::Shape,
               stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Workspace; kw...) where {T,N} =

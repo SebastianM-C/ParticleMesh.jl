@@ -8,8 +8,8 @@
 The preconditions the engine's kernels flag, in the order of a workspace's flags (`ws.flags`):
 
 1. `:finite`: `Reference()` [`deposit_flux!`](@ref) found an alive particle with a weight, an offset
-   or a deposited quantity that is not finite, or a partial of one; the current of the species deposited
-   in that call is `NaN`.
+   or a deposited quantity that is not finite, or a partial of one; the components of the call's current
+   that it enters are `NaN`.
 2. `:short_move`: [`deposit_flux!`](@ref) (either mode) or [`gather_flux!`](@ref) found a particle
    whose cell is more than one cell from the old position's cell on an axis, which the flux stencil
    does not reach. It tests the cells, not the distance: a move of one to two cells that ends in

@@ -12,13 +12,14 @@ function field_distance(a, b)
 end
 
 # The current is the same integers, so a run with tiles is the run without them, through the window's shifts
-# between two sorts, its refills and the births behind the sorted particles, bit for bit on the CPU backend. A
+# between two sorts, its refills and the births behind the sorted particles, bit for bit on the CPU backend (the
+# slots that the sort periods add stay between the same powers of two, as in T-1492). A
 # device may fuse the multiply-adds of the two kernels in different ways, so there the fields agree to roundoff, and
 # the runs with tiles have the same bits as one another.
 function body_T1566(be)
     C = emC("T-1566")
-    cases(T) = ((ion_window(T; every = 1, capacity = 10000), ((; tile = 8), (; tile = 8, sort_every = 1), (; tile = 3, node_bins = false))),
-                (ion_window_3d_small(T; nsteps = 110, capacity = 20000), ((; tile = 4), (; tile = 4, sort_every = 2))))
+    cases(T) = ((ion_window(T; every = 1, capacity = 12000), ((; tile = 8), (; tile = 8, sort_every = 1), (; tile = 3, node_bins = false))),
+                (ion_window_3d_small(T; nsteps = 110, capacity = 22000), ((; tile = 4), (; tile = 4, sort_every = 2))))
     for T in TYPES, (prob, kws) in cases(T)
         (plain, tiled...), nborn, shifts = run_states(prob, ((;), kws...); be)
         @test nborn > 0 && shifts > 10

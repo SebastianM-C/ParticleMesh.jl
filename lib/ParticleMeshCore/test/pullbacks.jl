@@ -600,6 +600,22 @@ end
     end
 end
 
+# The adjoint of a gather is a scatter; the old positions, which a lean sort does not gather, are overwritten by the push
+# behind it, so what reached them stops there.
+@testset "T-1638 the pullback of a lean sort scatters the adjoint of what the sort moved, as that of the full sort does, and leaves none to the old positions [A7, WP-129]" begin
+    grid = grid2(Float64, 3)
+    adjoint() = flux_species_2d(Float64, grid, 60; seed = 21)                         # one like any other
+    perm = Int32.(reverse(1:capacity(adjoint())))
+    lean, full = map((true, false)) do lean
+        x̄ = adjoint()
+        PMC.sort_pullback!(x̄, perm; lean)
+        x̄
+    end
+    moved(s) = (s.offset..., s.u..., s.w)
+    @test all(map(same_bits, moved(lean), moved(full))) && moved(lean) != moved(adjoint())
+    @test any(a -> any(!iszero, a), old_offsets(full)) && all(a -> all(iszero, a), old_offsets(lean))
+end
+
 # --- T-1172 (WP-086) ----------------------------------------------------------------------------
 
 # A loss whose primal counts the positive entries of `x` into `acc` through `add_count!` beside a

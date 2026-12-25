@@ -216,8 +216,8 @@ end
 # every 2 steps and in every step, and at N = 3.
 function body_T1492(be)
     C = emC("T-1492")
-    twod(T, every) = (ion_window(T; every, capacity = 5000 * (3 - every)), (1, 0, 2, 3, 4, 8))
-    threed(T) = (ion_window_3d_small(T; nsteps = 110, capacity = 20000), (1, 4))
+    twod(T, every) = (ion_window(T; every, capacity = every == 1 ? 12000 : 5000), (1, 0, 2, 3, 4, 8))
+    threed(T) = (ion_window_3d_small(T; nsteps = 110, capacity = 22000), (1, 4))
     for T in TYPES, (prob, periods) in (twod(T, 2), twod(T, 1), threed(T))
         sts, nborn, shifts = run_states(prob, map(K -> (; sort_every = K), periods); be)
         @test nborn > 0 && shifts > 10

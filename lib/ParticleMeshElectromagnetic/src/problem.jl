@@ -336,7 +336,9 @@ without a sort of their own, and the state allocates the slots for them; with `0
 particles are sorted at each window shift, and with `0` the born electrons before each birth step.
 `Reference()`'s fields do not depend on the order, so not on `sort_every`, as long as the slots it
 adds do not take the species' slots together past a power of two (the scale of the integer sums is taken
-from the sum of their capacities). Without a current (`NoCurrent()`) it counts as `0`.
+from the sum of their capacities). That scale is one for all species that deposit, so in `Float32` the
+current of a species of much lighter particles loses digits where it is alone: with `2^20` slots its error, relative to its own
+largest current, was `3.5e-7` at particles `10^4` times lighter than the heaviest and `2.7e-5` at `10^6` times (WP-129). Without a current (`NoCurrent()`) it counts as `0`.
 
 `tile` is how the `Reference()` current adds the particles (WP-122). With `0`, the default, every particle
 adds to the grid. With `tile = B` the sort orders the particles by tiles of `B` cells per axis and each tile's
