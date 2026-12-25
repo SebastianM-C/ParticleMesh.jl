@@ -323,6 +323,13 @@ else
         rerun_on(GPU, (("T-1612", body_T1612), ("T-1614", body_T1614), ("T-1615", body_T1615)))
     end
 
+    @testset "T-1636 on CUDA the lean sort, the sort by a place of the caller's, the flux of several species in one call and its flags [A4, WP-129]" begin
+        body_T1630(GPU)
+        body_T1631(GPU)
+        body_T1634(GPU)
+        body_T1635(GPU)
+    end
+
     @testset "T-1392 the flux kernel on CUDA leaves out only zeros and roundoff: Fast()'s flux is the sum of the other values to the roundoff of a sum in any order, N = 1, 2 and 3 [A4, WP-106]" begin
         rerun_on(GPU, (("T-1390", body_T1390),))
     end

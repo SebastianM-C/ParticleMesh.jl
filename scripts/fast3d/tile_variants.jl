@@ -11,8 +11,7 @@
 # bins with PLAIN=1, which times variants of the default deposit alone. It compiles on a small case of the same types
 # first and takes its turn on the card (PM_GPU_HOLD) for the rest. ONLY=<regex> keeps some variants, SMALL_ONLY=1 stops
 # after the small case. PROFILE=<regex> times nothing and opens one hardware-counter window per variant it names, for
-# `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh). The commits of variants
-# `default_selects` and `two_pass` are those of a merged branch: `git fetch origin refs/pull/707/head` brings them.
+# `ncu --profile-from-start off`, right after a sort and two steps later (tile_variants.sh).
 const BACKEND, CASE = ARGS[1], ARGS[2]
 const V, NP, OUT = ARGS[3] == "64" ? Float64 : Float32, parse(Int, ARGS[4]), abspath(ARGS[5])
 const STEPS = length(ARGS) > 5 ? parse.(Int, split(ARGS[6], ',')) : CASE == "3d" ? [600] : CASE == "2d" ? [1200, 1600] : [20]
@@ -70,18 +69,17 @@ function variant(name, tiles, patches...; flux = missing)
 end
 by_tiles(name, args...; kw...) = (M = variant(name, args...; kw...); name => (a -> M.launch_sums!(a.ws.bins, a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, a.items)))
 plain(name, flux) = (M = variant(name, nothing; flux); name => (a -> M.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing)))
-const MAIN, SELECTS, TWO_PASS = "64759f2", "5f8951c", "6c2dab8"
+const MAIN = "869e961d"                                  # before WP-127
 slots(n) = "const TILE_SLOTS = 512" => "const TILE_SLOTS = $n"
 items(n) = "tile_items(N) = N == 3 ? 64 : 128" => "tile_items(N) = $n"
 const FEW, MANY = N == 3 ? (32, 128) : (64, 256)
 const VARIANTS = Pair{String,Any}["default" => (a -> PMC.launch_flux!(a.nodes, a.s, a.shape, a.sts, a.grid, a.ws, a.sx, a.q, nothing))]
 if B == 0
-    append!(VARIANTS, [plain("default_main", MAIN), plain("default_selects", SELECTS), plain("default_again", nothing)])
+    append!(VARIANTS, [plain("default_main", MAIN), plain("default_again", nothing)])
 else
     append!(VARIANTS, [
         by_tiles("main", MAIN; flux = MAIN),
         by_tiles("main_values", MAIN),
-        by_tiles("two_pass", TWO_PASS),
         by_tiles("list", nothing),
         by_tiles("list_main_values", nothing; flux = MAIN),
         by_tiles("list_in_slot_order", nothing, "crosses = any(particle_full(s, i, shape, st, n))" => "crosses = false"),
@@ -107,6 +105,7 @@ function state(small)
 end
 function half!(st, p, k)                                 # step k up to its current
     (; numerics, grid, dt) = st
+    PME.sort_species!(st, k)
     PME.sharpen_gather!(st)
     PME.ionize!(PME.ionization_frame(st), st, p, k)
     pf = PME.particle_fields(st)
@@ -115,7 +114,6 @@ function half!(st, p, k)                                 # step k up to its curr
                                                     map(h -> dt / h, grid.dx), Int32.(grid.n); ndrange = PMC.capacity(s))
     end
     PME.retire_x!(PME.window_frame(st), st)
-    PME.sort_species!(st, k)
     return nothing
 end
 function finish!(st, p, k)                               # the rest of step k
@@ -130,10 +128,11 @@ function fluxargs(st, m)
     sts = PMC.flux_staggers(PME.rho_stagger(vN), vN)
     q = PMC.flux_quantities(vN, get(PME.transverse_currents(vN), :quantity_y, PMC.NoQuantity()), get(PME.transverse_currents(vN), :quantity_z, PMC.NoQuantity()))
     sx = map(h -> h / st.dt, st.grid.dx)
-    h = Base.top_set_bit(PMC.capacity(s) - 1)
-    nodes = ntuple(C -> PMC.integer_nodes(ws.flux, T, C, max(C - N, 0), C <= N ? sx[C] : one(T), h, size(st.fields.Jx)), 3)
-    # the exponents of the bounds, which a deposit leaves in the sums
-    PMC._deposit_flux!(Reference(), (st.fields.Jx, st.fields.Jy, st.fields.Jz), s, st.numerics.shape, sts, st.grid, ws, sx, q, nothing)
+    h = Base.top_set_bit(sum(PMC.capacity, PME.deposited_species(st)) - 1)
+    nodes = ntuple(C -> PMC.integer_nodes(ws.flux, T, C, max(C - N, 0), C <= N ? sx[C] : one(T), h, size(st.fields.Jx), ws.flags), 3)
+    # the exponents of the bounds, which a deposit leaves in the sums that the species share
+    PMC._deposit_flux!(Reference(), (st.fields.Jx, st.fields.Jy, st.fields.Jz), PME.deposited_species(st), st.numerics.shape, sts, st.grid,
+                       PME.deposited_workspaces(st), sx, q, nothing)
     return (; s, ws, sts, q, sx, nodes, grid = st.grid, shape = st.numerics.shape, items = nothing)
 end
 zero!(a) = foreach(q -> foreach(x -> fill!(x, 0), q), a.ws.flux.q)

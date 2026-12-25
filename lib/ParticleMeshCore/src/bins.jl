@@ -73,13 +73,25 @@ The bin of particle `i` per axis, `nb` the bins per axis (`nbins`): `c + h`, wra
 bin past `nb`, which on a periodic axis (`nb` its cells) is the periodic image and on an open axis
 (`nb` one more) never happens. Device-callable.
 """
-@inline particle_bin(::CellBins, s, i, n::NTuple{N,Int32}) where {N} = @inbounds ntuple(d -> s.cell[d][i], Val(N))
-@inline function particle_bin(b::NodeBins, s, i, n::NTuple{N,Int32}) where {N}
-    return @inbounds ntuple(Val(N)) do d
-        a = s.cell[d][i] + bin_shift(b, d, s.offset[d][i])
+@inline particle_bin(b, s, i, n::NTuple{N,Int32}) where {N} = position_bin(b, CurrentPosition()(s, i)..., n)
+
+"The bin per axis of a particle at the offsets `δ` of cell `c`, as `particle_bin` gives it. Device-callable."
+@inline position_bin(::CellBins, c::NTuple{N,Int32}, δ, n::NTuple{N,Int32}) where {N} = c
+@inline function position_bin(b::NodeBins, c::NTuple{N,Int32}, δ, n::NTuple{N,Int32}) where {N}
+    return ntuple(Val(N)) do d
+        a = c[d] + bin_shift(b, d, δ[d])
         ifelse(a > n[d], a - n[d], a)
     end
 end
+
+"""
+    CurrentPosition()
+
+Where a particle is, `(species, i) -> (cell, offset)`, one value per axis each: the position that
+[`sort_by_cell!`](@ref) sorts by unless its keyword `position` names another device callable of that form.
+"""
+struct CurrentPosition end
+@inline (::CurrentPosition)(s, i) = (particle_cell(s, i, Val(length(s.cell))), particle_offset(s, i, Val(length(s.cell))))
 
 """
     deposit_reach(bins, shape, stagger, d) -> (lo, hi)
@@ -131,7 +143,7 @@ TiledBins(bins, B::Integer) = TiledBins{Int(B)}(bins)
 nbins(b::TiledBins, n) = nbins(b.bins, n)
 guard_reach(b::TiledBins, reach) = guard_reach(b.bins, reach)
 @inline bin_shift(b::TiledBins, d::Int, δ) = bin_shift(b.bins, d, δ)
-@inline particle_bin(b::TiledBins, s, i, n::NTuple{N,Int32}) where {N} = particle_bin(b.bins, s, i, n)
+@inline position_bin(b::TiledBins, c::NTuple{N,Int32}, δ, n::NTuple{N,Int32}) where {N} = position_bin(b.bins, c, δ, n)
 @inline deposit_reach(b::TiledBins, shape::Shape, stagger::Stagger, d::Int) = deposit_reach(b.bins, shape, stagger, d)
 
 "Whether `bins` can group the particles of `N` axes."

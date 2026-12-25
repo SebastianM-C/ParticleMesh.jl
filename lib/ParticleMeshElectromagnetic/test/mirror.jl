@@ -104,19 +104,26 @@ function mirror_run(prob, num, be; each = nothing, d = length(prob.cells))
     return st
 end
 
-"The largest difference of the half box's fields and currents from the whole box's on the half's `rows` next to the plane of axis `axis`, each over the whole's largest of its kind (E, B, J)."
-function mirror_error(H, F, axis, rows)
+"""
+The largest differences of the half box's fields and currents from the whole box's on the half's `rows` next to the plane of axis
+`axis`: of the values over the whole's largest value of its kind (E, B, J), and of the partials over its largest partial (zero without partials).
+"""
+function mirror_errors(H, F, axis, rows)
     g, n = guards(H.grid), ncells(H.grid)
     inner = CartesianIndices(ntuple(d -> (g + 1):(g + (d == axis ? rows : n[d])), length(n)))
     shift = CartesianIndex(ntuple(d -> d == axis ? n[axis] : 0, length(n)))
-    worst = 0.0
-    for kind in (MIRROR_FIELDS[1:3], MIRROR_FIELDS[4:6], MIRROR_FIELDS[7:9])
-        pairs = [(Array(getfield(H.fields, k)), Array(getfield(F.fields, k))) for k in kind]
-        scale = maximum(((_, b),) -> maximum(absmax, b), pairs)
-        worst = max(worst, maximum(((a, b),) -> maximum(I -> absdiff(a[I], b[I + shift]), inner), pairs) / scale)
+    kinds = (MIRROR_FIELDS[1:3], MIRROR_FIELDS[4:6], MIRROR_FIELDS[7:9])
+    slopes(x) = x isa Dual ? Tuple(partials(x)) : (zero(x),)
+    return map((x -> (value(x),), slopes)) do part
+        size(x) = Float64(maximum(abs, part(x)))
+        maximum(kinds) do kind
+            pairs = [(Array(getfield(H.fields, k)), Array(getfield(F.fields, k))) for k in kind]
+            worst = maximum(((a, b),) -> maximum(I -> size(a[I] - b[I + shift]), inner), pairs)
+            worst == 0 ? 0.0 : worst / maximum(((_, b),) -> maximum(size, b), pairs)
+        end
     end
-    return worst
 end
+mirror_error(args...) = first(mirror_errors(args...))
 
 "The kinetic energy Σ w(γ − 1), summed in Float64 (γ − 1 = u²/(γ + 1)), the weight and the number of the alive particles of a species whose cells along axis `d` lie in `cells`, and how many of them move away from the plane faster than 1/10."
 function mirror_sums(s, cells, d)
@@ -128,10 +135,13 @@ function mirror_sums(s, cells, d)
 end
 
 function check_mirror_run(id, H, F, d, T, be; rows = length(ncells(H.grid)) == 2 ? 32 : 8)
-    C = emC(id)
-    worst = mirror_error(H, F, d, rows) / base_eps(T)
+    worst, slopes = mirror_errors(H, F, d, rows) ./ base_eps(T)
     record!(id, T, worst, be)
-    @test worst <= C
+    @test worst <= emC(id)
+    if T <: Dual
+        record!("$id partials", T, slopes, be)
+        @test 0 < slopes <= emC(id, "C_partials")
+    end
     @test mirror_copies(H) == 2 && mirror_copies(F) == 1 && mirror_axis(mirror_edges(H)) == d
     species(st) = st.aux.ionization === nothing ? st.species : (st.species..., ionization_electrons(st))
     n = ncells(H.grid)[d]
@@ -158,7 +168,8 @@ const MIRROR_VARIANTS = ((;), (; solver = M4()), (; filter = BinomialFilter(2)),
                          (; gather = nothing, shape = Linear), (; gather = GalerkinGather()))
 
 function body_T1593(be)
-    for T in TYPES
+    # Dual{Float64,3} too: its partials are held to a limit that is as many eps(Float64), so what the Float32 partials are allowed is roundoff
+    for T in (TYPES..., Dual{Nothing, Float64, 3})
         F, H = (mirror_run(mirror_problem_2d(T; half), mirror_numerics(; cells = 8), be) for half in (false, true))
         check_mirror_run("T-1593", H, F, 2, T, be)
         @test maximum(absmax, Array(H.fields.Jy)) > 1 // 1000

@@ -475,6 +475,7 @@ end
 """
     deposit_flux!(mode, Jx, Jy, Jz, species::Species{N}, shape, stagger, grid, ws;
                   dt, quantity_y, quantity_z, workgroupsize = nothing)
+    deposit_flux!(mode, Jx, Jy, Jz, species::Tuple, shape, stagger, grid, workspaces::Tuple; ...)
 
 Add the charge-conserving current of one step of every alive particle (Esirkepov's scheme) into
 the three fields `Jx`, `Jy`, `Jz` (arrays with ρ's layout and guards), from the position before
@@ -525,31 +526,41 @@ bits for every order of the adds and of the particles: across reruns, thread cou
 and sorts (T-113, T-303, T-945, T-1491). The scale comes from a bound over the species' particles,
 taken before the adds, that no sum can overflow; the integers then become floats once per node and are
 added to the field. So `Reference()` differs from `Fast()` per node by roundoff (T-113, T-302, T-944).
-The scale is one per species, component and partial: the values are resolved to `2^-60` times the slots of
-the largest particle's bound, so in `Float32` the nodes around particles more than about `10^6` times
-lighter than the species' heaviest (or with partials that much smaller) lose digits. Species with very
-unequal weights are better split by weight.
+The scale is one per component and partial: the values are resolved to `2^-60` times the slots of
+the largest particle's bound, so in `Float32` the nodes around particles much lighter than the heaviest
+(or with partials that much smaller) lose digits: more than about `10^6` times lighter with `2^12` slots, `10^4`
+times with `2^20`. Particles with very unequal weights are better split by weight and deposited in separate calls.
+
+A tuple of species, with their workspaces, is deposited as one: `Fast()` adds them one after another, and
+`Reference()` takes the scales from all of them (the largest bound, and the sum of their slots), adds them all into
+the first workspace's integers and turns those into floats once instead of once per species. The current is
+then that of one species with all the particles, bit for bit (T-1634); it differs from the sum of separate
+deposits by roundoff, that of the heaviest species: a call for each species resolves a light one by its own bound.
 With a workspace whose bins are [`TiledBins`](@ref) the integers of a tile's particles are summed in a
-workgroup's shared memory first (flux_tiles.jl, WP-122), with the default work items per tile or
+workgroup's shared memory first (flux_tiles.jl, WP-122), with the default work items in a workgroup or
 `workgroupsize` of them (at least two): the same sums, but for a device's choice of fused multiply-adds, which may differ
 between the two kernels (T-1560). `Fast()` adds to the grid with any bins.
-It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight, an offset or a
-quantity that is not finite, or a partial of one, makes the species' whole current `NaN` and sets the
-workspace's `:finite` flag ([`PRECONDITIONS`](@ref)).
+It takes `Float32`, `Float64` and `ForwardDiff.Dual`s of them. A particle with a weight or an offset that is not
+finite makes all three components of the call's current `NaN` at every node, one with such a quantity the component
+of that quantity, and a partial that is not finite that partial alone; each sets the `:finite` flag of the species'
+workspace ([`PRECONDITIONS`](@ref)).
 """
-function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, s::Species{N}, shape::Shape,
-                       stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Workspace;
-                       dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing) where {T,N}
+deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, s::Species{N}, shape::Shape,
+              stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Workspace; kw...) where {T,N} =
+    deposit_flux!(mode, Jx, Jy, Jz, (s,), shape, stagger, grid, (ws,); kw...)
+function deposit_flux!(mode, Jx::AbstractArray{T,N}, Jy::AbstractArray{T,N}, Jz::AbstractArray{T,N}, species::Tuple{Vararg{Species{N},M}},
+                       shape::Shape, stagger::Union{Stagger,Tuple{Vararg{Stagger}}}, grid::PeriodicGrid{N}, ws::Tuple{Vararg{Workspace,M}};
+                       dt, quantity_y = NoQuantity(), quantity_z = NoQuantity(), workgroupsize = nothing) where {T,N,M}
     st = flux_staggers(stagger, Val(N))
     quantities = flux_quantities(Val(N), quantity_y, quantity_z)
-    has_flux_extras(s) ||
+    all(has_flux_extras, species) ||
         throw(ArgumentError("deposit_flux! at N = $N reads the old position from the extras of flux_extras(T, $N): $(flux_extra_names(Val(N)))"))
     gw = maximum(flux_guard_width(shape, st))
     guards(grid) >= gw ||
         throw(ArgumentError("deposit_flux! needs $gw guard cells for this shape and stagger, the grid has $(guards(grid))"))
     all(>=(3), grid.n) || throw(ArgumentError("deposit_flux! needs at least 3 cells per axis"))
     sx = map(h -> h / dt, grid.dx)
-    _deposit_flux!(effective_mode(mode, T), (Jx, Jy, Jz), s, shape, st, grid, ws, sx, quantities, workgroupsize)
+    M == 0 || _deposit_flux!(effective_mode(mode, T), (Jx, Jy, Jz), species, shape, st, grid, ws, sx, quantities, workgroupsize)
     return Jx, Jy, Jz
 end
 
@@ -576,5 +587,5 @@ launch_flux!(targets, s, shape, st, grid, ws, sx, quantities, workgroupsize) =
     launcher(flux_kernel!, get_backend(s), workgroupsize)(targets, s, shape, st, Int32.(grid.n), Int32(guards(grid)), sx, quantities, ws.flags;
                                                           ndrange = capacity(s))
 
-_deposit_flux!(::Fast, J, s, shape, st, grid, ws, sx, quantities, workgroupsize) =
-    launch_flux!(J, s, shape, st, grid, ws, sx, quantities, workgroupsize)
+_deposit_flux!(::Fast, J, species, shape, st, grid, wss, sx, quantities, workgroupsize) =
+    map((s, ws) -> launch_flux!(J, s, shape, st, grid, ws, sx, quantities, workgroupsize), species, wss)

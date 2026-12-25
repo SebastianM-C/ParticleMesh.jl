@@ -95,6 +95,7 @@ function timed_step!(st, p, k, times)
     end
     PME.check_params(st, p)
     st.fresh[] = false
+    phase!(() -> PME.sort_species!(st, k), :sort)
     phase!(:push) do
         PME.sharpen_gather!(st)
         PME.ionize!(PME.ionization_frame(st), st, p, k)
@@ -105,7 +106,6 @@ function timed_step!(st, p, k, times)
         end
         PME.retire_x!(window, st)
     end
-    phase!(() -> PME.sort_species!(st, k), :sort)
     phase!(() -> PME.current!(numerics.current, st), :deposit)
     phase!(:fields) do
         PME.retire_open!(PME.open_absorbers(st), st)

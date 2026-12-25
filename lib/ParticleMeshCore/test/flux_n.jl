@@ -132,7 +132,7 @@ end
 @testset "T-1314 deposit_flux! is one method over N with one set of argument checks: ρ's stagger per axis, a quantity for each component out of the resolved space and for no other, integer sums of the grid and element type for Reference [A9, WP-097]" begin
     # one definition each (a default argument and a kernel's constructors are methods of the same line)
     definitions(f) = length(unique(m -> (m.file, m.line), methods(f)))
-    @test length(methods(deposit_flux!)) == 1
+    @test length(methods(deposit_flux!)) == 2                              # over a tuple of species, and one species as a tuple of one
     @test definitions(ParticleMeshCore.flux_stencil) == 1
     @test definitions(ParticleMeshCore.flux_kernel!) == 1                  # the kernel of both modes
     for N in 1:3

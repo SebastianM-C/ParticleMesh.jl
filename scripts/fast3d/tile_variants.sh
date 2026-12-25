@@ -34,8 +34,8 @@ setup() {
         git config extensions.partialClone origin; git sparse-checkout set --no-cone '/*' '!/reports/'
     fi
     git fetch -q --filter=blob:none origin "$1"; git checkout -q "$1"
-    git fetch -q --filter=blob:none origin 64759f2aa7d98ce3a2f87b77e9d9d2e729f69726                      # the commit of variant main
-    [ -d "$W/main" ] || git worktree add -q --detach "$W/main" 64759f2aa7d98ce3a2f87b77e9d9d2e729f69726
+    git fetch -q --filter=blob:none origin 869e961d4dd1bef8c6363f5685f894b01d2b9502                      # the commit of variant main
+    [ -d "$W/main" ] || git worktree add -q --detach "$W/main" 869e961d4dd1bef8c6363f5685f894b01d2b9502
     julia +1.13 --project=scripts -e 'using Pkg; Pkg.instantiate(); using CUDA; CUDA.versioninfo()'
     julia +1.13 --project="$W/main/scripts" -e 'using Pkg; Pkg.instantiate()'
     echo SETUP DONE
@@ -67,7 +67,7 @@ run() {
     PLAIN=1 timed 3d 32 4; PLAIN=1 timed 3d 32 0; PLAIN=1 timed 2d 32 0
     timed 3d 32 4; timed 3d 32 0; timed 2d 32 0; timed 2d 64 4; timed 2d 32 4; timed 3d8 32 0; timed 2d16 32 0
     PLAIN=1 counted '^default' 3d 32 4
-    tiles='^(main|main_values|two_pass|list|list_1024)$'
+    tiles='^(main|main_values|list|list_1024)$'
     counted "$tiles" 3d 32 4; counted "$tiles" 3d 32 0; counted "$tiles" 2d 32 0
     two=(axes=2 ppl=32 ny=2 at=1200 steps=reference-sort4,reference-sort4-tile8)
     stepped trap3d-f32 steps=reference-sort4,reference-sort4-tile4
